@@ -118,21 +118,22 @@ supabase/         # migrations, seed, functions
 - الجهاز 8 جيجا رام. **ممنوع** تشغّل `supabase start` أو Docker، أو تطلب تسطيبه. الشغل على مشروع التطوير الأونلاين `laffa-dev`.
 - أي أمر محتاج Docker (زي `supabase test db` و`supabase db diff` و`supabase db pull`) ميتشغلش على الجهاز. اكتب الـ migrations بإيدك.
 - اختبارات pgTAP بتتكتب في `supabase/tests` وبتشتغل في **GitHub Actions**. بعد الـ push، اتأكد إن الـ CI أخضر قبل ما تقول إن حاجة خلصت.
-- التعديل في الداتابيز بـ migration + `supabase db push` بس، مش من لوحة التحكم ولا بـ SQL مباشر (ولا من MCP). و migration اتطبقت متتعدلش.
-- `supabase db reset --linked` بيمسح كل الداتا: على `laffa-dev` بس، و**اسألني الأول كل مرة**.
+- التعديل في الداتابيز بـ migration + `pnpm supabase db push --remote` بس، مش من لوحة التحكم ولا بـ SQL مباشر (ولا من MCP). و migration اتطبقت متتعدلش.
+- `pnpm supabase db reset --remote` بيمسح كل الداتا: على `laffa-dev` بس، و**اسألني الأول كل مرة**.
 - **ممنوع** تربط الجهاز بمشروع production أو تنفذ عليه أي أمر.
-- لو flag مش شغال في نسخة الـ CLI، راجع `supabase <command> --help`.
+- لو flag مش شغال في نسخة الـ CLI، راجع `pnpm supabase <command> --help`.
+- الـ CLI متسطّب جوه المشروع (dev dependency)، فبيتشغّل بـ `pnpm supabase`. وأوامر الداتابيز (`db push` و`db reset` و`migration list` و`gen types`) بتروح للـ local افتراضيًا، فلازم معاها `--remote` عشان تشتغل على `laffa-dev`.
 
 ## الأوامر
 
 ```bash
 pnpm install
 pnpm dev
-supabase link --project-ref <laffa-dev ref>   # مرة واحدة
-supabase migration new <name>
-supabase db push                              # يطبّق الـ migrations على laffa-dev
-supabase gen types typescript --linked > packages/shared/src/database.types.ts
-supabase functions deploy <name> --use-api    # من غير Docker
+pnpm supabase link --project-ref <laffa-dev ref>   # مرة واحدة
+pnpm supabase migration new <name>
+pnpm supabase db push --remote                # يطبّق الـ migrations على laffa-dev
+pnpm supabase gen types --remote > packages/shared/src/database.types.ts
+pnpm supabase functions deploy <name> --use-api    # من غير Docker
 pnpm lint && pnpm typecheck && pnpm test
 ```
 

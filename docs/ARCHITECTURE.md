@@ -527,11 +527,11 @@ laffa/
 | `laffa-dev` | التطوير والتجربة، ببيانات تجريبية بس | من أول يوم |
 | `laffa-prod` | العملاء الحقيقيين | يتعمل قرب الإطلاق |
 
-- **كل تعديل في الداتابيز migration في git**، وبيتطبق على `laffa-dev` بـ `supabase db push`. ممنوع تعديل الجداول من لوحة التحكم أو بـ SQL مباشر، عشان `laffa-prod` يتبني من نفس الـ migrations بالظبط.
+- **كل تعديل في الداتابيز migration في git**، وبيتطبق على `laffa-dev` بـ `pnpm supabase db push --remote`. ممنوع تعديل الجداول من لوحة التحكم أو بـ SQL مباشر، عشان `laffa-prod` يتبني من نفس الـ migrations بالظبط.
 - migration اتطبقت خلاص **متتعدلش**، التصليح في migration جديدة.
-- **المسح وإعادة البناء** (`supabase db reset --linked`) على `laffa-dev` بس، وبعد موافقة صريحة.
+- **المسح وإعادة البناء** (`pnpm supabase db reset --remote`) على `laffa-dev` بس، وبعد موافقة صريحة.
 - **اختبارات pgTAP** في GitHub Actions: بيشغّل Supabase مؤقت، ويطبق كل الـ migrations من الصفر، ويشغّل الاختبارات. ومفيش مرحلة تعتبر خلصت والـ CI مش أخضر.
-- **Edge Functions** بتترفع بـ `supabase functions deploy --use-api` (من غير Docker).
+- **Edge Functions** بتترفع بـ `pnpm supabase functions deploy --use-api` (من غير Docker).
 - **[اقتراح]** جهاز المطوّر **ميتربطش بـ `laffa-prod`** خالص، والنشر عليه من GitHub Actions بس.
 
 ### الصور والملفات (bunny.net)
