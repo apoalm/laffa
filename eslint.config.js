@@ -5,6 +5,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 import { restrictedPhysicalClasses } from './tooling/eslint/rtl-classes.js'
+import { restrictedArbitraryClasses } from './tooling/eslint/token-classes.js'
 
 // packages/shared and packages/api also run on mobile later, so nothing web-only may enter them.
 const webOnlyModules = ['@tanstack/react-start', 'react-dom']
@@ -26,7 +27,10 @@ export default defineConfig(
     rules: {
       'better-tailwindcss/no-unknown-classes': 'error',
       // The plugin's default selectors cover className, cn() and cva().
-      'better-tailwindcss/no-restricted-classes': ['error', { restrict: restrictedPhysicalClasses }],
+      'better-tailwindcss/no-restricted-classes': [
+        'error',
+        { restrict: [...restrictedPhysicalClasses, ...restrictedArbitraryClasses] },
+      ],
     },
   },
   {

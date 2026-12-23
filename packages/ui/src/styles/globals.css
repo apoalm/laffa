@@ -4,12 +4,10 @@
  */
 @import 'tailwindcss';
 
-@import '@fontsource/cairo/arabic-400.css';
-@import '@fontsource/cairo/arabic-600.css';
-@import '@fontsource/cairo/arabic-800.css';
-@import '@fontsource/cairo/latin-400.css';
-@import '@fontsource/cairo/latin-600.css';
-@import '@fontsource/cairo/latin-800.css';
+/* The weight files, not the per-subset ones: only these declare unicode-range. */
+@import '@fontsource/cairo/400.css';
+@import '@fontsource/cairo/600.css';
+@import '@fontsource/cairo/800.css';
 
 /* Tailwind only scans the consuming app by default, not this package. */
 @source '../**/*.{ts,tsx}';
@@ -27,6 +25,10 @@
   --text-*: initial;
   --radius-*: initial;
   --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --font-*: initial;
   --font-weight-*: initial;
 }
 

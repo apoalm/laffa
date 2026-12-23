@@ -17,9 +17,22 @@ const generated = {
   'rounded-full': ['border-radius:'],
   'shadow-sheet': ['0 -8px 24px'],
   'max-w-phone': ['max-width: var(--container-phone)'],
+  'font-sans': ['font-family: var(--font-sans)'],
 }
 
-const absent = ['text-sm', 'bg-blue-500', 'bg-black', 'rounded-md', 'shadow-lg', 'font-bold']
+const absent = [
+  'text-sm',
+  'bg-blue-500',
+  'bg-black',
+  'rounded-md',
+  'shadow-lg',
+  'font-bold',
+  'drop-shadow-lg',
+  'inset-shadow-sm',
+  'text-shadow-lg',
+  'font-serif',
+  'font-mono',
+]
 
 let output = ''
 let sources: { pattern: string; negated: boolean }[] = []
@@ -56,13 +69,24 @@ describe('compiled stylesheet', () => {
     }
   })
 
-  test('ships Cairo 400, 600 and 800 in the arabic and latin subsets, with files that exist', () => {
+  test('ships only Cairo 400, 600 and 800, each face limited to its own characters', () => {
+    const faces = [...output.matchAll(/@font-face \{[^}]*\}/g)].map((match) => match[0])
+    const weights = faces.map((face) => /font-weight: (\d+)/.exec(face)?.[1])
+    expect([...new Set(weights)].sort()).toEqual(['400', '600', '800'])
+    for (const face of faces) {
+      expect(face).toContain("font-family: 'Cairo'")
+      expect(face).toContain('unicode-range:')
+    }
+  })
+
+  test('has arabic and latin font files for every weight, and they exist', () => {
     const files = [...output.matchAll(/url\(['"]?([^'")]+\.woff2)/g)].map((match) => match[1]!)
-    expect(files.map((file) => file.split('/').pop()).sort()).toEqual(
-      ['arabic', 'latin'].flatMap((subset) =>
-        [400, 600, 800].map((weight) => `cairo-${subset}-${weight}-normal.woff2`),
-      ),
-    )
+    const names = files.map((file) => file.split('/').pop())
+    for (const subset of ['arabic', 'latin']) {
+      for (const weight of [400, 600, 800]) {
+        expect(names).toContain(`cairo-${subset}-${weight}-normal.woff2`)
+      }
+    }
     for (const file of files) expect(existsSync(new URL(file, import.meta.url)), file).toBe(true)
   })
 
