@@ -21,7 +21,10 @@ export default defineConfig(
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
     plugins: { 'better-tailwindcss': betterTailwindcss },
+    // The stylesheet that defines which classes exist.
+    settings: { 'better-tailwindcss': { entryPoint: 'packages/ui/src/styles/globals.css' } },
     rules: {
+      'better-tailwindcss/no-unknown-classes': 'error',
       // The plugin's default selectors cover className, cn() and cva().
       'better-tailwindcss/no-restricted-classes': ['error', { restrict: restrictedPhysicalClasses }],
     },
