@@ -24,3 +24,45 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # The Supabase CLI version comes from the lockfile.
+      - run: pnpm install --frozen-lockfile
+      # Applies every migration. Auth stays because profiles follow auth.users.
+      - name: Start the local database
+        run: >-
+          pnpm supabase start --exclude
+          realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - run: pnpm supabase test db
+      - run: pnpm supabase db lint --fail-on error
+      # Last on purpose, so stale types never hide the test results.
+      - name: Compare database.types.ts with the migrations
+        shell: bash
+        run: |
+          committed=packages/shared/src/database.types.ts
+          generated="$RUNNER_TEMP/database.types.ts"
+          pnpm --silent supabase gen types > "$generated"
+          if [ ! -f "$committed" ]; then
+            cat "$generated"
+            echo "::error::$committed does not exist. Run pnpm db:types and commit the file."
+            exit 1
+          fi
+          # Hosted projects add an __InternalSupabase block that the local stack does not have.
+          strip_internal() {
+            sed -e '/^  \/\/ Allows to automatically instantiate createClient/d' \
+                -e '/^  \/\/ instead of createClient</d' \
+                -e '/^  __InternalSupabase: {$/,/^  }$/d' "$1"
+          }
+          if ! diff -u <(strip_internal "$committed") <(strip_internal "$generated"); then
+            echo "::error file=$committed::Types do not match the migrations. Run pnpm db:types and commit the file."
+            exit 1
+          fi
