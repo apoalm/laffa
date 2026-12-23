@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Search } from 'lucide-react'
-import { type ComponentProps, type ReactNode, useState } from 'react'
+import { type ComponentProps, createRef, type ReactNode, useState } from 'react'
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { Badge } from './badge'
@@ -56,11 +56,87 @@ describe('Button', () => {
         Send
       </Button>,
     )
-    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Send' })
-    expect(button.disabled).toBe(true)
+    const button = screen.getByRole('button', { name: 'Send' })
+    expect(button.getAttribute('aria-disabled')).toBe('true')
     expect(button.getAttribute('aria-busy')).toBe('true')
     await userEvent.click(button)
+    await userEvent.click(button)
+    await userEvent.keyboard('{Enter} ')
     expect(onClick).not.toHaveBeenCalled()
+  })
+
+  test('keeps keyboard focus when it starts loading', async () => {
+    const onClick = vi.fn()
+    const { rerender } = render(<Button onClick={onClick}>Send</Button>)
+    await userEvent.tab()
+    rerender(
+      <Button loading onClick={onClick}>
+        Send
+      </Button>,
+    )
+    const button = screen.getByRole('button')
+    expect(document.activeElement).toBe(button)
+    expect(button.hasAttribute('disabled')).toBe(false)
+    await userEvent.keyboard('{Enter}')
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  test('does not submit its form while loading', async () => {
+    const onSubmit = vi.fn((event: { preventDefault(): void }) => event.preventDefault())
+    render(
+      <form onSubmit={onSubmit}>
+        <input aria-label="Name" />
+        <Button type="submit" loading>
+          Send
+        </Button>
+      </form>,
+    )
+    await userEvent.click(screen.getByRole('button'))
+    await userEvent.type(screen.getByRole('textbox'), 'a{Enter}')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  test('is natively disabled when disabled', () => {
+    render(<Button disabled>Send</Button>)
+    expect(screen.getByRole<HTMLButtonElement>('button').disabled).toBe(true)
+  })
+
+  test('makes a disabled link inert', async () => {
+    const onClick = vi.fn()
+    const onParent = vi.fn()
+    render(
+      <div onClick={onParent}>
+        <Button asChild disabled>
+          <a href="#next" onClick={onClick}>
+            Next
+          </a>
+        </Button>
+      </div>,
+    )
+    const link = screen.getByRole('link', { name: 'Next' })
+    expect(link.getAttribute('aria-disabled')).toBe('true')
+    expect(link.hasAttribute('aria-busy')).toBe(false)
+    expect(link.className).toContain('aria-disabled:bg-sand-300')
+    expect(fireEvent.click(link)).toBe(false)
+    link.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onClick).not.toHaveBeenCalled()
+    expect(onParent).not.toHaveBeenCalled()
+  })
+
+  test('leaves an enabled link working', () => {
+    const onClick = vi.fn()
+    render(
+      <Button asChild>
+        <a href="#next" onClick={onClick}>
+          Next
+        </a>
+      </Button>,
+    )
+    const link = screen.getByRole('link')
+    expect(link.hasAttribute('aria-disabled')).toBe(false)
+    fireEvent.click(link)
+    expect(onClick).toHaveBeenCalledOnce()
   })
 
   test('is pressable and not busy by default', async () => {
@@ -117,6 +193,44 @@ describe('Field', () => {
     expect(screen.queryByText('As on your ID')).toBeNull()
   })
 
+  test('keeps the id and description its child brings', () => {
+    render(
+      <>
+        <p id="extra">Extra</p>
+        <Field label="Name" hint="As on your ID">
+          <Input id="own-id" aria-describedby="extra" />
+        </Field>
+      </>,
+    )
+    const input = screen.getByRole('textbox', { name: 'Name' })
+    expect(input.id).toBe('own-id')
+    const described = input.getAttribute('aria-describedby')!.split(' ')
+    expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual(['Extra', 'As on your ID'])
+  })
+
+  test('can hide its label from sight but not from screen readers', () => {
+    render(
+      <Field label="Code" hideLabel>
+        <Input />
+      </Field>,
+    )
+    expect(screen.getByRole('textbox', { name: 'Code' })).toBeDefined()
+    expect(screen.getByText('Code').closest('.sr-only')).not.toBeNull()
+  })
+
+  test.each([
+    ['PhoneInput', <PhoneInput key="phone" invalid={false} />],
+    ['PasswordInput', <PasswordInput key="password" invalid={false} showLabel="Show" hideLabel="Hide" />],
+    ['OtpInput', <Otp key="otp" invalid={false} aria-label="Phone number" />],
+  ])('lets an explicit invalid={false} win over the error on %s', (_name, child) => {
+    render(
+      <Field label="Phone number" error="Wrong">
+        {child}
+      </Field>,
+    )
+    expect(screen.getByLabelText('Phone number').hasAttribute('aria-invalid')).toBe(false)
+  })
+
   test.each([
     ['PhoneInput', <PhoneInput key="phone" />],
     ['PasswordInput', <PasswordInput key="password" showLabel="Show" hideLabel="Hide" />],
@@ -152,6 +266,70 @@ describe('left to right fields in an Arabic page', () => {
   test('OtpInput', () => {
     rtl(<Otp />)
     expect(directionOf(screen.getByRole('textbox', { name: 'Code' }))).toBe('ltr')
+  })
+})
+
+describe('invalid and focus styles', () => {
+  test.each([true, 'true'] as const)('PhoneInput and PasswordInput take aria-invalid=%s', (value) => {
+    render(
+      <>
+        <PhoneInput aria-label="Mobile" aria-invalid={value} />
+        <PasswordInput aria-label="Password" aria-invalid={value} showLabel="Show" hideLabel="Hide" />
+      </>,
+    )
+    for (const name of ['Mobile', 'Password']) {
+      const input = screen.getByLabelText(name, { selector: 'input' })
+      expect(input.getAttribute('aria-invalid')).toBe('true')
+      expect(input.parentElement!.className).toContain('border-danger')
+    }
+  })
+
+  // Forced-colors mode drops shadows and border colors, but paints a transparent outline.
+  test.each([
+    ['Input', <Input key="input" aria-label="Field" />, (input: Element) => input],
+    ['PhoneInput', <PhoneInput key="phone" aria-label="Field" />, (input: Element) => input.parentElement!],
+    [
+      'PasswordInput',
+      <PasswordInput key="password" aria-label="Field" showLabel="Show" hideLabel="Hide" />,
+      (input: Element) => input.parentElement!,
+    ],
+  ])('%s keeps a focus outline for forced colors', (_name, element, box) => {
+    const { container } = render(element)
+    const input = screen.getByLabelText('Field', { selector: 'input' })
+    expect(box(input).className).toMatch(/focus(-visible|-within)?:outline-transparent/)
+    expect(container.innerHTML).not.toContain('outline-none')
+  })
+
+  test('the focused OtpInput box keeps one too', async () => {
+    const { container } = render(<Otp />)
+    await userEvent.click(screen.getByRole('textbox'))
+    await waitFor(() => expect(container.querySelectorAll('.outline-transparent')).toHaveLength(1))
+  })
+
+  const redBoxes = (container: HTMLElement) => container.querySelectorAll('.border-danger').length
+
+  test('a disabled OtpInput is never red', () => {
+    const { container } = render(
+      <Field label="Code" error="Expired">
+        <Otp disabled invalid />
+      </Field>,
+    )
+    expect(redBoxes(container)).toBe(0)
+  })
+
+  test('an enabled OtpInput is red inside a Field with an error, unless told otherwise', () => {
+    const { container, rerender } = render(
+      <Field label="Code" error="Wrong">
+        <Otp />
+      </Field>,
+    )
+    expect(redBoxes(container)).toBe(6)
+    rerender(
+      <Field label="Code" error="Wrong">
+        <Otp invalid={false} />
+      </Field>,
+    )
+    expect(redBoxes(container)).toBe(0)
   })
 })
 
@@ -194,6 +372,16 @@ describe('OtpInput', () => {
     await userEvent.type(screen.getByRole('textbox'), '٤a8-')
     expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('48')
     expect(onChange).toHaveBeenLastCalledWith('48')
+  })
+
+  test('gives a form library its ref and blur', async () => {
+    const ref = createRef<HTMLInputElement>()
+    const onBlur = vi.fn()
+    render(<Otp ref={ref} onBlur={onBlur} />)
+    expect(ref.current).toBe(screen.getByRole('textbox'))
+    act(() => ref.current!.focus())
+    await userEvent.tab()
+    expect(onBlur).toHaveBeenCalledOnce()
   })
 
   test('can be invalid or disabled', () => {
@@ -293,11 +481,54 @@ describe('Badge and EmptyState', () => {
   })
 })
 
+describe('EmptyState size', () => {
+  test('is a section heading by default and the page heading for a whole page', () => {
+    const { rerender } = render(<EmptyState icon={Search} title="Empty" description="Nothing" />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Empty' }).className).toContain('text-h3')
+    rerender(<EmptyState size="page" icon={Search} title="Suspended" description="Call us" />)
+    expect(screen.getByRole('heading', { level: 1, name: 'Suspended' }).className).toContain('text-h1')
+    expect(screen.getByText('Call us').className).toContain('text-body')
+  })
+})
+
 describe('Toaster', () => {
-  test('shows a message with its action, in the given direction', async () => {
+  beforeAll(() => {
     window.matchMedia ??= vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} })
+  })
+  afterEach(() => {
+    act(() => {
+      toast.dismiss()
+    })
+  })
+
+  test('takes its region name from the caller', () => {
+    render(<Toaster dir="rtl" containerAriaLabel="الإشعارات" />)
+    expect(screen.getByRole('region', { name: /^الإشعارات/ })).toBeDefined()
+  })
+
+  test('adds passed options and icons to its own instead of replacing them', async () => {
+    render(
+      <Toaster
+        dir="ltr"
+        containerAriaLabel="Notifications"
+        icons={{ info: <span /> }}
+        toastOptions={{ duration: 100000, classNames: { title: 'underline' } }}
+      />,
+    )
+    act(() => {
+      toast.success('Saved')
+    })
+    const title = await screen.findByText('Saved')
+    expect(title.className).toContain('underline')
+    expect(title.className).toContain('text-option')
+    const item = title.closest('[data-sonner-toast]')!
+    expect(item.className).toContain('bg-navy-800')
+    expect(item.querySelector('svg.text-teal-300')).not.toBeNull()
+  })
+
+  test('shows a message with its action, in the given direction', async () => {
     const undo = vi.fn()
-    render(<Toaster dir="rtl" />)
+    render(<Toaster dir="rtl" containerAriaLabel="Notifications" />)
     act(() => {
       toast.success('Added to cart', { action: { label: 'Undo', onClick: undo } })
     })

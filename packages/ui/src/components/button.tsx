@@ -6,7 +6,7 @@ import type { ComponentProps, MouseEvent } from 'react'
 import { cn } from '../lib/utils'
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full text-center text-body leading-6 font-extrabold select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none aria-busy:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full text-center text-body leading-6 font-extrabold select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none aria-disabled:cursor-default [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
@@ -29,7 +29,7 @@ const buttonVariants = cva(
 
 type ButtonProps = ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
-    /** Locks the button and shows a spinner, keeping the variant's colors. */
+    /** Ignores presses and shows a spinner, keeping the variant's colors and keyboard focus. */
     loading?: boolean
     asChild?: boolean
   }
@@ -43,31 +43,41 @@ export function Button({
   asChild = false,
   disabled,
   onClickCapture,
+  onAuxClickCapture,
   children,
   ...props
 }: ButtonProps) {
   const Component = asChild ? Slot.Root : 'button'
 
-  // A link has no disabled state, so stop the press before it reaches the child.
-  function blockWhileLoading(event: MouseEvent<HTMLButtonElement>) {
-    if (!loading) return onClickCapture?.(event)
-    event.preventDefault()
-    event.stopPropagation()
+  // A link has no disabled state, and a loading button must stay focusable: both are
+  // marked aria-disabled, and presses (Enter and form submission included) stop here.
+  const inert = loading || (asChild && disabled)
+  const look = disabled && !loading
+
+  function guard(handler?: (event: MouseEvent<HTMLButtonElement>) => void) {
+    return (event: MouseEvent<HTMLButtonElement>) => {
+      if (!inert) return handler?.(event)
+      event.preventDefault()
+      event.stopPropagation()
+    }
   }
 
   return (
     <Component
       className={cn(
         buttonVariants({ variant, size, block }),
-        !loading && 'disabled:border-transparent disabled:bg-sand-300 disabled:text-sand-700',
-        !loading && variant === 'ghost' && 'disabled:bg-transparent disabled:text-sand-600',
+        look && 'disabled:border-transparent disabled:bg-sand-300 disabled:text-sand-700',
+        look && variant === 'ghost' && 'disabled:bg-transparent disabled:text-sand-600',
+        look && asChild && 'aria-disabled:border-transparent aria-disabled:bg-sand-300 aria-disabled:text-sand-700',
+        look && asChild && variant === 'ghost' && 'aria-disabled:bg-transparent aria-disabled:text-sand-600',
         className,
       )}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      aria-disabled={(asChild && loading) || undefined}
-      onClickCapture={blockWhileLoading}
+      disabled={asChild ? undefined : disabled}
       {...props}
+      aria-busy={loading || undefined}
+      aria-disabled={inert || undefined}
+      onClickCapture={guard(onClickCapture)}
+      onAuxClickCapture={guard(onAuxClickCapture)}
     >
       {loading && <LoaderCircle aria-hidden className="animate-spin" />}
       <Slot.Slottable>{children}</Slot.Slottable>

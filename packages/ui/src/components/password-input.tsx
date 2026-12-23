@@ -2,7 +2,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { type ComponentProps, useState } from 'react'
 
 import { cn } from '../lib/utils'
-import { fieldGroup, fieldText } from './field-box'
+import { fieldGroup, fieldText, isAriaInvalid } from './field-box'
 
 type PasswordInputProps = Omit<ComponentProps<'input'>, 'type'> & {
   invalid?: boolean
@@ -13,7 +13,7 @@ type PasswordInputProps = Omit<ComponentProps<'input'>, 'type'> & {
 
 export function PasswordInput({ className, invalid, showLabel, hideLabel, ...props }: PasswordInputProps) {
   const [visible, setVisible] = useState(false)
-  const isInvalid = invalid || props['aria-invalid'] === true
+  const isInvalid = invalid ?? isAriaInvalid(props['aria-invalid'])
   const Icon = visible ? EyeOff : Eye
   return (
     <div dir="ltr" className={cn(fieldGroup, isInvalid && 'border-danger focus-within:border-danger', className)}>
@@ -23,7 +23,7 @@ export function PasswordInput({ className, invalid, showLabel, hideLabel, ...pro
         {...props}
         type={visible ? 'text' : 'password'}
         aria-invalid={isInvalid || undefined}
-        className={cn(fieldText, 'min-w-0 flex-1 bg-transparent ps-4')}
+        className={cn(fieldText, 'outline-hidden min-w-0 flex-1 bg-transparent ps-4')}
       />
       <button
         type="button"

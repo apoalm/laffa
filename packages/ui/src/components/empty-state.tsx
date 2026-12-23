@@ -14,7 +14,14 @@ const shapes = {
   circle: 'size-16 rounded-full',
 }
 
+// 'page' is for a state that is the whole screen, such as a suspended account.
+const sizes = {
+  default: { Title: 'h2', title: 'text-h3', description: 'text-option' },
+  page: { Title: 'h1', title: 'text-h1', description: 'text-body' },
+} as const
+
 type EmptyStateProps = {
+  size?: keyof typeof sizes
   icon: LucideIcon
   tone?: keyof typeof tones
   shape?: keyof typeof shapes
@@ -27,17 +34,19 @@ export function EmptyState({
   icon: Icon,
   tone = 'orange',
   shape = 'tile',
+  size = 'default',
   title,
   description,
   action,
 }: EmptyStateProps) {
+  const { Title, ...text } = sizes[size]
   return (
     <div className="flex flex-col items-center gap-3 text-center">
       <div className={cn('flex items-center justify-center', shapes[shape], tones[tone])}>
         <Icon aria-hidden className="size-7" />
       </div>
-      <h2 className="text-h3">{title}</h2>
-      {description && <p className="max-w-70 text-option text-muted-foreground">{description}</p>}
+      <Title className={text.title}>{title}</Title>
+      {description && <p className={cn('max-w-70 text-muted-foreground', text.description)}>{description}</p>}
       {action}
     </div>
   )

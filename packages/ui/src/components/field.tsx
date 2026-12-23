@@ -1,13 +1,16 @@
 import { Label } from 'radix-ui'
-import { cloneElement, type ReactElement, type ReactNode, useId } from 'react'
+import { cloneElement, type ComponentProps, type ReactElement, type ReactNode, useId } from 'react'
 
+import { cn } from '../lib/utils'
 import { Badge } from './badge'
 import { FieldError } from './field-error'
 
-type ControlProps = { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }
+type ControlProps = Pick<ComponentProps<'input'>, 'id' | 'aria-describedby' | 'aria-invalid'>
 
 type FieldProps = {
   label: string
+  /** Keeps the label for screen readers only. */
+  hideLabel?: boolean
   hint?: string
   /** Replaces the hint and marks the input invalid. */
   error?: string
@@ -17,7 +20,7 @@ type FieldProps = {
   children: ReactElement<ControlProps>
 }
 
-export function Field({ label, hint, error, labelIcon, optionalLabel, children }: FieldProps) {
+export function Field({ label, hideLabel, hint, error, labelIcon, optionalLabel, children }: FieldProps) {
   const generatedId = useId()
   const id = children.props.id ?? generatedId
   const messageId = `${id}-message`
@@ -27,7 +30,7 @@ export function Field({ label, hint, error, labelIcon, optionalLabel, children }
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
+      <div className={cn('flex items-center gap-2', hideLabel && 'sr-only')}>
         <Label.Root htmlFor={id} className="flex items-center gap-2 text-small font-semibold [&_svg]:size-4">
           {labelIcon && <span aria-hidden>{labelIcon}</span>}
           {label}

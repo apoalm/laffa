@@ -10,7 +10,7 @@ export function Input({ className, dir = 'auto', ...props }: ComponentProps<'inp
       className={cn(
         fieldBox,
         fieldText,
-        'px-4 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-navy-100 disabled:bg-transparent aria-invalid:border-danger',
+        'px-4 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-navy-100 focus-visible:outline-2 focus-visible:outline-transparent disabled:bg-transparent aria-invalid:border-danger',
         className,
       )}
       {...props}
