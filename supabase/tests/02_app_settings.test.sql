@@ -6,9 +6,9 @@ insert into auth.users (id, phone) values
   ('00000000-0000-4000-8000-000000000001', '201000000001'),
   ('00000000-0000-4000-8000-000000000003', '201000000003'),
   ('00000000-0000-4000-8000-000000000004', '201000000004');
-update public.profiles set status = 'active' where id = '00000000-0000-4000-8000-000000000001';
-update public.profiles set role = 'admin', status = 'active' where id = '00000000-0000-4000-8000-000000000003';
-update public.profiles set role = 'admin', status = 'suspended' where id = '00000000-0000-4000-8000-000000000004';
+update public.profiles set status = 'active', full_name = 'Customer' where id = '00000000-0000-4000-8000-000000000001';
+update public.profiles set role = 'admin', status = 'active', full_name = 'Active Admin' where id = '00000000-0000-4000-8000-000000000003';
+update public.profiles set role = 'admin', status = 'suspended', full_name = 'Suspended Admin' where id = '00000000-0000-4000-8000-000000000004';
 
 -- the only row
 
