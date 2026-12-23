@@ -66,7 +66,7 @@ select name
 from app_functions
 where schema = 'public'
   and has_function_privilege('anon', oid, 'execute')
-  and name <> all (array[]::text[]);
+  and name <> all (array['public.phone_status(p_phone text)']);
 
 -- usage on a sequence allows nextval, which writes to it.
 create temp view anon_writable_relations as
