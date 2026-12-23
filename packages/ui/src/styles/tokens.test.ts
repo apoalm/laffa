@@ -177,7 +177,7 @@ describe('type scale', () => {
 
 // Classes of the design table whose theme variable is named differently.
 const radiusNames: Record<string, string> = { '[20px]': 'dialog', 't-3xl': '3xl' }
-// rounded-full is built into Tailwind, and the tile shape is not a token.
+// rounded-full is built into Tailwind.
 const radii = tableRows('## 4. الزوايا')
   .slice(2)
   .filter(([name = '']) => name.startsWith('rounded-') && name !== 'rounded-full')
@@ -185,10 +185,13 @@ const radii = tableRows('## 4. الزوايا')
     const suffix = name.slice('rounded-'.length)
     return [radiusNames[suffix] ?? suffix, /^\d+px/.exec(value)?.[0]] as const
   })
+// The tile row has no class name: its first value is the top corners, the bottom ones are rounded-xl.
+const tile = /^(\d+px) \1 12px 12px$/.exec(tableRows('## 4. الزوايا').at(-1)?.[1] ?? '')?.[1]
+radii.push(['tile', tile])
 
 describe('radius', () => {
-  test('parses the 5 radii of the design and the theme has no other', () => {
-    expect(radii).toHaveLength(5)
+  test('the theme has the radii of the design and no other', () => {
+    expect(radii).toHaveLength(6)
     expect(themeNames('--radius-')).toEqual(radii.map(([name]) => name).sort())
   })
 
