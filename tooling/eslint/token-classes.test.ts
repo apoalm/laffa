@@ -67,6 +67,23 @@ const banned = [
   'font-(--x)',
   '!text-(--x)',
   'bg-(--x)!',
+  // a /modifier does not make an arbitrary value acceptable
+  'bg-[#fff]/50',
+  'text-[#D43F0C]/80',
+  'hover:bg-[#000]/10',
+  'border-[#eee]/40',
+  'ring-[red]/30',
+  'from-[#000]/60',
+  'bg-(--x)/50',
+  'text-(--x)/50',
+  'bg-[#fff]/50!',
+  '!bg-[#fff]/[0.5]',
+  'bg-[#fff]/(--x)',
+  'text-[13px]/6',
+  'text-[13px]/tight',
+  'shadow-[0_0_4px_red]/50',
+  'text-h3/[20px]',
+  'text-body/(--x)',
 ]
 
 const allowed = [
@@ -96,6 +113,11 @@ const allowed = [
   'data-[state=open]:bg-primary',
   '[&_svg]:size-4',
   'supports-[color:red]:flex',
+  'bg-scrim/80',
+  'bg-primary/50',
+  'w-1/2',
+  'inset-x-1/2',
+  'aspect-16/7',
 ]
 
 describe('restrictedArbitraryClasses', () => {

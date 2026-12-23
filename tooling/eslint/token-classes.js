@@ -7,7 +7,8 @@ const message = 'Arbitrary value "$0" bypasses the design system. Add a token in
 
 // Variants, then the important modifier, before the utility; the other important position after it.
 const start = '^(.*:)?!?'
-const end = '!?$'
+// An optional /modifier (opacity, line height) does not make an arbitrary value acceptable.
+const end = '(/(\\[.*\\]|\\(.*\\)|[^\\[\\]()/]+))?!?$'
 
 /** @param {string} utility A regular expression source for one utility. */
 const restrict = (utility) => ({ pattern: `${start}(${utility})${end}`, message })
