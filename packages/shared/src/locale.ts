@@ -1,0 +1,17 @@
+export type Locale = 'ar' | 'en'
+export type Direction = 'rtl' | 'ltr'
+
+const isLocale = (value: unknown): value is Locale => value === 'ar' || value === 'en'
+
+export function directionOf(locale: Locale): Direction {
+  return locale === 'ar' ? 'rtl' : 'ltr'
+}
+
+/** Picks the first supported value: cookie, profile, admin default, then Arabic. */
+export function resolveLocale(sources: {
+  cookie?: string | null
+  profile?: string | null
+  fallback?: string | null
+}): Locale {
+  return [sources.cookie, sources.profile, sources.fallback].find(isLocale) ?? 'ar'
+}

@@ -597,7 +597,9 @@ laffa/
 - مكونات shadcn اللي فيها left أو right تتظبط مرة واحدة في `packages/ui`.
 - **الأرقام:** لاتيني (123) في اللغتين، عن طريق `formatPrice(value, locale)` و`formatNumber(value, locale)` في `packages/shared`:
   ```ts
-  new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { style: 'currency', currency: 'EGP', numberingSystem: 'latn' })
+  // القيمة بالقروش. Intl للرقم بس (من غير كسور لو مفيش قروش، وإلا 2)، والعملة بنركّبها بإيدنا
+  const amount = new Intl.NumberFormat('en-EG', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(cents / 100)
+  locale === 'ar' ? `${amount}\u00A0ج.م` : `EGP\u00A0${amount}`   // 150 ج.م و EGP 150، والكسور 33.75 ج.م
   ```
 - التواريخ: date-fns بالـ locale بتاع المستخدم (`ar` أو `enUS`).
 - حقول الموبايل والكوبون وكلمة السر: `dir="ltr"`. والنصوص اللي المستخدم بيكتبها: `dir="auto"`.
