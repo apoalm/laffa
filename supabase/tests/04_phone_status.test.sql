@@ -172,27 +172,5 @@ set local request.headers = '{"cf-connecting-ip": "203.0.113.7"}';
 select throws_ok($$select public.phone_status('123')$$, 'P0001', 'invalid_phone', 'a bad phone with an ip is still invalid_phone');
 reset role;
 
-do $$
-declare answer text;
-begin
-  raise warning 'PROBE json path: %', to_jsonb('registered'::public.phone_state) ->> 0;
-  begin
-    select (to_jsonb(public.phone_status('+201000000002')) ->> 0)::integer::text into answer;
-    raise warning 'PROBE cast: %', answer;
-  exception when others then raise warning 'PROBE cast: % %', sqlstate, sqlerrm;
-  end;
-  begin
-    select (to_jsonb(public.phone_status('+201000000001')) ->> 0 like 'ne\')::text into answer;
-    raise warning 'PROBE like new: %', answer;
-  exception when others then raise warning 'PROBE like new: % %', sqlstate, sqlerrm;
-  end;
-  begin
-    select (to_jsonb(public.phone_status('+201000000002')) ->> 0 like 'ne\')::text into answer;
-    raise warning 'PROBE like registered: %', answer;
-  exception when others then raise warning 'PROBE like registered: % %', sqlstate, sqlerrm;
-  end;
-end;
-$$;
-
 select * from finish();
 rollback;

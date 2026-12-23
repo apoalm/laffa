@@ -38,7 +38,8 @@ comment on function private.trim_whitespace(text) is
 -- phone lookup
 
 -- not text: the data api lets a caller cast the result (?select=pgrst_scalar::integer). casting text fails after
--- the call, with the answer in the error, and the rollback uncounts the call. an enum has no such cast.
+-- the call, with the answer in the error, and the rollback uncounts the call. an enum has no direct cast to integer.
+-- this does not cover a cast through a json path (->>0::integer), which still turns the answer into text.
 create type public.phone_state as enum ('new', 'registered');
 
 create table private.phone_status_requests (
@@ -144,10 +145,10 @@ begin
       and p.status <> 'incomplete'
       and private.has_login(p.id)
   ) then
-    return 'registered';
+    return 'registered'::public.phone_state;
   end if;
 
-  return 'new';
+  return 'new'::public.phone_state;
 end;
 $$;
 
