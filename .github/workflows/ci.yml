@@ -43,7 +43,8 @@ jobs:
           pnpm supabase start --exclude
           realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: pnpm supabase test db
-      - run: pnpm supabase db lint --fail-on error
+      # Only our schemas: a function shipped with the Supabase image fails its own lint.
+      - run: pnpm supabase db lint --schema public,private --fail-on error
       # Last on purpose, so stale types never hide the test results.
       - name: Compare database.types.ts with the migrations
         shell: bash
