@@ -27,12 +27,18 @@ export function normalizeDatabaseTypes(source) {
             const name = factory.createStringLiteral(next.name.text)
             return factory.updatePropertySignature(next, next.modifiers, name, next.questionToken, next.type)
           }
-          if (ts.isPropertyAssignment(next) && ts.isIdentifier(next.name)) {
+          // Always a new node: the printer copies line breaks between nodes it did not create.
+          if (
+            ts.isPropertyAssignment(next) &&
+            (ts.isIdentifier(next.name) || ts.isStringLiteral(next.name))
+          ) {
             return factory.createPropertyAssignment(
               factory.createStringLiteral(next.name.text),
               next.initializer,
             )
           }
+          // The factory puts back the parentheses that the parent type needs.
+          if (ts.isParenthesizedTypeNode(next)) return next.type
           if (ts.isStringLiteral(next)) return factory.createStringLiteral(next.text)
           // Copying the list drops a trailing comma.
           if (ts.isObjectLiteralExpression(next)) {

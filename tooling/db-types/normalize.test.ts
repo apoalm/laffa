@@ -22,8 +22,14 @@ export type Database = {
           }
         }
 }
+export type Pick<
+  Name extends string,
+  Key extends Name extends "a"
+    ? "b"
+    : never = never
+> = Key
 export const Constants = {
-  "public": { Enums: { "app_locale": ["ar", "en"] } }
+  "public": { Enums: { "app_locale": ["ar", "en"],"app_role": ["admin"] } }
 } as const
 `
 
@@ -54,6 +60,11 @@ export type Database = {
   }
 }
 
+export type Pick<
+  Name extends string,
+  Key extends (Name extends "a" ? "b" : never) = never,
+> = Key
+
 export const Constants = {
   public: {
     Enums: {
@@ -61,6 +72,7 @@ export const Constants = {
         "ar",
         "en",
       ],
+      app_role: ["admin"],
     },
   },
 } as const
@@ -81,5 +93,13 @@ describe('normalizeDatabaseTypes', () => {
     const changed = hosted.replace(from, to)
     expect(changed).not.toBe(hosted)
     expect(normalizeDatabaseTypes(changed)).not.toBe(normalizeDatabaseTypes(hosted))
+  })
+
+  test.each([
+    ['type A = ("a" | "b")[]', 'type A = "a" | "b"[]'],
+    ['type A = ("a" extends "b" ? "c" : "d") | "e"', 'type A = "a" extends "b" ? "c" : "d" | "e"'],
+    ['type A = keyof ("a" | "b")', 'type A = keyof "a" | "b"'],
+  ])('keeps parentheses that change the meaning of %s', (withParens, without) => {
+    expect(normalizeDatabaseTypes(withParens)).not.toBe(normalizeDatabaseTypes(without))
   })
 })
