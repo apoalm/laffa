@@ -28,7 +28,7 @@ export const fullNameSchema = z
 
 export const inviteCodeSchema = z
   .string(code('invite_code_not_found'))
-  .trim()
-  .toUpperCase()
+  .transform(toLatinDigits)
+  .pipe(z.string().trim().toUpperCase())
   .transform((value) => value || undefined)
   .optional()

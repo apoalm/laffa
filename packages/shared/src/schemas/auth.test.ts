@@ -56,6 +56,10 @@ describe('inviteCodeSchema', () => {
     expect(inviteCodeSchema.parse('  ab12cd ')).toBe('AB12CD')
   })
 
+  it('converts Arabic-Indic digits', () => {
+    expect(inviteCodeSchema.parse(' ab١٢۳ ')).toBe('AB123')
+  })
+
   test.each([undefined, '', '   '])('%j becomes undefined', (v) => {
     expect(inviteCodeSchema.parse(v)).toBeUndefined()
   })

@@ -13,7 +13,8 @@ const PHONE_NOISE = /[\s().\-\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g
 export function normalizeEgyptPhone(input: string): string | null {
   const national = toLatinDigits(input)
     .replace(PHONE_NOISE, '')
-    .replace(/^(\+20|0020)/, '')
+    // The country code may come without a plus, as Supabase returns it.
+    .replace(/^(\+20|0020|20(?=\d{10}$))/, '')
     .replace(/^0/, '')
   return /^1[0125]\d{8}$/.test(national) ? `+20${national}` : null
 }
