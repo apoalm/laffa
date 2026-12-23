@@ -51,19 +51,16 @@ jobs:
         run: |
           committed=packages/shared/src/database.types.ts
           generated="$RUNNER_TEMP/database.types.ts"
-          pnpm --silent supabase gen types > "$generated"
+          pnpm --silent supabase gen types --schema public > "$generated"
           if [ ! -f "$committed" ]; then
             cat "$generated"
             echo "::error::$committed does not exist. Run pnpm db:types and commit the file."
             exit 1
           fi
-          # Hosted projects add an __InternalSupabase block that the local stack does not have.
-          strip_internal() {
-            sed -e '/^  \/\/ Allows to automatically instantiate createClient/d' \
-                -e '/^  \/\/ instead of createClient</d' \
-                -e '/^  __InternalSupabase: {$/,/^  }$/d' "$1"
-          }
-          if ! diff -u <(strip_internal "$committed") <(strip_internal "$generated"); then
+          # The hosted and local generators differ in layout, so compare a normalized form.
+          node tooling/db-types/print.js "$committed" > "$RUNNER_TEMP/committed.ts"
+          node tooling/db-types/print.js "$generated" > "$RUNNER_TEMP/migrations.ts"
+          if ! diff -u "$RUNNER_TEMP/committed.ts" "$RUNNER_TEMP/migrations.ts"; then
             echo "::error file=$committed::Types do not match the migrations. Run pnpm db:types and commit the file."
             exit 1
           fi

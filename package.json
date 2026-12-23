@@ -14,7 +14,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tooling/tsconfig.json && turbo run typecheck",
     "test": "vitest run",
-    "db:types": "pnpm supabase gen types --remote > packages/shared/src/database.types.ts"
+    "db:types": "pnpm supabase gen types --remote --schema public > packages/shared/src/database.types.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
