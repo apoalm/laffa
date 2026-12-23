@@ -3,8 +3,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(12);
 
+-- catalog names use collation "C", which pgtap cannot compare with plain text.
 create temp view tables_without_rls as
-select format('%I.%I', n.nspname, c.relname) as name
+select format('%I.%I', n.nspname, c.relname) collate "default" as name
 from pg_class as c
 join pg_namespace as n on n.oid = c.relnamespace
 where n.nspname in ('public', 'private')
@@ -21,7 +22,7 @@ select
   p.prosecdef,
   p.proconfig,
   n.nspname as schema,
-  format('%I.%I(%s)', n.nspname, p.proname, pg_get_function_identity_arguments(p.oid)) as name
+  format('%I.%I(%s)', n.nspname, p.proname, pg_get_function_identity_arguments(p.oid)) collate "default" as name
 from pg_proc as p
 join pg_namespace as n on n.oid = p.pronamespace
 where n.nspname in ('public', 'private')
@@ -45,7 +46,7 @@ where schema = 'public'
   and name <> all (array[]::text[]);
 
 create temp view public_relations as
-select c.oid, format('%I.%I', n.nspname, c.relname) as name
+select c.oid, format('%I.%I', n.nspname, c.relname) collate "default" as name
 from pg_class as c
 join pg_namespace as n on n.oid = c.relnamespace
 where n.nspname = 'public'
