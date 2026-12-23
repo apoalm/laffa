@@ -46,7 +46,7 @@ set search_path = ''
 as $$
 declare
   max_requests constant integer := 60;
-  time_window constant interval := '10 minutes';
+  time_window constant interval := interval '10 minutes';
   caller_ip constant inet := private.request_ip();
 begin
   if p_phone is null or p_phone !~ '^\+201[0125][0-9]{8}$' then
