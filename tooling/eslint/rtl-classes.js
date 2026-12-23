@@ -5,10 +5,10 @@ const message = 'Physical direction class "$0". Use a logical one (ms, me, ps, p
 /** @type {{ pattern: string; message: string }[]} */
 export const restrictedPhysicalClasses = [
   {
-    pattern: '^(.*:)?-?(m[lr]|p[lr]|left|right|scroll-[mp][lr]|rounded-(l|r|tl|tr|bl|br)|border-[lr])(-.*)?$',
+    pattern: '^(.*:)?!?-?(m[lr]|p[lr]|left|right|scroll-[mp][lr]|rounded-(l|r|tl|tr|bl|br)|border-[lr])(-.*)?!?$',
     message,
   },
-  { pattern: '^(.*:)?(text|float|clear)-(left|right)$', message },
+  { pattern: '^(.*:)?!?(text|float|clear)-(left|right)!?$', message },
 ]
 
 /**

@@ -14,6 +14,11 @@ const banned = [
   'border-r',
   'border-l-2',
   'float-right',
+  '!ml-2',
+  'text-left!',
+  'md:!pl-3',
+  'border-r!',
+  '!-mr-4',
 ]
 
 const allowed = [
@@ -27,6 +32,8 @@ const allowed = [
   'inset-x-0',
   'place-items-center',
   'slide-in-from-left-2',
+  '!ms-2',
+  'text-start!',
 ]
 
 describe('isRestricted', () => {
