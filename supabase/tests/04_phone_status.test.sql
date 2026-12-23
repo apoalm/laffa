@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(44);
 
 insert into auth.users (id, phone)
 select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, (201000000000 + n)::text
@@ -24,8 +24,10 @@ select is_empty(
   'no api role can touch the request log'
 );
 select is_empty(
-  $$select role from api_roles where has_function_privilege(role, 'private.request_ip()', 'execute')$$,
-  'no api role can call request_ip'
+  $$select role from api_roles
+    where has_function_privilege(role, 'private.request_ip()', 'execute')
+      or has_function_privilege(role, 'private.phone_status_count(inet, timestamptz)', 'execute')$$,
+  'no api role can call the helpers of phone_status'
 );
 select results_eq(
   $$select role from api_roles
@@ -55,6 +57,12 @@ select throws_ok(
   $$select public.phone_status(E'+201000000002\n')$$, 'P0001', 'invalid_phone', 'a line break after the phone is refused'
 );
 select throws_ok($$select public.phone_status('+14155550123')$$, 'P0001', 'invalid_phone', 'a foreign phone is refused');
+
+-- the data api lets a caller cast the result. a cast that fails after the call would uncount it.
+
+select throws_ok(
+  $$select public.phone_status('+201000000002')::integer$$, '42846', null, 'casting the answer is refused before the function runs'
+);
 
 -- the limit, for one ipv4
 
@@ -111,12 +119,17 @@ update private.phone_status_requests set requested_at = now() - interval '10 min
 set local role anon;
 select is(public.phone_status('+201000000002'), 'registered', 'calls 10 minutes old do not count');
 reset role;
+select is(
+  (select count(*) from private.phone_status_requests), 23::bigint,
+  'one call removes at most 100 of the 122 expired rows'
+);
+set local role anon;
+set local request.headers = '';
+select is(public.phone_status('+201000000002'), 'registered', 'a call without an ip is answered');
+reset role;
 select results_eq(
-  'select ip, count(*) from private.phone_status_requests group by ip order by ip',
-  $$values
-    ('203.0.113.7'::inet, 1::bigint), ('203.0.113.8'::inet, 1::bigint),
-    ('2001:db8:1:2::/64'::inet, 60::bigint), ('2001:db8:1:3::/64'::inet, 1::bigint)$$,
-  'a call deletes the old rows of its own ip only'
+  'select ip, count(*) from private.phone_status_requests group by ip',
+  $$values ('203.0.113.7'::inet, 1::bigint)$$, 'expired rows of every ip are removed, and rows in the window stay'
 );
 
 -- without a usable ip there is no limit and no error
@@ -158,6 +171,28 @@ set local role anon;
 set local request.headers = '{"cf-connecting-ip": "203.0.113.7"}';
 select throws_ok($$select public.phone_status('123')$$, 'P0001', 'invalid_phone', 'a bad phone with an ip is still invalid_phone');
 reset role;
+
+do $$
+declare answer text;
+begin
+  raise warning 'PROBE json path: %', to_jsonb('registered'::public.phone_state) ->> 0;
+  begin
+    select (to_jsonb(public.phone_status('+201000000002')) ->> 0)::integer::text into answer;
+    raise warning 'PROBE cast: %', answer;
+  exception when others then raise warning 'PROBE cast: % %', sqlstate, sqlerrm;
+  end;
+  begin
+    select (to_jsonb(public.phone_status('+201000000001')) ->> 0 like 'ne\')::text into answer;
+    raise warning 'PROBE like new: %', answer;
+  exception when others then raise warning 'PROBE like new: % %', sqlstate, sqlerrm;
+  end;
+  begin
+    select (to_jsonb(public.phone_status('+201000000002')) ->> 0 like 'ne\')::text into answer;
+    raise warning 'PROBE like registered: %', answer;
+  exception when others then raise warning 'PROBE like registered: % %', sqlstate, sqlerrm;
+  end;
+end;
+$$;
 
 select * from finish();
 rollback;

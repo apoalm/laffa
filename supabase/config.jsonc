@@ -18,6 +18,7 @@
     "site_url": "http://localhost:3000",
     "additional_redirect_urls": [],
     "minimum_password_length": 8,
+    "enable_anonymous_sign_ins": false,
     "email": { "enabled": false },
     "sms": {
       "enabled": true,

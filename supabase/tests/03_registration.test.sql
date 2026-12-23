@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(61);
 
 -- 1 registers as a customer, 2 to 4 as partners, 5 asks for admin, 6 tries bad names and codes.
 insert into auth.users (id, phone, raw_user_meta_data) values
@@ -8,7 +8,9 @@ insert into auth.users (id, phone, raw_user_meta_data) values
    '{"role": "admin", "status": "active", "full_name": "Mallory", "locale": "ar"}');
 insert into auth.users (id, phone)
 select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, (201000000000 + n)::text
-from generate_series(2, 13) as n;
+from generate_series(2, 16) as n
+where n <> 14;
+insert into auth.users (id) values ('00000000-0000-4000-8000-000000000014');
 
 -- 7 is a valid inviter. 8 to 11 own codes that must not work.
 update public.profiles set invite_code = 'ABC234', status = 'active', full_name = 'Inviter' where id = '00000000-0000-4000-8000-000000000007';
@@ -18,7 +20,26 @@ update public.profiles set invite_code = 'NCMPT2' where id = '00000000-0000-4000
 update public.profiles set invite_code = 'ADMNN2', role = 'admin', status = 'active', full_name = 'Admin' where id = '00000000-0000-4000-8000-000000000011';
 update public.profiles set invite_code = 'WNCDE2' where id = '00000000-0000-4000-8000-000000000006';
 
+-- 15 was an inviter, and its login is gone. 14 has no phone.
+update public.profiles set invite_code = 'DEAD22', status = 'active', full_name = 'Deleted' where id = '00000000-0000-4000-8000-000000000015';
+delete from auth.users where id = '00000000-0000-4000-8000-000000000015';
+
 -- who can call what
+
+create temp view private_functions_open_to_service_role as
+select p.proname::text collate "default" as name
+from pg_proc as p
+where p.pronamespace = 'private'::regnamespace
+  and has_function_privilege('service_role', p.oid, 'execute');
+select results_eq(
+  'select name from private_functions_open_to_service_role', array['has_login'], 'service_role executes only has_login in private'
+);
+select ok(
+  not has_function_privilege('anon', 'private.has_login(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'private.has_login(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'private.trim_whitespace(text)', 'execute'),
+  'anon and authenticated cannot execute the helpers'
+);
 
 select ok(
   not has_function_privilege('service_role', 'public.complete_registration(text, public.app_role, public.app_locale, text)', 'execute'),
@@ -42,6 +63,16 @@ set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000099", 
 select throws_ok(
   $$select public.complete_registration('Nobody', 'customer', 'ar')$$,
   'P0001', 'not_authenticated', 'a session without a profile is refused'
+);
+
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000014", "role": "authenticated"}';
+select throws_ok(
+  $$select public.complete_registration('No Phone', 'customer', 'ar')$$,
+  'P0001', 'invalid_phone', 'an account without a phone is refused'
+);
+select results_eq(
+  'select status::text, full_name from public.profiles',
+  $$values ('incomplete', null::text)$$, 'the account without a phone stays incomplete'
 );
 
 -- customer
@@ -108,6 +139,9 @@ select results_eq(
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000006", "role": "authenticated"}';
 select throws_ok($$select public.complete_registration('    ', 'customer', 'ar')$$, 'P0001', 'name_invalid', 'a name of spaces is refused');
 select throws_ok($$select public.complete_registration(E'\t\n\t', 'customer', 'ar')$$, 'P0001', 'name_invalid', 'a name of tabs and line breaks is refused');
+select throws_ok(
+  $$select public.complete_registration(E'\u00A0\u00A0', 'customer', 'ar')$$, 'P0001', 'name_invalid', 'a name of no-break spaces is refused'
+);
 select throws_ok($$select public.complete_registration(' a ', 'customer', 'ar')$$, 'P0001', 'name_invalid', 'a one letter name is refused');
 select throws_ok($$select public.complete_registration(null, 'customer', 'ar')$$, 'P0001', 'name_invalid', 'a null name is refused');
 select throws_ok(
@@ -138,7 +172,11 @@ select throws_ok(
 );
 select throws_ok(
   $$select public.complete_registration('Invited', 'customer', 'ar', 'WNCDE2')$$,
-  'P0001', 'invite_code_not_found', 'the caller''s own code is refused'
+  'P0001', 'invite_code_not_found', 'the caller''s own code is refused, because an incomplete account cannot invite'
+);
+select throws_ok(
+  $$select public.complete_registration('Invited', 'customer', 'ar', 'DEAD22')$$,
+  'P0001', 'invite_code_not_found', 'the code of an account without a login is refused'
 );
 select results_eq(
   'select status::text, full_name, invited_by from public.profiles',
@@ -146,7 +184,7 @@ select results_eq(
 );
 select results_eq(
   $$select status::text, char_length(full_name), invited_by
-    from public.complete_registration(' ' || repeat('a', 80) || ' ', 'customer', 'ar', ' abc234 ')$$,
+    from public.complete_registration(' ' || repeat('a', 80) || ' ', 'customer', 'ar', E'\u00A0 abc234 ')$$,
   $$values ('active', 80, '00000000-0000-4000-8000-000000000007'::uuid)$$,
   'after the errors, a lower case code with spaces works, and so does an 80 letter name'
 );
@@ -159,6 +197,15 @@ set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000013", 
 select results_eq(
   $$select status::text, invited_by from public.complete_registration('Blank Code', 'customer', 'ar', '   ')$$,
   $$values ('active', null::uuid)$$, 'a code of spaces counts as no code'
+);
+
+-- locale
+
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000016", "role": "authenticated"}';
+update public.profiles set locale = 'en';
+select results_eq(
+  $$select status::text, locale::text from public.complete_registration('Has Locale', 'customer', null)$$,
+  $$values ('active', 'en')$$, 'a null locale keeps the saved one'
 );
 
 -- closed accounts
@@ -206,6 +253,9 @@ select results_eq(
   $$values ('admin', 'active')$$, 'the suspended account becomes an active admin'
 );
 select throws_ok($$select public.grant_admin('+201099999999')$$, 'P0001', 'profile_not_found', 'an unknown phone is refused');
+select throws_ok(
+  $$select public.grant_admin('+201000000015')$$, 'P0001', 'profile_not_found', 'an account without a login is refused'
+);
 select throws_ok($$select public.grant_admin('123')$$, 'P0001', 'invalid_phone', 'a malformed phone is refused');
 select throws_ok($$select public.grant_admin('201000000001')$$, 'P0001', 'invalid_phone', 'a phone without a plus is refused');
 select throws_ok('select public.grant_admin(null)', 'P0001', 'invalid_phone', 'a null phone is refused');
@@ -222,6 +272,22 @@ select results_eq(
   $$values ('customer', 'incomplete')$$, 'the refused account is unchanged'
 );
 reset role;
+
+-- trimming
+
+select is(
+  private.trim_whitespace(blank || 'a' || blank || 'b' || blank), 'a' || blank || 'b',
+  'every character that javascript trims is removed from both ends only'
+)
+from (
+  select string_agg(chr(n), '' order by n) as blank
+  from (
+    select generate_series(9, 13) union all select generate_series(8192, 8202)
+    union all select unnest(array[32, 160, 5760, 8232, 8233, 8239, 8287, 12288, 65279])
+  ) as javascript_whitespace (n)
+) as sample;
+select is(private.trim_whitespace(E'\u200Bab\u200B'), E'\u200Bab\u200B', 'a character that javascript keeps is kept');
+select is(private.trim_whitespace(null), null, 'null stays null');
 
 -- a new admin works at once
 
