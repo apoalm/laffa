@@ -1,7 +1,31 @@
 {
   "name": "laffa",
   "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.15.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@laffa/web",
+    "dev:partners": "turbo run dev --filter=@laffa/partners",
+    "build": "turbo run build",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -p tooling/tsconfig.json && turbo run typecheck",
+    "test": "vitest run",
+    "db:types": "pnpm supabase gen types --remote > packages/shared/src/database.types.ts"
+  },
   "devDependencies": {
-    "supabase": "3.7.0"
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-better-tailwindcss": "4.12.0",
+    "globals": "17.15.1",
+    "supabase": "3.7.0",
+    "tailwindcss": "4.3.5",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
   }
 }
