@@ -1,13 +1,16 @@
 import type { SessionProfile } from './access'
 
-export type LoginStep =
-  | 'welcome'
-  | 'phone'
-  | 'password'
-  | 'code'
-  | 'profile'
-  | 'forgot'
-  | 'new-password'
+export const LOGIN_STEPS = [
+  'welcome',
+  'phone',
+  'password',
+  'code',
+  'profile',
+  'forgot',
+  'new-password',
+] as const
+
+export type LoginStep = (typeof LOGIN_STEPS)[number]
 
 /** Returns the step to show, given the requested one and what the user already has. */
 export function resolveLoginStep(

@@ -1,0 +1,42 @@
+{
+  "common": {
+    "wordmark": "لفه",
+    "back": "Back",
+    "home": "Back to home",
+    "retry": "Try again",
+    "language": "Language",
+    "languageName": "English",
+    "languageFailed": "We couldn’t change the language. Check your connection and try again.",
+    "notifications": "Notifications"
+  },
+  "account": {
+    "title": "Account",
+    "phone": "Mobile number",
+    "invite": {
+      "label": "Invite code",
+      "copy": "Copy invite code",
+      "copied": "Code copied.",
+      "copyFailed": "We couldn’t copy the code. Copy it by hand."
+    },
+    "signOut": "Sign out",
+    "guest": {
+      "title": "You’re browsing as a guest",
+      "body": "Sign in to place and track orders.",
+      "signIn": "Sign in"
+    },
+    "suspended": {
+      "title": "Your account is suspended",
+      "body": "To find out why and get it back, contact customer support.",
+      "call": "Contact customer support",
+      "back": "Back to start"
+    }
+  },
+  "notFound": {
+    "title": "This page doesn’t exist",
+    "body": "The link may be wrong, or the page was removed."
+  },
+  "failure": {
+    "title": "Something went wrong",
+    "body": "Try again in a moment."
+  }
+}

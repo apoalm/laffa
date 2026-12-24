@@ -7,8 +7,10 @@ describe('package entry', () => {
     expect(Object.keys(shared).sort()).toEqual([
       'APP_ERROR_CODES',
       'AppError',
+      'LOGIN_STEPS',
       'OTP_EXPIRY_SECONDS',
       'OTP_RESEND_SECONDS',
+      'createI18n',
       'directionOf',
       'formatNumber',
       'formatPhone',

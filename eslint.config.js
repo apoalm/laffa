@@ -12,7 +12,7 @@ const webOnlyModules = ['@tanstack/react-start', 'react-dom']
 const webOnlyGlobals = ['window', 'document', 'localStorage', 'sessionStorage', 'navigator']
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/.output/', '**/.nitro/', '**/.tanstack/', '**/.turbo/', '.superpowers/']),
+  globalIgnores(['**/dist/', '**/.output/', '**/.nitro/', '**/.tanstack/', '**/.turbo/', '**/routeTree.gen.ts', '.superpowers/']),
   js.configs.recommended,
   tseslint.configs.recommended,
   {
