@@ -4,7 +4,7 @@
   "project_id": "Laffa",
 
   "api": {
-    "schemas": ["public", "graphql_public"]
+    "schemas": ["public"]
   },
 
   "db": {
