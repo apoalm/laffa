@@ -1,7 +1,7 @@
 -- requests for craftsmen, and orders that start from a prescription.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(39);
 
 -- 1 and 2 are customers, 3 and 4 own pharmacies 3 and 4, 5 and 6 are craftsmen, 7 an admin, 8 a driver.
 insert into auth.users (id, phone)
@@ -37,11 +37,11 @@ declare
   new_id constant uuid := format('00000000-0000-4000-d000-%s', lpad(n::text, 12, '0'))::uuid;
 begin
   insert into public.service_requests (
-    id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en, description,
-    timing, scheduled_on, scheduled_period
+    id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en,
+    trade_name_ar, trade_name_en, description, timing, scheduled_on, scheduled_period
   )
   select new_id, '00000000-0000-4000-8000-000000000001', z.center_id, z.id, t.id, 'منى علي', z.name_ar, z.name_en,
-    'حنفية المطبخ بتنقط', timing::public.service_timing,
+    t.name_ar, t.name_en, 'حنفية المطبخ بتنقط', timing::public.service_timing,
     case when timing = 'scheduled' then date '2027-01-10' end,
     case when timing = 'scheduled' then 'afternoon'::public.day_period end
   from public.zones as z, public.trades as t where z.name_en = 'test-zone' and t.slug = 'plumber';
@@ -63,7 +63,8 @@ create function pg_temp.move_service(request_id uuid, target text) returns void 
       when target in ('pending', 'accepted') then null
       when target = 'cancelled' then quote_cents
       else 35000
-    end
+    end,
+    completed_at = case when target = 'completed' then now() end
   where id = request_id;
 $$;
 
@@ -204,6 +205,44 @@ select is(pg_temp.sees_service(), '(1,t,1,0)', 'after the job the craftsman lose
 select throws_ok('update public.service_requests set quote_cents = 1', '42501', null, 'a craftsman does not write to requests directly');
 reset role;
 
+-- the craftsman of a request that ended another way, or who was suspended
+
+set local request.jwt.claims = '';
+select pg_temp.add_service(4, 'now');
+select pg_temp.move_service('00000000-0000-4000-d000-000000000004', 'accepted');
+select pg_temp.add_service(5, 'now');
+select pg_temp.move_service('00000000-0000-4000-d000-000000000005', 'accepted');
+select pg_temp.move_service('00000000-0000-4000-d000-000000000005', 'quoted');
+select pg_temp.move_service('00000000-0000-4000-d000-000000000005', 'rejected_after_quote');
+create function pg_temp.contacts() returns text language sql as $$
+  select string_agg(right(r.id::text, 1) || ':' || (select count(*) from public.service_request_contacts as c where c.request_id = r.id), ' ' order by r.id)
+  from public.service_requests as r where right(r.id::text, 1) in ('1', '4', '5');
+$$;
+grant execute on function pg_temp.contacts() to authenticated;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", "role": "authenticated"}';
+select is(pg_temp.contacts(), '1:0 4:1 5:0', 'a cancelled or refused request hides the phone and address, an open one shows them');
+reset role;
+set local request.jwt.claims = '';
+update public.profiles set status = 'suspended' where id = '00000000-0000-4000-8000-000000000005';
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", "role": "authenticated"}';
+select is(pg_temp.contacts(), null, 'a suspended craftsman loses the open request');
+reset role;
+set local request.jwt.claims = '';
+select throws_ok(
+  $$update public.service_requests set completed_at = now() where id = '00000000-0000-4000-d000-000000000004'$$,
+  '23514', null, 'only a completed request has a time of completion'
+);
+update public.trades set is_active = false where slug = 'plumber';
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000001", "role": "authenticated"}';
+select is(
+  (select trade_name_en from public.service_requests where id = '00000000-0000-4000-d000-000000000004'), 'Plumber',
+  'a request keeps the name of a trade that was turned off'
+);
+reset role;
+
 -- prescriptions
 
 set local request.jwt.claims = '';
@@ -227,6 +266,7 @@ from public.stores as s where s.id = '00000000-0000-4000-9000-000000000003';
 create function pg_temp.move_prescription(request_id uuid, target text) returns void language sql as $$
   update public.prescription_requests set
     status = target::public.prescription_status,
+    prep_minutes = case when target in ('quoted', 'accepted') then 15 end,
     order_id = case when target = 'accepted' then '00000000-0000-4000-c000-000000000001'::uuid end
   where id = request_id;
 $$;
@@ -282,6 +322,10 @@ select lives_ok(
     ('00000000-0000-4000-e000-000000000001', 'Brufen 400', 1, false)$$,
   'an item that is not available has none'
 );
+select throws_ok(
+  $$update public.prescription_requests set status = 'quoted' where id = '00000000-0000-4000-e000-000000000001'$$,
+  '23514', null, 'a quote has a preparation time, because an accepted one starts at once'
+);
 select pg_temp.move_prescription('00000000-0000-4000-e000-000000000001', 'quoted');
 select throws_ok(
   $$update public.prescription_requests set status = 'accepted' where id = '00000000-0000-4000-e000-000000000001'$$,
@@ -293,7 +337,7 @@ select is(
       select number from public.orders union all select number from public.service_requests
       union all select number from public.prescription_requests
     ) as numbers
-  ), 5::bigint, 'orders, service requests and prescriptions never share a number'
+  ), 7::bigint, 'orders, service requests and prescriptions never share a number'
 );
 
 create function pg_temp.sees_prescription() returns text language sql as $$

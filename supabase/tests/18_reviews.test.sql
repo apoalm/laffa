@@ -1,7 +1,7 @@
 -- reviews and complaints.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 -- 1, 2 are customers, 3 and 4 own stores 3 and 4, 5 is a driver, 6 an admin, 7 and 8 craftsmen.
 insert into auth.users (id, phone)
@@ -32,10 +32,11 @@ insert into public.craftsmen (profile_id, center_id)
 select format('00000000-0000-4000-8000-00000000000%s', n)::uuid, c.id
 from generate_series(7, 8) as n, public.centers as c where c.slug = 'el-qusiya';
 insert into public.service_requests (
-  id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en, description, timing
+  id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en,
+  trade_name_ar, trade_name_en, description, timing
 )
 select format('00000000-0000-4000-d000-00000000000%s', n)::uuid, format('00000000-0000-4000-8000-00000000000%s', n)::uuid,
-  z.center_id, z.id, t.id, 'منى علي', z.name_ar, z.name_en, 'حنفية بتنقط', 'now'
+  z.center_id, z.id, t.id, 'منى علي', z.name_ar, z.name_en, t.name_ar, t.name_en, 'حنفية بتنقط', 'now'
 from generate_series(1, 2) as n, public.zones as z, public.trades as t where z.name_en = 'test-zone' and t.slug = 'plumber';
 update public.service_requests set status = 'accepted', craftsman_id = '00000000-0000-4000-8000-000000000007';
 
@@ -139,6 +140,14 @@ select is(pg_temp.visible(), '(3,1,2,1,1)', 'an admin reads everything');
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000003", "role": "authenticated"}';
 select throws_ok('update public.store_reviews set stars = 5', '42501', null, 'a merchant cannot change a review');
 select throws_ok('delete from public.store_reviews', '42501', null, 'a merchant cannot delete a review');
+reset role;
+
+set local request.jwt.claims = '';
+insert into public.complaints (reporter_id, order_id, kind, description) values
+  ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-c000-000000000001', 'refund_refused', 'المحل مرجعش الفلوس');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", "role": "authenticated"}';
+select results_eq('select kind::text from public.complaints', array['refund_refused'], 'a driver reads their own complaint, not the one of the customer');
 reset role;
 
 set local role anon;

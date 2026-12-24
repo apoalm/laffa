@@ -1,15 +1,16 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(38);
 
--- 1 is a customer, 2 a driver, 3 owns store 3, 4 an admin, 5 a suspended driver.
+-- 1 is a customer, 2 a driver, 3 owns store 3, 4 an admin, 5 a suspended driver. 6, 7, 8 are another customer, driver and merchant.
 insert into auth.users (id, phone)
 select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, (201000000000 + n)::text
-from generate_series(1, 5) as n;
+from generate_series(1, 8) as n;
 update public.profiles as p
 set full_name = 'Test', role = t.role::public.app_role, status = t.status::public.account_status
 from (values
-  (1, 'customer', 'active'), (2, 'driver', 'active'), (3, 'merchant', 'active'), (4, 'admin', 'active'), (5, 'driver', 'suspended')
+  (1, 'customer', 'active'), (2, 'driver', 'active'), (3, 'merchant', 'active'), (4, 'admin', 'active'), (5, 'driver', 'suspended'),
+  (6, 'customer', 'active'), (7, 'driver', 'active'), (8, 'merchant', 'active')
 ) as t (n, role, status)
 where p.id = format('00000000-0000-4000-8000-%s', lpad(t.n::text, 12, '0'))::uuid;
 insert into public.zones (center_id, name_ar, name_en, delivery_fee_cents)
@@ -87,6 +88,35 @@ select throws_ok(
   '23505', null, 'a top-up is paid in once'
 );
 
+select throws_ok(
+  $$insert into public.topup_requests (profile_id, amount_cents, method, receipt_path) values
+    ('00000000-0000-4000-8000-000000000002', 5000, 'instapay', 'topup_receipt/1.webp')$$,
+  '23505', null, 'a receipt is sent once'
+);
+insert into public.wallet_entries (profile_id, type, amount_cents, period_starts_on) values
+  ('00000000-0000-4000-8000-000000000007', 'subscription', -100, '2026-12-05');
+select throws_ok(
+  $$insert into public.wallet_entries (profile_id, type, amount_cents, period_starts_on) values
+    ('00000000-0000-4000-8000-000000000007', 'subscription', -100, '2026-12-05')$$,
+  '23505', null, 'a period is paid once'
+);
+select throws_ok(
+  $$insert into public.wallet_entries (profile_id, type, amount_cents) values ('00000000-0000-4000-8000-000000000007', 'subscription', -100)$$,
+  '23514', null, 'a subscription names its period'
+);
+select throws_ok(
+  $$insert into public.wallet_entries (profile_id, type, amount_cents) values ('00000000-0000-4000-8000-000000000001', 'refund', 100)$$,
+  '23514', null, 'a refund says what it is for'
+);
+select throws_ok(
+  $$insert into public.wallet_entries (profile_id, type, amount_cents, reason) values ('00000000-0000-4000-8000-000000000001', 'adjustment', 100, 'x')$$,
+  '23514', null, 'an adjustment names the admin'
+);
+select throws_ok(
+  $$update public.wallet_entries set reason = 'deleted', amount_cents = amount_cents + 1$$, 'P0001', 'row_is_final', 'clearing a reason moves no money'
+);
+select lives_ok($$update public.wallet_entries set reason = 'deleted' where reason is not null$$, 'the reason of an entry can be cleared');
+
 -- rewards, commissions and coupons
 
 insert into public.reward_rules (id, kind, orders_count, reward_cents, min_order_cents, starts_at, ends_at, is_active)
@@ -116,10 +146,10 @@ select throws_ok(
 insert into public.coupons (id, code, discount_type, percent) overriding system value values (1001, 'TEST20', 'percent', 20);
 insert into public.coupon_redemptions (coupon_id, customer_id, order_id) values
   (1001, '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-c000-000000000001');
-insert into public.wallet_entries (profile_id, type, amount_cents, reason) values
-  ('00000000-0000-4000-8000-000000000001', 'adjustment', 700, 'test'),
-  ('00000000-0000-4000-8000-000000000003', 'adjustment', -900, 'test'),
-  ('00000000-0000-4000-8000-000000000005', 'adjustment', 100, 'test');
+insert into public.wallet_entries (profile_id, type, amount_cents, reason, created_by) values
+  ('00000000-0000-4000-8000-000000000001', 'adjustment', 700, 'test', '00000000-0000-4000-8000-000000000004'),
+  ('00000000-0000-4000-8000-000000000003', 'adjustment', -900, 'test', '00000000-0000-4000-8000-000000000004'),
+  ('00000000-0000-4000-8000-000000000005', 'adjustment', 100, 'test', '00000000-0000-4000-8000-000000000004');
 
 -- who reads what: entries, balance, top-ups, statements, redemptions, grants, rules.
 
@@ -143,7 +173,14 @@ select is(pg_temp.visible(), '(1,-900,0,1,0,0,0)', 'a merchant reads their own w
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", "role": "authenticated"}';
 select is(pg_temp.visible(), '(0,,0,0,0,0,0)', 'a suspended driver reads no wallet');
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000004", "role": "authenticated"}';
-select is(pg_temp.visible(), '(6,7600,1,1,1,1,3)', 'an admin reads everything');
+select is(pg_temp.visible(), '(7,7500,1,1,1,1,3)', 'an admin reads everything');
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000006", "role": "authenticated"}';
+select is(pg_temp.visible(), '(0,,0,0,0,0,1)', 'another customer reads only the running rule');
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000007", "role": "authenticated"}';
+select is(pg_temp.visible(), '(1,-100,0,0,0,0,0)', 'another driver reads only their own wallet');
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000008", "role": "authenticated"}';
+select is(pg_temp.visible(), '(0,,0,0,0,0,0)', 'another merchant reads nothing');
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000004", "role": "authenticated"}';
 
 select throws_ok(
   $$insert into public.wallet_entries (profile_id, type, amount_cents, reason) values

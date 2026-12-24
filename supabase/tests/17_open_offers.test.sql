@@ -1,15 +1,15 @@
 -- what drivers and craftsmen see before they accept.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(35);
 
--- 1 is a customer, 3 owns store 3, 5 and 6 are drivers, 7 a plumber, 8 a painter.
+-- 1 is a customer, 2 an admin, 3 owns store 3, 5 and 6 are drivers, 7 a plumber, 8 a painter.
 insert into auth.users (id, phone)
 select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, (201000000000 + n)::text
 from generate_series(1, 8) as n;
 update public.profiles as p
 set full_name = 'Test', status = 'active', role = t.role::public.app_role
-from (values (1, 'customer'), (3, 'merchant'), (5, 'driver'), (6, 'driver'), (7, 'craftsman'), (8, 'craftsman')) as t (n, role)
+from (values (1, 'customer'), (2, 'admin'), (3, 'merchant'), (5, 'driver'), (6, 'driver'), (7, 'craftsman'), (8, 'craftsman')) as t (n, role)
 where p.id = format('00000000-0000-4000-8000-%s', lpad(t.n::text, 12, '0'))::uuid;
 insert into public.zones (center_id, name_ar, name_en, delivery_fee_cents)
 select c.id, z.name_ar, z.name_en, 1500
@@ -57,11 +57,11 @@ create function pg_temp.assign_order(n integer, driver integer) returns void lan
 $$;
 create function pg_temp.add_service(n integer, timing text) returns void language sql as $$
   insert into public.service_requests (
-    id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en, description,
-    timing, scheduled_on, scheduled_period
+    id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en,
+    trade_name_ar, trade_name_en, description, timing, scheduled_on, scheduled_period
   )
   select pg_temp.request_id(n), '00000000-0000-4000-8000-000000000001', z.center_id, z.id, t.id, 'منى علي',
-    z.name_ar, z.name_en, 'حنفية بتنقط', timing::public.service_timing,
+    z.name_ar, z.name_en, t.name_ar, t.name_en, 'حنفية بتنقط', timing::public.service_timing,
     case when timing = 'scheduled' then date '2027-01-10' + n end,
     case when timing = 'scheduled' then 'morning'::public.day_period end
   from public.zones as z, public.trades as t where z.name_en = 'test-customer-zone' and t.slug = 'plumber';
@@ -104,7 +104,7 @@ select is_empty('select order_id from public.order_offers', 'a cancelled order i
 
 select columns_are(
   'public', 'order_offers', array[
-    'order_id', 'center_id', 'store_name', 'store_zone_ar', 'store_zone_en', 'zone_ar', 'zone_en',
+    'order_id', 'center_id', 'store_name', 'store_name_en', 'store_zone_ar', 'store_zone_en', 'zone_ar', 'zone_en',
     'pay_store_cents', 'collect_cents', 'earn_cents', 'prep_minutes', 'created_at'
   ], 'an offer says nothing about the customer but the zone'
 );
@@ -149,19 +149,19 @@ select is(
 );
 
 update public.drivers set free_until = now() - interval '1 day' where profile_id = '00000000-0000-4000-8000-000000000005';
-insert into public.wallet_entries (profile_id, type, amount_cents, reason) values
-  ('00000000-0000-4000-8000-000000000005', 'adjustment', 299, 'test');
+insert into public.wallet_entries (profile_id, type, amount_cents, reason, created_by) values
+  ('00000000-0000-4000-8000-000000000005', 'adjustment', 299, 'test', '00000000-0000-4000-8000-000000000002');
 select is(
   pg_temp.sees_after(5), 'offers 0, orders 1, jobs 0, photos 0, requests 0', 'after the free period a driver needs the fee in the wallet'
 );
 select is(
-  pg_temp.sees_after(5, $$insert into public.wallet_entries (profile_id, type, amount_cents, reason) values
-    ('00000000-0000-4000-8000-000000000005', 'adjustment', 1, 'test')$$),
+  pg_temp.sees_after(5, $$insert into public.wallet_entries (profile_id, type, amount_cents, reason, created_by) values
+    ('00000000-0000-4000-8000-000000000005', 'adjustment', 1, 'test', '00000000-0000-4000-8000-000000000002')$$),
   'offers 2, orders 1, jobs 0, photos 0, requests 0', 'and exactly the fee is enough'
 );
 select is(
-  pg_temp.sees_after(5, $$insert into public.wallet_entries (profile_id, type, amount_cents, reason) values
-      ('00000000-0000-4000-8000-000000000005', 'adjustment', -5000, 'test');
+  pg_temp.sees_after(5, $$insert into public.wallet_entries (profile_id, type, amount_cents, reason, created_by) values
+      ('00000000-0000-4000-8000-000000000005', 'adjustment', -5000, 'test', '00000000-0000-4000-8000-000000000002');
     update public.drivers set free_until = now() + interval '1 day'$$),
   'offers 2, orders 1, jobs 0, photos 0, requests 0', 'in the free period the wallet does not matter'
 );
@@ -175,6 +175,7 @@ select is(
   'an available craftsman sees the jobs of the trade with their photos, not the requests'
 );
 select is(pg_temp.sees_after(8), 'offers 0, orders 0, jobs 0, photos 0, requests 0', 'a craftsman of another trade does not');
+select is(pg_temp.sees_after(2), 'offers 2, orders 4, jobs 2, photos 2, requests 2', 'an admin sees every offer and job');
 select is(
   pg_temp.sees_after(7, $$update public.craftsmen set center_id = (select id from public.centers where slug = 'manfalut')$$),
   'offers 0, orders 0, jobs 0, photos 0, requests 0', 'nor one of another center'

@@ -1,10 +1,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(28);
 
--- 1 and 2 own stores 1 and 2.
+-- 1 and 2 own stores 1 and 2, 3 is an admin.
 insert into auth.users (id, phone) values
-  ('00000000-0000-4000-8000-000000000001', '201000000001'), ('00000000-0000-4000-8000-000000000002', '201000000002');
+  ('00000000-0000-4000-8000-000000000001', '201000000001'), ('00000000-0000-4000-8000-000000000002', '201000000002'),
+  ('00000000-0000-4000-8000-000000000003', '201000000003');
+update public.profiles set full_name = 'Admin', role = 'admin', status = 'active' where id = '00000000-0000-4000-8000-000000000003';
 update public.profiles set full_name = 'Merchant', role = 'merchant', status = 'active'
 where id in ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002');
 insert into public.zones (center_id, name_ar, name_en, delivery_fee_cents)
@@ -119,6 +121,30 @@ select results_eq(
   $$values ('كفتة', false, 'الحجم', 'كبير', 2000)$$, 'a guest sees a sold out product with its options'
 );
 select throws_ok('delete from public.products', '42501', null, 'a guest cannot delete products');
+reset role;
+
+-- admin
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000003", "role": "authenticated"}';
+select lives_ok(
+  $$insert into public.store_categories (store_id, name) values ('00000000-0000-4000-9000-000000000002', 'من الأدمن')$$,
+  'an admin adds a category to any store'
+);
+select lives_ok(
+  $$insert into public.product_option_groups (id, store_id, product_id, name) values
+    ('00000000-0000-4000-c000-000000000009', '00000000-0000-4000-9000-000000000002', '00000000-0000-4000-b000-000000000002', 'إضافات')$$,
+  'and a group of options'
+);
+select lives_ok(
+  $$insert into public.product_options (store_id, group_id, name) values
+    ('00000000-0000-4000-9000-000000000002', '00000000-0000-4000-c000-000000000009', 'جبنة')$$,
+  'and an option'
+);
+select results_eq(
+  $$update public.products set price_cents = 1100 where id = '00000000-0000-4000-b000-000000000002' returning price_cents$$,
+  array[1100], 'an admin changes a product of any store'
+);
 reset role;
 
 -- a suspended merchant

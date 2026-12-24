@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(36);
 
 -- 1 and 2 own stores 1 and 2, 3 is a customer, 4 an admin.
 insert into auth.users (id, phone)
@@ -110,6 +110,8 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000001", "role": "authenticated"}';
 select is((select count(*) from public.offers), 6::bigint, 'a merchant sees all offers of the store');
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000002", "role": "authenticated"}';
+select is((select count(*) from public.offers), 2::bigint, 'another merchant sees only the running ones');
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000004", "role": "authenticated"}';
 select is((select count(*) from public.offers), 6::bigint, 'an admin sees every offer');
 reset role;

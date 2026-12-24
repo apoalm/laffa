@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(46);
 
 -- 1 and 2 are customers, 3 and 4 own stores 3 and 4, 5 and 6 are drivers, 7 an admin.
 insert into auth.users (id, phone)
@@ -60,7 +60,8 @@ create function pg_temp.move_order(order_id uuid, target text) returns void lang
       when target = 'cancelled' then driver_id
       else '00000000-0000-4000-8000-000000000005'::uuid
     end,
-    failure = case when target = 'failed' then 'no_answer'::public.delivery_failure end
+    failure = case when target = 'failed' then 'no_answer'::public.delivery_failure end,
+    delivered_at = case when target = 'delivered' then now() end
   where id = order_id;
 $$;
 
@@ -143,6 +144,31 @@ select throws_ok(
   '23514', null, 'a weighed item has a weight'
 );
 
+select throws_ok(
+  $$update public.orders set delivered_at = now() where id = '00000000-0000-4000-c000-000000000001'$$,
+  '23514', null, 'only a delivered order has a time of delivery'
+);
+select throws_ok(
+  $$update public.orders set returned_at = now() where id = '00000000-0000-4000-c000-000000000001'$$,
+  '23514', null, 'only a failed order comes back to the store'
+);
+select throws_ok(
+  $$update public.orders set driver_phone = '+201000000005' where id = '00000000-0000-4000-c000-000000000001'$$,
+  '23514', null, 'an order without a driver has no phone of one'
+);
+select throws_ok(
+  $$update public.orders set zone_id = (select id from public.zones where name_en = 'test-manfalut')
+    where id = '00000000-0000-4000-c000-000000000001'$$,
+  '23503', null, 'an order goes to a zone of its center'
+);
+select lives_ok(
+  $$update public.order_payments set gross_cents = 0, wallet_cents = 0, cash_due_cents = 0
+    where order_id = '00000000-0000-4000-c000-000000000001';
+    update public.order_payments set gross_cents = 21500, wallet_cents = 3000, cash_due_cents = 18500
+    where order_id = '00000000-0000-4000-c000-000000000001'$$,
+  'an order may cost nothing'
+);
+
 -- history
 
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000003", "role": "authenticated"}';
@@ -155,7 +181,10 @@ select results_eq(
   'every status is recorded with who and why'
 );
 set local request.jwt.claims = '';
-select throws_ok('update public.order_status_history set reason = null', 'P0001', 'row_is_final', 'history cannot be changed');
+select throws_ok($$update public.order_status_history set reason = 'other'$$, 'P0001', 'row_is_final', 'history cannot be changed');
+select throws_ok(
+  $$update public.order_status_history set reason = null, to_status = 'rejected'$$, 'P0001', 'row_is_final', 'not even together with its reason'
+);
 select throws_ok('delete from public.order_status_history', 'P0001', 'row_is_final', 'history cannot be deleted');
 
 -- who reads what
@@ -220,6 +249,40 @@ set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", 
 select is(pg_temp.visible(), '(1,1,t,1,0)', 'after delivery the driver keeps the amounts and loses the phone and address');
 reset role;
 
+-- after a failure or a cancellation too, and who had the order is remembered
+
+select pg_temp.add_order(2);
+select pg_temp.move_order('00000000-0000-4000-c000-000000000002', 'accepted');
+select pg_temp.move_order('00000000-0000-4000-c000-000000000002', 'driver_assigned');
+select pg_temp.move_order('00000000-0000-4000-c000-000000000002', 'accepted');
+select results_eq(
+  $$select to_status::text, driver_id from public.order_status_history
+    where order_id = '00000000-0000-4000-c000-000000000002' order by id$$,
+  $$values ('pending', null::uuid), ('accepted', null), ('driver_assigned', '00000000-0000-4000-8000-000000000005'),
+    ('accepted', '00000000-0000-4000-8000-000000000005')$$,
+  'history names the driver, also the one an admin released'
+);
+select pg_temp.move_order('00000000-0000-4000-c000-000000000002', 'driver_assigned');
+select pg_temp.move_order('00000000-0000-4000-c000-000000000002', 'cancelled');
+select pg_temp.add_order(3);
+select pg_temp.move_order('00000000-0000-4000-c000-000000000003', 'accepted');
+select pg_temp.move_order('00000000-0000-4000-c000-000000000003', 'driver_assigned');
+select pg_temp.move_order('00000000-0000-4000-c000-000000000003', 'picked_up');
+select pg_temp.move_order('00000000-0000-4000-c000-000000000003', 'failed');
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", "role": "authenticated"}';
+select results_eq(
+  $$select status::text, (select count(*) from public.order_contacts as c where c.order_id = o.id)
+    from public.orders as o where status in ('failed', 'cancelled') order by 1$$,
+  $$values ('cancelled', 0::bigint), ('failed', 0)$$, 'the driver of a failed or cancelled order loses the phone and address'
+);
+reset role;
+
+-- a deleted account may have been named in a reason
+
+set local request.jwt.claims = '';
+select lives_ok('update public.order_status_history set reason = null', 'the reason of a final row can be cleared');
+
 -- things that change after the order
 
 set local request.jwt.claims = '';
@@ -230,7 +293,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000001", "role": "authenticated"}';
 select results_eq(
   $$select o.store_name, o.zone_name_ar, i.name, i.unit_price_cents, i.product_id
-    from public.orders as o join public.order_items as i on i.order_id = o.id$$,
+    from public.orders as o join public.order_items as i on i.order_id = o.id
+    where o.id = '00000000-0000-4000-c000-000000000001'$$,
   $$values ('مشويات', 'الحمراء', 'كفتة', 11000, null::uuid)$$,
   'an old order stays readable after the center, the store and the product are gone'
 );
@@ -245,8 +309,8 @@ select ok(
 );
 select throws_ok(
   $$insert into public.orders
-    select (jsonb_populate_record(o, '{"id": "00000000-0000-4000-c000-000000000002", "status": "delivered"}')).*
-    from public.orders as o$$,
+    select (jsonb_populate_record(o, '{"id": "00000000-0000-4000-c000-000000000004", "status": "delivered"}')).*
+    from public.orders as o where o.id = '00000000-0000-4000-c000-000000000001'$$,
   'P0001', 'invalid_status_transition', 'a new order starts as pending'
 );
 

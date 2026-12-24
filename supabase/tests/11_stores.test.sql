@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(38);
 
 -- 1 owns a store in an active center, 2 another one there, 3 one in a center that opens soon. 4 is an admin, 5 a driver.
 insert into auth.users (id, phone)
@@ -193,6 +193,10 @@ select is(
 select results_eq(
   $$update public.stores set is_paused = false where id = '00000000-0000-4000-9000-000000000001' returning is_paused$$,
   array[false], 'an admin updates a store'
+);
+select results_eq(
+  $$update public.store_hours set closes_at = '23:00' where store_id = '00000000-0000-4000-9000-000000000003' returning closes_at$$,
+  array['23:00'::time], 'an admin changes hours'
 );
 select results_eq(
   $$update public.store_terms set commission_bps = 700 where store_id = '00000000-0000-4000-9000-000000000001' returning commission_bps$$,
