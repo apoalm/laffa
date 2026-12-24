@@ -17,7 +17,7 @@ The logic is in `handler.ts` and `_shared/`, without anything of Deno, and Vites
 
 To set it up in a project:
 
-1. In bunny.net, create two storage zones (public and private) with the **same main region**, and a pull zone for each. Turn on token authentication for the private pull zone only.
+1. In bunny.net, create two storage zones (public and private) with the **same main region**, and a pull zone for each. For the private pull zone only, turn on token authentication, and set the browser cache time to not cache: the default lets a browser keep an image for 30 days.
 2. Copy `functions/.env.example` to `functions/.env` and fill it in. Git ignores it.
 3. Check in the Supabase dashboard (Edge Functions, Secrets) that the project has a publishable and a secret key named `default`. Then run `pnpm supabase secrets set --env-file supabase/functions/.env`
 4. Run `pnpm supabase functions deploy upload-media signed-media-url --use-api`
@@ -25,4 +25,7 @@ To set it up in a project:
    - the link opens the image (200);
    - the same link without `?token=...` is refused (403);
    - the same path on the public host does not exist (404);
-   - `Cache-Control` of the image does not let a browser keep it longer than the link lives (10 minutes). If it does, change the browser cache time of the private pull zone.
+   - `Cache-Control` of the image does not let a browser keep it longer than the link lives (10 minutes). If it does, change the browser cache time of the private pull zone;
+   - another customer who asks for a link to the same path gets 404.
+
+   All of it passed on `laffa-dev` on 2026-12-24. Repeat it for every new project, and after a change of the private pull zone.
