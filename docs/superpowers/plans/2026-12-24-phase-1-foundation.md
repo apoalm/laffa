@@ -70,7 +70,7 @@
 - على السيرفر `getClaims()` أو `getUser()`، ومش `getSession()`.
 - `service_role`/secret key ميدخلش أي frontend ولا git.
 - الخط Cairo بأوزان 400 و600 و800. الأرقام لاتيني في اللغتين.
-- إصدارات مثبتة: TypeScript 6.0.3، Vite 8، `@tanstack/react-start` ≥ 1.170.3، Tailwind 4.3، Zod 4، Vitest 5، ESLint 10. والـ lockfile بيتعمله commit.
+- إصدارات مثبتة: TypeScript 6.0.3، Vite 8، `@tanstack/react-start` 1.170.1 و`@tanstack/react-router` 1.171.0 (pnpm بيرفض أي إصدار عمره أقل من 24 ساعة، والأحدث منهم كان لسه نازل)، Tailwind 4.3، Zod 4، Vitest 5، ESLint 10. والـ lockfile بيتعمله commit.
 - الفحص قبل أي commit: `pnpm lint && pnpm typecheck && pnpm test`.
 - 🔒 = خطوة بتغيّر `laffa-dev`: اعرض الفرق الأول، واستنى موافقة المستخدم.
 
@@ -105,7 +105,7 @@ supabase/config.jsonc  supabase/migrations/  supabase/tests/
 e2e/
 ```
 
-كود السيرفر الرفيع (`lib/`) متكرر في الموقعين عن قصد: حوالي 100 سطر، والمنطق اللي يستاهل اختبار كله في `packages/`.
+كود الـ `lib/` كان هيتكرر في الموقعين (حوالي 100 سطر)، بس كبر، فاتنقل لـ package مشتركة للويب: `packages/web-core`. وكل app فيه الـ routes، والـ wrappers بتاعة الـ server functions، والـ env، والنصوص.
 
 ---
 
