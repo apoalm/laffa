@@ -19,6 +19,50 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"banners": {
+                  Row: {
+                    "badge_ar": string | null,"badge_en": string | null,"button_ar": string | null,"button_en": string | null,"center_id": number | null,"color": Database["public"]['Enums']["brand_color"],"coupon_id": number | null,"created_at": string,"ends_at": string | null,"icon": string | null,"id": number,"image_path": string | null,"is_active": boolean,"position": number,"section_id": number | null,"starts_at": string,"store_id": string | null,"subtitle_ar": string | null,"subtitle_en": string | null,"target": Database["public"]['Enums']["banner_target"],"title_ar": string,"title_en": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "badge_ar"?: string | null,"badge_en"?: string | null,"button_ar"?: string | null,"button_en"?: string | null,"center_id"?: number | null,"color": Database["public"]['Enums']["brand_color"],"coupon_id"?: number | null,"created_at"?: string,"ends_at"?: string | null,"icon"?: string | null,"id"?: never,"image_path"?: string | null,"is_active"?: boolean,"position"?: number,"section_id"?: number | null,"starts_at"?: string,"store_id"?: string | null,"subtitle_ar"?: string | null,"subtitle_en"?: string | null,"target": Database["public"]['Enums']["banner_target"],"title_ar": string,"title_en": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "badge_ar"?: string | null,"badge_en"?: string | null,"button_ar"?: string | null,"button_en"?: string | null,"center_id"?: number | null,"color"?: Database["public"]['Enums']["brand_color"],"coupon_id"?: number | null,"created_at"?: string,"ends_at"?: string | null,"icon"?: string | null,"id"?: never,"image_path"?: string | null,"is_active"?: boolean,"position"?: number,"section_id"?: number | null,"starts_at"?: string,"store_id"?: string | null,"subtitle_ar"?: string | null,"subtitle_en"?: string | null,"target"?: Database["public"]['Enums']["banner_target"],"title_ar"?: string,"title_en"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "banners_center_id_fkey"
+      columns: ["center_id"]
+isOneToOne: false
+      referencedRelation: "centers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "banners_coupon_id_fkey"
+      columns: ["coupon_id"]
+isOneToOne: false
+      referencedRelation: "coupons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "banners_image_path_fkey"
+      columns: ["image_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "banners_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "banners_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"center_sections": {
                   Row: {
                     "center_id": number,"created_at": string,"section_id": number
@@ -62,6 +106,32 @@ isOneToOne: false
       columns: ["governorate_id"]
 isOneToOne: false
       referencedRelation: "governorates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"coupons": {
+                  Row: {
+                    "amount_cents": number | null,"center_id": number | null,"code": string,"created_at": string,"discount_type": Database["public"]['Enums']["discount_type"],"ends_at": string | null,"first_order_only": boolean,"id": number,"is_active": boolean,"max_discount_cents": number | null,"max_uses": number | null,"max_uses_per_customer": number,"min_order_cents": number,"percent": number | null,"section_id": number | null,"starts_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents"?: number | null,"center_id"?: number | null,"code": string,"created_at"?: string,"discount_type": Database["public"]['Enums']["discount_type"],"ends_at"?: string | null,"first_order_only"?: boolean,"id"?: never,"is_active"?: boolean,"max_discount_cents"?: number | null,"max_uses"?: number | null,"max_uses_per_customer"?: number,"min_order_cents"?: number,"percent"?: number | null,"section_id"?: number | null,"starts_at"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number | null,"center_id"?: number | null,"code"?: string,"created_at"?: string,"discount_type"?: Database["public"]['Enums']["discount_type"],"ends_at"?: string | null,"first_order_only"?: boolean,"id"?: never,"is_active"?: boolean,"max_discount_cents"?: number | null,"max_uses"?: number | null,"max_uses_per_customer"?: number,"min_order_cents"?: number,"percent"?: number | null,"section_id"?: number | null,"starts_at"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "coupons_center_id_fkey"
+      columns: ["center_id"]
+isOneToOne: false
+      referencedRelation: "centers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "coupons_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
       referencedColumns: ["id"]
     }
                   ]
@@ -143,6 +213,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"customer_addresses": {
+                  Row: {
+                    "created_at": string,"customer_id": string,"floor": string | null,"id": string,"label": string,"landmark": string | null,"latitude": number | null,"longitude": number | null,"phone": string,"street": string,"updated_at": string,"zone_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"customer_id"?: string,"floor"?: string | null,"id"?: string,"label": string,"landmark"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"phone": string,"street": string,"updated_at"?: string,"zone_id": number
+                  }
+                  Update: {
+                    "created_at"?: string,"customer_id"?: string,"floor"?: string | null,"id"?: string,"label"?: string,"landmark"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"phone"?: string,"street"?: string,"updated_at"?: string,"zone_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_addresses_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_addresses_zone_id_fkey"
+      columns: ["zone_id"]
+isOneToOne: false
+      referencedRelation: "zones"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"drivers": {
                   Row: {
                     "center_id": number,"created_at": string,"free_until": string | null,"is_available": boolean,"profile_id": string,"updated_at": string
@@ -200,6 +296,198 @@ isOneToOne: true
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"offers": {
+                  Row: {
+                    "amount_cents": number | null,"category_id": string | null,"created_at": string,"daily_from": string | null,"daily_to": string | null,"discount_type": Database["public"]['Enums']["discount_type"],"ends_at": string,"id": string,"is_active": boolean,"min_order_cents": number | null,"percent": number | null,"product_id": string | null,"starts_at": string,"stopped_at": string | null,"store_id": string,"target": Database["public"]['Enums']["offer_target"],"updated_at": string,"weekdays": (number)[] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents"?: number | null,"category_id"?: string | null,"created_at"?: string,"daily_from"?: string | null,"daily_to"?: string | null,"discount_type": Database["public"]['Enums']["discount_type"],"ends_at": string,"id"?: string,"is_active"?: boolean,"min_order_cents"?: number | null,"percent"?: number | null,"product_id"?: string | null,"starts_at": string,"stopped_at"?: string | null,"store_id": string,"target": Database["public"]['Enums']["offer_target"],"updated_at"?: string,"weekdays"?: (number)[] | null
+                  }
+                  Update: {
+                    "amount_cents"?: number | null,"category_id"?: string | null,"created_at"?: string,"daily_from"?: string | null,"daily_to"?: string | null,"discount_type"?: Database["public"]['Enums']["discount_type"],"ends_at"?: string,"id"?: string,"is_active"?: boolean,"min_order_cents"?: number | null,"percent"?: number | null,"product_id"?: string | null,"starts_at"?: string,"stopped_at"?: string | null,"store_id"?: string,"target"?: Database["public"]['Enums']["offer_target"],"updated_at"?: string,"weekdays"?: (number)[] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "offers_category_id_store_id_fkey"
+      columns: ["category_id","store_id"]
+isOneToOne: false
+      referencedRelation: "store_categories"
+      referencedColumns: ["id","store_id"]
+    },{
+      foreignKeyName: "offers_product_id_store_id_fkey"
+      columns: ["product_id","store_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id","store_id"]
+    },{
+      foreignKeyName: "offers_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_contacts": {
+                  Row: {
+                    "address_label": string,"created_at": string,"floor": string | null,"landmark": string | null,"latitude": number | null,"longitude": number | null,"order_id": string,"phone": string,"street": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_label": string,"created_at"?: string,"floor"?: string | null,"landmark"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"order_id": string,"phone": string,"street": string
+                  }
+                  Update: {
+                    "address_label"?: string,"created_at"?: string,"floor"?: string | null,"landmark"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"order_id"?: string,"phone"?: string,"street"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_contacts_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_items": {
+                  Row: {
+                    "created_at": string,"grams": number | null,"id": number,"line_total_cents": number,"name": string,"name_en": string | null,"offer_id": string | null,"options": NonNullable<Json>,"order_id": string,"pieces": number | null,"position": number,"prescription_path": string | null,"product_id": string | null,"sale_unit": Database["public"]['Enums']["sale_unit"],"unit_original_cents": number,"unit_price_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"grams"?: number | null,"id"?: never,"line_total_cents": number,"name": string,"name_en"?: string | null,"offer_id"?: string | null,"options"?: NonNullable<Json>,"order_id": string,"pieces"?: number | null,"position"?: number,"prescription_path"?: string | null,"product_id"?: string | null,"sale_unit": Database["public"]['Enums']["sale_unit"],"unit_original_cents": number,"unit_price_cents": number
+                  }
+                  Update: {
+                    "created_at"?: string,"grams"?: number | null,"id"?: never,"line_total_cents"?: number,"name"?: string,"name_en"?: string | null,"offer_id"?: string | null,"options"?: NonNullable<Json>,"order_id"?: string,"pieces"?: number | null,"position"?: number,"prescription_path"?: string | null,"product_id"?: string | null,"sale_unit"?: Database["public"]['Enums']["sale_unit"],"unit_original_cents"?: number,"unit_price_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_items_offer_id_fkey"
+      columns: ["offer_id"]
+isOneToOne: false
+      referencedRelation: "offers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_items_prescription_path_fkey"
+      columns: ["prescription_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "order_items_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_payments": {
+                  Row: {
+                    "cash_due_cents": number,"coupon_discount_cents": number,"coupon_id": number | null,"created_at": string,"gross_cents": number,"order_id": string,"wallet_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cash_due_cents": number,"coupon_discount_cents"?: number,"coupon_id"?: number | null,"created_at"?: string,"gross_cents": number,"order_id": string,"wallet_cents"?: number
+                  }
+                  Update: {
+                    "cash_due_cents"?: number,"coupon_discount_cents"?: number,"coupon_id"?: number | null,"created_at"?: string,"gross_cents"?: number,"order_id"?: string,"wallet_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_payments_coupon_id_fkey"
+      columns: ["coupon_id"]
+isOneToOne: false
+      referencedRelation: "coupons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_payments_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"order_status_history": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"from_status": Database["public"]['Enums']["order_status"] | null,"id": number,"order_id": string,"reason": string | null,"to_status": Database["public"]['Enums']["order_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["order_status"] | null,"id"?: never,"order_id": string,"reason"?: string | null,"to_status": Database["public"]['Enums']["order_status"]
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["order_status"] | null,"id"?: never,"order_id"?: string,"reason"?: string | null,"to_status"?: Database["public"]['Enums']["order_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_status_history_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_status_history_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "accepted_at": string | null,"center_id": number,"created_at": string,"customer_id": string,"customer_name": string,"delivered_at": string | null,"delivery_fee_cents": number,"delivery_minutes": number | null,"driver_id": string | null,"driver_name": string | null,"driver_phone": string | null,"failure": Database["public"]['Enums']["delivery_failure"] | null,"id": string,"is_returnable": boolean,"items_discount_cents": number,"items_original_cents": number,"items_total_cents": number,"note": string | null,"number": number,"offer_discount_cents": number,"offer_id": string | null,"prep_minutes": number | null,"returned_at": string | null,"status": Database["public"]['Enums']["order_status"],"status_reason": string | null,"store_address": string,"store_id": string,"store_name": string,"store_phone": string,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"center_id": number,"created_at"?: string,"customer_id": string,"customer_name": string,"delivered_at"?: string | null,"delivery_fee_cents": number,"delivery_minutes"?: number | null,"driver_id"?: string | null,"driver_name"?: string | null,"driver_phone"?: string | null,"failure"?: Database["public"]['Enums']["delivery_failure"] | null,"id"?: string,"is_returnable": boolean,"items_discount_cents"?: number,"items_original_cents": number,"items_total_cents": number,"note"?: string | null,"number"?: number,"offer_discount_cents"?: number,"offer_id"?: string | null,"prep_minutes"?: number | null,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"status_reason"?: string | null,"store_address": string,"store_id": string,"store_name": string,"store_phone": string,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"center_id"?: number,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"delivery_minutes"?: number | null,"driver_id"?: string | null,"driver_name"?: string | null,"driver_phone"?: string | null,"failure"?: Database["public"]['Enums']["delivery_failure"] | null,"id"?: string,"is_returnable"?: boolean,"items_discount_cents"?: number,"items_original_cents"?: number,"items_total_cents"?: number,"note"?: string | null,"number"?: number,"offer_discount_cents"?: number,"offer_id"?: string | null,"prep_minutes"?: number | null,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"status_reason"?: string | null,"store_address"?: string,"store_id"?: string,"store_name"?: string,"store_phone"?: string,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_center_id_fkey"
+      columns: ["center_id"]
+isOneToOne: false
+      referencedRelation: "centers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_driver_id_fkey"
+      columns: ["driver_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_offer_id_fkey"
+      columns: ["offer_id"]
+isOneToOne: false
+      referencedRelation: "offers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_zone_id_fkey"
+      columns: ["zone_id"]
+isOneToOne: false
+      referencedRelation: "zones"
       referencedColumns: ["id"]
     }
                   ]
@@ -577,7 +865,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","sale_unit": "piece"|"kg","section_kind": "products"|"service","subscription_status": "trial"|"active"|"expired"
+            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","banner_target": "store"|"section"|"coupon","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","delivery_failure": "refused"|"absent"|"no_answer","discount_type": "percent"|"amount","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","offer_target": "product"|"category"|"store"|"order","order_status": "pending"|"accepted"|"driver_assigned"|"picked_up"|"delivered"|"rejected"|"cancelled"|"failed","sale_unit": "piece"|"kg","section_kind": "products"|"service","subscription_status": "trial"|"active"|"expired"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -693,7 +981,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"sale_unit": ["piece", "kg"],"section_kind": ["products", "service"],"subscription_status": ["trial", "active", "expired"]
+            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"banner_target": ["store", "section", "coupon"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"delivery_failure": ["refused", "absent", "no_answer"],"discount_type": ["percent", "amount"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"offer_target": ["product", "category", "store", "order"],"order_status": ["pending", "accepted", "driver_assigned", "picked_up", "delivered", "rejected", "cancelled", "failed"],"sale_unit": ["piece", "kg"],"section_kind": ["products", "service"],"subscription_status": ["trial", "active", "expired"]
           }
         }
 } as const
