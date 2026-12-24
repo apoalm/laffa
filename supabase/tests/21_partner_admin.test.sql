@@ -1,18 +1,18 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(81);
 
 -- 1 is a merchant, 2 and 3 drivers, 4 a craftsman, 5 a second merchant, 6 a customer, 7 an admin,
--- 8 a suspended admin, 9 a driver who has sent nothing, 10 another admin.
+-- 8 a suspended admin, 9 a driver who has sent nothing, 10 another admin, 11 a second craftsman.
 insert into auth.users (id, phone)
 select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, (201000000000 + n)::text
-from generate_series(1, 10) as n;
+from generate_series(1, 11) as n;
 update public.profiles as p
 set full_name = 'Test', role = t.role::public.app_role, status = t.status::public.account_status
 from (values
   (1, 'merchant', 'pending'), (2, 'driver', 'pending'), (3, 'driver', 'pending'), (4, 'craftsman', 'pending'),
   (5, 'merchant', 'pending'), (6, 'customer', 'active'), (7, 'admin', 'active'), (8, 'admin', 'suspended'),
-  (9, 'driver', 'pending'), (10, 'admin', 'active')
+  (9, 'driver', 'pending'), (10, 'admin', 'active'), (11, 'craftsman', 'pending')
 ) as t (n, role, status)
 where p.id = format('00000000-0000-4000-8000-%s', lpad(t.n::text, 12, '0'))::uuid;
 
@@ -40,9 +40,10 @@ select pg_temp.person(t.n), s.id, pg_temp.id('center:el-qusiya'), pg_temp.id('zo
 from (values (1, 'restaurants'), (5, 'supermarket')) as t (n, section) join public.sections as s on s.slug = t.section;
 insert into public.drivers (profile_id, center_id)
 select pg_temp.person(n), pg_temp.id('center:el-qusiya') from unnest(array[2, 3]) as n;
-insert into public.craftsmen (profile_id, center_id) values (pg_temp.person(4), pg_temp.id('center:el-qusiya'));
+insert into public.craftsmen (profile_id, center_id)
+select pg_temp.person(n), pg_temp.id('center:el-qusiya') from unnest(array[4, 11]) as n;
 insert into public.partner_applications (profile_id, submitted_at)
-select pg_temp.person(n), '2026-12-20 10:00:00.123456+00' from generate_series(1, 5) as n;
+select pg_temp.person(n), '2026-12-20 10:00:00.123456+00' from unnest(array[1, 2, 3, 4, 5, 11]) as n;
 
 create function pg_temp.review(n integer, approve boolean, reason text default null, sent text default '2026-12-20 10:00:00.123456+00')
 returns void language sql as $$ select public.review_partner(pg_temp.person(n), sent::timestamptz, approve, reason) $$;
@@ -154,6 +155,13 @@ update public.profiles set status = 'pending' where id = pg_temp.person(3);
 update public.partner_applications set reviewed_at = null, rejection_reason = null where profile_id = pg_temp.person(3);
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000007", "role": "authenticated"}';
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
+select is_empty('select * from public.my_partner_application()', 'an approved partner has no application to fill in any more');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-8000-000000000007", "role": "authenticated"}', true);
+select lives_ok('select pg_temp.review(11, true)', 'an admin approves a craftsman while there is no free period');
+select is(
+  (select ends_at from public.craftsman_subscriptions where craftsman_id = pg_temp.person(11)), now(), 'whose trial is over at once'
+);
 select lives_ok('select pg_temp.review(3, true)', 'an admin approves a driver while there is no free period');
 select is((select free_until from public.drivers where profile_id = pg_temp.person(3)), null, 'the driver pays from the first order');
 
@@ -167,6 +175,10 @@ select is(
   1250, 'the commission is stored'
 );
 select lives_ok($$select pg_temp.set_terms(1, zone => 'test-one', commission => 0)$$, 'a store may pay nothing');
+select is(
+  (select t.commission_bps from public.store_terms as t join public.stores as s on s.id = t.store_id where s.merchant_id = pg_temp.person(1)),
+  0, 'and nothing is not the default'
+);
 select throws_ok(
   $$select pg_temp.set_terms(1, zone => 'test-one', commission => 10001)$$, 'P0001', 'commission_invalid', 'over 100%'
 );
@@ -207,25 +219,50 @@ select results_eq(
   $$values (pg_temp.id('center:test-other'), null::timestamptz)$$, 'both are stored'
 );
 select throws_ok('select pg_temp.set_terms(4)', 'P0001', 'date_invalid', 'a trial needs an end');
-select lives_ok($$select pg_temp.set_terms(4, free => '2027-03-01 22:00+00')$$, 'an admin extends the trial of a craftsman');
-select is(
-  (select ends_at from public.craftsman_subscriptions where craftsman_id = pg_temp.person(4)),
-  '2027-03-01 22:00+00'::timestamptz, 'the trial has its new end'
+select lives_ok($$select pg_temp.set_terms(4, center => 'test-other', free => '2027-03-01 22:00+00')$$, 'an admin moves a craftsman, and extends the trial');
+select results_eq(
+  $$select c.center_id, s.ends_at from public.craftsmen as c join public.craftsman_subscriptions as s on s.craftsman_id = c.profile_id
+    where c.profile_id = pg_temp.person(4)$$,
+  $$values (pg_temp.id('center:test-other'), '2027-03-01 22:00+00'::timestamptz)$$, 'both are stored'
+);
+reset role;
+update public.craftsman_subscriptions set status = 'active' where craftsman_id = pg_temp.person(4);
+set local role authenticated;
+select throws_ok(
+  $$select pg_temp.set_terms(4, free => '2030-01-01 22:00+00')$$, 'P0001', 'date_invalid', 'a paid month is no free period'
 );
 
 -- suspending
 
 select throws_ok($$select pg_temp.set_status(9, 'suspended')$$, 'P0001', 'not_allowed', 'a partner under review is rejected, not suspended');
+select throws_ok($$select pg_temp.set_status(9, 'active')$$, 'P0001', 'not_allowed', 'and nobody starts to work around the review');
 select throws_ok($$select pg_temp.set_status(2, 'rejected')$$, 'P0001', 'not_allowed', 'only suspended and active');
 select throws_ok($$select pg_temp.set_status(10, 'suspended')$$, 'P0001', 'not_allowed', 'an admin cannot suspend another');
 select throws_ok($$select pg_temp.set_status(7, 'suspended')$$, 'P0001', 'not_allowed', 'nor the own account');
 select throws_ok($$select pg_temp.set_status(99, 'suspended')$$, 'P0001', 'partner_not_found', 'an account that does not exist');
 select lives_ok($$select pg_temp.set_status(6, 'suspended')$$, 'an admin suspends a customer');
+select is((select status::text from public.profiles where id = pg_temp.person(6)), 'suspended', 'the customer is suspended');
 select lives_ok($$select pg_temp.set_status(6, 'suspended')$$, 'doing it again changes nothing');
+select is((select status::text from public.profiles where id = pg_temp.person(6)), 'suspended', 'the customer still is');
+set local role anon;
+select isnt_empty($$select id from public.stores where merchant_id = pg_temp.person(5)$$, 'guests see the store of the second merchant');
+set local role authenticated;
+select lives_ok($$select pg_temp.set_status(5, 'suspended')$$, 'an admin suspends the merchant');
+set local role anon;
+select is_empty($$select id from public.stores where merchant_id = pg_temp.person(5)$$, 'and the store is gone at once');
+set local role authenticated;
 reset role;
 update public.drivers set is_available = true where profile_id = pg_temp.person(2);
+update public.craftsmen set is_available = true where profile_id = pg_temp.person(4);
 set local role authenticated;
 select pg_temp.set_status(2, 'suspended');
+select pg_temp.set_status(4, 'suspended');
+select results_eq(
+  $$select p.status::text, coalesce(d.is_available, c.is_available) from public.profiles as p
+    left join public.drivers as d on d.profile_id = p.id left join public.craftsmen as c on c.profile_id = p.id
+    where p.id in (pg_temp.person(2), pg_temp.person(4))$$,
+  $$values ('suspended', false), ('suspended', false)$$, 'a suspended driver and craftsman are not available'
+);
 select pg_temp.set_status(2, 'active');
 select results_eq(
   $$select p.status::text, d.is_available from public.profiles as p join public.drivers as d on d.profile_id = p.id

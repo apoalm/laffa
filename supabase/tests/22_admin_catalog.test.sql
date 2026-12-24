@@ -1,6 +1,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+-- tells how a row is locked.
+create extension if not exists pgrowlocks with schema extensions;
+select plan(36);
 
 -- 1 is an admin, 2 a merchant.
 insert into auth.users (id, phone) values
@@ -90,6 +92,14 @@ select lives_ok($$update public.centers set max_order_cents = 50000 where slug =
 select lives_ok($$delete from public.zones where name_en = 'test-a'$$, 'a closed zone can be deleted');
 select lives_ok($$update public.centers set status = 'coming_soon' where slug = 'test-center'$$, 'the center closes');
 select lives_ok($$update public.zones set is_active = false where name_en = 'test-b'$$, 'and then its last zone can');
+reset role;
+-- one session cannot race with itself. without this lock, another admin could open the center at the same moment.
+select results_eq(
+  $$select l.modes[1] from extensions.pgrowlocks('public.centers') as l
+    join public.centers as c on c.ctid = l.locked_row where c.slug = 'test-center'$$,
+  array['For No Key Update'], 'closing a zone locks its center, open or not'
+);
+set local role authenticated;
 
 -- sections
 
