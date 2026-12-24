@@ -32,6 +32,8 @@ jobs:
       # supabase/config.jsonc reads it. CI never sends an SMS.
       SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: placeholder
     steps:
+      # Docker binds 54321 and 54322. First, because Linux may give them to the connections of any later step.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -40,8 +42,6 @@ jobs:
           cache: pnpm
       # The Supabase CLI version comes from the lockfile.
       - run: pnpm install --frozen-lockfile
-      # Docker binds 54321 and 54322. Linux may already have given them to an outgoing connection.
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # Applies every migration. Auth, the data API and its gateway stay for the HTTP test, and profiles follow auth.users.
       # It ends by printing the local keys, so its output is shown only if it fails.
       - name: Start the local database
@@ -96,6 +96,8 @@ jobs:
     env:
       SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: placeholder
     steps:
+      # Docker binds 54321 and 54322. First, because Linux may give them to the connections of any later step.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -104,8 +106,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --only-shell chromium
-      # Docker binds 54321 and 54322. Linux may already have given them to an outgoing connection.
-      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # It ends by printing the local keys, so its output is shown only if it fails.
       - name: Start the local stack
         shell: bash
