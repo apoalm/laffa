@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the version named in package.json "packageManager".
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # supabase/config.jsonc reads it. CI never sends an SMS.
+      SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: placeholder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # The Supabase CLI version comes from the lockfile.
+      - run: pnpm install --frozen-lockfile
+      # Docker binds 54321 and 54322. Linux may already have given them to an outgoing connection.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      # Applies every migration. Auth, the data API and its gateway stay for the HTTP test, and profiles follow auth.users.
+      # It ends by printing the local keys, so its output is shown only if it fails.
+      - name: Start the local database
+        shell: bash
+        run: |
+          pnpm supabase start --exclude \
+            realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
+            > "$RUNNER_TEMP/start.log" 2>&1 || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+      - run: pnpm supabase test db
+      # The pgTAP tests roll back, so this starts from an empty project.
+      - name: Test phone_status over HTTP
+        shell: bash
+        run: |
+          pnpm --silent supabase status -o env > "$RUNNER_TEMP/stack.env"
+          node --env-file="$RUNNER_TEMP/stack.env" tooling/http-tests/phone-status.mjs
+      # Only our schemas: a function shipped with the Supabase image fails its own lint.
+      - run: pnpm supabase db lint --schema public,private --fail-on error
+      # Last on purpose, so stale types never hide the test results.
+      - name: Compare database.types.ts with the migrations
+        shell: bash
+        run: |
+          committed=packages/shared/src/database.types.ts
+          generated="$RUNNER_TEMP/database.types.ts"
+          pnpm --silent supabase gen types --schema public > "$generated"
+          if [ ! -f "$committed" ]; then
+            cat "$generated"
+            echo "::error::$committed does not exist. Run pnpm db:types and commit the file."
+            exit 1
+          fi
+          # The hosted and local generators differ in layout, so compare a normalized form.
+          node tooling/db-types/print.js "$committed" > "$RUNNER_TEMP/committed.ts"
+          node tooling/db-types/print.js "$generated" > "$RUNNER_TEMP/migrations.ts"
+          if ! diff -u "$RUNNER_TEMP/committed.ts" "$RUNNER_TEMP/migrations.ts"; then
+            echo "::error file=$committed::Types do not match the migrations. Run pnpm db:types and commit the file."
+            exit 1
+          fi
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: placeholder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --only-shell chromium
+      # Docker binds 54321 and 54322. Linux may already have given them to an outgoing connection.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      # It ends by printing the local keys, so its output is shown only if it fails.
+      - name: Start the local stack
+        shell: bash
+        run: |
+          pnpm supabase start --exclude \
+            realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
+            > "$RUNNER_TEMP/start.log" 2>&1 || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+      # Playwright builds both sites for this stack and serves them. The keys stay inside this step.
+      - name: Test the sites in a browser
+        shell: bash
+        run: |
+          pnpm --silent supabase status -o env > "$RUNNER_TEMP/stack.env"
+          set -a
+          source "$RUNNER_TEMP/stack.env"
+          set +a
+          pnpm test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

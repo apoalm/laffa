@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "title": "Laffa",
+    "description": "Everything from your town’s shops, right to your door.",
+    "pageTitle": "{{page}} | Laffa"
+  },
+  "wrongApp": {
+    "title": "This number belongs to a partner account",
+    "body": "This site is for customers only. To manage your work, sign in on the partners site.",
+    "openPartners": "Go to the partners site",
+    "guest": "Browse as guest"
+  }
+}

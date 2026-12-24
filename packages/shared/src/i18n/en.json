@@ -1,0 +1,119 @@
+{
+  "common": {
+    "wordmark": "لفه",
+    "back": "Back",
+    "home": "Back to home",
+    "retry": "Try again",
+    "loading": "Loading",
+    "language": "Language",
+    "languageName": "English",
+    "languageFailed": "We couldn’t change the language. Check your connection and try again.",
+    "notifications": "Notifications",
+    "optional": "Optional",
+    "required": "Required"
+  },
+  "auth": {
+    "welcome": {
+      "title": "Welcome to Laffa",
+      "body": "Everything from your town’s shops, right to your door.",
+      "partnersBody": "Sign in to manage your work with Laffa, or create a partner account.",
+      "signIn": "Sign in",
+      "guest": "Browse as guest",
+      "hint": "You can browse and fill your cart. You only sign up when you order."
+    },
+    "phone": {
+      "title": "Your mobile number",
+      "body": "We’ll use it to sign you in or create your account.",
+      "label": "Mobile number",
+      "submit": "Continue"
+    },
+    "password": {
+      "title": "Welcome back",
+      "change": "Change number",
+      "label": "Password",
+      "forgot": "Forgot password?",
+      "submit": "Sign in",
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "code": {
+      "title": "Enter the code",
+      "body": "We sent a 6-digit code by text to {{phone}}",
+      "resendIn": "Resend code in {{time}}",
+      "resend": "Send a new code",
+      "submit": "Confirm"
+    },
+    "profile": {
+      "title": "One last step",
+      "body": "Add your name and set a password for next time.",
+      "name": "Your name",
+      "passwordHint": "At least 8 letters or numbers",
+      "invite": "Have an invite code?",
+      "inviteHint": "Add it now. It can’t be added after sign-up.",
+      "submit": "Create account",
+      "role": {
+        "title": "What will you do with Laffa?",
+        "merchant": "Merchant",
+        "driver": "Delivery driver",
+        "craftsman": "Craftsman"
+      }
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "body": "We’ll text you a code so you can set a new password. We sent it to {{phone}}"
+    },
+    "newPassword": {
+      "title": "New password",
+      "body": "Choose a new password. You’ll be signed in right away.",
+      "label": "New password",
+      "submit": "Save and sign in"
+    }
+  },
+  "errors": {
+    "invalid_phone": "Enter a valid mobile number, like 010 1234 5678",
+    "wrong_password": "Wrong password.",
+    "code_invalid": "That code isn’t right. Check it and try again.",
+    "code_expired": "This code has expired. Send a new one.",
+    "invite_code_not_found": "This invite code doesn’t exist. Check it or leave it empty.",
+    "weak_password": "This password is too weak. Use at least 8 letters or numbers.",
+    "name_invalid": "Enter your name, 2 to 80 letters.",
+    "too_many_requests": "Too many tries. Wait a little and try again.",
+    "too_many_codes": "We can’t send another code yet. Wait a little and try again.",
+    "sms_failed": "The text message wasn’t sent. Check the number and try again.",
+    "already_registered": "This number already has an account. Sign in with your password.",
+    "role_not_allowed": "Choose your work from the list.",
+    "not_authenticated": "Your session has ended. Go back and enter your number again.",
+    "network": "We couldn’t connect. Check your connection and try again.",
+    "unknown": "Something went wrong. Try again in a moment."
+  },
+  "account": {
+    "title": "Account",
+    "phone": "Mobile number",
+    "invite": {
+      "label": "Invite code",
+      "copy": "Copy invite code",
+      "copied": "Code copied.",
+      "copyFailed": "We couldn’t copy the code. Copy it by hand."
+    },
+    "signOut": "Sign out",
+    "guest": {
+      "title": "You’re browsing as a guest",
+      "body": "Sign in to place and track orders.",
+      "signIn": "Sign in"
+    },
+    "suspended": {
+      "title": "Your account is suspended",
+      "body": "To find out why and get it back, contact customer support.",
+      "call": "Contact customer support",
+      "back": "Back to start"
+    }
+  },
+  "notFound": {
+    "title": "This page doesn’t exist",
+    "body": "The link may be wrong, or the page was removed."
+  },
+  "failure": {
+    "title": "Something went wrong",
+    "body": "Try again in a moment."
+  }
+}

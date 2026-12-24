@@ -1,0 +1,341 @@
+// @vitest-environment jsdom
+import type { AccountStatus, AppRole, SessionProfile } from '@laffa/shared'
+import { toast } from '@laffa/ui/components/toaster'
+import { resetLogin } from '@laffa/web-core/auth/login-store'
+import type { Bootstrap } from '@laffa/web-core/lib/bootstrap'
+import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { getRouter } from './router'
+
+const mocks = vi.hoisted(() => ({
+  getBootstrap: vi.fn<() => Promise<unknown>>(),
+  auth: { signOut: vi.fn(), onAuthStateChange: vi.fn(), signInWithPassword: vi.fn() },
+  rpc: vi.fn(),
+}))
+vi.mock('./lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
+vi.mock('@laffa/web-core/lib/supabase.browser', () => ({
+  getBrowserClient: () => ({ auth: mocks.auth, rpc: mocks.rpc }),
+}))
+
+const NAME = 'منى سعيد'
+const account = (role: AppRole, status: AccountStatus, id = 'user-1'): SessionProfile => ({
+  id,
+  role,
+  status,
+  fullName: NAME,
+  phone: '+201012345678',
+  locale: 'en',
+  inviteCode: 'MONA2345',
+})
+const answer = (profile: SessionProfile | null, rest: Partial<Bootstrap> = {}): Bootstrap => ({
+  locale: 'en',
+  supportPhone: null,
+  profile,
+  settingsKnown: true,
+  profileKnown: true,
+  ...rest,
+})
+const unknown = answer(null, { settingsKnown: false, profileKnown: false })
+
+async function open(href: string) {
+  const router = getRouter()
+  router.update({ ...router.options, history: createMemoryHistory({ initialEntries: [href] }) })
+  // The root route renders the whole document.
+  await act(async () => void render(<RouterProvider router={router} />, { container: document }))
+  return { href: () => router.state.location.href }
+}
+const title = (name: string) => screen.findByRole('heading', { level: 1, name })
+const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+const supportLink = () => screen.queryByRole('link', { name: 'Contact customer support' })
+
+const AREAS = [
+  ['merchant', 'Merchant dashboard'],
+  ['driver', 'Driver dashboard'],
+  ['craftsman', 'Craftsman dashboard'],
+  ['admin', 'Admin dashboard'],
+] as const
+
+beforeAll(() => {
+  window.scrollTo = () => {}
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co')
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'key')
+  vi.stubEnv('VITE_WEB_URL', 'https://laffa.test')
+})
+beforeEach(() => {
+  vi.resetAllMocks()
+  resetLogin()
+  mocks.auth.signOut.mockResolvedValue({ error: null })
+  mocks.auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } })
+})
+afterEach(() => {
+  cleanup()
+  // They outlive the page.
+  toast.dismiss()
+})
+
+describe('the areas', () => {
+  it.each(AREAS)('opens the area of an active %s from the start page', async (role, heading) => {
+    mocks.getBootstrap.mockResolvedValue(answer(account(role, 'active')))
+    const { href } = await open('/')
+    await title(heading)
+    expect(href()).toBe(`/${role}`)
+    expect(document.title).toBe(`${heading} | Laffa Partners`)
+    expect(screen.getByText(NAME).tagName).toBe('BDI')
+    expect(screen.getByRole('button', { name: 'العربية' })).toBeTruthy()
+  })
+
+  it.each(AREAS)('keeps an active %s out of the other areas', async (role, heading) => {
+    mocks.getBootstrap.mockResolvedValue(answer(account(role, 'active')))
+    for (const [other] of AREAS.filter(([name]) => name !== role)) {
+      const { href } = await open(`/${other}`)
+      await title(heading)
+      expect(href()).toBe(`/${role}`)
+      cleanup()
+    }
+  })
+
+  it('asks a guest to sign in first', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(null))
+    const { href } = await open('/merchant')
+    await title('Welcome to Laffa')
+    expect(href()).toBe('/login?redirect=%2Fmerchant')
+  })
+
+  it('says that a page inside an area does not exist', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('merchant', 'active')))
+    await open('/merchant/nothing-here')
+    await title('This page doesn’t exist')
+  })
+
+  it('goes to the sign-in page after signing out, with nothing to come back to', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('merchant', 'active')))
+    const { href } = await open('/merchant')
+    await title('Merchant dashboard')
+    await press('Sign out')
+    await title('Welcome to Laffa')
+    expect(href()).toBe('/login')
+    expect(mocks.auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' })
+  })
+
+  it('moves to the area of whoever signs in in another tab', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('merchant', 'active')))
+    const { href } = await open('/merchant')
+    await title('Merchant dashboard')
+    await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'active', 'user-2')))
+    await act(async () => mocks.auth.onAuthStateChange.mock.lastCall?.[0]('SIGNED_IN', { user: { id: 'user-2' } }))
+    await title('Driver dashboard')
+    expect(href()).toBe('/driver')
+  })
+})
+
+describe('the status pages', () => {
+  it.each([
+    ['pending', 'Your account is under review'],
+    ['rejected', 'Your account wasn’t approved'],
+    ['suspended', 'Your account is suspended'],
+  ] as const)('shows a %s account its own page only', async (status, heading) => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', status)))
+    for (const path of ['/', '/driver', '/login', '/pending', '/rejected', '/suspended', '/wrong-app']) {
+      const { href } = await open(path)
+      await title(heading)
+      expect(href()).toBe(`/${status}`)
+      cleanup()
+    }
+  })
+
+  it.each(['rejected', 'suspended'] as const)('offers support on /%s only if there is a number', async (status) => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', status)))
+    await open('/')
+    await screen.findByRole('heading', { level: 1 })
+    expect(supportLink()).toBeNull()
+    cleanup()
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', status), { supportPhone: '19000' }))
+    await open('/')
+    await screen.findByRole('heading', { level: 1 })
+    expect(supportLink()?.getAttribute('href')).toBe('tel:19000')
+  })
+
+  it.each(['pending', 'rejected'] as const)('lets a %s account check again, and start once approved', async (status) => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', status)))
+    const { href } = await open('/')
+    await screen.findByRole('button', { name: 'Check again' })
+    await press('Check again')
+    await screen.findByText(status === 'pending' ? 'We’re still reviewing your account.' : 'Nothing has changed yet.')
+    expect(href()).toBe(`/${status}`)
+
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'active')))
+    await press('Check again')
+    await title('Driver dashboard')
+  })
+
+  it('moves a partner who was approved while the tab was hidden', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'pending')))
+    const { href } = await open('/pending')
+    await title('Your account is under review')
+    await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'active')))
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+    await act(async () => mocks.auth.onAuthStateChange.mock.lastCall?.[0]('SIGNED_IN', { user: { id: 'user-1' } }))
+    now.mockRestore()
+    await title('Driver dashboard')
+    expect(href()).toBe('/driver')
+  })
+
+  it('does not blame the connection for the settings', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'pending'), { settingsKnown: false }))
+    await open('/pending')
+    await title('Your account is under review')
+    await press('Check again')
+    await screen.findByText('We’re still reviewing your account.')
+  })
+
+  it('says so when checking again fails', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'pending')))
+    await open('/pending')
+    await title('Your account is under review')
+    mocks.getBootstrap.mockResolvedValue(unknown)
+    await press('Check again')
+    await screen.findByText('We couldn’t connect. Check your connection and try again.')
+    await title('Your account is under review')
+  })
+
+  it.each(['pending', 'rejected'] as const)('lets a %s account sign out', async (status) => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', status)))
+    const { href } = await open('/')
+    await screen.findByRole('button', { name: 'Sign out' })
+    await press('Sign out')
+    await title('Welcome to Laffa')
+    expect(href()).toBe('/login')
+  })
+})
+
+describe('an account that did not load', () => {
+  it.each(['/', '/merchant', '/admin', '/pending', '/rejected', '/suspended', '/wrong-app'])(
+    'is not taken for a guest on %s',
+    async (path) => {
+      mocks.getBootstrap.mockResolvedValue(unknown)
+      const { href } = await open(path)
+      await title('Something went wrong')
+      expect(href()).toBe(path)
+    },
+  )
+
+  it('opens the page on the next try', async () => {
+    mocks.getBootstrap.mockResolvedValue(unknown)
+    const { href } = await open('/merchant')
+    await title('Something went wrong')
+    // The page asks again by itself once.
+    await waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledTimes(2))
+    mocks.getBootstrap.mockResolvedValue(answer(account('merchant', 'active')))
+    await press('Try again')
+    await title('Merchant dashboard')
+    expect(href()).toBe('/merchant')
+  })
+
+  it.each([
+    ['a merchant', answer(account('merchant', 'active')), 'Merchant dashboard'],
+    ['a guest', answer(null), 'Welcome to Laffa'],
+  ])('leaves by itself when the page learns that it was %s', async (_, late, heading) => {
+    mocks.getBootstrap.mockResolvedValueOnce(unknown).mockResolvedValue(late)
+    await open('/merchant')
+    await title(heading)
+  })
+
+  it('is a guest if only the settings failed', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(null, { settingsKnown: false }))
+    const { href } = await open('/merchant')
+    await title('Welcome to Laffa')
+    expect(href()).toBe('/login?redirect=%2Fmerchant')
+  })
+
+  it('does not stop anybody from signing in', async () => {
+    mocks.getBootstrap.mockResolvedValue(unknown)
+    await open('/login')
+    await title('Welcome to Laffa')
+  })
+})
+
+describe('/login', () => {
+  it('speaks to partners, and has no way in for guests', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(null))
+    await open('/login')
+    await title('Welcome to Laffa')
+    expect(screen.getByText('Sign in to manage your work with Laffa, or create a partner account.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Browse as guest' })).toBeNull()
+  })
+
+  it('asks a new partner for their work', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('customer', 'incomplete')))
+    const { href } = await open('/craftsman')
+    await title('One last step')
+    expect(href()).toBe('/login?step=profile')
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+  })
+
+  /** Signs in with a password, as an account that loads after it. */
+  async function signIn(href: string, profile: SessionProfile) {
+    mocks.getBootstrap.mockResolvedValue(answer(null))
+    mocks.rpc.mockResolvedValue({ data: null, error: null, status: 200 })
+    mocks.auth.signInWithPassword.mockResolvedValue({ error: null })
+    const page = await open(href)
+    await title('Welcome to Laffa')
+    await press('Sign in')
+    await userEvent.type(await screen.findByLabelText('Mobile number'), '1012345678{Enter}')
+    await title('Welcome back')
+    mocks.getBootstrap.mockResolvedValue(answer(profile))
+    await userEvent.type(screen.getByLabelText('Password'), 'secret123{Enter}')
+    return page
+  }
+
+  it.each([
+    ['/merchant', account('merchant', 'active'), 'Merchant dashboard', '/merchant'],
+    ['/merchant?tab=1&q=new%20ones', account('merchant', 'active'), 'Merchant dashboard', '/merchant?tab=1&q=new+ones'],
+    ['/Login', account('merchant', 'active'), 'Merchant dashboard', '/merchant'],
+    ['/admin', account('driver', 'active'), 'Driver dashboard', '/driver'],
+    ['/merchant', account('merchant', 'pending'), 'Your account is under review', '/pending'],
+  ])('leads from %s to the page of the account: %o', async (path, profile, heading, expected) => {
+    const { href } = await signIn(path, profile)
+    await title(heading)
+    expect(href()).toBe(expected)
+  })
+
+  it('signs a customer out, and shows the way to the customer site', async () => {
+    const { href } = await signIn('/merchant', account('customer', 'active'))
+    await title('This number belongs to a customer account')
+    expect(href()).toBe('/wrong-app')
+    expect(mocks.auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' })
+  })
+})
+
+describe('/wrong-app', () => {
+  it.each(['/', '/merchant', '/login'])('signs out a customer who opens %s still signed in', async (path) => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('customer', 'active')))
+    const { href } = await open(path)
+    await title('This number belongs to a customer account')
+    await waitFor(() => expect(mocks.auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' }))
+    expect(href()).toBe('/wrong-app')
+    expect(screen.getByRole('link', { name: 'Go to the Laffa site' }).getAttribute('href')).toBe('https://laffa.test')
+    await press('Use another number')
+    await title('Welcome to Laffa')
+    expect(href()).toBe('/login')
+  })
+})
+
+it('keeps every page out of search engines', async () => {
+  mocks.getBootstrap.mockResolvedValue(answer(null))
+  for (const path of ['/login', '/wrong-app', '/nothing-here']) {
+    await open(path)
+    await screen.findByRole('heading', { level: 1 })
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow')
+    cleanup()
+  }
+})

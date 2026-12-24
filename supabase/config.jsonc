@@ -1,0 +1,52 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Only the settings we mean to control, because `config push` writes what is here to the hosted project.
+  "project_id": "Laffa",
+
+  "api": {
+    "schemas": ["public", "graphql_public"]
+  },
+
+  "db": {
+    // Must match the hosted project.
+    "major_version": 17,
+    // There is no seed file.
+    "seed": { "enabled": false }
+  },
+
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": [],
+    "minimum_password_length": 8,
+    "enable_anonymous_sign_ins": false,
+    "email": { "enabled": false },
+    "sms": {
+      "enabled": true,
+      "enable_confirmations": true,
+      "otp_length": 6,
+      "otp_expiry": 300,
+      "max_frequency": "45s",
+      "template": "كود لفه: {{ .Code }}",
+      // WARNING: laffa-dev and CI only. Anyone can log in with these numbers, so they must never reach laffa-prod.
+      "test_otp": {
+        "201000000001": "123456",
+        "201000000002": "123456",
+        "201000000003": "123456",
+        "201000000004": "123456",
+        "201000000005": "123456",
+        "201000000006": "123456",
+        "201000000007": "123456",
+        "201000000008": "123456",
+        "201000000009": "123456",
+        "201000000010": "123456"
+      },
+      // Phone login needs a provider to be set. No SMS is sent until these are real values.
+      "twilio": {
+        "enabled": true,
+        "account_sid": "placeholder",
+        "message_service_sid": "placeholder",
+        "auth_token": "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+      }
+    }
+  }
+}

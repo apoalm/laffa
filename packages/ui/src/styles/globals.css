@@ -1,0 +1,252 @@
+/*
+ * Laffa design tokens. Source: docs/design/design-system/design-tokens.md.
+ * Apps import this file as @laffa/ui/globals.css. No value outside the design system.
+ */
+@import 'tailwindcss';
+
+/* The weight files, not the per-subset ones: only these declare unicode-range. */
+@import '@fontsource/cairo/400.css';
+@import '@fontsource/cairo/600.css';
+@import '@fontsource/cairo/800.css';
+
+/* Tailwind only scans the consuming app by default, not this package. */
+@source '../**/*.{ts,tsx}';
+@source not '../**/*.test.{ts,tsx}';
+
+/* The design has no dark mode: keep dark: classes from following the OS setting. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Drop Tailwind's defaults so nothing outside the design system can be used.
+ * Must come before every other @theme block: a reset also wipes earlier keys.
+ */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --font-*: initial;
+  --font-weight-*: initial;
+}
+
+/* Semantic colors, under the names shadcn components use. */
+:root {
+  --background: #FBF5EC;
+  --foreground: #1E1450;
+  --card: #FFFFFF;
+  --card-foreground: #1E1450;
+  --popover: #FFFFFF;
+  --popover-foreground: #1E1450;
+  /* The design calls these accent and accent-hover. */
+  --primary: #D43F0C;
+  --primary-hover: #AE330A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1EFF8;
+  --secondary-foreground: #1E1450;
+  --muted: #F4EBDD;
+  --muted-foreground: #5F5878;
+  /* shadcn's accent is the light hover background, not the brand color. */
+  --accent: #F1EFF8;
+  --accent-foreground: #1E1450;
+  --destructive: #B71E36;
+  --destructive-foreground: #FFFFFF;
+  --danger: #B71E36;
+  --success: #0C625F;
+  --border: #E9DDCB;
+  --input: #D5C5AE;
+  --ring: #4F4194;
+  --placeholder: #7E7893;
+  --scrim: rgba(20, 12, 56, 0.48);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-placeholder: var(--placeholder);
+  --color-scrim: var(--scrim);
+}
+
+@theme {
+  --color-white: #FFFFFF;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-navy-50: #F1EFF8;
+  --color-navy-100: #E2DEF1;
+  --color-navy-200: #C3BCE2;
+  --color-navy-300: #9C92CC;
+  --color-navy-400: #7366B2;
+  --color-navy-500: #4F4194;
+  --color-navy-600: #3A2D78;
+  --color-navy-700: #2B1F63;
+  --color-navy-800: #1E1450;
+  --color-navy-900: #140C38;
+
+  --color-orange-50: #FEF1EB;
+  --color-orange-100: #FDDDD0;
+  --color-orange-200: #FBBBA1;
+  --color-orange-300: #F8946B;
+  --color-orange-400: #F5703F;
+  --color-orange-500: #F2551E;
+  --color-orange-600: #D43F0C;
+  --color-orange-700: #AE330A;
+  --color-orange-800: #87290C;
+  --color-orange-900: #5E1D0A;
+
+  --color-yellow-50: #FFF8E6;
+  --color-yellow-100: #FEEDC2;
+  --color-yellow-200: #FDDB85;
+  --color-yellow-300: #FBC748;
+  --color-yellow-400: #F9B523;
+  --color-yellow-500: #F7A70A;
+  --color-yellow-600: #D68A04;
+  --color-yellow-700: #A86A06;
+  --color-yellow-800: #7A4D0A;
+  --color-yellow-900: #4F330B;
+
+  --color-purple-50: #F5EEFB;
+  --color-purple-100: #E9DAF6;
+  --color-purple-200: #D2B4EC;
+  --color-purple-300: #B488DE;
+  --color-purple-400: #9456CB;
+  --color-purple-500: #7A30B8;
+  --color-purple-600: #6A1FA8;
+  --color-purple-700: #561889;
+  --color-purple-800: #42136A;
+  --color-purple-900: #2E0D4A;
+
+  --color-teal-50: #E8F6F5;
+  --color-teal-100: #C7EAE8;
+  --color-teal-200: #92D5D1;
+  --color-teal-300: #5BBDB8;
+  --color-teal-400: #2DA6A0;
+  --color-teal-500: #138F8A;
+  --color-teal-600: #0F7A76;
+  --color-teal-700: #0C625F;
+  --color-teal-800: #0A4B49;
+  --color-teal-900: #073432;
+
+  --color-red-50: #FDECEE;
+  --color-red-100: #FAD3D8;
+  --color-red-200: #F4A6B0;
+  --color-red-300: #EC7585;
+  --color-red-400: #E0475D;
+  --color-red-500: #D12A43;
+  --color-red-600: #B71E36;
+  --color-red-700: #94172B;
+  --color-red-800: #701222;
+  --color-red-900: #4C0C17;
+
+  --color-sand-50: #FFFCF7;
+  --color-sand-100: #FBF5EC;
+  --color-sand-200: #F4EBDD;
+  --color-sand-300: #E9DDCB;
+  --color-sand-400: #D5C5AE;
+  --color-sand-500: #B2A18A;
+  --color-sand-600: #8A7A65;
+  --color-sand-700: #695C4B;
+  --color-sand-800: #4A4036;
+  --color-sand-900: #2E2822;
+
+  --font-sans: 'Cairo', system-ui, sans-serif;
+
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-extrabold: 800;
+
+  /* body-strong is text-body + font-semibold. */
+  --text-display: 32px;
+  --text-display--line-height: 44px;
+  --text-display--font-weight: 800;
+  --text-h1: 28px;
+  --text-h1--line-height: 40px;
+  --text-h1--font-weight: 800;
+  --text-h2: 24px;
+  --text-h2--line-height: 36px;
+  --text-h2--font-weight: 800;
+  --text-h3: 20px;
+  --text-h3--line-height: 32px;
+  --text-h3--font-weight: 800;
+  --text-title: 18px;
+  --text-title--line-height: 28px;
+  --text-title--font-weight: 600;
+  --text-body: 16px;
+  --text-body--line-height: 26px;
+  --text-body--font-weight: 400;
+  --text-small: 14px;
+  --text-small--line-height: 22px;
+  --text-small--font-weight: 400;
+  --text-caption: 12px;
+  --text-caption--line-height: 18px;
+  --text-caption--font-weight: 600;
+
+  /* Sizes used inside components. */
+  --text-hint: 13px;
+  --text-hint--line-height: 20px;
+  --text-hint--font-weight: 400;
+  --text-option: 15px;
+  --text-option--line-height: 24px;
+  --text-otp: 22px;
+  --text-otp--line-height: 32px;
+  --text-otp--font-weight: 800;
+  --text-wordmark: 30px;
+  --text-wordmark--line-height: 40px;
+  --text-wordmark--font-weight: 800;
+
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-dialog: 20px;
+  --radius-3xl: 24px;
+  /* Top corners of the category and empty state tile; the bottom ones are rounded-xl. */
+  --radius-tile: 26px;
+
+  --shadow-xs: 0 1px 2px rgba(30, 20, 80, 0.06);
+  --shadow-sm: 0 1px 2px rgba(30, 20, 80, 0.05), 0 2px 8px rgba(30, 20, 80, 0.05);
+  --shadow-md: 0 8px 24px rgba(30, 20, 80, 0.1);
+  --shadow-sheet: 0 -8px 24px rgba(30, 20, 80, 0.12);
+
+  /* The design is drawn on a 390px phone. */
+  --container-phone: 390px;
+
+  --animate-skeleton: skeleton 1.6s ease-in-out infinite;
+
+  @keyframes skeleton {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+
+  body {
+    @apply bg-background text-foreground text-body;
+  }
+}

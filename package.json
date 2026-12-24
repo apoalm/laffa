@@ -1,0 +1,35 @@
+{
+  "name": "laffa",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26.15.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@laffa/web",
+    "dev:partners": "turbo run dev --filter=@laffa/partners",
+    "build": "turbo run build",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -p tooling/tsconfig.json && tsc -p e2e/tsconfig.json && turbo run typecheck",
+    "test": "vitest run",
+    "test:e2e": "playwright test -c e2e",
+    "db:types": "pnpm supabase gen types --remote --schema public > packages/shared/src/database.types.ts",
+    "admin:grant": "node --env-file=.env.admin scripts/grant-admin.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-plugin-better-tailwindcss": "4.12.0",
+    "globals": "17.15.1",
+    "supabase": "3.7.0",
+    "tailwindcss": "4.3.5",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

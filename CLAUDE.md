@@ -49,6 +49,7 @@ apps/partners/    # تاجر + مندوب + صنايعي + أدمن: TanStack St
 apps/mobile/      # تطبيق العميل: Expo. متتعملش دلوقتي
 packages/shared/  # types, zod schemas, formatters (formatPrice ...)
 packages/ui/      # shadcn components متظبطة RTL
+packages/web-core/  # كود الويب المشترك بين الموقعين (الجلسة، وبيانات الصفحة، وSupabase clients، واللغة)
 packages/api/     # supabase queries + query options (ويب + موبايل)
 supabase/         # migrations, seed, functions
 ```
@@ -56,6 +57,8 @@ supabase/         # migrations, seed, functions
 الكود جوه كل app مترتب حسب الـ feature: `features/cart` و`features/orders` و`features/stores`.
 
 `packages/api` ميعملش import لأي حاجة خاصة بالويب أو الموبايل، والـ Supabase client بيتبعتله من بره.
+
+كود الجلسة وبيانات الصفحة مكانه `packages/web-core` بس، مرة واحدة للموقعين.
 
 ## أين يوضع الكود (قاعدة أساسية)
 
@@ -93,6 +96,8 @@ supabase/         # migrations, seed, functions
 - على السيرفر: `getClaims()` أو `getUser()`، ومش `getSession()`.
 - الأسعار تتحسب في الداتابيز، ومتتاخدش من الـ client أبدًا.
 - `security definer` functions: `set search_path = ''` + تحقق من `auth.uid()` والدور.
+- التحقق من الدور في الـ policies: `(select private.has_role('admin'))`. بتقرا من `profiles` مش من الـ JWT، وبترجع true للحساب الـ `active` بس.
+- أي جدول أو function جديدة محتاجة `grant` صريح في الـ migration، لأن الصلاحيات الافتراضية مقفولة، حتى على `service_role`.
 - **bunny.net:** الرفع **من خلال Edge Function بس** (`upload-media`)، والـ AccessKey ميتحطش في أي frontend أبدًا. منطقتين: عامة (صور المحلات والأصناف) وخاصة (البطايق، والروشتات، وصور التحويلات والشكاوى) بـ Token Authentication ولينكات موقّعة بتخلص. والداتابيز بتخزن الـ path بس، مش اللينك كامل.
 - `.env` وأي secrets ميتعملهمش commit. اعمل `.env.example` بس.
 
@@ -102,6 +107,7 @@ supabase/         # migrations, seed, functions
 - الحالات enums، والانتقالات بتتحقق منها في الداتابيز وتتسجل في history.
 - `timestamptz` UTC، والعرض بتوقيت القاهرة.
 - كل تعديل = migration في `supabase/migrations`. وبعده اعمل generate للـ types.
+- أخطاء الـ functions أكواد مش جمل: `raise exception 'invite_code_not_found' using errcode = 'P0001'`. والكود اللي المستخدم ممكن يشوفه يتضاف في `packages/shared/src/errors.ts`، ونصه في `errors` في ملفات الترجمة.
 
 ### اللغات والاتجاه
 - اللغة من cookie أو `profiles.locale`، والافتراضي من إعدادات الأدمن. والسيرفر بيرندر `<html lang dir>` صح من أول مرة.
@@ -118,27 +124,29 @@ supabase/         # migrations, seed, functions
 - الجهاز 8 جيجا رام. **ممنوع** تشغّل `supabase start` أو Docker، أو تطلب تسطيبه. الشغل على مشروع التطوير الأونلاين `laffa-dev`.
 - أي أمر محتاج Docker (زي `supabase test db` و`supabase db diff` و`supabase db pull`) ميتشغلش على الجهاز. اكتب الـ migrations بإيدك.
 - اختبارات pgTAP بتتكتب في `supabase/tests` وبتشتغل في **GitHub Actions**. بعد الـ push، اتأكد إن الـ CI أخضر قبل ما تقول إن حاجة خلصت.
-- التعديل في الداتابيز بـ migration + `supabase db push` بس، مش من لوحة التحكم ولا بـ SQL مباشر (ولا من MCP). و migration اتطبقت متتعدلش.
-- `supabase db reset --linked` بيمسح كل الداتا: على `laffa-dev` بس، و**اسألني الأول كل مرة**.
+- التعديل في الداتابيز بـ migration + `pnpm supabase db push --remote` بس، مش من لوحة التحكم ولا بـ SQL مباشر (ولا من MCP). و migration اتطبقت متتعدلش.
+- `pnpm supabase db reset --remote` بيمسح كل الداتا: على `laffa-dev` بس، و**اسألني الأول كل مرة**.
 - **ممنوع** تربط الجهاز بمشروع production أو تنفذ عليه أي أمر.
-- لو flag مش شغال في نسخة الـ CLI، راجع `supabase <command> --help`.
+- لو flag مش شغال في نسخة الـ CLI، راجع `pnpm supabase <command> --help`.
+- الـ CLI متسطّب جوه المشروع (dev dependency)، فبيتشغّل بـ `pnpm supabase`. وأوامر الداتابيز (`db push` و`db reset` و`migration list` و`gen types`) بتروح للـ local افتراضيًا، فلازم معاها `--remote` عشان تشتغل على `laffa-dev`.
 
 ## الأوامر
 
 ```bash
 pnpm install
 pnpm dev
-supabase link --project-ref <laffa-dev ref>   # مرة واحدة
-supabase migration new <name>
-supabase db push                              # يطبّق الـ migrations على laffa-dev
-supabase gen types typescript --linked > packages/shared/src/database.types.ts
-supabase functions deploy <name> --use-api    # من غير Docker
+pnpm supabase link --project-ref <laffa-dev ref>   # مرة واحدة
+pnpm supabase migration new <name>
+pnpm supabase db push --remote                # يطبّق الـ migrations على laffa-dev
+pnpm db:types                                 # يحدّث packages/shared/src/database.types.ts من laffa-dev
+pnpm admin:grant +201XXXXXXXXX                # يخلي حساب متسجل أدمن. المفتاح في .env.admin
+pnpm supabase functions deploy <name> --use-api    # من غير Docker
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
 ## Conventions
 
-- TypeScript strict، ومفيش `any`.
+- TypeScript strict، ومفيش `any`. والإصدار مثبت على 6.0.3، لأن `typescript-eslint` بيدعم أقل من 6.1 بس.
 - Zod schemas في `packages/shared` وتتشارك بين الويب والموبايل.
 - الفلاتر في الـ URL search params (`validateSearch` + Zod).
 - **الكود والداتابيز بالإنجليزي** (أسماء الجداول والأعمدة والمتغيرات والـ functions والـ commits). **الواجهة بالعربي** من ملفات الترجمة.
@@ -146,6 +154,7 @@ pnpm lint && pnpm typecheck && pnpm test
   - pgTAP لكل RLS policy وكل database function أساسية (إجباري).
   - Vitest للـ utils والـ logic في `packages/`.
   - Playwright لرحلة الطلب كاملة: عميل يطلب، تاجر يقبل، مندوب يوصّل.
+  - `pnpm test:e2e` محتاج Supabase محلي، فبيشتغل في GitHub Actions بس.
 - قبل ما تقول إن حاجة خلصت: شغّل lint وtypecheck وtests.
 
 ## طريقة الشغل
