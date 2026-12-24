@@ -18,6 +18,8 @@ import { type ReactNode, useState } from 'react'
 import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 
+import { FormSamples } from './ui-gallery-forms'
+
 // Sample texts stay here, not in the translation files, so production never downloads them.
 const samples = {
   ar: {
@@ -254,6 +256,10 @@ export function UiGallery() {
             action
           </Button>
         </div>
+      </Section>
+
+      <Section name="Forms and dashboard">
+        <FormSamples />
       </Section>
     </main>
   )
