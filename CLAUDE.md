@@ -154,6 +154,7 @@ pnpm lint && pnpm typecheck && pnpm test
   - pgTAP لكل RLS policy وكل database function أساسية (إجباري).
   - Vitest للـ utils والـ logic في `packages/`.
   - Playwright لرحلة الطلب كاملة: عميل يطلب، تاجر يقبل، مندوب يوصّل.
+  - `pnpm test:e2e` محتاج Supabase محلي، فبيشتغل في GitHub Actions بس.
 - قبل ما تقول إن حاجة خلصت: شغّل lint وtypecheck وtests.
 
 ## طريقة الشغل
