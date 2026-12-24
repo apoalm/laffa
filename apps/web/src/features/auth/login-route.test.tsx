@@ -11,7 +11,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { getRouter } from '../../router'
 
 const mocks = vi.hoisted(() => ({
-  getBootstrap: vi.fn<() => Promise<unknown>>(),
+  getBootstrap: vi.fn<(options: { signal: AbortSignal }) => Promise<unknown>>(),
   auth: {
     signOut: vi.fn(),
     onAuthStateChange: vi.fn(),
@@ -154,6 +154,39 @@ describe('a reload whose profile does not load at first', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
     expect(mocks.getBootstrap).toHaveBeenCalledTimes(3)
   })
+})
+
+it('frees the button when the account never loads after a correct password, and the next press works', async () => {
+  mocks.getBootstrap.mockResolvedValue(answer(null))
+  mocks.rpc.mockResolvedValue({ data: null, error: null, status: 200 })
+  mocks.auth.signInWithPassword.mockResolvedValue({ error: null })
+  const router = await open('/login?step=phone&redirect=%2Faccount')
+  await userEvent.type(await screen.findByLabelText('Mobile number'), '1012345678{Enter}')
+  await title('Welcome back')
+  await userEvent.type(screen.getByLabelText('Password'), 'secret123')
+  const button = screen.getByRole('button', { name: 'Sign in' })
+  const isBusy = () => button.getAttribute('aria-disabled') === 'true'
+
+  // Like a real request, it fails only when it is stopped.
+  mocks.getBootstrap.mockImplementation(
+    ({ signal }) =>
+      new Promise((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')))),
+  )
+  vi.useFakeTimers()
+  try {
+    fireEvent.submit(document.querySelector('form')!)
+    await act(() => vi.advanceTimersByTimeAsync(11_000))
+    expect(isBusy()).toBe(true)
+    await act(() => vi.advanceTimersByTimeAsync(2_000))
+    expect(isBusy()).toBe(false)
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(screen.getByRole('alert').textContent).toBe('We couldn’t connect. Check your connection and try again.')
+
+  mocks.getBootstrap.mockResolvedValue(answer(account('active')))
+  await userEvent.click(button)
+  await waitFor(() => expect(router.state.location.href).toBe('/account'))
 })
 
 describe('another user who signs in elsewhere', () => {

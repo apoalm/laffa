@@ -5,6 +5,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { changeCachedLocale } from '../lib/bootstrap-client'
+import { limitedCall } from '../lib/limited-call'
 import { useSite } from '../site'
 
 const mutationKey = ['change-locale']
@@ -21,7 +22,7 @@ export function useChangeLocale() {
   const { mutate: changeLocale } = useMutation({
     mutationKey,
     async mutationFn(locale: Locale) {
-      await setLocale({ data: locale })
+      await limitedCall((signal) => setLocale({ data: locale, signal }))
       changeCachedLocale(queryClient, locale)
       await router.invalidate()
     },

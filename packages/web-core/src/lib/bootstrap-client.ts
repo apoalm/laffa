@@ -2,6 +2,7 @@ import type { Locale } from '@laffa/shared'
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
 
 import { type Bootstrap, isAccountUnknown, mergeBootstrap } from './bootstrap'
+import { limitedCall } from './limited-call'
 
 // The only module that writes the page data in the browser. Answers can arrive in any order, so:
 // - an answer asked for before a sign-in or sign-out is dropped;
@@ -15,7 +16,9 @@ export function provideBootstrap(
   queryClient: QueryClient,
   getBootstrap: (options: { signal: AbortSignal }) => Promise<Bootstrap>,
 ) {
-  queryClient.setQueryDefaults(BOOTSTRAP_KEY, { queryFn: ({ signal }) => getBootstrap({ signal }) })
+  queryClient.setQueryDefaults(BOOTSTRAP_KEY, {
+    queryFn: ({ signal }) => limitedCall((limited) => getBootstrap({ signal: limited }), signal),
+  })
 }
 
 /** Fetched once by the server and kept in the browser. */

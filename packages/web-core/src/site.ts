@@ -14,7 +14,7 @@ export type Site = {
   supabase(): SupabaseConfig
   // Server functions, which are compiled in the app.
   getBootstrap(options: { signal: AbortSignal }): Promise<Bootstrap>
-  setLocale(options: { data: Locale }): Promise<void>
+  setLocale(options: { data: Locale; signal: AbortSignal }): Promise<void>
   /**
    * Where the sign-in page sends somebody with a finished account. `href` is the page of this site they
    * wanted, or "/".

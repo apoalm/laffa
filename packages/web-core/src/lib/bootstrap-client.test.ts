@@ -32,6 +32,44 @@ afterEach(() => {
   onlineManager.setOnline(true)
 })
 
+describe('a request that never gets an answer', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  /** Fails when it is stopped, as a real request does. */
+  const neverAnswer = () =>
+    getBootstrap.mockImplementationOnce(
+      ({ signal }) =>
+        new Promise((_, reject) => signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')))),
+    )
+
+  it('ends after 12 seconds as an account that is not known yet, and a later refresh runs', async () => {
+    start(guest)
+    neverAnswer()
+    const settled = vi.fn()
+    const refresh = refreshBootstrap(queryClient)
+    void refresh.then(settled)
+    await vi.advanceTimersByTimeAsync(11_900)
+    expect(settled).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(settled).toHaveBeenCalledExactlyOnceWith({ ...guest, profileKnown: false })
+    expect(getBootstrap.mock.lastCall?.[0].signal.aborted).toBe(true)
+
+    getBootstrap.mockResolvedValue(complete)
+    await expect(refreshBootstrap(queryClient)).resolves.toEqual(complete)
+  })
+
+  it('does not hold up the recovery for longer either', async () => {
+    start(failed)
+    neverAnswer()
+    const settled = vi.fn()
+    void recoverBootstrap(queryClient).then(settled)
+    await vi.advanceTimersByTimeAsync(12_100)
+    expect(settled).toHaveBeenCalledExactlyOnceWith(false)
+    expect(cached()).toEqual(failed)
+  })
+})
+
 describe('recoverBootstrap', () => {
   it('does nothing when the page data is complete or missing', async () => {
     await expect(recoverBootstrap(queryClient)).resolves.toBe(false)
