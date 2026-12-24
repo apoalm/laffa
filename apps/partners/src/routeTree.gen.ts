@@ -16,10 +16,18 @@ import { Route as PendingRouteImport } from './routes/pending'
 import { Route as RejectedRouteImport } from './routes/rejected'
 import { Route as SuspendedRouteImport } from './routes/suspended'
 import { Route as WrongAppRouteImport } from './routes/wrong-app'
-import { Route as AppAdminRouteImport } from './routes/_app/admin'
+import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
 import { Route as AppCraftsmanRouteImport } from './routes/_app/craftsman'
 import { Route as AppDriverRouteImport } from './routes/_app/driver'
 import { Route as AppMerchantRouteImport } from './routes/_app/merchant'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminBannersRouteImport } from './routes/_app/admin/banners'
+import { Route as AppAdminMoreRouteImport } from './routes/_app/admin/more'
+import { Route as AppAdminPartnersRouteImport } from './routes/_app/admin/partners'
+import { Route as AppAdminPlacesRouteImport } from './routes/_app/admin/places'
+import { Route as AppAdminSectionsRouteImport } from './routes/_app/admin/sections'
+import { Route as AppAdminSettingsRouteImport } from './routes/_app/admin/settings'
+import { Route as AppAdminPartnersPartnerIdRouteImport } from './routes/_app/admin/partners.$partnerId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -55,7 +63,7 @@ const WrongAppRoute = WrongAppRouteImport.update({
   path: '/wrong-app',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminRoute = AppAdminRouteImport.update({
+const AppAdminRouteRoute = AppAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AppRouteRoute,
@@ -75,6 +83,47 @@ const AppMerchantRoute = AppMerchantRouteImport.update({
   path: '/merchant',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminBannersRoute = AppAdminBannersRouteImport.update({
+  id: '/banners',
+  path: '/banners',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminMoreRoute = AppAdminMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminPartnersRoute = AppAdminPartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminPlacesRoute = AppAdminPlacesRouteImport.update({
+  id: '/places',
+  path: '/places',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminSectionsRoute = AppAdminSectionsRouteImport.update({
+  id: '/sections',
+  path: '/sections',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminSettingsRoute = AppAdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminPartnersPartnerIdRoute =
+  AppAdminPartnersPartnerIdRouteImport.update({
+    id: '/$partnerId',
+    path: '/$partnerId',
+    getParentRoute: () => AppAdminPartnersRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -83,10 +132,18 @@ export interface FileRoutesByFullPath {
   '/rejected': typeof RejectedRoute
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
-  '/admin': typeof AppAdminRoute
+  '/admin': typeof AppAdminRouteRouteWithChildren
   '/craftsman': typeof AppCraftsmanRoute
   '/driver': typeof AppDriverRoute
   '/merchant': typeof AppMerchantRoute
+  '/admin/banners': typeof AppAdminBannersRoute
+  '/admin/more': typeof AppAdminMoreRoute
+  '/admin/partners': typeof AppAdminPartnersRouteWithChildren
+  '/admin/places': typeof AppAdminPlacesRoute
+  '/admin/sections': typeof AppAdminSectionsRoute
+  '/admin/settings': typeof AppAdminSettingsRoute
+  '/admin/': typeof AppAdminIndexRoute
+  '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -95,10 +152,17 @@ export interface FileRoutesByTo {
   '/rejected': typeof RejectedRoute
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
-  '/admin': typeof AppAdminRoute
   '/craftsman': typeof AppCraftsmanRoute
   '/driver': typeof AppDriverRoute
   '/merchant': typeof AppMerchantRoute
+  '/admin/banners': typeof AppAdminBannersRoute
+  '/admin/more': typeof AppAdminMoreRoute
+  '/admin/partners': typeof AppAdminPartnersRouteWithChildren
+  '/admin/places': typeof AppAdminPlacesRoute
+  '/admin/sections': typeof AppAdminSectionsRoute
+  '/admin/settings': typeof AppAdminSettingsRoute
+  '/admin': typeof AppAdminIndexRoute
+  '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -109,10 +173,18 @@ export interface FileRoutesById {
   '/rejected': typeof RejectedRoute
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
-  '/_app/admin': typeof AppAdminRoute
+  '/_app/admin': typeof AppAdminRouteRouteWithChildren
   '/_app/craftsman': typeof AppCraftsmanRoute
   '/_app/driver': typeof AppDriverRoute
   '/_app/merchant': typeof AppMerchantRoute
+  '/_app/admin/banners': typeof AppAdminBannersRoute
+  '/_app/admin/more': typeof AppAdminMoreRoute
+  '/_app/admin/partners': typeof AppAdminPartnersRouteWithChildren
+  '/_app/admin/places': typeof AppAdminPlacesRoute
+  '/_app/admin/sections': typeof AppAdminSectionsRoute
+  '/_app/admin/settings': typeof AppAdminSettingsRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,6 +199,14 @@ export interface FileRouteTypes {
     | '/craftsman'
     | '/driver'
     | '/merchant'
+    | '/admin/banners'
+    | '/admin/more'
+    | '/admin/partners'
+    | '/admin/places'
+    | '/admin/sections'
+    | '/admin/settings'
+    | '/admin/'
+    | '/admin/partners/$partnerId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -135,10 +215,17 @@ export interface FileRouteTypes {
     | '/rejected'
     | '/suspended'
     | '/wrong-app'
-    | '/admin'
     | '/craftsman'
     | '/driver'
     | '/merchant'
+    | '/admin/banners'
+    | '/admin/more'
+    | '/admin/partners'
+    | '/admin/places'
+    | '/admin/sections'
+    | '/admin/settings'
+    | '/admin'
+    | '/admin/partners/$partnerId'
   id:
     | '__root__'
     | '/'
@@ -152,6 +239,14 @@ export interface FileRouteTypes {
     | '/_app/craftsman'
     | '/_app/driver'
     | '/_app/merchant'
+    | '/_app/admin/banners'
+    | '/_app/admin/more'
+    | '/_app/admin/partners'
+    | '/_app/admin/places'
+    | '/_app/admin/sections'
+    | '/_app/admin/settings'
+    | '/_app/admin/'
+    | '/_app/admin/partners/$partnerId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -219,7 +314,7 @@ declare module '@tanstack/react-router' {
       id: '/_app/admin'
       path: '/admin'
       fullPath: '/admin'
-      preLoaderRoute: typeof AppAdminRouteImport
+      preLoaderRoute: typeof AppAdminRouteRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/craftsman': {
@@ -243,18 +338,109 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMerchantRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/banners': {
+      id: '/_app/admin/banners'
+      path: '/banners'
+      fullPath: '/admin/banners'
+      preLoaderRoute: typeof AppAdminBannersRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/more': {
+      id: '/_app/admin/more'
+      path: '/more'
+      fullPath: '/admin/more'
+      preLoaderRoute: typeof AppAdminMoreRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/partners': {
+      id: '/_app/admin/partners'
+      path: '/partners'
+      fullPath: '/admin/partners'
+      preLoaderRoute: typeof AppAdminPartnersRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/places': {
+      id: '/_app/admin/places'
+      path: '/places'
+      fullPath: '/admin/places'
+      preLoaderRoute: typeof AppAdminPlacesRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/sections': {
+      id: '/_app/admin/sections'
+      path: '/sections'
+      fullPath: '/admin/sections'
+      preLoaderRoute: typeof AppAdminSectionsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/settings': {
+      id: '/_app/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AppAdminSettingsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/partners/$partnerId': {
+      id: '/_app/admin/partners/$partnerId'
+      path: '/$partnerId'
+      fullPath: '/admin/partners/$partnerId'
+      preLoaderRoute: typeof AppAdminPartnersPartnerIdRouteImport
+      parentRoute: typeof AppAdminPartnersRoute
+    }
   }
 }
 
+interface AppAdminPartnersRouteChildren {
+  AppAdminPartnersPartnerIdRoute: typeof AppAdminPartnersPartnerIdRoute
+}
+
+const AppAdminPartnersRouteChildren: AppAdminPartnersRouteChildren = {
+  AppAdminPartnersPartnerIdRoute: AppAdminPartnersPartnerIdRoute,
+}
+
+const AppAdminPartnersRouteWithChildren =
+  AppAdminPartnersRoute._addFileChildren(AppAdminPartnersRouteChildren)
+
+interface AppAdminRouteRouteChildren {
+  AppAdminBannersRoute: typeof AppAdminBannersRoute
+  AppAdminMoreRoute: typeof AppAdminMoreRoute
+  AppAdminPartnersRoute: typeof AppAdminPartnersRouteWithChildren
+  AppAdminPlacesRoute: typeof AppAdminPlacesRoute
+  AppAdminSectionsRoute: typeof AppAdminSectionsRoute
+  AppAdminSettingsRoute: typeof AppAdminSettingsRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+}
+
+const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
+  AppAdminBannersRoute: AppAdminBannersRoute,
+  AppAdminMoreRoute: AppAdminMoreRoute,
+  AppAdminPartnersRoute: AppAdminPartnersRouteWithChildren,
+  AppAdminPlacesRoute: AppAdminPlacesRoute,
+  AppAdminSectionsRoute: AppAdminSectionsRoute,
+  AppAdminSettingsRoute: AppAdminSettingsRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+}
+
+const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
+  AppAdminRouteRouteChildren,
+)
+
 interface AppRouteRouteChildren {
-  AppAdminRoute: typeof AppAdminRoute
+  AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
   AppCraftsmanRoute: typeof AppCraftsmanRoute
   AppDriverRoute: typeof AppDriverRoute
   AppMerchantRoute: typeof AppMerchantRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
-  AppAdminRoute: AppAdminRoute,
+  AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
   AppCraftsmanRoute: AppCraftsmanRoute,
   AppDriverRoute: AppDriverRoute,
   AppMerchantRoute: AppMerchantRoute,

@@ -1,5 +1,5 @@
 import { tz, TZDate } from '@date-fns/tz'
-import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns'
+import { addDays, addMonths, differenceInCalendarDays, format, startOfDay } from 'date-fns'
 import { arEG, enUS } from 'date-fns/locale'
 
 import type { Locale } from './locale'
@@ -23,6 +23,9 @@ export const cairoDayEnd = (day: string) => toIso(startOfDay(addDays(startOf(day
 export const cairoDayOf = (iso: string) => format(new TZDate(iso, CAIRO), 'yyyy-MM-dd')
 /** The last day of a period that ends at this moment. */
 export const cairoLastDayOf = (endIso: string) => format(new TZDate(Date.parse(endIso) - 1, CAIRO), 'yyyy-MM-dd')
+
+/** The same day of a later month in Cairo, or the last day of that month if it is shorter. */
+export const monthsAfter = (iso: string, months: number) => toIso(addMonths(new TZDate(iso, CAIRO), months))
 
 const LOCALES = { ar: arEG, en: enUS }
 

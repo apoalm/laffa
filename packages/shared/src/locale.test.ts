@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { directionOf, nameIn, resolveLocale } from './locale'
+import { directionOf, joinList, nameIn, resolveLocale } from './locale'
 
 describe('directionOf', () => {
   it('maps each locale to its direction', () => {
@@ -21,4 +21,8 @@ describe('resolveLocale', () => {
 it('picks the name of a language', () => {
   const center = { nameAr: 'القوصية', nameEn: 'El Qusiya' }
   expect([nameIn('ar', center), nameIn('en', center)]).toEqual(['القوصية', 'El Qusiya'])
+})
+
+it('joins a list with the comma of the language', () => {
+  expect([joinList('ar', ['سباك', 'تكييف']), joinList('en', ['Plumber', 'AC repair'])]).toEqual(['سباك، تكييف', 'Plumber, AC repair'])
 })

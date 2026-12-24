@@ -1,8 +1,8 @@
-import { AppError, type PartnerRole, type PartnerTerms } from '@laffa/shared'
+import { AppError, type Named, type PartnerRole, type PartnerTerms } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send, supabaseCodeOf } from './client'
-import { CHOICE, type Choice, toChoice } from './names'
+import { CHOICE, type Choice, toChoice, toNames } from './names'
 
 // Admins only: for anybody else RLS finds nothing, and the functions refuse.
 
@@ -19,6 +19,7 @@ export type PartnerSummary = {
 }
 
 const PAGE_SIZE = 30
+const MINUTE = 60_000
 // A partner has one row, in the table of their role.
 const PROFILE = 'profile:profiles!partner_applications_profile_id_fkey!inner'
 
@@ -56,11 +57,15 @@ export function partnersQuery(client: LaffaClient, tab: PartnerTab) {
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? null : (last.at(-1)?.submittedAt ?? null)),
+    // As often as the number of those who wait, so the two agree.
+    refetchInterval: isWaiting ? MINUTE : false,
   })
 }
 
 export type Partner = Omit<PartnerSummary, 'storeName'> & {
   status: 'pending' | 'active' | 'rejected' | 'suspended'
+  /** Of the center. */
+  governorate: Named | null
   phone: string | null
   rejectionReason: string | null
   store: {
@@ -78,6 +83,8 @@ export type Partner = Omit<PartnerSummary, 'storeName'> & {
   photos: { front: string; back: string; selfie: string } | null
 }
 
+const PLACE = `center:centers(${CHOICE}, governorate:governorates(name_ar, name_en))` as const
+
 async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
   const { data: row } = await send(
     client
@@ -86,10 +93,10 @@ async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
         `id, role, status, full_name, phone,
          application:partner_applications!partner_applications_profile_id_fkey!inner(
            submitted_at, rejection_reason, id_card_front_path, id_card_back_path, selfie_path),
-         store:stores(name, phone, address, center:centers(${CHOICE}), section:sections(${CHOICE}), zone:zones(${CHOICE}),
+         store:stores(name, phone, address, ${PLACE}, section:sections(${CHOICE}), zone:zones(${CHOICE}),
            terms:store_terms(commission_bps)),
-         driver:drivers(free_until, center:centers(${CHOICE})),
-         craftsman:craftsmen(center:centers(${CHOICE}), trades:craftsman_trades(trade:trades(${CHOICE})),
+         driver:drivers(free_until, ${PLACE}),
+         craftsman:craftsmen(${PLACE}, trades:craftsman_trades(trade:trades(${CHOICE})),
            subscription:craftsman_subscriptions(ends_at))`,
       )
       .eq('id', id)
@@ -110,6 +117,7 @@ async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
     submittedAt: application.submitted_at,
     rejectionReason: application.rejection_reason,
     center: center ? toChoice(center) : null,
+    governorate: center ? toNames(center.governorate) : null,
     store: store && {
       name: store.name,
       phone: store.phone,
@@ -143,7 +151,7 @@ export function waitingCountQuery(client: LaffaClient) {
       )
       return count ?? 0
     },
-    refetchInterval: 60_000,
+    refetchInterval: MINUTE,
   })
 }
 

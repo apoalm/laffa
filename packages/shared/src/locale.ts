@@ -20,3 +20,5 @@ export function resolveLocale(sources: {
 export type Named = { nameAr: string; nameEn: string }
 
 export const nameIn = (locale: Locale, item: Named) => (locale === 'ar' ? item.nameAr : item.nameEn)
+
+export const joinList = (locale: Locale, items: readonly string[]) => items.join(locale === 'ar' ? '، ' : ', ')

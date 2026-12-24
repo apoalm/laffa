@@ -51,7 +51,7 @@ describe('partnerQuery', () => {
   const profile = {
     id: 'p-1', role: 'craftsman', status: 'active', full_name: 'علي', phone: '+201000000003', store: null, driver: null,
     craftsman: {
-      center, photo_path: 'craftsman_photo/1.webp', trades: [{ trade: { id: 4, name_ar: 'سباك', name_en: 'Plumber' } }],
+      center: { ...center, governorate: { name_ar: 'أسيوط', name_en: 'Assiut' } }, photo_path: 'craftsman_photo/1.webp', trades: [{ trade: { id: 4, name_ar: 'سباك', name_en: 'Plumber' } }],
       subscription: { ends_at: '2027-02-24T22:00:00+00:00' },
     },
     application: {
@@ -63,7 +63,7 @@ describe('partnerQuery', () => {
     const { client, calls } = createStubClient({ body: profile })
     await expect(queries().fetchQuery(partnerQuery(client, 'p-1'))).resolves.toEqual({
       id: 'p-1', role: 'craftsman', status: 'active', name: 'علي', phone: '+201000000003', submittedAt: SENT, rejectionReason: null,
-      center: { id: 1, nameAr: 'القوصية', nameEn: 'El Qusiya' }, store: null, trades: [{ id: 4, nameAr: 'سباك', nameEn: 'Plumber' }],
+      center: { id: 1, nameAr: 'القوصية', nameEn: 'El Qusiya' }, governorate: { nameAr: 'أسيوط', nameEn: 'Assiut' }, store: null, trades: [{ id: 4, nameAr: 'سباك', nameEn: 'Plumber' }],
       freeUntil: '2027-02-24T22:00:00+00:00', photos: { front: 'id_card/1.webp', back: 'id_card/2.webp', selfie: 'selfie/1.webp' },
     })
     expect(calls).toMatchObject([{ path: 'profiles', query: { id: 'eq.p-1' } }])
@@ -71,7 +71,7 @@ describe('partnerQuery', () => {
 
   it('reads the store of a merchant, who has no photos', async () => {
     const store = {
-      name: 'مشويات', phone: '0882345678', address: 'شارع الجيش', center, section: { id: 2, name_ar: 'مطاعم', name_en: 'Restaurants' },
+      name: 'مشويات', phone: '0882345678', address: 'شارع الجيش', center: { ...center, governorate: { name_ar: 'أسيوط', name_en: 'Assiut' } }, section: { id: 2, name_ar: 'مطاعم', name_en: 'Restaurants' },
       zone: { id: 3, name_ar: 'الحمراء', name_en: 'El Hamra' }, terms: { commission_bps: 1250 },
     }
     const application = { ...profile.application, id_card_front_path: null, id_card_back_path: null, selfie_path: null }
@@ -96,6 +96,9 @@ it('counts those who wait, without reading them', async () => {
   await expect(queries().fetchQuery(query)).resolves.toBe(4)
   expect(calls).toMatchObject([{ method: 'HEAD', query: { reviewed_at: 'is.null', 'profile.status': 'eq.pending' } }])
   expect(query.refetchInterval).toBe(60_000)
+  // The list that is open next to the number stays the same as it.
+  expect(partnersQuery(client, 'waiting').refetchInterval).toBe(60_000)
+  expect(partnersQuery(client, 'active').refetchInterval).toBe(false)
 })
 
 describe('decisions', () => {

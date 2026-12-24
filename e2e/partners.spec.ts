@@ -10,6 +10,7 @@ import {
   enterPhone,
   enterProfile,
   fakeUploads,
+  follow,
   freePhone,
   grantAdmin,
   open,
@@ -22,7 +23,7 @@ import {
 } from './helpers'
 
 const { auth } = ar.shared
-const { application, areas, pending, review, wrongApp } = ar.partners
+const { admin, application, areas, pending, review, wrongApp } = ar.partners
 
 test('a new driver applies and waits for approval, then reaches the driver area and no other', async ({ context, page }) => {
   const phone = '+201000000005'
@@ -100,9 +101,10 @@ test('an account that grant-admin.mjs made an admin reaches the admin area', asy
   await open(page, `${PARTNERS}/admin`)
   await enterPhone(page, phone)
   await enterPassword(page)
-  await expect(title(page, areas.admin)).toBeVisible()
+  await expect(title(page, admin.nav.partners)).toBeVisible()
+  await expect(page).toHaveURL(`${PARTNERS}/admin/partners?tab=waiting`)
+  await follow(page, admin.nav.more)
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/admin`)
 })
 
 test('a merchant cannot open the admin area', async ({ page }) => {

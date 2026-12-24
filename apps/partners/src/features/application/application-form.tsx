@@ -7,7 +7,7 @@ import {
   submitApplication,
   type Trade,
 } from '@laffa/api'
-import { AppError, type AppErrorCode, type Application, applicationSchema, nameIn, type PartnerRole } from '@laffa/shared'
+import { AppError, type AppErrorCode, type Application, applicationSchema, joinList, nameIn, type PartnerRole } from '@laffa/shared'
 import { useFieldError } from '@laffa/ui/lib/use-field-error'
 import { Button } from '@laffa/ui/components/button'
 import { Field } from '@laffa/ui/components/field'
@@ -113,7 +113,7 @@ export function ApplicationForm({ userId, role, sent, choices, supportPhone, chi
   const centers = choices.places.flatMap((governorate) =>
     governorate.centers
       .filter(({ zones }) => !isMerchant || zones.length > 0)
-      .map((place) => ({ ...place, label: `${nameIn(locale, place)}${locale === 'ar' ? '، ' : ', '}${nameIn(locale, governorate)}` })),
+      .map((place) => ({ ...place, label: joinList(locale, [nameIn(locale, place), nameIn(locale, governorate)]) })),
   )
   const chosenCenter = centers.find(({ id }) => id === center.value)
   const sections = choices.sections.filter(({ id, kind }) => kind === 'products' && chosenCenter?.sectionIds.includes(id))

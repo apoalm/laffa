@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { ICON_NAMES } from '@laffa/shared'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Camera } from 'lucide-react'
 import { type ComponentProps, useState } from 'react'
@@ -16,6 +16,7 @@ import { IconPicker } from './icon-picker'
 import { SelectField } from './select-field'
 import { Switch } from './switch'
 import { UploadField } from './upload-field'
+import { ZoomPhoto } from './zoom-photo'
 
 beforeAll(() => {
   globalThis.ResizeObserver = class {
@@ -237,5 +238,21 @@ describe('BannerSlide', () => {
     const { container } = render(<BannerSlide title="مشويات" color="teal" icon={null} imageUrl="https://cdn/1.webp" />)
     expect(container.querySelector('img')?.src).toBe('https://cdn/1.webp')
     expect(container.textContent).toBe('مشويات')
+  })
+})
+
+describe('ZoomPhoto', () => {
+  it('opens the photo large, and gives the focus back', async () => {
+    const onError = vi.fn()
+    render(<ZoomPhoto label="وش البطاقة" src="https://cdn/1.webp" openLabel="كبّر وش البطاقة" closeLabel="اقفل" onError={onError} />)
+    const opener = button('كبّر وش البطاقة')
+    await userEvent.click(opener)
+    expect(screen.getByRole('dialog', { name: 'وش البطاقة' })).toBeTruthy()
+    expect(screen.getByRole<HTMLImageElement>('img', { name: 'وش البطاقة' }).src).toBe('https://cdn/1.webp')
+    await userEvent.click(button('اقفل'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(opener))
+    fireEvent.error(opener.querySelector('img')!)
+    expect(onError).toHaveBeenCalledOnce()
   })
 })

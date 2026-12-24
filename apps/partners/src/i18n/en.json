@@ -75,5 +75,77 @@
       "hint": "It can’t change after you send your details.",
       "submit": "Change"
     }
+  },
+  "admin": {
+    "nav": {
+      "partners": "Registrations",
+      "places": "Places",
+      "sections": "Sections and trades",
+      "sectionsShort": "Sections",
+      "banners": "Banners",
+      "settings": "Settings",
+      "more": "More",
+      "waiting": "{{count}} waiting"
+    },
+    "partners": {
+      "tabs": {
+        "waiting": "Waiting",
+        "active": "Approved",
+        "rejected": "Rejected",
+        "suspended": "Suspended"
+      },
+      "empty": {
+        "waiting": "No registrations are waiting",
+        "waitingBody": "New registrations show up here.",
+        "other": "Nobody is here"
+      },
+      "pick": "Choose a registration from the list.",
+      "call": "Call {{name}}",
+      "phone": "Mobile",
+      "owner": "Store owner",
+      "section": "Section",
+      "trades": "Trades",
+      "center": "Center",
+      "zone": "Area",
+      "address": "Address",
+      "storePhone": "Store phone",
+      "submitted": "Sent",
+      "freeIfApproved": "If you approve, free until",
+      "photoFront": "Front of the ID card",
+      "photoBack": "Back of the ID card",
+      "photoSelfie": "Personal photo",
+      "selfiePublic": "Customers see it after approval.",
+      "photoFailed": "The photo didn’t open. Try again",
+      "approve": "Approve",
+      "approved": "You approved {{name}}.",
+      "reject": "Reject",
+      "rejectTitle": "Reason for rejecting",
+      "rejectHint": "The partner sees it, so they can fix it and send again.",
+      "rejectReason": "Reason",
+      "rejectConfirm": "Reject the registration",
+      "rejected": "You rejected {{name}}.",
+      "rejectedBecause": "Rejected because",
+      "reasons": {
+        "idUnclear": "The ID card photo isn’t clear. Take it again in good light.",
+        "idExpired": "The ID card has expired. Send a valid one.",
+        "selfieUnclear": "Your photo isn’t clear. Take it again facing the camera.",
+        "addressUnclear": "The store address isn’t clear. Add the street and a landmark.",
+        "phoneUnreachable": "Nobody answers the store phone. Enter a working number."
+      },
+      "terms": {
+        "commission": "Monthly commission",
+        "commissionDefault": "Default, {{percent}}%",
+        "commissionOwn": "A rate for this store",
+        "commissionValue": "Rate",
+        "freeUntil": "Free until",
+        "freeUntilHint": "If empty, the driver pays the fee from the first order."
+      },
+      "suspend": "Suspend account",
+      "suspendTitle": "Suspend {{name}}?",
+      "suspendBody": "They can’t work, and see that the account is suspended with the support number. You can bring them back at any time.",
+      "suspended": "You suspended {{name}}.",
+      "restore": "Bring back account",
+      "restored": "You brought back {{name}}."
+    }
   }
 }

@@ -5,7 +5,7 @@ import { cn } from '../lib/utils'
 import { Button } from './button'
 
 type PageHeaderProps = {
-  title?: string
+  title?: ReactNode
   subtitle?: string
   onBack?: () => void
   /** Shows a spinner instead of the arrow while going back takes time. */

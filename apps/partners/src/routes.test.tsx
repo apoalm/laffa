@@ -66,8 +66,10 @@ const AREAS = [
   ['merchant', 'Merchant dashboard'],
   ['driver', 'Driver dashboard'],
   ['craftsman', 'Craftsman dashboard'],
-  ['admin', 'Admin dashboard'],
+  ['admin', 'Registrations'],
 ] as const
+/** Where the start page of a role ends up. */
+const homeOf = (role: AppRole) => (role === 'admin' ? '/admin/partners?tab=waiting' : `/${role}`)
 
 beforeAll(() => {
   window.scrollTo = () => {}
@@ -98,7 +100,7 @@ describe('the areas', () => {
     mocks.getBootstrap.mockResolvedValue(answer(account(role, 'active')))
     const { href } = await open('/')
     await title(heading)
-    expect(href()).toBe(`/${role}`)
+    expect(href()).toBe(homeOf(role))
     expect(document.title).toBe(`${heading} | Laffa Partners`)
     expect(screen.getByText(NAME).tagName).toBe('BDI')
     expect(screen.getByRole('button', { name: 'العربية' })).toBeTruthy()
@@ -109,7 +111,7 @@ describe('the areas', () => {
     for (const [other] of AREAS.filter(([name]) => name !== role)) {
       const { href } = await open(`/${other}`)
       await title(heading)
-      expect(href()).toBe(`/${role}`)
+      expect(href()).toBe(homeOf(role))
       cleanup()
     }
   })
@@ -234,7 +236,7 @@ describe('the status pages', () => {
 })
 
 describe('an account that did not load', () => {
-  it.each(['/', '/merchant', '/admin', '/pending', '/rejected', '/suspended', '/wrong-app'])(
+  it.each(['/', '/merchant', '/admin/partners?tab=waiting', '/pending', '/rejected', '/suspended', '/wrong-app'])(
     'is not taken for a guest on %s',
     async (path) => {
       mocks.getBootstrap.mockResolvedValue(unknown)

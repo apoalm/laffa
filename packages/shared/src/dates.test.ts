@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { cairoDayEnd, cairoDayOf, cairoDayStart, cairoLastDayOf, formatDate, formatDateTime, timeAgo } from './dates'
+import { cairoDayEnd, cairoDayOf, cairoDayStart, cairoLastDayOf, formatDate, formatDateTime, monthsAfter, timeAgo } from './dates'
 
 describe('days in Cairo', () => {
   test.each([
@@ -24,6 +24,14 @@ describe('days in Cairo', () => {
     }
   })
 })
+
+// As private.free_period_end() counts them in the database.
+test.each([
+  ['2026-12-24T10:00:00Z', 2, '2027-02-24'],
+  ['2026-12-31T10:00:00Z', 2, '2027-02-28'],
+  // Already the next day in Cairo.
+  ['2026-12-24T22:30:00Z', 1, '2027-01-25'],
+])('%s and %i months is %s', (iso, months, day) => expect(cairoDayOf(monthsAfter(iso, months))).toBe(day))
 
 describe('formatDate', () => {
   it('writes the day in Cairo, with Latin digits in both languages', () => {

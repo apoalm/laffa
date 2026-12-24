@@ -75,5 +75,77 @@
       "hint": "مينفعش يتغيّر بعد ما تبعت بياناتك.",
       "submit": "غيّر"
     }
+  },
+  "admin": {
+    "nav": {
+      "partners": "التسجيلات",
+      "places": "المكان",
+      "sections": "الأقسام والصنايع",
+      "sectionsShort": "الأقسام",
+      "banners": "البانرات",
+      "settings": "الإعدادات",
+      "more": "المزيد",
+      "waiting": "{{count}} مستنيين"
+    },
+    "partners": {
+      "tabs": {
+        "waiting": "مستنية",
+        "active": "متوافق عليها",
+        "rejected": "مرفوضة",
+        "suspended": "موقوفة"
+      },
+      "empty": {
+        "waiting": "مفيش تسجيلات مستنية",
+        "waitingBody": "أول ما حد يبعت بياناته هتلاقيه هنا.",
+        "other": "مفيش حد هنا"
+      },
+      "pick": "اختار تسجيل من القايمة.",
+      "call": "كلّم {{name}}",
+      "phone": "الموبايل",
+      "owner": "صاحب المحل",
+      "section": "القسم",
+      "trades": "الصنعة",
+      "center": "المركز",
+      "zone": "المنطقة",
+      "address": "العنوان",
+      "storePhone": "تليفون المحل",
+      "submitted": "اتبعت",
+      "freeIfApproved": "لو وافقت، الفترة المجانية لحد",
+      "photoFront": "وش البطاقة",
+      "photoBack": "ضهر البطاقة",
+      "photoSelfie": "الصورة الشخصية",
+      "selfiePublic": "العميل هيشوفها بعد الموافقة.",
+      "photoFailed": "الصورة مفتحتش. جرّب تاني",
+      "approve": "وافق",
+      "approved": "وافقت على {{name}}.",
+      "reject": "ارفض",
+      "rejectTitle": "سبب الرفض",
+      "rejectHint": "هيظهر لصاحب الحساب، عشان يصلّح ويبعت تاني.",
+      "rejectReason": "السبب",
+      "rejectConfirm": "ارفض التسجيل",
+      "rejected": "رفضت {{name}}.",
+      "rejectedBecause": "سبب الرفض",
+      "reasons": {
+        "idUnclear": "صورة البطاقة مش واضحة. صوّرها تاني في نور كويس.",
+        "idExpired": "البطاقة منتهية. ابعت صورة بطاقة سارية.",
+        "selfieUnclear": "الصورة الشخصية مش واضحة. صوّرها تاني ووشك من قدام.",
+        "addressUnclear": "عنوان المحل مش واضح. اكتب الشارع وعلامة مميزة.",
+        "phoneUnreachable": "رقم المحل مبيردش. اكتب رقم شغال."
+      },
+      "terms": {
+        "commission": "العمولة الشهرية",
+        "commissionDefault": "الافتراضي، {{percent}}%",
+        "commissionOwn": "نسبة خاصة بالمحل ده",
+        "commissionValue": "النسبة",
+        "freeUntil": "الفترة المجانية لحد",
+        "freeUntilHint": "لو فاضية، المندوب بيدفع الرسم من أول أوردر."
+      },
+      "suspend": "وقّف الحساب",
+      "suspendTitle": "توقف {{name}}؟",
+      "suspendBody": "مش هيقدر يشتغل، وهيظهرله إن حسابه موقوف ورقم خدمة العملاء. تقدر ترجّعه في أي وقت.",
+      "suspended": "وقّفت {{name}}.",
+      "restore": "رجّع الحساب",
+      "restored": "رجّعت {{name}}."
+    }
   }
 }
