@@ -2,7 +2,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- tells how a row is locked.
 create extension if not exists pgrowlocks with schema extensions;
-select plan(36);
+select plan(37);
 
 -- 1 is an admin, 2 a merchant.
 insert into auth.users (id, phone) values
@@ -93,12 +93,17 @@ select lives_ok($$delete from public.zones where name_en = 'test-a'$$, 'a closed
 select lives_ok($$update public.centers set status = 'coming_soon' where slug = 'test-center'$$, 'the center closes');
 select lives_ok($$update public.zones set is_active = false where name_en = 'test-b'$$, 'and then its last zone can');
 reset role;
--- one session cannot race with itself. without this lock, another admin could open the center at the same moment.
-select results_eq(
-  $$select l.modes[1] from extensions.pgrowlocks('public.centers') as l
-    join public.centers as c on c.ctid = l.locked_row where c.slug = 'test-center'$$,
-  array['For No Key Update'], 'closing a zone locks its center, open or not'
-);
+-- one session cannot race with itself, so this looks for the lock that makes another admin wait. without it,
+-- the center could open at the moment when its last zone closes.
+create function pg_temp.is_locked(center text) returns boolean language sql as $$
+  select coalesce(bool_or('For No Key Update' = any (l.modes)), false)
+  from extensions.pgrowlocks('public.centers') as l join public.centers as c on c.ctid = l.locked_row where c.slug = center;
+$$;
+insert into public.zones (center_id, name_ar, name_en, delivery_fee_cents)
+select id, 'test-c', 'test-c', 1500 from public.centers where slug = 'test-center-3';
+select is(pg_temp.is_locked('test-center-3'), false, 'adding a zone does not lock its center');
+update public.zones set is_active = false where name_en = 'test-c';
+select is(pg_temp.is_locked('test-center-3'), true, 'closing one does, even if the center is not open yet');
 set local role authenticated;
 
 -- sections
