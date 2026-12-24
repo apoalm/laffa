@@ -13,6 +13,10 @@ export const APP_ERROR_CODES = [
   'already_registered',
   'role_not_allowed',
   'not_authenticated',
+  'media_not_allowed',
+  'file_type_not_supported',
+  'file_too_large',
+  'too_many_uploads',
   'network',
   'unknown',
 ] as const

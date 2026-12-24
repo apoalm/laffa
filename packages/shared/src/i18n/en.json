@@ -83,6 +83,10 @@
     "already_registered": "This number already has an account. Sign in with your password.",
     "role_not_allowed": "Choose your work from the list.",
     "not_authenticated": "Your session has ended. Go back and enter your number again.",
+    "media_not_allowed": "You can’t upload this photo here.",
+    "file_type_not_supported": "Choose a JPG, PNG or WebP photo.",
+    "file_too_large": "This photo is too large. The limit is 5 MB.",
+    "too_many_uploads": "You’ve uploaded many photos. Wait a little and try again.",
     "network": "We couldn’t connect. Check your connection and try again.",
     "unknown": "Something went wrong. Try again in a moment."
   },
