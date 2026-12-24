@@ -75,7 +75,7 @@ const badgeVariants = ['open', 'closed', 'paused', 'new', 'soldout', 'rx', 'soli
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4" data-section={name}>
+    <section className="flex min-w-0 flex-col gap-4" data-section={name}>
       <h2 dir="ltr" className="border-b text-title">
         {name}
       </h2>

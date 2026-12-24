@@ -16,8 +16,9 @@ export type SelectOption<T> = {
 
 type SelectFieldProps<T> = Pick<ComponentProps<'button'>, 'id' | 'aria-describedby' | 'aria-invalid' | 'disabled' | 'onBlur'> & {
   ref?: Ref<HTMLButtonElement>
-  value: T | null | undefined
-  onChange(value: T): void
+  // The options decide the type.
+  value: NoInfer<T> | null | undefined
+  onChange(value: NoInfer<T>): void
   options: readonly SelectOption<T>[]
   placeholder: string
   /** Title of the sheet with the list. */
