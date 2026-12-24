@@ -13,7 +13,7 @@ const profile: SessionProfile = {
   locale: 'ar',
   inviteCode: 'SARA2345',
 }
-const nobody = { phone: null, codeSentAt: null, choosingPassword: false }
+const nobody = { phone: null, choosingPassword: false }
 const withPhone = { ...nobody, phone: '+201012345678' }
 
 type Input = Parameters<typeof loginRedirect>[0]

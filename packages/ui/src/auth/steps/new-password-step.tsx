@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Field } from '../../components/field'
 import { PasswordInput } from '../../components/password-input'
+import { callsInSession } from '../session-turns'
 import { AccountField, StepForm } from '../step-form'
 import { useFieldError } from '../use-field-error'
 import { useTask } from '../use-task'
@@ -26,8 +27,7 @@ export function NewPasswordStep({ phone, actions, onSaved }: NewPasswordStepProp
     run(
       'submit',
       async () => {
-        await actions.setPassword(password)
-        await onSaved()
+        if (await callsInSession(() => actions.setPassword(password))) await onSaved()
       },
       { weak_password: () => form.setError('password', { message: 'weak_password' }, { shouldFocus: true }) },
     ),

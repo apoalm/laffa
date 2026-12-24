@@ -7,11 +7,12 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../components/button'
 import { Field } from '../../components/field'
 import { OtpInput } from '../../components/otp-input'
-import type { LoginSession } from '../send-code'
+import type { CodeSender } from '../send-code'
+import { openSession } from '../session-turns'
 import { StepForm } from '../step-form'
 import { PhoneText, TextWith } from '../text-with'
 import { useSecondsSince } from '../use-seconds-since'
-import { useTask } from '../use-task'
+import { useIsShown, useTask } from '../use-task'
 
 type CodeStepProps = {
   /** "code" creates an account, and "forgot" leads to a new password. */
@@ -19,7 +20,7 @@ type CodeStepProps = {
   phone: string
   codeSentAt: number | null
   actions: AuthActions
-  onCodeSent(session: LoginSession): void
+  codes: CodeSender
   onVerified(): Promise<void>
 }
 
@@ -27,8 +28,9 @@ const CODE_LENGTH = 6
 
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
-export function CodeStep({ step, phone, codeSentAt, actions, onCodeSent, onVerified }: CodeStepProps) {
+export function CodeStep({ step, phone, codeSentAt, actions, codes, onVerified }: CodeStepProps) {
   const { t } = useTranslation('shared')
+  const isShown = useIsShown()
   const { running, error, run } = useTask<'submit' | 'resend'>()
   const [code, setCode] = useState('')
   const [refused, setRefused] = useState<'code_invalid' | 'code_expired' | null>(null)
@@ -42,14 +44,16 @@ export function CodeStep({ step, phone, codeSentAt, actions, onCodeSent, onVerif
 
   const form = useRef<HTMLFormElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const submitButton = useRef<HTMLButtonElement>(null)
   const resendButton = useRef<HTMLButtonElement>(null)
 
-  // Locking the boxes drops the focus, and the button is what comes next.
+  // Locking the boxes drops the focus, so it goes to the button that comes next.
   useEffect(() => {
+    if (!expired && !verified) return
     const { activeElement } = document
     const focusIsHere = activeElement === document.body || form.current?.contains(activeElement)
-    if (expired && focusIsHere) resendButton.current?.focus()
-  }, [expired])
+    if (focusIsHere) (verified ? submitButton : resendButton).current?.focus()
+  }, [expired, verified])
 
   // The boxes open again with a new code.
   const shownCode = useRef(codeSentAt)
@@ -66,7 +70,8 @@ export function CodeStep({ step, phone, codeSentAt, actions, onCodeSent, onVerif
       'submit',
       async () => {
         if (!verified) {
-          await actions.verifyCode({ phone, code, sentAt: codeSentAt ?? 0 })
+          const verify = () => actions.verifyCode({ phone, code, sentAt: codeSentAt ?? 0 })
+          if (!(await openSession(verify, actions, isShown))) return
           setVerified(true)
         }
         await onVerified()
@@ -83,16 +88,16 @@ export function CodeStep({ step, phone, codeSentAt, actions, onCodeSent, onVerif
 
   const resend = () =>
     run('resend', async () => {
-      await actions.sendCode(phone, { createUser: step === 'code' })
+      await codes.send(phone, { createUser: step === 'code' })
       setCode('')
       setRefused(null)
-      onCodeSent({ phone, codeSentAt: Date.now() })
     })
 
   const text = { phone: formatPhone(phone), time: minutes(Math.max(0, secondsLeft)) }
   return (
     <StepForm
       ref={form}
+      submitRef={submitButton}
       title={t(`auth.${step}.title`)}
       body={
         <TextWith text={t(`auth.${step}.body`, { phone: text.phone })} value={text.phone}>

@@ -21,7 +21,7 @@ export function suspendedRedirect(profile: SessionProfile | null) {
   return getAccessDecision('customer', profile) === 'suspended' ? undefined : redirect({ to: '/account' })
 }
 
-/** Guests stay: the sign-in page signs partners out before it sends them here. */
+/** Partners stay, and the page signs them out. Guests stay, because that is what they are from then on. */
 export function wrongAppRedirect(profile: SessionProfile | null) {
   return getAccessDecision('customer', profile) === 'ok' ? redirect({ to: '/account' }) : undefined
 }

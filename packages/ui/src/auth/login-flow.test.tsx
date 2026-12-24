@@ -11,6 +11,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 import { LoginFlow, type LoginSession } from './login-flow'
 
 const PHONE = '+201012345678'
+const OTHER_PHONE = '+201112345678'
 const NOW = new Date('2026-12-24T12:00:00Z').getTime()
 const secondsAgo = (seconds: number) => NOW - seconds * 1000
 
@@ -29,28 +30,32 @@ const onBrowseAsGuest = vi.fn()
 
 type Start = {
   step: LoginStep
-  session?: Partial<LoginSession>
+  session?: { phone?: string; codeSentAt?: number }
   surface?: Surface
   locale?: Locale
   guest?: boolean
 }
 
-let current: { step: LoginStep; session: LoginSession }
+let current: { step: LoginStep; session: { phone: string | null; codeSentAt: number | null } }
 let goTo: (step: LoginStep) => void
 
 /** Keeps the step and the session, as an app does. */
 function App({ step: firstStep, session: firstSession, surface = 'customer', locale = 'en', guest = true }: Start) {
   const [step, setStep] = useState(firstStep)
-  const [session, setSession] = useState<LoginSession>({ phone: null, codeSentAt: null, ...firstSession })
-  current = { step, session }
+  const [phone, setPhone] = useState(firstSession?.phone ?? null)
+  const [codesSentAt, setCodesSentAt] = useState<LoginSession['codesSentAt']>(
+    firstSession?.phone && firstSession.codeSentAt ? { [firstSession.phone]: firstSession.codeSentAt } : {},
+  )
+  current = { step, session: { phone, codeSentAt: (phone && codesSentAt[phone]) || null } }
   goTo = setStep
   return (
     <LoginFlow
       surface={surface}
       step={step}
       onStepChange={setStep}
-      session={session}
-      onSessionChange={setSession}
+      session={{ phone, codesSentAt }}
+      onPhoneChange={setPhone}
+      onCodeSent={(to, sentAt) => setCodesSentAt((codes) => ({ ...codes, [to]: sentAt }))}
       actions={actions}
       locale={locale}
       logoSrc="/logo.webp"
@@ -204,7 +209,7 @@ describe('phone', () => {
   })
 
   test('another number gets its own code at once', async () => {
-    const user = start({ step: 'phone', session: { phone: '+201112345678', codeSentAt: secondsAgo(5) } })
+    const user = start({ step: 'phone', session: { phone: OTHER_PHONE, codeSentAt: secondsAgo(5) } })
     await user.clear(field('Mobile number'))
     await user.type(field('Mobile number'), '1012345678{Enter}')
     await waitFor(() => expect(current.step).toBe('code'))
@@ -432,6 +437,7 @@ describe('code', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/couldn’t connect/)
     // The code is used up, so nothing about it is offered any more.
     expect(code().disabled).toBe(true)
+    expect(document.activeElement).toBe(button('Try again'))
     expect(screen.queryByText(/Resend code in/)).toBeNull()
     await wait(400_000)
     expect(screen.queryByText(/expired/)).toBeNull()
@@ -619,6 +625,245 @@ describe('moving between the steps', () => {
   test('the header keeps what the app puts there', () => {
     start({ step: 'phone' })
     expect(button('EN')).toBeTruthy()
+  })
+})
+
+describe('answers that come after the visitor moved on', () => {
+  const session = { phone: PHONE }
+  const flush = () => wait(20)
+
+  async function enterPhone(user: ReturnType<typeof start>, phone: string) {
+    await user.clear(field('Mobile number'))
+    await user.type(field('Mobile number'), phone)
+    await user.click(button('Continue'))
+  }
+  async function signInWith(user: ReturnType<typeof start>, password: string) {
+    await user.type(field('Password'), password)
+    await user.click(button('Sign in'))
+  }
+
+  test('a code sent after leaving is remembered, so the same number goes to its screen', async () => {
+    const send = hold(actions.sendCode)
+    const user = start({ step: 'phone', session })
+    await user.click(button('Continue'))
+    await waitFor(() => expect(actions.sendCode).toHaveBeenCalledOnce())
+    await user.click(button('Back'))
+    await act(async () => send.resolve())
+    expect(current.step).toBe('welcome')
+    await user.click(button('Sign in'))
+    await user.click(button('Continue'))
+    await waitFor(() => expect(current.step).toBe('code'))
+    expect(actions.sendCode).toHaveBeenCalledOnce()
+    expect(screen.getByText(/Resend code in/)).toBeTruthy()
+  })
+
+  test('continuing again while the code is still being sent waits for it', async () => {
+    const send = hold(actions.sendCode)
+    const user = start({ step: 'phone', session })
+    await user.click(button('Continue'))
+    await waitFor(() => expect(actions.sendCode).toHaveBeenCalledOnce())
+    await user.click(button('Back'))
+    await user.click(button('Sign in'))
+    await user.click(button('Continue'))
+    await flush()
+    expect(current.step).toBe('phone')
+    await act(async () => send.resolve())
+    await waitFor(() => expect(current.step).toBe('code'))
+    expect(actions.sendCode).toHaveBeenCalledOnce()
+  })
+
+  test('a send that fails after leaving does not stop the next one', async () => {
+    const send = hold(actions.sendCode)
+    const user = start({ step: 'phone', session })
+    await user.click(button('Continue'))
+    await waitFor(() => expect(actions.sendCode).toHaveBeenCalledOnce())
+    await user.click(button('Back'))
+    await act(async () => send.reject(refuse('network')))
+    await user.click(button('Sign in'))
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(button('Continue'))
+    await waitFor(() => expect(current.step).toBe('code'))
+    expect(actions.sendCode).toHaveBeenCalledTimes(2)
+  })
+
+  test('a code for a forgotten password is remembered too', async () => {
+    actions.checkPhone.mockResolvedValue('registered')
+    const send = hold(actions.sendCode)
+    const user = start({ step: 'password', session })
+    await user.click(button('Forgot password?'))
+    await user.click(button('Change number'))
+    await act(async () => send.resolve())
+    expect(current.step).toBe('phone')
+    await user.click(button('Continue'))
+    await waitFor(() => expect(current.step).toBe('password'))
+    await user.click(button('Forgot password?'))
+    await waitFor(() => expect(current.step).toBe('forgot'))
+    expect(actions.sendCode).toHaveBeenCalledOnce()
+  })
+
+  test('a new code for the old number never replaces the number chosen since', async () => {
+    const resend = hold(actions.sendCode)
+    const user = start({ step: 'code', session: { phone: PHONE, codeSentAt: secondsAgo(60) } })
+    await user.click(button('Send a new code'))
+    await user.click(button('Back'))
+    actions.checkPhone.mockResolvedValue('registered')
+    await enterPhone(user, '1112345678')
+    await waitFor(() => expect(current.step).toBe('password'))
+    await act(async () => resend.resolve())
+    expect(current.session.phone).toBe(OTHER_PHONE)
+    await signInWith(user, 'secret123')
+    await waitFor(() => expect(actions.signIn).toHaveBeenCalledOnce())
+    expect(actions.signIn).toHaveBeenCalledWith({ phone: OTHER_PHONE, password: 'secret123' })
+  })
+
+  test('a code sent late to one number keeps the time of the code sent to another', async () => {
+    const first = hold(actions.sendCode)
+    const user = start({ step: 'phone', session })
+    await user.click(button('Continue'))
+    await waitFor(() => expect(actions.sendCode).toHaveBeenCalledOnce())
+    await user.click(button('Back'))
+    await user.click(button('Sign in'))
+    await enterPhone(user, '1112345678')
+    await waitFor(() => expect(current.step).toBe('code'))
+    await act(async () => first.resolve())
+    expect(current.session.phone).toBe(OTHER_PHONE)
+    expect(field('Enter the code').disabled).toBe(false)
+    expect(screen.getByText(/Resend code in/)).toBeTruthy()
+  })
+
+  test.each(['Back', 'Change number'])('a sign-in that works after "%s" is undone, and moves nobody', async (leave) => {
+    const signIn = hold(actions.signIn)
+    const user = start({ step: 'password', session })
+    await signInWith(user, 'secret123')
+    await user.click(button(leave))
+    expect(current.step).toBe('phone')
+    expect(actions.signOut).not.toHaveBeenCalled()
+    await act(async () => signIn.resolve())
+    await flush()
+    expect(actions.signOut).toHaveBeenCalledOnce()
+    expect(onAuthenticated).not.toHaveBeenCalled()
+    expect(current.step).toBe('phone')
+  })
+
+  test('a sign-in that fails after leaving changes nothing', async () => {
+    const signIn = hold(actions.signIn)
+    const user = start({ step: 'password', session })
+    await signInWith(user, 'secret123')
+    await user.click(button('Back'))
+    await act(async () => signIn.reject(refuse('wrong_password')))
+    await flush()
+    expect(actions.signOut).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  test('undoing it cannot touch the session of the next number', async () => {
+    actions.checkPhone.mockResolvedValue('registered')
+    const order: string[] = []
+    const signIn = hold(actions.signIn)
+    const signOut = hold(actions.signOut)
+    const user = start({ step: 'password', session })
+    await signInWith(user, 'first-password')
+    await user.click(button('Change number'))
+    await enterPhone(user, '1112345678')
+    await waitFor(() => expect(current.step).toBe('password'))
+    actions.signIn.mockImplementation(async ({ phone }) => void order.push(phone))
+    await signInWith(user, 'second-password')
+    await flush()
+    // The second sign-in waits for the first one, and for its sign-out.
+    expect(actions.signIn).toHaveBeenCalledOnce()
+    await act(async () => signIn.resolve())
+    await flush()
+    expect(actions.signIn).toHaveBeenCalledOnce()
+    order.push('signed out')
+    await act(async () => signOut.resolve())
+    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
+    expect(order).toEqual(['signed out', OTHER_PHONE])
+    expect(actions.signOut).toHaveBeenCalledOnce()
+  })
+
+  test('a right code after leaving is undone too', async () => {
+    const verify = hold(actions.verifyCode)
+    const user = start({ step: 'code', session: { phone: PHONE, codeSentAt: NOW } })
+    await user.type(field('Enter the code'), '123456{Enter}')
+    await user.click(button('Back'))
+    await act(async () => verify.resolve())
+    await flush()
+    expect(actions.signOut).toHaveBeenCalledOnce()
+    expect(onVerified).not.toHaveBeenCalled()
+    expect(current.step).toBe('phone')
+  })
+
+  test.each(['Back', 'Change number'])('"%s" closes a session whose account did not load', async (leave) => {
+    onAuthenticated.mockRejectedValueOnce(refuse('network'))
+    const user = start({ step: 'password', session })
+    await signInWith(user, 'secret123')
+    await screen.findByRole('alert')
+    await user.click(button(leave))
+    await waitFor(() => expect(current.step).toBe('phone'))
+    expect(actions.signOut).toHaveBeenCalledOnce()
+  })
+
+  test('so does the back button of the browser', async () => {
+    onAuthenticated.mockRejectedValueOnce(refuse('network'))
+    const user = start({ step: 'password', session })
+    await signInWith(user, 'secret123')
+    await screen.findByRole('alert')
+    act(() => goTo('phone'))
+    await flush()
+    expect(actions.signOut).toHaveBeenCalledOnce()
+  })
+
+  test('but not a step that needs the session', async () => {
+    onVerified.mockRejectedValueOnce(refuse('network'))
+    const user = start({ step: 'forgot', session: { phone: PHONE, codeSentAt: NOW } })
+    await user.type(field('Enter the code'), '123456{Enter}')
+    await screen.findByRole('alert')
+    // The app loaded the account by itself.
+    act(() => goTo('new-password'))
+    await flush()
+    expect(actions.signOut).not.toHaveBeenCalled()
+  })
+
+  test('leaving while the password is saved registers nobody', async () => {
+    const save = hold(actions.setPassword)
+    const user = start({ step: 'profile', session })
+    await user.type(field('Your name'), 'Sara')
+    await user.type(field('Password'), 'secret123')
+    await user.click(button('Create account'))
+    await user.click(button('Back'))
+    await flush()
+    // Saving a password also saves the session, so signing out waits for it.
+    expect(actions.signOut).not.toHaveBeenCalled()
+    await act(async () => save.resolve())
+    await waitFor(() => expect(current.step).toBe('phone'))
+    expect(actions.signOut).toHaveBeenCalledOnce()
+    expect(actions.completeRegistration).not.toHaveBeenCalled()
+    expect(onAuthenticated).not.toHaveBeenCalled()
+  })
+
+  test('leaving while the account is saved opens nothing', async () => {
+    const save = hold(actions.completeRegistration)
+    const user = start({ step: 'profile', session })
+    await user.type(field('Your name'), 'Sara')
+    await user.type(field('Password'), 'secret123')
+    await user.click(button('Create account'))
+    await waitFor(() => expect(actions.completeRegistration).toHaveBeenCalledOnce())
+    await user.click(button('Back'))
+    await act(async () => save.resolve())
+    await waitFor(() => expect(current.step).toBe('phone'))
+    expect(onAuthenticated).not.toHaveBeenCalled()
+  })
+
+  test('leaving while the new password is saved opens nothing', async () => {
+    const save = hold(actions.setPassword)
+    const user = start({ step: 'new-password', session })
+    await user.type(field('New password'), 'secret123{Enter}')
+    await waitFor(() => expect(actions.setPassword).toHaveBeenCalledOnce())
+    await user.click(button('Back'))
+    await act(async () => save.resolve())
+    await waitFor(() => expect(current.step).toBe('phone'))
+    expect(actions.signOut).toHaveBeenCalledOnce()
+    expect(onAuthenticated).not.toHaveBeenCalled()
   })
 })
 

@@ -61,6 +61,8 @@ export function createLogin(router: ReturnType<typeof getRouter>, queryClient: Q
       async signOut() {
         await signOutThisDevice(queryClient)
         useLoginStore.setState({ choosingPassword: false })
+        // Elsewhere the page may already show the account.
+        if (!currentPage()) await router.invalidate()
       },
     },
 

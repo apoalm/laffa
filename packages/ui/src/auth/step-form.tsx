@@ -1,5 +1,5 @@
 import type { AppErrorCode } from '@laffa/shared'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '../components/button'
@@ -15,6 +15,7 @@ type StepFormProps = Pick<ComponentProps<'form'>, 'onSubmit' | 'ref'> & {
   title: string
   body: ReactNode
   submitLabel: string
+  submitRef?: Ref<HTMLButtonElement>
   pending: boolean
   disabled?: boolean
   /** An error that belongs to no field. */
@@ -23,7 +24,17 @@ type StepFormProps = Pick<ComponentProps<'form'>, 'onSubmit' | 'ref'> & {
 }
 
 /** The screen of one step: a title, fields, and the button at the bottom. */
-export function StepForm({ title, body, submitLabel, pending, disabled, error, children, ...props }: StepFormProps) {
+export function StepForm({
+  title,
+  body,
+  submitLabel,
+  submitRef,
+  pending,
+  disabled,
+  error,
+  children,
+  ...props
+}: StepFormProps) {
   const { t } = useTranslation('shared')
   return (
     // With "post", a form sent before React starts does not put a password in the URL.
@@ -35,7 +46,7 @@ export function StepForm({ title, body, submitLabel, pending, disabled, error, c
       {children}
       <div className="mt-auto flex flex-col gap-3">
         {error && <FieldError id="login-error">{t(`errors.${error}`)}</FieldError>}
-        <Button type="submit" block loading={pending} disabled={disabled}>
+        <Button ref={submitRef} type="submit" block loading={pending} disabled={disabled}>
           {submitLabel}
         </Button>
       </div>

@@ -44,7 +44,7 @@ describe('wrongAppRedirect', () => {
     expect(wrongAppRedirect(customer)?.options).toMatchObject({ to: '/account' })
   })
 
-  it('keeps partners, and guests who were just signed out', () => {
+  it('keeps partners, whom the page signs out, and the guests they become', () => {
     expect(wrongAppRedirect({ ...customer, role: 'driver' })).toBeUndefined()
     expect(wrongAppRedirect(null)).toBeUndefined()
   })

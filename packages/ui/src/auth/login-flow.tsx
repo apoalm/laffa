@@ -4,7 +4,8 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '../components/page-header'
-import type { LoginSession } from './send-code'
+import { type CodeSender, type CodesSentAt, createCodeSender } from './send-code'
+import { closeSession } from './session-turns'
 import { CodeStep } from './steps/code-step'
 import { NewPasswordStep } from './steps/new-password-step'
 import { PasswordStep } from './steps/password-step'
@@ -13,15 +14,21 @@ import { ProfileStep } from './steps/profile-step'
 import { WelcomeStep } from './steps/welcome-step'
 import { useTask } from './use-task'
 
-export type { LoginSession }
+export type LoginSession = {
+  /** The number the visitor chose. */
+  phone: string | null
+  codesSentAt: CodesSentAt
+}
 
 export type LoginFlowProps = {
   surface: Surface
   step: LoginStep
   onStepChange(step: LoginStep): void
-  session: LoginSession
   /** Keep it in memory only: a phone number must not reach the URL or the storage. */
-  onSessionChange(next: LoginSession): void
+  session: LoginSession
+  onPhoneChange(phone: string): void
+  /** Add it to `codesSentAt`. It can come late, when the visitor has chosen another number or left. */
+  onCodeSent(phone: string, sentAt: number): void
   actions: AuthActions
   /** Saved with a new account. */
   locale: Locale
@@ -46,11 +53,17 @@ const PREVIOUS_STEP: Record<LoginStep, LoginStep | null> = {
   'new-password': 'phone',
 }
 
+/** The steps for somebody who is signed in. Leaving the others with a session closes it. */
+const STEPS_IN_SESSION: ReadonlySet<LoginStep> = new Set(['profile', 'new-password'])
+
 /** Signing in and signing up by phone, shared by the customer site and the partners site. */
 export function LoginFlow({ headerEnd, ...props }: LoginFlowProps) {
-  const { step, actions } = props
+  const { step, actions, session, onCodeSent } = props
   const { t } = useTranslation('shared')
   const { running, run } = useTask<'back'>()
+
+  // True from a right code or password until the app has loaded the account.
+  const hasSession = useRef(false)
 
   const root = useRef<HTMLDivElement>(null)
   const shownStep = useRef(step)
@@ -61,7 +74,10 @@ export function LoginFlow({ headerEnd, ...props }: LoginFlowProps) {
     shownStep.current = step
     leftStep.current = null
     root.current?.querySelector('h1')?.focus()
-  }, [step])
+    // Left with the browser's back button, before the account loaded.
+    if (hasSession.current && !STEPS_IN_SESSION.has(step)) void closeSession(actions)
+    hasSession.current = false
+  }, [step, actions])
 
   function onStepChange(next: LoginStep) {
     if (leftStep.current === step) return
@@ -69,8 +85,6 @@ export function LoginFlow({ headerEnd, ...props }: LoginFlowProps) {
     props.onStepChange(next)
   }
 
-  // True from a right code or password until the app has loaded the account.
-  const hasSession = useRef(false)
   const opening = (open: () => Promise<void>) => async () => {
     hasSession.current = true
     await open()
@@ -79,18 +93,28 @@ export function LoginFlow({ headerEnd, ...props }: LoginFlowProps) {
 
   const previous = PREVIOUS_STEP[step]
   function goBack(target: LoginStep) {
-    if (step !== 'profile' && step !== 'new-password' && !hasSession.current) return onStepChange(target)
+    if (!STEPS_IN_SESSION.has(step) && !hasSession.current) return onStepChange(target)
     // The session would lead straight back here.
     void run('back', async () => {
-      try {
-        await actions.signOut()
-      } catch {
-        // The device is signed out even so.
-      }
+      await closeSession(actions)
       hasSession.current = false
       onStepChange(target)
     })
   }
+
+  // Kept here as well, because a screen may ask before React has passed the new time down.
+  const codesSentAt = useRef(session.codesSentAt)
+  useEffect(() => {
+    codesSentAt.current = session.codesSentAt
+  }, [session.codesSentAt])
+  const codes = createCodeSender(
+    actions,
+    (phone) => codesSentAt.current[phone],
+    (phone, sentAt) => {
+      codesSentAt.current = { ...codesSentAt.current, [phone]: sentAt }
+      onCodeSent(phone, sentAt)
+    },
+  )
 
   return (
     <div ref={root} className="flex flex-1 flex-col gap-5">
@@ -100,25 +124,27 @@ export function LoginFlow({ headerEnd, ...props }: LoginFlowProps) {
         backPending={running === 'back'}
         end={headerEnd}
       />
-      <Step {...props} onStepChange={onStepChange} opening={opening} />
+      <Step {...props} onStepChange={onStepChange} opening={opening} codes={codes} goBack={goBack} />
     </div>
   )
 }
 
 type StepProps = Omit<LoginFlowProps, 'headerEnd'> & {
   opening(open: () => Promise<void>): () => Promise<void>
+  codes: CodeSender
+  goBack(target: LoginStep): void
 }
 
-function Step({ step, session, actions, opening, ...props }: StepProps) {
-  const { surface, locale, onStepChange, onSessionChange, onVerified, onAuthenticated } = props
-  const { phone } = session
+function Step({ step, session, actions, opening, codes, goBack, ...props }: StepProps) {
+  const { surface, locale, onStepChange, onPhoneChange, onVerified, onAuthenticated } = props
+  const { phone, codesSentAt } = session
 
-  function keepAndGo(next: LoginSession, nextStep: LoginStep) {
-    onSessionChange(next)
-    onStepChange(nextStep)
+  function choosePhone(chosen: string, next: LoginStep) {
+    onPhoneChange(chosen)
+    onStepChange(next)
   }
 
-  const phoneStep = <PhoneStep session={session} actions={actions} onDone={keepAndGo} />
+  const phoneStep = <PhoneStep phone={phone} actions={actions} codes={codes} onDone={choosePhone} />
   switch (step) {
     case 'welcome':
       return (
@@ -135,10 +161,10 @@ function Step({ step, session, actions, opening, ...props }: StepProps) {
       return (
         <PasswordStep
           phone={phone}
-          session={session}
           actions={actions}
-          onChangePhone={() => onStepChange('phone')}
-          onCodeSent={(next) => keepAndGo(next, 'forgot')}
+          codes={codes}
+          onChangePhone={() => goBack('phone')}
+          onForgot={() => onStepChange('forgot')}
           onSignedIn={opening(onAuthenticated)}
         />
       )
@@ -150,9 +176,9 @@ function Step({ step, session, actions, opening, ...props }: StepProps) {
           key={step}
           step={step}
           phone={phone}
-          codeSentAt={session.codeSentAt}
+          codeSentAt={codesSentAt[phone] ?? null}
           actions={actions}
-          onCodeSent={onSessionChange}
+          codes={codes}
           onVerified={opening(() => onVerified(step === 'code' ? 'profile' : 'new-password'))}
         />
       )

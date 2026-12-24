@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next'
 
 import { Field } from '../../components/field'
 import { PasswordInput } from '../../components/password-input'
-import { ensureCode, type LoginSession } from '../send-code'
+import type { CodeSender } from '../send-code'
+import { openSession } from '../session-turns'
 import { AccountField, LinkButton, StepForm } from '../step-form'
 import { PhoneText } from '../text-with'
 import { useFieldError } from '../use-field-error'
@@ -14,14 +15,15 @@ import { useIsShown, useTask } from '../use-task'
 
 type PasswordStepProps = {
   phone: string
-  session: LoginSession
   actions: AuthActions
+  codes: CodeSender
   onChangePhone(): void
-  onCodeSent(session: LoginSession): void
+  /** There is a code for a new password. */
+  onForgot(): void
   onSignedIn(): Promise<void>
 }
 
-export function PasswordStep({ phone, session, actions, onChangePhone, onCodeSent, onSignedIn }: PasswordStepProps) {
+export function PasswordStep({ phone, actions, codes, onChangePhone, onForgot, onSignedIn }: PasswordStepProps) {
   const { t } = useTranslation('shared')
   const fieldError = useFieldError()
   const isShown = useIsShown()
@@ -32,8 +34,8 @@ export function PasswordStep({ phone, session, actions, onChangePhone, onCodeSen
     run(
       'submit',
       async () => {
-        await actions.signIn({ phone, password })
-        await onSignedIn()
+        const opened = await openSession(() => actions.signIn({ phone, password }), actions, isShown)
+        if (opened) await onSignedIn()
       },
       { wrong_password: () => form.setError('password', { message: 'wrong_password' }, { shouldFocus: true }) },
     ),
@@ -41,9 +43,9 @@ export function PasswordStep({ phone, session, actions, onChangePhone, onCodeSen
 
   const forgot = () =>
     run('forgot', async () => {
-      const next = await ensureCode(actions, session, phone, { createUser: false })
+      await codes.ensure(phone, { createUser: false })
       if (!isShown()) return
-      onCodeSent(next)
+      onForgot()
       return 'leaving'
     })
 

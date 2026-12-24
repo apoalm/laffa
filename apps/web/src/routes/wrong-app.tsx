@@ -1,6 +1,8 @@
+import { getAccessDecision } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { createFileRoute } from '@tanstack/react-router'
 import { Store } from 'lucide-react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { readEnv } from '../env'
@@ -21,6 +23,16 @@ export const Route = createFileRoute('/wrong-app')({
 function WrongAppPage() {
   const { t } = useTranslation()
   const signOut = useSignOut({ goHome: true })
+  const isPartner = Route.useRouteContext({
+    select: (context) => getAccessDecision('customer', context.bootstrap.profile) === 'wrong_app',
+  })
+  const { mutate: leaveAccount } = useSignOut()
+
+  // The account is of no use here, and without a session the visitor can sign in with another number.
+  useEffect(() => {
+    if (isPartner) leaveAccount()
+  }, [isPartner, leaveAccount])
+
   return (
     <StatusPage icon={Store} tone="navy" title={t('wrongApp.title')} description={t('wrongApp.body')}>
       <Button asChild block>

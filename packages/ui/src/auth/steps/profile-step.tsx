@@ -10,6 +10,7 @@ import { Field } from '../../components/field'
 import { Input } from '../../components/input'
 import { PasswordInput } from '../../components/password-input'
 import { RadioGroup, RadioGroupItem } from '../../components/radio-group'
+import { callsInSession } from '../session-turns'
 import { AccountField, StepForm } from '../step-form'
 import { useFieldError } from '../use-field-error'
 import { useTask } from '../use-task'
@@ -45,9 +46,11 @@ export function ProfileStep({ surface, phone, locale, actions, onRegistered }: P
     run(
       'submit',
       async () => {
-        await actions.setPassword(password)
-        await actions.completeRegistration({ ...account, locale })
-        await onRegistered()
+        const signedIn = await callsInSession(
+          () => actions.setPassword(password),
+          () => actions.completeRegistration({ ...account, locale }),
+        )
+        if (signedIn) await onRegistered()
       },
       {
         role_not_allowed: refuse('role', 'role_not_allowed'),

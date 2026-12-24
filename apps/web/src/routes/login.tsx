@@ -8,7 +8,7 @@ import logo from '../assets/logo.webp'
 import { ConnectionProblem } from '../features/auth/connection-problem'
 import { createLogin } from '../features/auth/login'
 import { isProfileUnknown, loginRedirect } from '../features/auth/login-page'
-import { useLoginStore } from '../features/auth/login-store'
+import { rememberCode, useLoginStore } from '../features/auth/login-store'
 import { Page } from '../features/layout/page'
 import { LanguageButton } from '../features/locale/language-button'
 import { pageTitle } from '../lib/head'
@@ -41,7 +41,7 @@ function LoginPage() {
   const router = useRouter()
   const navigate = useNavigate()
   const login = useMemo(() => createLogin(router, queryClient), [router, queryClient])
-  const { phone, codeSentAt } = useLoginStore()
+  const { phone, codesSentAt } = useLoginStore()
 
   if (isProfileUnknown(step, bootstrap)) return <ConnectionProblem />
   return (
@@ -50,8 +50,10 @@ function LoginPage() {
         {...login}
         surface="customer"
         step={step ?? 'welcome'}
-        session={{ phone, codeSentAt }}
-        onSessionChange={(session) => useLoginStore.setState(session)}
+        // After a reload the number is only in the profile, and the password manager needs it.
+        session={{ phone: phone ?? bootstrap.profile?.phone ?? null, codesSentAt }}
+        onPhoneChange={(chosen) => useLoginStore.setState({ phone: chosen })}
+        onCodeSent={rememberCode}
         locale={bootstrap.locale}
         logoSrc={logo}
         headerEnd={<LanguageButton />}
