@@ -13,7 +13,7 @@ const client = vi.hoisted(() => ({ current: undefined as unknown }))
 vi.mock('../../lib/supabase.browser', () => ({ getBrowserClient: () => client.current }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: vi.fn() }))
 
-type Request = { path: string; method: string; answer(body: object): void; aborted: boolean }
+type Request = { path: string; answer(body: object, status?: number): void; stallBody(status: number): void; aborted: boolean }
 let requests: Request[]
 let stored: Map<string, string>
 let queryClient: QueryClient
@@ -46,26 +46,9 @@ async function signInAs(id: string, count = 1) {
   await done
 }
 
-beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true })
-  requests = []
-  stored = new Map()
-  vi.stubGlobal('fetch', (input: string, init: RequestInit) =>
-    new Promise<Response>((resolve, reject) => {
-      const request: Request = {
-        path: String(input),
-        method: init.method ?? 'GET',
-        answer: (body) => resolve(Response.json(body)),
-        aborted: false,
-      }
-      requests.push(request)
-      init.signal?.addEventListener('abort', () => {
-        request.aborted = true
-        reject(new DOMException('aborted', 'AbortError'))
-      })
-    }),
-  )
-  client.current = createClient('https://project.supabase.co', 'key', {
+/** Tabs share the storage and hear about each other, as in a browser. */
+const newTab = () =>
+  createClient('https://project.supabase.co', 'key', {
     global: { fetch: limitedFetch },
     auth: {
       storageKey: 'auth',
@@ -77,6 +60,33 @@ beforeEach(() => {
       },
     },
   })
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  requests = []
+  stored = new Map()
+  vi.stubGlobal('fetch', (input: string, init: RequestInit) =>
+    new Promise<Response>((resolve, reject) => {
+      const request: Request = {
+        path: String(input),
+        answer: (body, status = 200) => resolve(Response.json(body, { status })),
+        // The status arrives, and then nothing more.
+        stallBody(status) {
+          const body = new ReadableStream({
+            start: (stream) => init.signal?.addEventListener('abort', () => stream.error(new DOMException('', 'AbortError'))),
+          })
+          resolve(new Response(body, { status }))
+        },
+        aborted: false,
+      }
+      requests.push(request)
+      init.signal?.addEventListener('abort', () => {
+        request.aborted = true
+        reject(new DOMException('aborted', 'AbortError'))
+      })
+    }),
+  )
+  client.current = newTab()
   queryClient = createQueryClient()
   actions = createSessionActions(queryClient)
   stop = followSession({ invalidate: vi.fn(), state: { location: { pathname: '/login', search: {} } } } as never, queryClient)
@@ -90,7 +100,7 @@ afterEach(() => {
 describe('with the real Supabase client', () => {
   it('stops a password save when the visitor signs out, so it cannot bring the session back', async () => {
     await signInAs('user-1')
-    const saving = actions.setPassword('secret123').catch((error: unknown) => error)
+    const saving = actions.setPassword({ userId: 'user-1', password: 'secret123' }).catch((error: unknown) => error)
     const save = await requestTo('/user')
     const leaving = signOutThisDevice(queryClient)
     save.answer({ id: 'user-1' })
@@ -125,5 +135,45 @@ describe('with the real Supabase client', () => {
     request.answer(session('user-1'))
     await vi.advanceTimersByTimeAsync(50)
     expect(storedUser()).toBe('user-2')
+  })
+
+  it('stops a password save when somebody else signs in in another tab, and starts none after', async () => {
+    await signInAs('user-1')
+    const saving = actions.setPassword({ userId: 'user-1', password: 'secret123' }).catch((error: unknown) => error)
+    const save = await requestTo('/user')
+    const other = newTab().auth.signInWithPassword({ phone: '+201112345678', password: 'secret123' })
+    ;(await requestTo('/token', 2)).answer(session('user-2'))
+    await other
+    await vi.waitFor(() => expect(save.aborted).toBe(true))
+    save.answer({ id: 'user-1' })
+    expect(await saving).toMatchObject({ code: 'network' })
+    expect(storedUser()).toBe('user-2')
+
+    const sent = requests.length
+    const registration = { userId: 'user-1', fullName: 'Sara', role: 'customer', locale: 'ar' } as const
+    await expect(actions.setPassword({ userId: 'user-1', password: 'secret123' })).rejects.toMatchObject({ code: 'not_authenticated' })
+    await expect(actions.completeRegistration(registration)).rejects.toMatchObject({ code: 'not_authenticated' })
+    expect(requests.length).toBe(sent)
+  })
+
+  const phone = '+201012345678'
+  const userId = 'user-1'
+  it.each([
+    ['checkPhone', () => actions.checkPhone(phone)],
+    ['sendCode', () => actions.sendCode(phone, { createUser: true })],
+    ['verifyCode', () => actions.verifyCode({ phone, code: '123456', sentAt: Date.now() })],
+    ['signIn', () => actions.signIn({ phone, password: 'secret123' })],
+    ['setPassword', () => actions.setPassword({ userId, password: 'secret123' })],
+    ['completeRegistration', () => actions.completeRegistration({ userId, fullName: 'Sara', role: 'customer', locale: 'ar' })],
+  ])('%s: an answer cut off by the limit is a network error, whatever its status', async (_, call) => {
+    await signInAs(userId)
+    for (const stall of [undefined, 200, 400]) {
+      const count = requests.length
+      const done = call().then(() => 'worked', (error: unknown) => error)
+      await vi.waitFor(() => expect(requests.length).toBe(count + 1))
+      if (stall) requests[count]!.stallBody(stall)
+      await vi.advanceTimersByTimeAsync(20_500)
+      expect(await done).toMatchObject({ code: 'network' })
+    }
   })
 })

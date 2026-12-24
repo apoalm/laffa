@@ -1,25 +1,32 @@
 // @vitest-environment jsdom
 import type { AccountStatus, AppRole, SessionProfile } from '@laffa/shared'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { resetLogin } from './login-store'
+import { refreshSession } from './session'
 import type { Bootstrap } from '../../lib/bootstrap'
 import { getRouter } from '../../router'
 
 const mocks = vi.hoisted(() => ({
   getBootstrap: vi.fn<() => Promise<unknown>>(),
-  auth: { signOut: vi.fn(), onAuthStateChange: vi.fn(), signInWithPassword: vi.fn() },
+  auth: {
+    signOut: vi.fn(),
+    onAuthStateChange: vi.fn(),
+    signInWithPassword: vi.fn(),
+    getSession: vi.fn(),
+    updateUser: vi.fn(),
+  },
   rpc: vi.fn(),
 }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
 vi.mock('../../lib/supabase.browser', () => ({ getBrowserClient: () => ({ auth: mocks.auth, rpc: mocks.rpc }) }))
 
 const PHONE = '+201012345678'
-const account = (status: AccountStatus, role: AppRole = 'customer'): SessionProfile => ({
-  id: 'user-1',
+const account = (status: AccountStatus, role: AppRole = 'customer', id = 'user-1'): SessionProfile => ({
+  id,
   role,
   status,
   fullName: null,
@@ -33,6 +40,10 @@ const answer = (profile: SessionProfile | null, incomplete = false): Bootstrap =
   profile,
   incomplete,
 })
+
+/** Answers of the server that the test never gives. They end with the test, or the next one would wait. */
+let unanswered: ((value: unknown) => void)[] = []
+const never = () => new Promise((resolve) => unanswered.push(resolve))
 
 async function open(href: string) {
   const router = getRouter()
@@ -56,7 +67,12 @@ beforeEach(() => {
   mocks.auth.signOut.mockResolvedValue({ error: null })
   mocks.auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } })
 })
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  for (const end of unanswered) end(answer(null))
+  unanswered = []
+  await new Promise((resolve) => setTimeout(resolve, 0))
+})
 
 describe('/login', () => {
   it('shows the form, with a way in for guests', async () => {
@@ -111,9 +127,133 @@ describe('another user who signs in elsewhere', () => {
     await screen.findByRole('alert')
 
     await act(async () => emit('SIGNED_IN', { user: { id: 'user-2' } }))
-    await title('Your mobile number')
+    await title('Something went wrong')
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
     expect(mocks.auth.signOut).not.toHaveBeenCalled()
+  })
+})
+
+describe('another user takes over the browser', () => {
+  const HEADING = { 'new-password': 'New password', profile: 'One last step' } as const
+  const other = (status: AccountStatus = 'active') => account(status, 'customer', 'user-2')
+
+  /** The first user has filled in the form of this step. */
+  async function fill(step: keyof typeof HEADING) {
+    mocks.getBootstrap.mockResolvedValue(answer(account(step === 'profile' ? 'incomplete' : 'active')))
+    mocks.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'user-1' } } }, error: null })
+    mocks.auth.updateUser.mockResolvedValue({ error: null })
+    mocks.rpc.mockResolvedValue({ data: null, error: null, status: 200 })
+    const router = await open(`/login?step=${step}&redirect=%2Faccount`)
+    await title(HEADING[step])
+    if (step === 'profile') await userEvent.type(screen.getByLabelText('Your name'), 'Sara')
+    await userEvent.type(screen.getByLabelText(step === 'profile' ? 'Password' : 'New password'), 'secret123')
+    await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
+    const emit = mocks.auth.onAuthStateChange.mock.lastCall?.[0]
+    function takeOver() {
+      mocks.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'user-2' } } }, error: null })
+      emit('SIGNED_IN', { user: { id: 'user-2' } })
+    }
+    return { router, takeOver }
+  }
+  function expectNothingSent() {
+    expect(mocks.auth.updateUser).not.toHaveBeenCalled()
+    expect(mocks.rpc).not.toHaveBeenCalled()
+    expect(mocks.auth.signOut).not.toHaveBeenCalled()
+  }
+
+  describe.each(['new-password', 'profile'] as const)('on %s', (step) => {
+    it('leaves for their account when it loads', async () => {
+      const { router, takeOver } = await fill(step)
+      mocks.getBootstrap.mockResolvedValue(answer(other()))
+      await act(async () => takeOver())
+      await waitFor(() => expect(router.state.location.href).toBe('/account'))
+      await title('Account')
+      expectNothingSent()
+    })
+
+    it('leaves the step at once when their account is slow', async () => {
+      const { router, takeOver } = await fill(step)
+      let load!: (value: unknown) => void
+      mocks.getBootstrap.mockReturnValue(new Promise((resolve) => (load = resolve)))
+      await act(async () => takeOver())
+      await title('Something went wrong')
+      expect(router.state.location.href).toBe('/login?redirect=%2Faccount')
+      await act(async () => load(answer(other())))
+      await waitFor(() => expect(router.state.location.href).toBe('/account'))
+      expectNothingSent()
+    })
+
+    it('does so also when the page data of the first user is still loading', async () => {
+      const { router, takeOver } = await fill(step)
+      mocks.getBootstrap.mockImplementation(never)
+      void refreshSession(router.options.context.queryClient)
+      await waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledTimes(2))
+      await act(async () => takeOver())
+      await title('Something went wrong')
+      expect(router.state.location.href).toBe('/login?redirect=%2Faccount')
+    })
+
+    it('says so when their account does not load, and leaves once it does', async () => {
+      const { router, takeOver } = await fill(step)
+      mocks.getBootstrap.mockResolvedValue(answer(null, true))
+      await act(async () => takeOver())
+      await title('Something went wrong')
+      expect(router.state.location.href).toBe('/login?redirect=%2Faccount')
+      mocks.getBootstrap.mockResolvedValue(answer(other()))
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      await waitFor(() => expect(router.state.location.href).toBe('/account'))
+      expectNothingSent()
+    })
+
+    it('sends nothing for a save pressed right after', async () => {
+      const { takeOver } = await fill(step)
+      mocks.getBootstrap.mockImplementation(never)
+      const form = document.querySelector('form')!
+      await act(async () => {
+        takeOver()
+        fireEvent.submit(form)
+      })
+      await title('Something went wrong')
+      expectNothingSent()
+    })
+
+    it('sends nothing for a save pressed before this tab has heard of it', async () => {
+      await fill(step)
+      mocks.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'user-2' } } }, error: null })
+      await userEvent.click(screen.getByRole('button', { name: /Save and sign in|Create account/ }))
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'Your session has ended. Go back and enter your number again.',
+      )
+      expectNothingSent()
+    })
+  })
+
+  it('gives them a form of their own if they have not finished', async () => {
+    const { router, takeOver } = await fill('profile')
+    mocks.getBootstrap.mockResolvedValue(answer(other('incomplete')))
+    await act(async () => takeOver())
+    await waitFor(() => expect(router.state.matches[0]?.context.bootstrap.profile?.id).toBe('user-2'))
+    await title('One last step')
+    expect(screen.getByLabelText<HTMLInputElement>('Your name').value).toBe('')
+    expect(router.state.location.href).toContain('step=profile')
+    await userEvent.type(screen.getByLabelText('Your name'), 'Omar')
+    await userEvent.type(screen.getByLabelText('Password'), 'secret456')
+    mocks.getBootstrap.mockResolvedValue(answer(other()))
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    await waitFor(() => expect(router.state.location.href).toBe('/account'))
+    expect(mocks.auth.updateUser).toHaveBeenCalledExactlyOnceWith({ password: 'secret456' })
+  })
+
+  it('knows the first user from the stored session, when the page never loaded them', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(null, true))
+    const router = await open('/login?step=new-password&redirect=%2Faccount')
+    await title('Something went wrong')
+    await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
+    const emit = mocks.auth.onAuthStateChange.mock.lastCall?.[0]
+    emit('INITIAL_SESSION', { user: { id: 'user-1' } })
+    mocks.getBootstrap.mockResolvedValue(answer(other()))
+    await act(async () => emit('SIGNED_IN', { user: { id: 'user-2' } }))
+    await waitFor(() => expect(router.state.location.href).toBe('/account'))
   })
 })
 

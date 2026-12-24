@@ -6,7 +6,7 @@ import {
   AuthWeakPasswordError,
   createClient,
 } from '@supabase/supabase-js'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createAuthActions } from './auth'
 import { type LaffaClient, toAppError } from './client'
@@ -237,7 +237,7 @@ describe('setPassword', () => {
   it('updates the password of the current user', async () => {
     const { client, auth } = createFakeClient()
 
-    await createAuthActions(client).setPassword('secret-password')
+    await createAuthActions(client).setPassword({ userId: 'user-1', password: 'secret-password' })
 
     expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({ password: 'secret-password' })
   })
@@ -247,7 +247,7 @@ describe('setPassword', () => {
     const { client, auth } = createFakeClient()
     auth.updateUser.mockResolvedValue({ error: authError('same_password', 422) })
 
-    await expect(createAuthActions(client).setPassword('secret-password')).resolves.toBeUndefined()
+    await expect(createAuthActions(client).setPassword({ userId: 'user-1', password: 'secret-password' })).resolves.toBeUndefined()
   })
 
   it('rejects other failures', async () => {
@@ -255,14 +255,14 @@ describe('setPassword', () => {
     auth.updateUser.mockResolvedValue({ error: authError('over_request_rate_limit', 429) })
 
     await expectCode(
-      createAuthActions(client).setPassword('secret-password'),
+      createAuthActions(client).setPassword({ userId: 'user-1', password: 'secret-password' }),
       'too_many_requests',
     )
   })
 })
 
 describe('completeRegistration', () => {
-  const input = { fullName: 'Test Name', role: 'customer', locale: 'ar' } as const
+  const input = { userId: 'user-1', fullName: 'Test Name', role: 'customer', locale: 'ar' } as const
   const args = { p_full_name: 'Test Name', p_role: 'customer', p_locale: 'ar' }
 
   it.each([undefined, ''])('sends no invite code when it is %o', async (inviteCode) => {
@@ -301,6 +301,35 @@ describe('completeRegistration', () => {
       createAuthActions(client).completeRegistration(input),
       'invite_code_not_found',
     )
+  })
+})
+
+describe('saving to an account', () => {
+  const registration = { fullName: 'Test Name', role: 'customer', locale: 'ar' } as const
+  const stored = (id: string | null) => ({ data: { session: id && { user: { id } } }, error: null })
+
+  // Another tab can sign somebody else in, and the browser has one session for all tabs.
+  it.each([
+    ['somebody else is signed in', 'user-1', 'user-2'],
+    ['nobody is signed in', 'user-1', null],
+    ['the form does not know its user', null, 'user-2'],
+    ['neither is known', null, null],
+  ])('sends nothing when %s', async (_, userId, signedIn) => {
+    const { client, auth, rpc } = createFakeClient()
+    auth.getSession.mockResolvedValue(stored(signedIn))
+    const actions = createAuthActions(client)
+
+    await expectCode(actions.setPassword({ userId, password: 'secret-password' }), 'not_authenticated')
+    await expectCode(actions.completeRegistration({ userId, ...registration }), 'not_authenticated')
+    expect(auth.updateUser).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('says why the session could not be read', async () => {
+    const { client, auth } = createFakeClient()
+    auth.getSession.mockResolvedValue({ data: { session: null }, error: new AuthRetryableFetchError('fetch failed', 0) })
+    await expectCode(createAuthActions(client).setPassword({ userId: 'user-1', password: 'secret-password' }), 'network')
+    expect(auth.updateUser).not.toHaveBeenCalled()
   })
 })
 
@@ -362,27 +391,15 @@ describe('with the installed supabase-js', () => {
   it('maps a password change without a session to not_authenticated', async () => {
     const actions = createAuthActions(realClient(offline))
 
-    await expectCode(actions.setPassword('secret-password'), 'not_authenticated')
+    await expectCode(actions.setPassword({ userId: 'user-1', password: 'secret-password' }), 'not_authenticated')
   })
 
-  it('maps completing a registration without a session to not_authenticated', async () => {
-    const sent: unknown[] = []
-    const actions = createAuthActions(
-      realClient((...request) => {
-        sent.push(request[1])
-        const body = JSON.stringify({ code: '42501', message: 'permission denied for function' })
-        return Promise.resolve(new Response(body, { status: 401 }))
-      }),
-    )
-
-    await expectCode(
-      actions.completeRegistration({ fullName: 'Test Name', role: 'customer', locale: 'ar' }),
-      'not_authenticated',
-    )
-    // The request went out with the anon key in place of a session.
-    expect(sent).toHaveLength(1)
-    const { headers } = sent[0] as { headers: { get(name: string): string | null } }
-    expect(headers.get('Authorization')).toBe('Bearer test-key')
+  it('sends nothing to complete a registration without a session', async () => {
+    const fetch = vi.fn(offline)
+    const actions = createAuthActions(realClient(fetch))
+    const input = { userId: 'user-1', fullName: 'Test Name', role: 'customer', locale: 'ar' } as const
+    await expectCode(actions.completeRegistration(input), 'not_authenticated')
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it.each([

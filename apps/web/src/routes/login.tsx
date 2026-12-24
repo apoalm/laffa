@@ -35,26 +35,28 @@ export const Route = createFileRoute('/login')({
 })
 
 function LoginPage() {
-  const { step } = Route.useSearch()
+  const search = Route.useSearch()
   const bootstrap = Route.useRouteContext({ select: (context) => context.bootstrap })
   const { queryClient } = Route.useRouteContext()
   const router = useRouter()
   const navigate = useNavigate()
   const login = useMemo(() => createLogin(router, queryClient), [router, queryClient])
-  const { phone, codesSentAt, form } = useLoginStore()
+  const store = useLoginStore()
+  const { phone, codesSentAt, form } = store
 
-  if (isProfileUnknown(step, bootstrap)) return <ConnectionProblem />
+  if (isProfileUnknown({ search, bootstrap, login: store })) return <ConnectionProblem />
   return (
     <Page>
       <LoginFlow
         key={form}
         {...login}
         surface="customer"
-        step={step ?? 'welcome'}
+        step={search.step ?? 'welcome'}
         // After a reload the number is only in the profile, and the password manager needs it.
         session={{ phone: phone ?? bootstrap.profile?.phone ?? null, codesSentAt }}
         onPhoneChange={(chosen) => useLoginStore.setState({ phone: chosen })}
         onCodeSent={rememberCode}
+        userId={bootstrap.profile?.id ?? null}
         locale={bootstrap.locale}
         logoSrc={logo}
         headerEnd={<LanguageButton />}

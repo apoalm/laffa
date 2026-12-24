@@ -12,12 +12,13 @@ import { useFieldError } from '../use-field-error'
 import { useIsShown, useTask } from '../use-task'
 
 type NewPasswordStepProps = {
+  userId: string | null
   phone: string | null
   actions: AuthActions
   onSaved(): Promise<void>
 }
 
-export function NewPasswordStep({ phone, actions, onSaved }: NewPasswordStepProps) {
+export function NewPasswordStep({ userId, phone, actions, onSaved }: NewPasswordStepProps) {
   const { t } = useTranslation('shared')
   const fieldError = useFieldError()
   const isShown = useIsShown()
@@ -28,7 +29,7 @@ export function NewPasswordStep({ phone, actions, onSaved }: NewPasswordStepProp
     run(
       'submit',
       async () => {
-        if (await callsInSession(isShown, () => actions.setPassword(password))) await onSaved()
+        if (await callsInSession(isShown, () => actions.setPassword({ userId, password }))) await onSaved()
       },
       { weak_password: () => form.setError('password', { message: 'weak_password' }, { shouldFocus: true }) },
     ),

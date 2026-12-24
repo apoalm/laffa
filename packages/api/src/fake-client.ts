@@ -18,6 +18,7 @@ export function createFakeClient(answers: { row?: FakeResult } = {}) {
     signInWithPassword: answer(),
     updateUser: answer(),
     signOut: answer(),
+    getSession: answer().mockResolvedValue({ data: { session: { user: { id: 'user-1' } } }, error: null }),
   }
   const rpc = answer()
 

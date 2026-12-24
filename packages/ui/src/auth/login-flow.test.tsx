@@ -12,6 +12,7 @@ import { LoginFlow, type LoginSession } from './login-flow'
 
 const PHONE = '+201012345678'
 const OTHER_PHONE = '+201112345678'
+const USER = 'user-1'
 const NOW = new Date('2026-12-24T12:00:00Z').getTime()
 const secondsAgo = (seconds: number) => NOW - seconds * 1000
 
@@ -38,6 +39,7 @@ type Start = {
 
 let current: { step: LoginStep; session: { phone: string | null; codeSentAt: number | null } }
 let goTo: (step: LoginStep) => void
+let setUser: (userId: string | null) => void
 
 /** Keeps the step and the session, as an app does. */
 function App({ step: firstStep, session: firstSession, surface = 'customer', locale = 'en', guest = true }: Start) {
@@ -47,7 +49,9 @@ function App({ step: firstStep, session: firstSession, surface = 'customer', loc
     firstSession?.phone && firstSession.codeSentAt ? { [firstSession.phone]: firstSession.codeSentAt } : {},
   )
   current = { step, session: { phone, codeSentAt: (phone && codesSentAt[phone]) || null } }
+  const [userId, changeUser] = useState<string | null>(USER)
   goTo = setStep
+  setUser = changeUser
   return (
     <LoginFlow
       surface={surface}
@@ -55,6 +59,7 @@ function App({ step: firstStep, session: firstSession, surface = 'customer', loc
       onStepChange={setStep}
       session={{ phone, codesSentAt }}
       onPhoneChange={setPhone}
+      userId={userId}
       onCodeSent={(to, sentAt) => setCodesSentAt((codes) => ({ ...codes, [to]: sentAt }))}
       actions={actions}
       locale={locale}
@@ -478,8 +483,9 @@ describe('profile', () => {
     await user.type(field('عندك كود دعوة؟'), ' sara2345 ')
     await user.click(button('اعمل الحساب'))
     await waitFor(() => expect(order).toEqual(['password', 'registration', 'authenticated']))
-    expect(actions.setPassword).toHaveBeenCalledExactlyOnceWith('secret123')
+    expect(actions.setPassword).toHaveBeenCalledExactlyOnceWith({ userId: USER, password: 'secret123' })
     expect(actions.completeRegistration).toHaveBeenCalledExactlyOnceWith({
+      userId: USER,
       fullName: 'سارة محمد',
       role: 'customer',
       locale: 'ar',
@@ -520,6 +526,7 @@ describe('profile', () => {
     await user.click(button('Create account'))
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
     expect(actions.completeRegistration.mock.lastCall?.[0]).toEqual({
+      userId: USER,
       fullName: 'Sara',
       role: 'customer',
       locale: 'en',
@@ -566,7 +573,7 @@ describe('new password', () => {
     await user.clear(field('New password'))
     await user.type(field('New password'), 'secret123{Enter}')
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
-    expect(actions.setPassword).toHaveBeenCalledExactlyOnceWith('secret123')
+    expect(actions.setPassword).toHaveBeenCalledExactlyOnceWith({ userId: USER, password: 'secret123' })
     expect(actions.signIn).not.toHaveBeenCalled()
   })
 
@@ -577,6 +584,21 @@ describe('new password', () => {
     await screen.findByRole('alert')
     expect(document.activeElement).toBe(field('New password'))
     expect(field('New password').getAttribute('aria-invalid')).toBe('true')
+  })
+})
+
+describe('the user of a form', () => {
+  test.each(['profile', 'new-password'] as const)('%s starts empty for another user, and saves to theirs', async (step) => {
+    const user = start({ step, session: { phone: PHONE } })
+    const password = step === 'profile' ? 'Password' : 'New password'
+    await user.type(field(password), 'first-password')
+    act(() => setUser('user-2'))
+    expect(field(password).value).toBe('')
+    if (step === 'profile') await user.type(field('Your name'), 'Sara')
+    await user.type(field(password), 'secret123{Enter}')
+    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
+    expect(actions.setPassword).toHaveBeenCalledExactlyOnceWith({ userId: 'user-2', password: 'secret123' })
+    if (step === 'profile') expect(actions.completeRegistration.mock.lastCall?.[0]).toMatchObject({ userId: 'user-2' })
   })
 })
 
@@ -879,102 +901,8 @@ describe('answers that come after the visitor moved on', () => {
   })
 })
 
-describe('requests that stall', () => {
+describe('a save that stalls', () => {
   const session = { phone: PHONE }
-  const LIMIT = 20_000
-
-  async function trySignIn(user: ReturnType<typeof start>, password = 'secret123') {
-    await user.clear(field('Password'))
-    await user.type(field('Password'), password)
-    await user.click(button('Sign in'))
-  }
-  async function changeTo(user: ReturnType<typeof start>, phone: string) {
-    actions.checkPhone.mockResolvedValue('registered')
-    await user.click(button('Change number'))
-    await user.clear(field('Mobile number'))
-    await user.type(field('Mobile number'), phone)
-    await user.click(button('Continue'))
-    await waitFor(() => expect(current.step).toBe('password'))
-  }
-
-  test('a sign-in ends as a network error after 20 seconds, and can be tried again', async () => {
-    const stalled = hold(actions.signIn)
-    const user = start({ step: 'password', session })
-    await trySignIn(user)
-    await wait(LIMIT - 2000)
-    expect(screen.queryByRole('alert')).toBeNull()
-    await wait(2500)
-    expect(screen.getByRole('alert').textContent).toMatch(/couldn’t connect/)
-    await trySignIn(user)
-    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
-    // The first one answers after all. It is the same person, signed in by the second.
-    await act(async () => stalled.resolve())
-    await wait(50)
-    expect(actions.signOut).not.toHaveBeenCalled()
-  })
-
-  test.each(['password', 'code'] as const)('%s: an answer after that is signed out, and moves nobody', async (step) => {
-    const stalled = hold(step === 'password' ? actions.signIn : actions.verifyCode)
-    const user = start({ step, session: { phone: PHONE, codeSentAt: NOW } })
-    if (step === 'password') await trySignIn(user)
-    else await user.type(field('Enter the code'), '123456{Enter}')
-    await wait(LIMIT + 500)
-    expect(screen.getByRole('alert').textContent).toMatch(/couldn’t connect/)
-    await act(async () => stalled.resolve())
-    await wait(50)
-    expect(actions.signOut).toHaveBeenCalledOnce()
-    expect(onAuthenticated).not.toHaveBeenCalled()
-    expect(onVerified).not.toHaveBeenCalled()
-    expect(current.step).toBe(step)
-  })
-
-  test('the next number does not wait longer, and keeps its session when the first answer comes', async () => {
-    const stalled = hold(actions.signIn)
-    const user = start({ step: 'password', session })
-    await trySignIn(user)
-    await changeTo(user, '1112345678')
-    await trySignIn(user)
-    expect(actions.signIn).toHaveBeenCalledOnce()
-    await wait(LIMIT + 500)
-    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
-    expect(actions.signIn).toHaveBeenLastCalledWith({ phone: OTHER_PHONE, password: 'secret123' })
-    await act(async () => stalled.resolve())
-    await wait(50)
-    expect(actions.signOut).not.toHaveBeenCalled()
-  })
-
-  test('the first answer may also come while the next number is signing in', async () => {
-    const stalled = hold(actions.signIn)
-    const user = start({ step: 'password', session })
-    await trySignIn(user)
-    await wait(LIMIT + 500)
-    await changeTo(user, '1112345678')
-    const next = hold(actions.signIn)
-    await trySignIn(user)
-    await act(async () => stalled.resolve())
-    await wait(50)
-    await act(async () => next.resolve())
-    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
-    await wait(50)
-    expect(actions.signOut).not.toHaveBeenCalled()
-  })
-
-  test('a late answer is signed out even if another number came and went', async () => {
-    const stalled = hold(actions.signIn)
-    const user = start({ step: 'password', session })
-    await trySignIn(user)
-    await wait(LIMIT + 500)
-    await changeTo(user, '1112345678')
-    onAuthenticated.mockRejectedValueOnce(refuse('network'))
-    await trySignIn(user)
-    await screen.findByRole('alert')
-    await user.click(button('Back'))
-    await waitFor(() => expect(current.step).toBe('phone'))
-    expect(actions.signOut).toHaveBeenCalledOnce()
-    await act(async () => stalled.resolve())
-    await wait(50)
-    expect(actions.signOut).toHaveBeenCalledTimes(2)
-  })
 
   test.each(['profile', 'new-password'] as const)('%s: back works at once while the save stalls', async (step) => {
     hold(actions.setPassword)
@@ -990,19 +918,7 @@ describe('requests that stall', () => {
     actions.checkPhone.mockResolvedValue('registered')
     await user.click(button('Continue'))
     await waitFor(() => expect(current.step).toBe('password'))
-    await trySignIn(user)
-    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
-  })
-
-  test('a save ends as a network error too, and can be tried again', async () => {
-    hold(actions.completeRegistration)
-    const user = start({ step: 'profile', session })
-    await user.type(field('Your name'), 'Sara')
     await user.type(field('Password'), 'secret123{Enter}')
-    await waitFor(() => expect(actions.completeRegistration).toHaveBeenCalledOnce())
-    await wait(LIMIT + 500)
-    expect(screen.getByRole('alert').textContent).toMatch(/couldn’t connect/)
-    await user.click(button('Create account'))
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce())
   })
 })

@@ -29,6 +29,8 @@ export type LoginFlowProps = {
   onPhoneChange(phone: string): void
   /** Add it to `codesSentAt`. It can come late, when the visitor has chosen another number or left. */
   onCodeSent(phone: string, sentAt: number): void
+  /** The user whose profile is loaded. The last steps save to this account and to no other. */
+  userId: string | null
   actions: AuthActions
   /** Saved with a new account. */
   locale: Locale
@@ -136,7 +138,7 @@ type StepProps = Omit<LoginFlowProps, 'headerEnd'> & {
 }
 
 function Step({ step, session, actions, opening, codes, goBack, ...props }: StepProps) {
-  const { surface, locale, onStepChange, onPhoneChange, onVerified, onAuthenticated } = props
+  const { surface, locale, userId, onStepChange, onPhoneChange, onVerified, onAuthenticated } = props
   const { phone, codesSentAt } = session
 
   function choosePhone(chosen: string, next: LoginStep) {
@@ -184,8 +186,11 @@ function Step({ step, session, actions, opening, codes, goBack, ...props }: Step
       )
     case 'profile':
       return (
+        // What was typed belongs to one user, so another one gets a new form.
         <ProfileStep
+          key={userId}
           surface={surface}
+          userId={userId}
           phone={phone}
           locale={locale}
           actions={actions}
@@ -193,6 +198,6 @@ function Step({ step, session, actions, opening, codes, goBack, ...props }: Step
         />
       )
     case 'new-password':
-      return <NewPasswordStep phone={phone} actions={actions} onSaved={onAuthenticated} />
+      return <NewPasswordStep key={userId} userId={userId} phone={phone} actions={actions} onSaved={onAuthenticated} />
   }
 }

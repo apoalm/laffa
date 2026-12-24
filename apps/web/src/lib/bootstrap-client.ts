@@ -74,11 +74,14 @@ export async function refreshBootstrap(queryClient: QueryClient): Promise<Bootst
   return read(queryClient)
 }
 
-/** Call it once the sign-out settles. It asks nothing: whoever signed out is a guest. */
-export function forgetProfile(queryClient: QueryClient) {
+/**
+ * Call it once the sign-out settles. It asks nothing: whoever signed out is a guest. Pass true if
+ * somebody else signed in instead: until their profile loads, it is only unknown.
+ */
+export function forgetProfile(queryClient: QueryClient, someoneElse = false) {
   void dropBootstrapRequests(queryClient)
   const current = read(queryClient)
-  if (current) write(queryClient, { ...current, profile: null, incomplete: false })
+  if (current) write(queryClient, { ...current, profile: null, incomplete: someoneElse })
 }
 
 /** Call it once the choice is saved. */

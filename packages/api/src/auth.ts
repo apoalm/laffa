@@ -12,9 +12,14 @@ export interface AuthActions {
   /** `sentAt` is when the code was sent, in milliseconds on the same clock as `now`. */
   verifyCode(input: { phone: string; code: string; sentAt: number }): Promise<void>
   signIn(input: { phone: string; password: string }): Promise<void>
-  setPassword(password: string): Promise<void>
+  /**
+   * `userId` is the user the form was opened for, here and below. If somebody else is signed in by
+   * now, or nobody is, nothing is sent and it rejects with not_authenticated.
+   */
+  setPassword(input: { userId: string | null; password: string }): Promise<void>
   /** Also succeeds if the account is already registered, so reload the profile afterwards. */
   completeRegistration(input: {
+    userId: string | null
     fullName: string
     role: SignUpRole
     locale: Locale
@@ -32,6 +37,19 @@ const failedWith = (error: unknown, code: string): error is AppError =>
   error instanceof AppError && supabaseCodeOf(error.cause) === code
 
 export function createAuthActions(client: LaffaClient, now: () => number = Date.now): AuthActions {
+  /**
+   * All tabs share one session, and another tab can replace it at any moment. Without this check, a form
+   * would save one person's name and password to the account of the next.
+   *
+   * It only asks who is signed in on this device, so it reads the stored session, without a request
+   * unless the token is about to expire. It decides nothing about access: the server checks the token
+   * itself, and server code must use getClaims() or getUser().
+   */
+  async function requireUser(userId: string | null) {
+    const { data } = await send(client.auth.getSession())
+    if (!userId || data.session?.user.id !== userId) throw new AppError('not_authenticated')
+  }
+
   return {
     async checkPhone(phone) {
       // phone_status returns nothing and answers with the HTTP status.
@@ -67,7 +85,8 @@ export function createAuthActions(client: LaffaClient, now: () => number = Date.
       await send(client.auth.signInWithPassword({ phone, password }))
     },
 
-    async setPassword(password) {
+    async setPassword({ userId, password }) {
+      await requireUser(userId)
       try {
         await send(client.auth.updateUser({ password }))
       } catch (error) {
@@ -76,7 +95,8 @@ export function createAuthActions(client: LaffaClient, now: () => number = Date.
       }
     },
 
-    async completeRegistration({ fullName, role, locale, inviteCode }) {
+    async completeRegistration({ userId, fullName, role, locale, inviteCode }) {
+      await requireUser(userId)
       try {
         await send(
           client.rpc('complete_registration', {

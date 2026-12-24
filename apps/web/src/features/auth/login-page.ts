@@ -12,21 +12,28 @@ declare module '@tanstack/react-router' {
 
 export type LoginSearch = { step?: LoginStep; redirect?: string }
 
-/** True for a step that needs a profile while the profile did not load: nobody knows who this is. */
-export const isProfileUnknown = (step: LoginStep | undefined, { profile, incomplete }: Pick<Bootstrap, 'profile' | 'incomplete'>) =>
-  incomplete && !profile && (step === 'profile' || step === 'new-password')
+/** True if somebody is signed in, or has to be for this step, and their profile did not load. */
+export const isProfileUnknown = ({ search, bootstrap, login }: Omit<LoginVisit, 'trail'>) =>
+  bootstrap.incomplete &&
+  !bootstrap.profile &&
+  (login.takenOver || search.step === 'profile' || search.step === 'new-password')
 
 type LoginVisit = {
   search: LoginSearch
   bootstrap: Pick<Bootstrap, 'profile' | 'incomplete'>
-  login: { phone: string | null; choosingPassword: boolean }
+  login: { phone: string | null; choosingPassword: boolean; takenOver: boolean }
   trail: LoginStep[] | undefined
 }
 
 /** Where the sign-in page sends this visitor, or undefined if the step in the URL is the right one. */
-export function loginRedirect({ search, bootstrap, login, trail }: LoginVisit) {
+export function loginRedirect(visit: LoginVisit) {
+  const { search, bootstrap, login, trail } = visit
   const { profile } = bootstrap
-  if (isProfileUnknown(search.step, bootstrap)) return undefined
+  if (isProfileUnknown(visit)) {
+    // The step was the last user's. The next one starts without it.
+    if (!login.takenOver || !search.step) return undefined
+    return redirect({ to: '/login', search: { redirect: search.redirect }, replace: true, state: { loginTrail: trail } })
+  }
 
   const requested = search.step ?? 'welcome'
   const step = resolveLoginStep(profile && login.choosingPassword ? 'new-password' : requested, {

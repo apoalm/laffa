@@ -17,6 +17,7 @@ import { useIsShown, useTask } from '../use-task'
 
 type ProfileStepProps = {
   surface: Surface
+  userId: string | null
   phone: string | null
   locale: Locale
   actions: AuthActions
@@ -25,7 +26,7 @@ type ProfileStepProps = {
 
 const PARTNER_ROLES = ['merchant', 'driver', 'craftsman'] as const
 
-export function ProfileStep({ surface, phone, locale, actions, onRegistered }: ProfileStepProps) {
+export function ProfileStep({ surface, userId, phone, locale, actions, onRegistered }: ProfileStepProps) {
   const { t } = useTranslation('shared')
   const fieldError = useFieldError()
   const isShown = useIsShown()
@@ -49,8 +50,8 @@ export function ProfileStep({ surface, phone, locale, actions, onRegistered }: P
       async () => {
         const signedIn = await callsInSession(
           isShown,
-          () => actions.setPassword(password),
-          () => actions.completeRegistration({ ...account, locale }),
+          () => actions.setPassword({ userId, password }),
+          () => actions.completeRegistration({ ...account, userId, locale }),
         )
         if (signedIn) await onRegistered()
       },

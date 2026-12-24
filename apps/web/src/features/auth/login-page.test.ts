@@ -13,7 +13,7 @@ const profile: SessionProfile = {
   locale: 'ar',
   inviteCode: 'SARA2345',
 }
-const nobody = { phone: null, choosingPassword: false }
+const nobody = { phone: null, choosingPassword: false, takenOver: false }
 const withPhone = { ...nobody, phone: '+201012345678' }
 
 type Input = Parameters<typeof loginRedirect>[0]
@@ -74,6 +74,23 @@ describe('loginRedirect', () => {
     expect(target({ step: 'profile' }, { incomplete: true })).toBeUndefined()
     expect(target({ step: 'new-password' }, { incomplete: true })).toBeUndefined()
     expect(target({ step: 'code' }, { incomplete: true })).toMatchObject({ search: { step: 'phone' } })
+  })
+})
+
+describe('after another user signed in', () => {
+  const login = { ...withPhone, takenOver: true }
+
+  it('drops the step until their account loads', () => {
+    expect(target({ step: 'new-password', redirect: '/account' }, { incomplete: true, login })).toMatchObject({
+      to: '/login',
+      search: { redirect: '/account' },
+      replace: true,
+    })
+    expect(target({ redirect: '/account' }, { incomplete: true, login })).toBeUndefined()
+  })
+
+  it('shows a guest the form, if they turn out to be signed out again', () => {
+    expect(target({}, { login })).toBeUndefined()
   })
 })
 
