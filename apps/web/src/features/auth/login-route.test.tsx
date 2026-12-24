@@ -121,6 +121,38 @@ describe('/login', () => {
     expect(username()).toBe(PHONE)
   })
 
+  describe('a page that was dropped while its code was awaited', () => {
+    const keep = (age: number, step = 'code') =>
+      sessionStorage.setItem('laffa-code', JSON.stringify({ phone: PHONE, step, sentAt: Date.now() - age }))
+    afterEach(() => sessionStorage.clear())
+
+    it.each([
+      ['code', 'Enter the code'],
+      ['forgot', 'Forgot password'],
+    ])('comes back to %s', async (step, heading) => {
+      mocks.getBootstrap.mockResolvedValue(answer(null))
+      keep(60_000, step)
+      const router = await open(`/login?step=${step}&redirect=%2Faccount`)
+      await title(heading)
+      expect(router.state.location.search).toEqual({ step, redirect: '/account' })
+      expect(router.state.location.href).not.toContain('1012345678')
+      expect(sessionStorage.getItem('laffa-code')).toContain(PHONE)
+      await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+      await waitFor(() => expect(sessionStorage.getItem('laffa-code')).toBeNull())
+    })
+
+    it.each([
+      ['the code has expired', () => keep(300_000)],
+      ['the storage holds something else', () => sessionStorage.setItem('laffa-code', '{oops')],
+    ])('starts from the number when %s', async (_, prepare) => {
+      mocks.getBootstrap.mockResolvedValue(answer(null))
+      prepare()
+      await open('/login?step=code')
+      await title('Your mobile number')
+      expect(sessionStorage.getItem('laffa-code')).toBeNull()
+    })
+  })
+
   it('says so when the profile did not load, and shows the step once it does', async () => {
     mocks.getBootstrap.mockResolvedValue(answer(null, true))
     await open('/login?step=new-password')

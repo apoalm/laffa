@@ -7,6 +7,7 @@ import logo from '../assets/logo.webp'
 import { createLogin } from '../auth/login'
 import { isProfileUnknown, type LoginSearch } from '../auth/login-page'
 import { rememberCode, useLoginStore } from '../auth/login-store'
+import { useRememberedCode } from '../auth/remembered-code'
 import type { Bootstrap } from '../lib/bootstrap'
 import { useSite } from '../site'
 import { ConnectionProblem } from './connection-problem'
@@ -22,6 +23,7 @@ export function LoginPage({ search, bootstrap, onBrowseAsGuest }: LoginPageProps
   const login = useMemo(() => createLogin(router, queryClient, site), [router, queryClient, site])
   const store = useLoginStore()
   const { phone, codesSentAt, form } = store
+  useRememberedCode(search, bootstrap.profile !== null)
 
   if (isProfileUnknown({ search, bootstrap, login: store })) return <ConnectionProblem />
   return (
