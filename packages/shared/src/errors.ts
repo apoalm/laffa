@@ -14,6 +14,7 @@ export const APP_ERROR_CODES = [
   'role_not_allowed',
   'not_authenticated',
   'media_not_allowed',
+  'media_not_found',
   'file_type_not_supported',
   'file_too_large',
   'too_many_uploads',

@@ -1,4 +1,4 @@
-import { answer, CodeError } from '../_shared/http.ts'
+import { answer, CodeError, readBody } from '../_shared/http.ts'
 import { detectImageType, type ImageType } from '../_shared/image.ts'
 
 export type ReservedFile = { path: string; isPrivate: boolean }
@@ -22,10 +22,10 @@ export function handleUpload(request: Request, deps: UploadDeps): Promise<Respon
     const user = await deps.signIn(request)
     if (!user) throw new CodeError('not_authenticated')
 
-    // Before the body is read into memory.
-    if (Number(request.headers.get('content-length')) > MAX_BODY_BYTES) throw new CodeError('file_too_large')
-
-    const form = await request.formData()
+    const body = await readBody(request, MAX_BODY_BYTES)
+    const headers = { 'content-type': request.headers.get('content-type') ?? '' }
+    const form = await new Response(body, { headers }).formData().catch(() => null)
+    if (!form) throw new CodeError('file_type_not_supported')
     const kind = form.get('kind')
     const file = form.get('file')
     if (typeof kind !== 'string') throw new CodeError('media_not_allowed')

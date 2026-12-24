@@ -79,6 +79,35 @@ describe('handleUpload', () => {
     expect((await answer(await handleUpload(request, deps))).body).toEqual({ code: 'file_too_large' })
   })
 
+  it('stops reading a body that does not tell its size', async () => {
+    const { deps } = setup()
+    let sent = 0
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1
+        controller.enqueue(new Uint8Array(1024 * 1024))
+      },
+    })
+    const request = new Request('https://functions.test/upload-media', {
+      method: 'POST',
+      headers: { 'content-type': 'multipart/form-data; boundary=x' },
+      body,
+      // Node asks for it with a stream, and its types do not know it.
+      ...{ duplex: 'half' },
+    })
+    expect((await answer(await handleUpload(request, deps))).body).toEqual({ code: 'file_too_large' })
+    expect(sent).toBeLessThan(10)
+  })
+
+  it('refuses a body that is not a form', async () => {
+    const { deps } = setup()
+    const request = new Request('https://functions.test/upload-media', { method: 'POST', body: '{}' })
+    expect(await answer(await handleUpload(request, deps))).toEqual({
+      status: 415,
+      body: { code: 'file_type_not_supported' },
+    })
+  })
+
   it('passes on what the database refuses', async () => {
     const createMedia = () => Promise.reject(new CodeError('too_many_uploads'))
     const { deps } = setup({ signIn: async () => ({ createMedia }) })

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
 import type { Database } from '../../../packages/shared/src/database.types.ts'
+import { hasSession } from './claims.ts'
 
 /** Reads a secret, and names a missing one without printing any value. */
 export function env(name: string): string {
@@ -23,8 +24,7 @@ export async function userClient(request: Request) {
     global: { headers: { Authorization: authorization } },
   })
   if (!token) return null
-  const { data, error } = await client.auth.getClaims(token)
-  return error || !data?.claims.sub ? null : client
+  return hasSession(await client.auth.getClaims(token)) ? client : null
 }
 
 /** Bypasses RLS. Only for confirm_media. */

@@ -43,6 +43,33 @@ const CORS = {
 const json = (body: unknown, status: number) =>
   Response.json(body, { status, headers: { ...CORS, 'Cache-Control': 'no-store' } })
 
+/** Reads a body, and stops as soon as it passes the limit. A client may leave the size out, or lie about it. */
+export async function readBody(request: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
+  if (Number(request.headers.get('content-length')) > maxBytes) throw new CodeError('file_too_large')
+
+  const chunks: Uint8Array[] = []
+  let size = 0
+  const reader = request.body?.getReader()
+  while (reader) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.length
+    if (size > maxBytes) {
+      await reader.cancel()
+      throw new CodeError('file_too_large')
+    }
+    chunks.push(value)
+  }
+
+  const body = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    body.set(chunk, offset)
+    offset += chunk.length
+  }
+  return body
+}
+
 /** Runs a POST handler. What it returns becomes the answer, and what it throws becomes a code. */
 export async function answer(request: Request, handler: () => Promise<unknown>): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
