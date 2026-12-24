@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import type { SignUpRole, Surface } from '../access'
 import type { AppErrorCode } from '../errors'
 import { normalizeEgyptPhone, toLatinDigits } from '../phone'
 
@@ -32,3 +33,27 @@ export const inviteCodeSchema = z
   .pipe(z.string().trim().toUpperCase())
   .transform((value) => value || undefined)
   .optional()
+
+// The forms of the sign-in flow.
+
+export const phoneFormSchema = z.object({ phone: phoneSchema })
+
+/** The rules for new passwords do not apply: the account may be older than them. */
+export const signInFormSchema = z.object({
+  password: z.string(code('wrong_password')).min(1, code('wrong_password')),
+})
+
+export const newPasswordFormSchema = z.object({ password: passwordSchema })
+
+const SIGN_UP_ROLES: Record<Surface, readonly SignUpRole[]> = {
+  customer: ['customer'],
+  partners: ['merchant', 'driver', 'craftsman'],
+}
+
+export const registrationFormSchema = (surface: Surface) =>
+  z.object({
+    role: z.enum(SIGN_UP_ROLES[surface], code('role_not_allowed')),
+    fullName: fullNameSchema,
+    password: passwordSchema,
+    inviteCode: inviteCodeSchema,
+  })

@@ -1,4 +1,4 @@
-import { AppError, type AppRole, type Locale, OTP_EXPIRY_SECONDS } from '@laffa/shared'
+import { AppError, type Locale, OTP_EXPIRY_SECONDS, type SignUpRole } from '@laffa/shared'
 
 import { type LaffaClient, send, supabaseCodeOf } from './client'
 
@@ -16,7 +16,7 @@ export interface AuthActions {
   /** Also succeeds if the account is already registered, so reload the profile afterwards. */
   completeRegistration(input: {
     fullName: string
-    role: Exclude<AppRole, 'admin'>
+    role: SignUpRole
     locale: Locale
     inviteCode?: string
   }): Promise<void>

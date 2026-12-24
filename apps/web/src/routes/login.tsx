@@ -1,10 +1,14 @@
 import { LOGIN_STEPS } from '@laffa/shared'
-import { PageHeader } from '@laffa/ui/components/page-header'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { LoginFlow } from '@laffa/ui/auth/login-flow'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
+import { useMemo } from 'react'
 import { z } from 'zod'
 
 import logo from '../assets/logo.webp'
+import { ConnectionProblem } from '../features/auth/connection-problem'
+import { createLogin } from '../features/auth/login'
+import { isProfileUnknown, loginRedirect } from '../features/auth/login-page'
+import { useLoginStore } from '../features/auth/login-store'
 import { Page } from '../features/layout/page'
 import { LanguageButton } from '../features/locale/language-button'
 import { pageTitle } from '../lib/head'
@@ -17,21 +21,42 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/login')({
   validateSearch: searchSchema,
+  beforeLoad: ({ context, search, location }) => {
+    const target = loginRedirect({
+      search,
+      bootstrap: context.bootstrap,
+      login: useLoginStore.getState(),
+      trail: location.state.loginTrail,
+    })
+    if (target) throw target
+  },
   head: ({ match }) => pageTitle(match.context.bootstrap.locale, (t) => t('account.guest.signIn')),
   component: LoginPage,
 })
 
-/** Holds the place of the sign-in flow. */
 function LoginPage() {
-  const { t } = useTranslation()
+  const { step } = Route.useSearch()
+  const bootstrap = Route.useRouteContext({ select: (context) => context.bootstrap })
+  const { queryClient } = Route.useRouteContext()
+  const router = useRouter()
   const navigate = useNavigate()
+  const login = useMemo(() => createLogin(router, queryClient), [router, queryClient])
+  const { phone, codeSentAt } = useLoginStore()
+
+  if (isProfileUnknown(step, bootstrap)) return <ConnectionProblem />
   return (
     <Page>
-      <PageHeader backLabel={t('common.back')} onBack={() => navigate({ to: '/' })} end={<LanguageButton />} />
-      <div className="flex flex-1 flex-col items-center justify-center gap-4">
-        <img src={logo} alt="" width={160} height={160} />
-        <h1 className="text-h1">{t('account.guest.signIn')}</h1>
-      </div>
+      <LoginFlow
+        {...login}
+        surface="customer"
+        step={step ?? 'welcome'}
+        session={{ phone, codeSentAt }}
+        onSessionChange={(session) => useLoginStore.setState(session)}
+        locale={bootstrap.locale}
+        logoSrc={logo}
+        headerEnd={<LanguageButton />}
+        onBrowseAsGuest={() => void navigate({ to: '/' })}
+      />
     </Page>
   )
 }

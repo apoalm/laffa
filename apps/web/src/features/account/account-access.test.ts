@@ -25,7 +25,7 @@ describe('accountRedirect', () => {
     expect(target({ ...customer, role: 'driver' })).toMatchObject({ to: '/wrong-app' })
     expect(target({ ...customer, status: 'incomplete' })).toMatchObject({
       to: '/login',
-      search: { step: 'profile' },
+      search: { step: 'profile', redirect: '/account' },
     })
   })
 })

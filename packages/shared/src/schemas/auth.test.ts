@@ -6,6 +6,8 @@ import {
   otpSchema,
   passwordSchema,
   phoneSchema,
+  registrationFormSchema,
+  signInFormSchema,
 } from './auth'
 
 const messageOf = (result: { error?: { issues: { message: string }[] } }) =>
@@ -62,5 +64,31 @@ describe('inviteCodeSchema', () => {
 
   test.each([undefined, '', '   '])('%j becomes undefined', (v) => {
     expect(inviteCodeSchema.parse(v)).toBeUndefined()
+  })
+})
+
+describe('signInFormSchema', () => {
+  test.each(['', undefined])('%j is wrong_password, so an empty form asks nothing', (password) => {
+    expect(messageOf(signInFormSchema.safeParse({ password }))).toBe('wrong_password')
+  })
+
+  it('leaves the password as it was typed', () => {
+    expect(signInFormSchema.parse({ password: ' x ' })).toEqual({ password: ' x ' })
+  })
+})
+
+describe('registrationFormSchema', () => {
+  const form = { fullName: 'سارة', password: 'secret123' }
+
+  test.each(['merchant', 'driver', 'craftsman'] as const)('a partner can be a %s', (role) => {
+    expect(registrationFormSchema('partners').parse({ ...form, role }).role).toBe(role)
+  })
+
+  it('knows the roles of each site, and never admin', () => {
+    expect(registrationFormSchema('customer').parse({ ...form, role: 'customer' }).role).toBe('customer')
+    for (const role of [undefined, 'customer', 'admin']) {
+      expect(messageOf(registrationFormSchema('partners').safeParse({ ...form, role }))).toBe('role_not_allowed')
+    }
+    expect(messageOf(registrationFormSchema('customer').safeParse({ ...form, role: 'driver' }))).toBe('role_not_allowed')
   })
 })

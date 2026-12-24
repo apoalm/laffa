@@ -10,7 +10,7 @@ export function accountRedirect(profile: SessionProfile | null) {
     case 'wrong_app':
       return redirect({ to: '/wrong-app' })
     case 'incomplete':
-      return redirect({ to: '/login', search: { step: 'profile' } })
+      return redirect({ to: '/login', search: { step: 'profile', redirect: '/account' } })
     default:
       return undefined
   }

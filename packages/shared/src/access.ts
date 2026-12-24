@@ -1,6 +1,8 @@
 import type { Locale } from './locale'
 
 export type AppRole = 'customer' | 'merchant' | 'driver' | 'craftsman' | 'admin'
+/** The roles people can sign up with. The database makes admins. */
+export type SignUpRole = Exclude<AppRole, 'admin'>
 export type AccountStatus = 'incomplete' | 'pending' | 'active' | 'rejected' | 'suspended'
 
 export type SessionProfile = {

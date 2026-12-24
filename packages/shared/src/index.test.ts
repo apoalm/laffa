@@ -19,14 +19,18 @@ describe('package entry', () => {
       'getAccessDecision',
       'inviteCodeSchema',
       'isAppErrorCode',
+      'newPasswordFormSchema',
       'normalizeEgyptPhone',
       'otpSchema',
       'passwordSchema',
+      'phoneFormSchema',
       'phoneSchema',
+      'registrationFormSchema',
       'resolveLocale',
       'resolveLoginStep',
       'roleHome',
       'safeRedirect',
+      'signInFormSchema',
       'toLatinDigits',
     ])
   })

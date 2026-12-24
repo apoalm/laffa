@@ -7,6 +7,7 @@ import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanst
 import { type ReactNode, useMemo } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
+import { useFollowSession } from '../features/auth/use-follow-session'
 import { useLocale } from '../features/locale/use-locale'
 import { bootstrapQuery } from '../lib/bootstrap-client'
 import { THEME_COLOR, translator } from '../lib/head'
@@ -40,6 +41,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function Root() {
   useBootstrapRecovery()
+  useFollowSession()
   return <Outlet />
 }
 
