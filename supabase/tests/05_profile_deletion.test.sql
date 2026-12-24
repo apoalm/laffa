@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(9);
 
 insert into auth.users (id, phone) values ('00000000-0000-4000-8000-000000000001', '201000000001');
 update public.profiles set status = 'active', full_name = 'منى علي' where id = '00000000-0000-4000-8000-000000000001';
@@ -28,6 +28,12 @@ select lives_ok(
   $$update public.profiles set full_name = null, deleted_at = now() where id = '00000000-0000-4000-8000-000000000001'$$,
   'a deleted account may lose its name'
 );
+set local role authenticated;
+select is(private.has_role('customer'), false, 'a deleted account has no role, even while its session lives');
+select throws_ok(
+  $$select public.create_media('prescription', 'image/webp', 1)$$, 'P0001', 'not_authenticated', 'nor can it upload'
+);
+reset role;
 select throws_ok(
   $$update public.profiles set deleted_at = null where id = '00000000-0000-4000-8000-000000000001'$$,
   '23514', null, 'an account without a name cannot come back'

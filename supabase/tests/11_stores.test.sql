@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(37);
 
 -- 1 owns a store in an active center, 2 another one there, 3 one in a center that opens soon. 4 is an admin, 5 a driver.
 insert into auth.users (id, phone)
@@ -126,6 +126,8 @@ reset role;
 
 -- hours
 
+insert into public.store_hours (store_id, weekday, opens_at, closes_at) values
+  ('00000000-0000-4000-9000-000000000003', 0, '10:00', '22:00');
 set local role authenticated;
 select lives_ok(
   $$insert into public.store_hours (store_id, weekday, opens_at, closes_at) values
@@ -149,6 +151,24 @@ set local request.jwt.claims = '{"role": "anon"}';
 select results_eq(
   $$select weekday::integer from public.store_hours where store_id = '00000000-0000-4000-9000-000000000001'$$,
   array[0], 'a guest sees the hours of a visible store'
+);
+select is_empty(
+  $$select weekday from public.store_hours where store_id = '00000000-0000-4000-9000-000000000003'$$,
+  'a guest does not see the hours of a store that is not public'
+);
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000003", "role": "authenticated"}';
+select isnt_empty(
+  $$select weekday from public.store_hours where store_id = '00000000-0000-4000-9000-000000000003'$$, 'its merchant sees them'
+);
+select throws_ok(
+  $$update public.stores set name = E'\u00A0\u00A0' where id = '00000000-0000-4000-9000-000000000003'$$,
+  '23514', null, 'a name of invisible spaces is rejected'
+);
+select throws_ok(
+  $$update public.stores set phone = 'call me' where id = '00000000-0000-4000-9000-000000000003'$$,
+  '23514', null, 'the phone of a store is a number'
 );
 reset role;
 

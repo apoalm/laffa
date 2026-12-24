@@ -1,7 +1,7 @@
 -- rules for every table and function, in every phase. a failure lists the offending names.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(28);
 
 -- catalog names use collation "C", which pgtap cannot compare with plain text.
 create temp view app_relations as
@@ -146,6 +146,23 @@ where relkind <> 'S'
     'public.offers', 'public.coupons', 'public.banners'
   ]);
 
+-- a column that points to media needs the trigger that checks the owner and the kind of the file.
+create temp view media_columns_without_check as
+select format('%s.%I', c.conrelid::regclass, a.attname) collate "default" as name
+from pg_constraint as c
+join pg_attribute as a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+where c.contype = 'f'
+  and c.confrelid = 'public.media'::regclass
+  and not exists (
+    select 1 from pg_trigger as t
+    where t.tgrelid = c.conrelid
+      and t.tgfoid = 'private.check_media()'::regprocedure
+      and split_part(encode(t.tgargs, 'escape'), '\000', 1) = a.attname
+      -- before insert or update, for each row.
+      and t.tgtype & 23 = 23
+  );
+
+select is_empty('select * from media_columns_without_check', 'every column with a file checks it');
 select is_empty('select * from foreign_keys_without_index', 'every foreign key has an index');
 select is_empty('select * from cents_columns_of_wrong_type', 'every amount is an integer or a bigint');
 select is_empty('select * from materialized_views', 'public has no materialized view');
@@ -223,7 +240,8 @@ select results_eq(
 );
 
 create table public.guard_parent (id integer primary key);
-create table public.guard_child (parent_id integer references public.guard_parent (id), price_cents numeric);
+create table public.guard_child (parent_id integer references public.guard_parent (id), price_cents numeric, image_path text references public.media (path));
+create index on public.guard_child (image_path);
 create table public.guard_indexed_child (parent_id integer references public.guard_parent (id), price_cents integer);
 create index on public.guard_indexed_child (parent_id, price_cents);
 create materialized view public.guard_matview as select id from public.guard_parent;
@@ -233,6 +251,9 @@ grant update (parent_id) on public.guard_child to authenticated;
 select results_eq(
   'select * from foreign_keys_without_index',
   array['guard_child.guard_child_parent_id_fkey'], 'guard catches a foreign key without an index, and only that one'
+);
+select results_eq(
+  'select * from media_columns_without_check', array['guard_child.image_path'], 'guard catches a file nobody checks'
 );
 select results_eq(
   'select * from cents_columns_of_wrong_type',

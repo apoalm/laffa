@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(36);
 
 -- 1 and 6 are customers, 2 is a merchant, 3 a driver under review, 4 a merchant under review, 5 an admin.
 insert into auth.users (id, phone)
@@ -54,6 +54,10 @@ select lives_ok(
   $$select public.create_media('prescription', 'image/jpeg', 5242880)$$, 'a file of 5 MB is accepted'
 );
 select throws_ok(
+  $$select public.create_media('prescription', 'image/jpeg', 0)$$,
+  'P0001', 'file_type_not_supported', 'an empty file is refused'
+);
+select throws_ok(
   $$select public.create_media('prescription', 'image/jpeg', 5242881)$$,
   'P0001', 'file_too_large', 'a file over 5 MB is refused'
 );
@@ -95,6 +99,7 @@ select throws_ok(
 
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", "role": "authenticated"}';
 select lives_ok($$select public.create_media('banner_image', 'image/png', 1000)$$, 'an admin uploads a banner');
+select lives_ok($$select public.create_media('store_logo', 'image/png', 1000)$$, 'an admin uploads a logo for a store');
 select is(
   (select count(distinct owner_id) from public.media where owner_id::text like '00000000-0000-4000-8000-%'),
   4::bigint, 'an admin sees the files of everyone'
@@ -172,6 +177,14 @@ select throws_ok(
 );
 select lives_ok(
   $$update public.media_probe set logo_path = logo_path$$, 'saving a row without changing its file is allowed'
+);
+set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", "role": "authenticated"}';
+select lives_ok(
+  $$insert into public.media_probe values (5, 'store_logo/other.webp')$$, 'an admin may use the file of another account'
+);
+select throws_ok(
+  $$insert into public.media_probe values (6, 'store_logo/missing.webp')$$,
+  'P0001', 'media_not_allowed', 'an admin cannot use a file that never arrived either'
 );
 reset role;
 
