@@ -1,0 +1,37 @@
+import { fileURLToPath } from 'node:url'
+
+import { defineConfig } from '@playwright/test'
+
+import { PARTNERS, stack, WEB } from './helpers'
+
+const isCi = Boolean(process.env.CI)
+
+/** Built here, so the sites under test can only talk to the local stack, whatever .env.local says. */
+const site = (name: 'web' | 'partners', url: string) => ({
+  command: 'pnpm run build && pnpm run preview',
+  cwd: fileURLToPath(new URL(`../apps/${name}`, import.meta.url)),
+  url: `${url}/login`,
+  // A running dev server may use laffa-dev.
+  reuseExistingServer: false,
+  timeout: 120_000,
+  env: {
+    VITE_SUPABASE_URL: stack.apiUrl,
+    VITE_SUPABASE_PUBLISHABLE_KEY: stack.publishableKey,
+    VITE_WEB_URL: WEB,
+    VITE_PARTNERS_URL: PARTNERS,
+  },
+})
+
+export default defineConfig({
+  webServer: [site('web', WEB), site('partners', PARTNERS)],
+  fullyParallel: true,
+  forbidOnly: isCi,
+  workers: 2,
+  retries: isCi ? 1 : 0,
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
+  // The trace holds what the browser sent: accounts and tokens of a stack that is gone after the run.
+  // The secret key never reaches the browser.
+  use: { viewport: { width: 390, height: 844 }, trace: 'on-first-retry' },
+  reporter: isCi ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
+})
