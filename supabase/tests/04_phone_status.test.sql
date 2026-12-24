@@ -35,17 +35,33 @@ select results_eq(
   array['anon', 'authenticated'], 'anon and authenticated can call phone_status'
 );
 
+-- the data api lets a caller cast or filter a returned value, which would show it without counting the call.
+select is(
+  (select prorettype::regtype::text from pg_proc where oid = 'public.phone_status(text)'::regprocedure),
+  'void', 'phone_status returns nothing'
+);
+
+-- the answer is the http status. it is cleared first, so a leftover from an earlier call never counts.
+create function pg_temp.answer(phone text) returns text language plpgsql as $$
+begin
+  perform set_config('response.status', '', true);
+  perform public.phone_status(phone);
+  return nullif(current_setting('response.status', true), '');
+end;
+$$;
+grant execute on function pg_temp.answer(text) to anon, authenticated;
+
 -- answers, as a guest. nothing here sends a header.
 
 set local role anon;
 set local request.jwt.claims = '{"role": "anon"}';
-select is(public.phone_status('+201099999999'), 'new', 'an unknown phone is new');
-select is(public.phone_status('+201000000001'), 'new', 'an incomplete account is new');
-select is(public.phone_status('+201000000002'), 'registered', 'an active account is registered');
-select is(public.phone_status('+201000000003'), 'registered', 'a suspended account is registered');
-select is(public.phone_status('+201000000004'), 'registered', 'a pending account is registered');
-select is(public.phone_status('+201000000005'), 'registered', 'a rejected account is registered');
-select is(public.phone_status('+201000000006'), 'new', 'the phone of a deleted login is new');
+select is(pg_temp.answer('+201099999999'), '202', 'an unknown phone is new');
+select is(pg_temp.answer('+201000000001'), '202', 'an incomplete account is new');
+select is(pg_temp.answer('+201000000002'), '200', 'an active account is registered');
+select is(pg_temp.answer('+201000000003'), '200', 'a suspended account is registered');
+select is(pg_temp.answer('+201000000004'), '200', 'a pending account is registered');
+select is(pg_temp.answer('+201000000005'), '200', 'a rejected account is registered');
+select is(pg_temp.answer('+201000000006'), '202', 'the phone of a deleted login is new');
 
 select throws_ok($$select public.phone_status('123')$$, 'P0001', 'invalid_phone', 'a short phone is refused');
 select throws_ok('select public.phone_status(null)', 'P0001', 'invalid_phone', 'a null phone is refused');
@@ -58,17 +74,11 @@ select throws_ok(
 );
 select throws_ok($$select public.phone_status('+14155550123')$$, 'P0001', 'invalid_phone', 'a foreign phone is refused');
 
--- the data api lets a caller cast the result. a cast that fails after the call would uncount it.
-
-select throws_ok(
-  $$select public.phone_status('+201000000002')::integer$$, '42846', null, 'casting the answer is refused before the function runs'
-);
-
 -- the limit, for one ipv4
 
 set local request.headers = '{"cf-connecting-ip": "203.0.113.7"}';
 select is(
-  (select count(public.phone_status('+201000000002')) from generate_series(1, 60)), 60::bigint, '60 calls from one ip are allowed'
+  (select count(pg_temp.answer('+201000000002')) from generate_series(1, 60)), 60::bigint, '60 calls from one ip are allowed'
 );
 select throws_ok(
   $$select public.phone_status('+201000000002')$$, 'P0001', 'too_many_requests', 'the 61st call is refused'
@@ -82,20 +92,20 @@ select throws_ok(
 );
 set local role anon;
 set local request.headers = '{"cf-connecting-ip": "203.0.113.8"}';
-select is(public.phone_status('+201000000002'), 'registered', 'another ip has its own limit');
+select is(pg_temp.answer('+201000000002'), '200', 'another ip has its own limit');
 
 -- the limit, for one ipv6 network
 
 set local request.headers = '{"cf-connecting-ip": "2001:db8:1:2::1"}';
 select is(
-  (select count(public.phone_status('+201000000002')) from generate_series(1, 60)), 60::bigint, '60 calls from one ipv6 are allowed'
+  (select count(pg_temp.answer('+201000000002')) from generate_series(1, 60)), 60::bigint, '60 calls from one ipv6 are allowed'
 );
 set local request.headers = '{"cf-connecting-ip": "2001:db8:1:2:ffff::9"}';
 select throws_ok(
   $$select public.phone_status('+201000000002')$$, 'P0001', 'too_many_requests', 'the same /64 shares the limit'
 );
 set local request.headers = '{"cf-connecting-ip": "2001:db8:1:3::1"}';
-select is(public.phone_status('+201000000002'), 'registered', 'another /64 has its own limit');
+select is(pg_temp.answer('+201000000002'), '200', 'another /64 has its own limit');
 reset role;
 
 select results_eq(
@@ -117,7 +127,7 @@ select throws_ok(
 reset role;
 update private.phone_status_requests set requested_at = now() - interval '10 minutes';
 set local role anon;
-select is(public.phone_status('+201000000002'), 'registered', 'calls 10 minutes old do not count');
+select is(pg_temp.answer('+201000000002'), '200', 'calls 10 minutes old do not count');
 reset role;
 select is(
   (select count(*) from private.phone_status_requests), 23::bigint,
@@ -125,7 +135,7 @@ select is(
 );
 set local role anon;
 set local request.headers = '';
-select is(public.phone_status('+201000000002'), 'registered', 'a call without an ip is answered');
+select is(pg_temp.answer('+201000000002'), '200', 'a call without an ip is answered');
 reset role;
 select results_eq(
   'select ip, count(*) from private.phone_status_requests group by ip',
@@ -138,30 +148,30 @@ delete from private.phone_status_requests;
 set local role anon;
 set local request.headers = '';
 select is(
-  (select count(public.phone_status('+201000000002')) from generate_series(1, 61)), 61::bigint, 'no headers: no limit'
+  (select count(pg_temp.answer('+201000000002')) from generate_series(1, 61)), 61::bigint, 'no headers: no limit'
 );
 set local request.headers = '{"x-forwarded-for": "203.0.113.7", "x-real-ip": "203.0.113.7"}';
 select is(
-  (select count(public.phone_status('+201000000002')) from generate_series(1, 61)), 61::bigint, 'no cf-connecting-ip: no limit'
+  (select count(pg_temp.answer('+201000000002')) from generate_series(1, 61)), 61::bigint, 'no cf-connecting-ip: no limit'
 );
 set local request.headers = '{"cf-connecting-ip": ""}';
 select is(
-  (select count(public.phone_status('+201000000002')) from generate_series(1, 61)), 61::bigint, 'an empty ip: no limit'
+  (select count(pg_temp.answer('+201000000002')) from generate_series(1, 61)), 61::bigint, 'an empty ip: no limit'
 );
 set local request.headers = '{"cf-connecting-ip": "not an ip"}';
 select is(
-  (select count(public.phone_status('+201000000002')) from generate_series(1, 61)), 61::bigint, 'a malformed ip: no limit'
+  (select count(pg_temp.answer('+201000000002')) from generate_series(1, 61)), 61::bigint, 'a malformed ip: no limit'
 );
 set local request.headers = '{"cf-connecting-ip": null}';
-select is(public.phone_status('+201000000002'), 'registered', 'a null ip is not an error');
+select is(pg_temp.answer('+201000000002'), '200', 'a null ip is not an error');
 set local request.headers = '{"cf-connecting-ip": "203.0.113.7, 203.0.113.8"}';
-select is(public.phone_status('+201000000002'), 'registered', 'a list of ips is not an error');
+select is(pg_temp.answer('+201000000002'), '200', 'a list of ips is not an error');
 set local request.headers = '{"cf-connecting-ip": "203.0.113.7\u0000"}';
-select is(public.phone_status('+201000000002'), 'registered', 'a null character is not an error');
+select is(pg_temp.answer('+201000000002'), '200', 'a null character is not an error');
 set local request.headers = 'not json';
-select is(public.phone_status('+201000000002'), 'registered', 'headers that are not json are not an error');
+select is(pg_temp.answer('+201000000002'), '200', 'headers that are not json are not an error');
 set local request.headers = '["cf-connecting-ip"]';
-select is(public.phone_status('+201000000002'), 'registered', 'headers that are not an object are not an error');
+select is(pg_temp.answer('+201000000002'), '200', 'headers that are not an object are not an error');
 reset role;
 select is_empty('select ip from private.phone_status_requests', 'calls without a usable ip are not counted');
 

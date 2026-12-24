@@ -37,11 +37,6 @@ comment on function private.trim_whitespace(text) is
 
 -- phone lookup
 
--- not text: the data api lets a caller cast the result (?select=pgrst_scalar::integer). casting text fails after
--- the call, with the answer in the error, and the rollback uncounts the call. an enum has no direct cast to integer.
--- this does not cover a cast through a json path (->>0::integer), which still turns the answer into text.
-create type public.phone_state as enum ('new', 'registered');
-
 create table private.phone_status_requests (
   ip inet not null,
   requested_at timestamptz not null default now()
@@ -94,7 +89,7 @@ as $$
 $$;
 
 create function public.phone_status(p_phone text)
-returns public.phone_state
+returns void
 language plpgsql
 security definer
 set search_path = ''
@@ -137,23 +132,24 @@ begin
     for update skip locked
   ));
 
+  -- the answer is the http status. both are explicit, because 204 is what the data api sends without one.
   -- without a login the phone is free to register again.
-  if exists (
-    select 1
-    from public.profiles as p
-    where p.phone = p_phone
-      and p.status <> 'incomplete'
-      and private.has_login(p.id)
-  ) then
-    return 'registered'::public.phone_state;
-  end if;
-
-  return 'new'::public.phone_state;
+  perform set_config(
+    'response.status',
+    case when exists (
+      select 1
+      from public.profiles as p
+      where p.phone = p_phone
+        and p.status <> 'incomplete'
+        and private.has_login(p.id)
+    ) then '200' else '202' end,
+    true
+  );
 end;
 $$;
 
 comment on function public.phone_status(text) is
-  'new or registered, for the first login step. guests may call it, so it is limited to 60 calls per 10 minutes per ip.';
+  'first login step. answers with the http status: 200 for a registered phone, 202 for a new one. guests may call it, so it is limited to 60 calls per 10 minutes per ip. never return the answer or raise it: the data api lets a caller cast or filter a returned value, and a cast that fails shows the value in the error and rolls back the counted call.';
 
 -- completing an account
 

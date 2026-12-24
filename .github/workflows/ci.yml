@@ -40,12 +40,18 @@ jobs:
           cache: pnpm
       # The Supabase CLI version comes from the lockfile.
       - run: pnpm install --frozen-lockfile
-      # Applies every migration. Auth stays because profiles follow auth.users.
+      # Applies every migration. Auth, the data API and its gateway stay for the HTTP test, and profiles follow auth.users.
       - name: Start the local database
         run: >-
           pnpm supabase start --exclude
-          realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: pnpm supabase test db
+      # The pgTAP tests roll back, so this starts from an empty project.
+      - name: Test phone_status over HTTP
+        shell: bash
+        run: |
+          pnpm --silent supabase status -o env > "$RUNNER_TEMP/stack.env"
+          node --env-file="$RUNNER_TEMP/stack.env" tooling/http-tests/phone-status.mjs
       # Only our schemas: a function shipped with the Supabase image fails its own lint.
       - run: pnpm supabase db lint --schema public,private --fail-on error
       # Last on purpose, so stale types never hide the test results.
