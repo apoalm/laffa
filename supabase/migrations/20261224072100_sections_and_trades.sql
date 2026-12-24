@@ -6,8 +6,8 @@ create type public.brand_color as enum ('yellow', 'orange', 'purple', 'teal', 'n
 create table public.sections (
   id bigint generated always as identity primary key,
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  name_ar text not null check (btrim(name_ar) <> ''),
-  name_en text not null check (btrim(name_en) <> ''),
+  name_ar text not null check (private.trim_whitespace(name_ar) <> ''),
+  name_en text not null check (private.trim_whitespace(name_en) <> ''),
   kind public.section_kind not null,
   icon text not null,
   color public.brand_color not null check (color <> 'navy'),
@@ -40,8 +40,8 @@ comment on table public.center_sections is 'a row means the section is enabled i
 create table public.trades (
   id bigint generated always as identity primary key,
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  name_ar text not null check (btrim(name_ar) <> ''),
-  name_en text not null check (btrim(name_en) <> ''),
+  name_ar text not null check (private.trim_whitespace(name_ar) <> ''),
+  name_en text not null check (private.trim_whitespace(name_en) <> ''),
   icon text not null,
   image_path text references public.media (path),
   position integer not null default 0,

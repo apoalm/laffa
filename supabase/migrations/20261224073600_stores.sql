@@ -24,12 +24,12 @@ create table public.stores (
   section_id bigint not null references public.sections (id),
   center_id bigint not null references public.centers (id),
   zone_id bigint not null,
-  name text not null check (btrim(name) <> '' and char_length(name) <= 80),
-  name_en text check (btrim(name_en) <> '' and char_length(name_en) <= 80),
+  name text not null check (private.trim_whitespace(name) <> '' and char_length(name) <= 80),
+  name_en text check (private.trim_whitespace(name_en) <> '' and char_length(name_en) <= 80),
   description text check (char_length(description) <= 300),
   description_en text check (char_length(description_en) <= 300),
-  phone text not null check (btrim(phone) <> '' and char_length(phone) <= 20),
-  address text not null check (btrim(address) <> '' and char_length(address) <= 200),
+  phone text not null check (phone ~ '^\+?[0-9]{3,15}$'),
+  address text not null check (private.trim_whitespace(address) <> '' and char_length(address) <= 200),
   logo_path text references public.media (path),
   cover_path text references public.media (path),
   min_order_cents integer not null default 0 check (min_order_cents >= 0),
@@ -54,6 +54,9 @@ create index stores_logo_path_idx on public.stores (logo_path);
 create index stores_cover_path_idx on public.stores (cover_path);
 create index stores_search_text_idx on public.stores using gin (search_text extensions.gin_trgm_ops);
 
+comment on index public.stores_search_text_idx is
+  'like and similarity cannot use an index under rls, so the search is a security definer function that filters by private.public_store_ids().';
+comment on column public.stores.phone is 'digits only: a mobile, a land line or a short number.';
 comment on column public.stores.is_paused is 'the merchant closed the store for now, whatever its hours say.';
 
 create table public.store_terms (

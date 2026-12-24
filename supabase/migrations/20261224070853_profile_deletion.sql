@@ -18,3 +18,21 @@ alter table public.profiles add constraint profiles_registered_has_name
 
 comment on constraint profiles_registered_has_name on public.profiles is
   'a registered account must have a name, until it is deleted.';
+
+-- the session of a deleted account lives on until its token expires.
+create or replace function private.has_role(required public.app_role)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.profiles as p
+    where p.id = (select auth.uid())
+      and p.role = required
+      and p.status = 'active'
+      and p.deleted_at is null
+  );
+$$;

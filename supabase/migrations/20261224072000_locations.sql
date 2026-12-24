@@ -5,8 +5,8 @@ create type public.center_status as enum ('hidden', 'coming_soon', 'active');
 create table public.governorates (
   id bigint generated always as identity primary key,
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  name_ar text not null check (btrim(name_ar) <> ''),
-  name_en text not null check (btrim(name_en) <> ''),
+  name_ar text not null check (private.trim_whitespace(name_ar) <> ''),
+  name_en text not null check (private.trim_whitespace(name_en) <> ''),
   position integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -16,8 +16,8 @@ create table public.centers (
   id bigint generated always as identity primary key,
   governorate_id bigint not null references public.governorates (id),
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  name_ar text not null check (btrim(name_ar) <> ''),
-  name_en text not null check (btrim(name_en) <> ''),
+  name_ar text not null check (private.trim_whitespace(name_ar) <> ''),
+  name_en text not null check (private.trim_whitespace(name_en) <> ''),
   status public.center_status not null default 'hidden',
   position integer not null default 0,
   max_order_cents integer not null default 100000 check (max_order_cents > 0),
@@ -37,8 +37,8 @@ comment on column public.centers.max_order_cents is
 create table public.zones (
   id bigint generated always as identity primary key,
   center_id bigint not null references public.centers (id),
-  name_ar text not null check (btrim(name_ar) <> ''),
-  name_en text not null check (btrim(name_en) <> ''),
+  name_ar text not null check (private.trim_whitespace(name_ar) <> ''),
+  name_en text not null check (private.trim_whitespace(name_en) <> ''),
   delivery_fee_cents integer not null check (delivery_fee_cents >= 0),
   delivery_minutes smallint check (delivery_minutes > 0),
   is_active boolean not null default true,

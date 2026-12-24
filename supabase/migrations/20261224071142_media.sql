@@ -42,10 +42,10 @@ as $$
   -- no else: a kind that is added later stays closed.
   select coalesce(
     case
-      when p_kind in ('store_logo', 'store_cover', 'product_image') then p_role = 'merchant' and p_status = 'active'
-      when p_kind = 'craftsman_photo' then p_role = 'craftsman' and p_status in ('pending', 'active')
+      when p_kind in ('store_logo', 'store_cover', 'product_image') then p_role in ('merchant', 'admin') and p_status = 'active'
       when p_kind in ('id_card', 'selfie')
         then p_role in ('driver', 'craftsman') and p_status in ('pending', 'rejected', 'active')
+      when p_kind = 'craftsman_photo' then p_role = 'craftsman' and p_status in ('pending', 'rejected', 'active')
       when p_kind in ('prescription', 'service_photo') then p_role = 'customer' and p_status = 'active'
       when p_kind = 'complaint_photo' then p_role in ('customer', 'driver', 'craftsman') and p_status = 'active'
       when p_kind = 'topup_receipt' then p_role in ('merchant', 'driver', 'craftsman') and p_status = 'active'
@@ -72,7 +72,7 @@ declare
   caller public.profiles;
   file public.media;
 begin
-  select p.* into caller from public.profiles as p where p.id = caller_id;
+  select p.* into caller from public.profiles as p where p.id = caller_id and p.deleted_at is null;
   if not found then
     raise exception 'not_authenticated' using errcode = 'P0001';
   end if;
@@ -81,7 +81,8 @@ begin
     raise exception 'media_not_allowed' using errcode = 'P0001';
   end if;
 
-  if extension is null then
+  -- an empty file is no image.
+  if extension is null or p_size_bytes < 1 then
     raise exception 'file_type_not_supported' using errcode = 'P0001';
   end if;
 
@@ -154,7 +155,7 @@ begin
     select 1
     from public.media as m
     where m.path = new_path
-      and m.owner_id = (select auth.uid())
+      and (m.owner_id = (select auth.uid()) or (select private.has_role('admin')))
       and m.kind = tg_argv[1]::public.media_kind
       and m.uploaded_at is not null
   ) then
@@ -166,7 +167,7 @@ end;
 $$;
 
 comment on function private.check_media() is
-  'trigger with two arguments, a column and a media kind. the column takes only an uploaded file of that kind that belongs to the caller.';
+  'trigger with two arguments, a column and a media kind. the column takes only an uploaded file of that kind, which belongs to the caller unless the caller is an admin.';
 
 -- privileges
 
