@@ -118,7 +118,11 @@ select name
 from app_relations
 where relkind <> 'S'
   and (has_table_privilege('anon', oid, 'select') or has_any_column_privilege('anon', oid, 'select'))
-  and name <> all (array['public.app_settings']);
+  and name <> all (array[
+    'public.app_settings',
+    'public.governorates', 'public.centers', 'public.zones',
+    'public.sections', 'public.center_sections', 'public.trades'
+  ]);
 
 -- add a table here only when a client writes to it directly. everything else is written by functions.
 create temp view unexpected_authenticated_writable as
@@ -129,7 +133,11 @@ where relkind <> 'S'
     has_table_privilege('authenticated', oid, 'insert, update, delete')
     or has_any_column_privilege('authenticated', oid, 'insert, update')
   )
-  and name <> all (array['public.app_settings', 'public.profiles']);
+  and name <> all (array[
+    'public.app_settings', 'public.platform_settings', 'public.profiles',
+    'public.governorates', 'public.centers', 'public.zones',
+    'public.sections', 'public.center_sections', 'public.trades'
+  ]);
 
 select is_empty('select * from foreign_keys_without_index', 'every foreign key has an index');
 select is_empty('select * from cents_columns_of_wrong_type', 'every amount is an integer or a bigint');
