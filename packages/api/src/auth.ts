@@ -20,7 +20,10 @@ export interface AuthActions {
     locale: Locale
     inviteCode?: string
   }): Promise<void>
-  /** Signs out this device only. */
+  /**
+   * Signs out this device only. The device is signed out even when this rejects, so refresh the
+   * session state either way.
+   */
   signOut(): Promise<void>
 }
 

@@ -42,7 +42,9 @@ describe('fetchSessionProfile', () => {
   })
 
   it.each([
-    [{ code: '42501', message: 'permission denied' }, 401, 'unknown'],
+    [{ code: '42501', message: 'permission denied' }, 401, 'not_authenticated'],
+    [{ code: '42501', message: 'permission denied' }, 403, 'unknown'],
+    [{ message: '<html>Bad gateway</html>' }, 502, 'network'],
     [{ code: '', message: 'TypeError: fetch failed' }, 0, 'network'],
   ])('throws an AppError for %o', async (error, status, code) => {
     const { client } = createFakeClient({ row: { data: null, error, status } })

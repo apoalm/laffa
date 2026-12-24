@@ -2,6 +2,7 @@ import { AppError, type AppErrorCode } from '@laffa/shared'
 import {
   AuthApiError,
   AuthRetryableFetchError,
+  AuthSessionMissingError,
   AuthWeakPasswordError,
   createClient,
 } from '@supabase/supabase-js'
@@ -37,7 +38,21 @@ describe('toAppError', () => {
     [databaseError('invite_code_not_found'), 'invite_code_not_found'],
     [databaseError('profile_not_found'), 'unknown'],
     [{ code: '42501', message: 'invalid_phone' }, 'unknown'],
-    [new AuthWeakPasswordError('weak', 422, ['length']), 'unknown'],
+    [new AuthWeakPasswordError('weak', 422, ['length']), 'weak_password'],
+    [new AuthSessionMissingError(), 'not_authenticated'],
+    [authError('refresh_token_not_found'), 'not_authenticated'],
+    [authError('refresh_token_already_used'), 'not_authenticated'],
+    [authError('session_expired'), 'not_authenticated'],
+    [authError('session_not_found', 403), 'not_authenticated'],
+    [authError('bad_jwt', 403), 'not_authenticated'],
+    [authError('no_authorization', 401), 'not_authenticated'],
+    [authError('user_not_found', 403), 'not_authenticated'],
+    [new TypeError('Failed to fetch'), 'network'],
+    [new TypeError('NetworkError when attempting to fetch resource.'), 'network'],
+    [new TypeError('Load failed'), 'network'],
+    [new TypeError('Network request failed'), 'network'],
+    [new TypeError("Cannot read properties of undefined (reading 'phone')"), 'unknown'],
+    [new TypeError('client.auth.verifyOtp is not a function'), 'unknown'],
     [authError('toString'), 'unknown'],
     [new Error('boom'), 'unknown'],
     [null, 'unknown'],
@@ -98,6 +113,26 @@ describe('checkPhone', () => {
     rpc.mockRejectedValue(error)
 
     await expectCode(createAuthActions(client).checkPhone(phone), 'network', error)
+  })
+})
+
+// The answers of rpc calls carry the HTTP status next to the error.
+describe('a failed database request', () => {
+  it.each([
+    // Without a session supabase-js sends the anon key, so these mean nobody is signed in.
+    [401, '42501', 'not_authenticated'],
+    [401, 'PGRST301', 'not_authenticated'],
+    [401, 'PGRST303', 'not_authenticated'],
+    // A signed in user who is not allowed to do it.
+    [403, '42501', 'unknown'],
+    [500, 'XX000', 'network'],
+    [503, '', 'network'],
+  ])('with http status %i and code %s is %s', async (status, code, expected) => {
+    const { client, rpc } = createFakeClient()
+    const error = { code, message: 'refused' }
+    rpc.mockResolvedValue({ data: null, error, status })
+
+    await expectCode(createAuthActions(client).checkPhone(phone), expected as AppErrorCode, error)
   })
 })
 
@@ -281,7 +316,7 @@ declare const Response: new (body: string, init: { status: number }) => unknown
 
 // The fake above assumes how supabase-js reports things, so these run the real client.
 describe('with the installed supabase-js', () => {
-  const realClient = (fetch: () => Promise<unknown>): LaffaClient =>
+  const realClient = (fetch: (...request: unknown[]) => Promise<unknown>): LaffaClient =>
     createClient('http://localhost:1', 'test-key', {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: fetch as never },
@@ -298,6 +333,32 @@ describe('with the installed supabase-js', () => {
     const actions = createAuthActions(realClient(offline))
 
     await expectCode(actions.checkPhone(phone), 'network')
+  })
+
+  it('maps a password change without a session to not_authenticated', async () => {
+    const actions = createAuthActions(realClient(offline))
+
+    await expectCode(actions.setPassword('secret-password'), 'not_authenticated')
+  })
+
+  it('maps completing a registration without a session to not_authenticated', async () => {
+    const sent: unknown[] = []
+    const actions = createAuthActions(
+      realClient((...request) => {
+        sent.push(request[1])
+        const body = JSON.stringify({ code: '42501', message: 'permission denied for function' })
+        return Promise.resolve(new Response(body, { status: 401 }))
+      }),
+    )
+
+    await expectCode(
+      actions.completeRegistration({ fullName: 'Test Name', role: 'customer', locale: 'ar' }),
+      'not_authenticated',
+    )
+    // The request went out with the anon key in place of a session.
+    expect(sent).toHaveLength(1)
+    const { headers } = sent[0] as { headers: { get(name: string): string | null } }
+    expect(headers.get('Authorization')).toBe('Bearer test-key')
   })
 
   it.each([
