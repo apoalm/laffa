@@ -91,7 +91,7 @@ export function UploadField({ label, hint, icon: Icon, state, error, onPick, onR
         className={cn(box, 'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring')}
       >
         {icon}
-        {text(texts.failed, 'font-semibold text-danger')}
+        {text(state.error ?? texts.failed, 'font-semibold text-danger')}
       </button>
     )
   }

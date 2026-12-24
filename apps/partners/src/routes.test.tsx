@@ -10,14 +10,25 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { getRouter } from './router'
 
+const SENT = { submitted_at: '2026-12-24T10:00:00Z', reviewed_at: null, rejection_reason: null, center_id: 1, trade_ids: [] }
+const REJECTED = { ...SENT, reviewed_at: '2026-12-24T11:00:00Z' }
+const EMPTY = { data: [], error: null, status: 200 }
+/** Answers the reads of the application form: a partner who waits, in a country without centers. */
+function answerReads(application: object[] = [SENT]) {
+  const table = { select: () => table, order: () => table, then: (done: (value: unknown) => unknown) => Promise.resolve(EMPTY).then(done) }
+  mocks.from.mockReturnValue(table)
+  mocks.rpc.mockImplementation(async (name: string) => (name === 'my_partner_application' ? { ...EMPTY, data: application } : EMPTY))
+}
+
 const mocks = vi.hoisted(() => ({
   getBootstrap: vi.fn<() => Promise<unknown>>(),
   auth: { signOut: vi.fn(), onAuthStateChange: vi.fn(), signInWithPassword: vi.fn() },
   rpc: vi.fn(),
+  from: vi.fn(),
 }))
 vi.mock('./lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
 vi.mock('@laffa/web-core/lib/supabase.browser', () => ({
-  getBrowserClient: () => ({ auth: mocks.auth, rpc: mocks.rpc }),
+  getBrowserClient: () => ({ auth: mocks.auth, rpc: mocks.rpc, from: mocks.from }),
 }))
 
 const NAME = 'منى سعيد'
@@ -72,6 +83,7 @@ beforeAll(() => {
 beforeEach(() => {
   vi.resetAllMocks()
   resetLogin()
+  answerReads()
   mocks.auth.signOut.mockResolvedValue({ error: null })
   mocks.auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } })
 })
@@ -140,9 +152,10 @@ describe('the areas', () => {
 describe('the status pages', () => {
   it.each([
     ['pending', 'Your account is under review'],
-    ['rejected', 'Your account wasn’t approved'],
+    ['rejected', 'Your work details'],
     ['suspended', 'Your account is suspended'],
   ] as const)('shows a %s account its own page only', async (status, heading) => {
+    if (status === 'rejected') answerReads([REJECTED])
     mocks.getBootstrap.mockResolvedValue(answer(account('driver', status)))
     for (const path of ['/', '/driver', '/login', '/pending', '/rejected', '/suspended', '/wrong-app']) {
       const { href } = await open(path)
@@ -153,6 +166,7 @@ describe('the status pages', () => {
   })
 
   it.each(['rejected', 'suspended'] as const)('offers support on /%s only if there is a number', async (status) => {
+    answerReads([REJECTED])
     mocks.getBootstrap.mockResolvedValue(answer(account('driver', status)))
     await open('/')
     await screen.findByRole('heading', { level: 1 })
@@ -164,13 +178,13 @@ describe('the status pages', () => {
     expect(supportLink()?.getAttribute('href')).toBe('tel:19000')
   })
 
-  it.each(['pending', 'rejected'] as const)('lets a %s account check again, and start once approved', async (status) => {
-    mocks.getBootstrap.mockResolvedValue(answer(account('driver', status)))
+  it('lets an account under review check again, and start once approved', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'pending')))
     const { href } = await open('/')
     await screen.findByRole('button', { name: 'Check again' })
     await press('Check again')
-    await screen.findByText(status === 'pending' ? 'We’re still reviewing your account.' : 'Nothing has changed yet.')
-    expect(href()).toBe(`/${status}`)
+    await screen.findByText('We’re still reviewing your account.')
+    expect(href()).toBe('/pending')
 
     mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'active')))
     await press('Check again')
@@ -209,6 +223,7 @@ describe('the status pages', () => {
   })
 
   it.each(['pending', 'rejected'] as const)('lets a %s account sign out', async (status) => {
+    if (status === 'rejected') answerReads([REJECTED])
     mocks.getBootstrap.mockResolvedValue(answer(account('driver', status)))
     const { href } = await open('/')
     await screen.findByRole('button', { name: 'Sign out' })
@@ -284,7 +299,6 @@ describe('/login', () => {
   /** Signs in with a password, as an account that loads after it. */
   async function signIn(href: string, profile: SessionProfile) {
     mocks.getBootstrap.mockResolvedValue(answer(null))
-    mocks.rpc.mockResolvedValue({ data: null, error: null, status: 200 })
     mocks.auth.signInWithPassword.mockResolvedValue({ error: null })
     const page = await open(href)
     await title('Welcome to Laffa')

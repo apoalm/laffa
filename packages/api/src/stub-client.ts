@@ -21,7 +21,12 @@ export function createStubClient(reply: Reply | ((call: Call) => Reply) = {}, us
           method: init?.method ?? 'GET',
           path: url.pathname.replace('/rest/v1/', ''),
           query: Object.fromEntries(url.searchParams),
-          body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+          body:
+            typeof init?.body === 'string'
+              ? JSON.parse(init.body)
+              : init?.body instanceof FormData
+                ? Object.fromEntries(init.body)
+                : undefined,
         }
         calls.push(call)
         const { status = 200, body, headers } = typeof reply === 'function' ? reply(call) : reply

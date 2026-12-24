@@ -34,4 +34,4 @@ export type Application = { centerId: number } & Partial<
   z.output<(typeof schemas)['merchant']> & z.output<(typeof schemas)['craftsman']>
 >
 
-export const applicationSchema = (role: PartnerRole): z.ZodType<Application> => schemas[role]
+export const applicationSchema = (role: PartnerRole): z.ZodType<Application, Partial<Application>> => schemas[role]

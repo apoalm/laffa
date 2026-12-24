@@ -10,7 +10,7 @@ import type { CodeSender } from '../send-code'
 import { openSession } from '../session-turns'
 import { AccountField, LinkButton, StepForm } from '../step-form'
 import { PhoneText } from '../text-with'
-import { useFieldError } from '../use-field-error'
+import { useFieldError } from '../../lib/use-field-error'
 import { useIsShown, useTask } from '../use-task'
 
 type PasswordStepProps = {

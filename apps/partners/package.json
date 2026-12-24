@@ -11,6 +11,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
+    "@hookform/resolvers": "7.0.26",
+    "@laffa/api": "workspace:*",
     "@laffa/shared": "workspace:*",
     "@laffa/ui": "workspace:*",
     "@laffa/web-core": "workspace:*",
@@ -22,6 +24,7 @@
     "lucide-react": "1.95.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-hook-form": "7.94.0",
     "react-i18next": "18.0.4",
     "zod": "4.6.7"
   },
@@ -30,6 +33,7 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
+    "@supabase/supabase-js": "2.121.0",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

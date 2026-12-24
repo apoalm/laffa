@@ -147,3 +147,106 @@ export async function enterProfile(page: Page, name: string) {
   await field(page, auth.password.label).fill(PASSWORD)
   await press(page, auth.profile.submit)
 }
+
+// The partner application
+
+const { application } = ar.partners
+
+type Upload = { kind: string; type: string; bytes: Buffer }
+
+/** The parts of the form that upload-media gets. */
+function readUpload(body: Buffer): Upload {
+  // Latin-1 keeps one character for each byte, so the positions stay right.
+  const text = body.toString('latin1')
+  const boundary = text.slice(0, text.indexOf('\r\n'))
+  const [kind, file] = ['kind', 'file'].map((name) => {
+    const head = text.indexOf(`name="${name}"`)
+    const start = text.indexOf('\r\n\r\n', head) + 4
+    return { headers: text.slice(head, start), start, end: text.indexOf(`\r\n${boundary}`, start) }
+  })
+  if (!kind || !file) throw new Error('The upload has no kind or no file.')
+  return {
+    kind: text.slice(kind.start, kind.end),
+    type: /content-type: (\S+)/i.exec(file.headers)?.[1] ?? '',
+    bytes: body.subarray(file.start, file.end),
+  }
+}
+
+/**
+ * CI has no bunny.net and no Edge Functions. This stands in for upload-media: the database still decides
+ * who may upload what, and only the storage is missing. Returns what the browser sent, as it arrives.
+ */
+export async function fakeUploads(page: Page): Promise<Upload[]> {
+  const uploads: Upload[] = []
+  const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }
+  await page.route('**/functions/v1/upload-media', async (route) => {
+    const request = route.request()
+    const upload = readUpload(request.postDataBuffer() ?? Buffer.alloc(0))
+    const { authorization = '', apikey = '' } = await request.allHeaders()
+    const reserved = await fetch(new URL('/rest/v1/rpc/create_media', stack.apiUrl), {
+      method: 'POST',
+      headers: { authorization, apikey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_kind: upload.kind, p_content_type: upload.type, p_size_bytes: upload.bytes.length }),
+    })
+    const media = (await reserved.json()) as { path: string; message?: string }
+    if (!reserved.ok) return route.fulfill({ status: 403, headers, json: { code: media.message } })
+    await callAsAdmin('POST', '/rest/v1/rpc/confirm_media', { p_path: media.path })
+    uploads.push(upload)
+    await route.fulfill({ headers, json: { path: media.path } })
+  })
+  const picture = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 5"><path fill="teal" d="M0 0h8v5H0z"/></svg>'
+  await page.route('**/functions/v1/signed-media-url', (route) =>
+    route.fulfill({ headers, json: { url: `data:image/svg+xml,${encodeURIComponent(picture)}`, expiresAt: 0 } }),
+  )
+  return uploads
+}
+
+/** A made-up photo, as large as one from a phone. */
+export async function makePhoto(page: Page, width = 3000, height = 2000) {
+  const data = await page.evaluate(
+    ([w, h]) => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h })
+      const context = canvas.getContext('2d')!
+      context.fillStyle = 'teal'
+      context.fillRect(0, 0, w!, h!)
+      return canvas.toDataURL('image/png').split(',')[1]!
+    },
+    [width, height],
+  )
+  return { name: 'card.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') }
+}
+
+export async function chooseFrom(page: Page, label: string, option: string) {
+  await press(page, label)
+  await page.getByRole('dialog').getByText(option, { exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
+export const EL_QUSIYA = 'القوصية، أسيوط'
+
+/** From the empty form to the page that says to wait. */
+export async function applyAsDriver(page: Page) {
+  await expect(title(page, application.title)).toBeVisible()
+  await chooseFrom(page, application.center.label, EL_QUSIYA)
+  const photo = await makePhoto(page)
+  const { front, back, selfie } = application.photos
+  for (const [index, label] of [front, back, selfie].entries()) {
+    await page.getByLabel(new RegExp(`^${label}`)).setInputFiles(photo)
+    await expect(page.getByText(ar.shared.upload.done, { exact: true })).toHaveCount(index + 1)
+  }
+  await press(page, application.submit)
+  await expect(title(page, ar.partners.pending.title)).toBeVisible()
+}
+
+/** The same for a merchant, who sends no photos. */
+export async function applyAsMerchant(page: Page, store: string) {
+  await expect(title(page, application.titleStore)).toBeVisible()
+  await field(page, application.store.name).fill(store)
+  await field(page, application.store.phone).fill('٠٨٨ ٢٣٤ ٥٦٧٨')
+  await chooseFrom(page, application.center.label, EL_QUSIYA)
+  await chooseFrom(page, application.store.section, 'مطاعم')
+  await chooseFrom(page, application.place.zone, 'الحمراء')
+  await field(page, application.place.address).fill('شارع الجيش')
+  await press(page, application.submit)
+  await expect(title(page, ar.partners.pending.title)).toBeVisible()
+}

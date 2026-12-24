@@ -1,0 +1,45 @@
+import { Check } from 'lucide-react'
+import { Checkbox as Radix } from 'radix-ui'
+
+import { cn } from '../lib/utils'
+import { BrandIcon } from './brand-icon'
+
+type TradePickerProps = {
+  label: string
+  trades: readonly { id: number; label: string; icon: string }[]
+  value: readonly number[]
+  onChange(value: number[]): void
+  'aria-describedby'?: string
+}
+
+/** The trades as tiles, of which a craftsman can take several. */
+export function TradePicker({ label, trades, value, onChange, ...props }: TradePickerProps) {
+  return (
+    <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2" {...props}>
+      {trades.map((trade) => {
+        const isChosen = value.includes(trade.id)
+        return (
+          <Radix.Root
+            key={trade.id}
+            checked={isChosen}
+            onCheckedChange={() => onChange(isChosen ? value.filter((id) => id !== trade.id) : [...value, trade.id])}
+            className="group relative flex cursor-pointer flex-col items-center gap-1 rounded-xl border-[1.5px] bg-card px-1 py-2.5 text-center text-caption focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-checked:border-purple-600 aria-checked:bg-purple-50"
+          >
+            <span
+              className={cn(
+                'flex size-10 items-center justify-center rounded-t-2xl rounded-b-lg bg-purple-50 text-purple-600',
+                isChosen && '-rotate-4 bg-purple-600 text-white',
+              )}
+            >
+              <BrandIcon name={trade.icon} strokeWidth={1.75} className="size-5" />
+            </span>
+            <bdi>{trade.label}</bdi>
+            <Radix.Indicator className="absolute end-1 top-1 flex size-4.5 items-center justify-center rounded-full bg-purple-600 text-white">
+              <Check aria-hidden className="size-3" />
+            </Radix.Indicator>
+          </Radix.Root>
+        )
+      })}
+    </div>
+  )
+}

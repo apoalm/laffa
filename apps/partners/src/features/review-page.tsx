@@ -1,19 +1,19 @@
+import { myApplicationQuery } from '@laffa/api'
 import { Button } from '@laffa/ui/components/button'
 import { toast } from '@laffa/ui/components/toaster'
 import { refreshSession } from '@laffa/web-core/auth/session'
 import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
 import { StatusPage } from '@laffa/web-core/components/status-page'
-import { SupportButton } from '@laffa/web-core/components/support-button'
+import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { CircleX, Clock } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-type ReviewPageProps = { status: 'pending' | 'rejected'; supportPhone: string | null }
-
-/** For an account that an admin has not approved, or has refused. */
-export function ReviewPage({ status, supportPhone }: ReviewPageProps) {
+/** For a partner whose application waits for an admin. */
+export function ReviewPage() {
   const { t } = useTranslation()
+  const client = useSupabase()
   const queryClient = useQueryClient()
   const router = useRouter()
   const signOut = useSignOut({ goHome: true })
@@ -21,29 +21,21 @@ export function ReviewPage({ status, supportPhone }: ReviewPageProps) {
   const check = useMutation({
     async mutationFn() {
       const page = await refreshSession(queryClient)
+      if (page?.profile && page.profile.status !== 'pending') {
+        // The answer is there, and a rejection comes with its reason.
+        await queryClient.invalidateQueries({ queryKey: myApplicationQuery(client, page.profile.id).queryKey })
+      }
       // If the account has changed, the guard moves on to its new page.
       await router.invalidate()
-      if (page && page.profile?.status !== status) return
+      if (page && page.profile?.status !== 'pending') return
       if (!page || !page.profileKnown) toast.error(t('errors.network'))
-      else toast(t(`${status}.unchanged`))
+      else toast(t('pending.unchanged'))
     },
   })
 
-  const isRejected = status === 'rejected'
   return (
-    <StatusPage
-      icon={isRejected ? CircleX : Clock}
-      tone={isRejected ? 'red' : 'navy'}
-      title={t(`${status}.title`)}
-      description={t(`${status}.body`)}
-    >
-      {isRejected && <SupportButton phone={supportPhone} />}
-      <Button
-        variant={isRejected && supportPhone ? 'secondary' : 'default'}
-        block
-        loading={check.isPending}
-        onClick={() => check.mutate()}
-      >
+    <StatusPage icon={Clock} tone="navy" title={t('pending.title')} description={t('pending.body')}>
+      <Button block loading={check.isPending} onClick={() => check.mutate()}>
         {t('review.checkAgain')}
       </Button>
       <Button variant="ghost" block loading={signOut.isPending} onClick={() => signOut.mutate()}>

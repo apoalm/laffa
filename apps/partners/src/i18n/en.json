@@ -19,14 +19,64 @@
     "unchanged": "We’re still reviewing your account."
   },
   "rejected": {
-    "title": "Your account wasn’t approved",
-    "body": "To find out why, contact customer support.",
-    "unchanged": "Nothing has changed yet."
+    "title": "Your account wasn’t approved"
   },
   "wrongApp": {
     "title": "This number belongs to a customer account",
     "body": "This site is for Laffa’s partners only. To place an order, use the customer site.",
     "openWeb": "Go to the Laffa site",
     "otherNumber": "Use another number"
+  },
+  "application": {
+    "title": "Your work details",
+    "titleStore": "Your store details",
+    "subtitle": "We review them before you start",
+    "trades": {
+      "title": "What’s your trade?",
+      "hint": "Choose one or more"
+    },
+    "center": {
+      "titleDriver": "Where will you deliver?",
+      "titleCraftsman": "Where will you work?",
+      "label": "Center",
+      "pick": "Choose a center",
+      "none": "No centers are open for registration yet. Contact customer support."
+    },
+    "store": {
+      "title": "The store",
+      "name": "Store name",
+      "section": "Section",
+      "sectionPick": "Choose a section",
+      "phone": "Store phone"
+    },
+    "place": {
+      "title": "Location",
+      "zone": "Area",
+      "zonePick": "Choose an area",
+      "address": "Address",
+      "addressHint": "The street and a landmark"
+    },
+    "later": "You’ll add the logo, opening hours and items after approval.",
+    "photos": {
+      "title": "Proof of identity",
+      "hintDriver": "Only the Laffa team sees these photos.",
+      "hintCraftsman": "Only the Laffa team sees your ID card.",
+      "front": "Front of the ID card",
+      "back": "Back of the ID card",
+      "selfie": "Your photo",
+      "selfieDriver": "Face the camera, in good light",
+      "selfieCraftsman": "Face the camera, in good light. Customers see it when you accept their request."
+    },
+    "submit": "Send for review",
+    "submitAgain": "Send again",
+    "rejected": {
+      "title": "Something needs fixing"
+    },
+    "wrongRole": {
+      "link": "Chose the wrong work?",
+      "title": "Change your work",
+      "hint": "It can’t change after you send your details.",
+      "submit": "Change"
+    }
   }
 }
