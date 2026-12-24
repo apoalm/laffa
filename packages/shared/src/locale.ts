@@ -15,3 +15,8 @@ export function resolveLocale(sources: {
 }): Locale {
   return [sources.cookie, sources.profile, sources.fallback].find(isLocale) ?? 'ar'
 }
+
+/** What an admin named in both languages. */
+export type Named = { nameAr: string; nameEn: string }
+
+export const nameIn = (locale: Locale, item: Named) => (locale === 'ar' ? item.nameAr : item.nameEn)

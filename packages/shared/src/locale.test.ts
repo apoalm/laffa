@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { directionOf, resolveLocale } from './locale'
+import { directionOf, nameIn, resolveLocale } from './locale'
 
 describe('directionOf', () => {
   it('maps each locale to its direction', () => {
@@ -16,4 +16,9 @@ describe('resolveLocale', () => {
     expect(resolveLocale({ cookie: 'fr', profile: null, fallback: 'en' })).toBe('en')
     expect(resolveLocale({})).toBe('ar')
   })
+})
+
+it('picks the name of a language', () => {
+  const center = { nameAr: 'القوصية', nameEn: 'El Qusiya' }
+  expect([nameIn('ar', center), nameIn('en', center)]).toEqual(['القوصية', 'El Qusiya'])
 })

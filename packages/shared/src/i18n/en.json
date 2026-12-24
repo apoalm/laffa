@@ -10,7 +10,23 @@
     "languageFailed": "We couldn’t change the language. Check your connection and try again.",
     "notifications": "Notifications",
     "optional": "Optional",
-    "required": "Required"
+    "required": "Required",
+    "save": "Save",
+    "saved": "Saved.",
+    "add": "Add",
+    "edit": "Edit",
+    "close": "Close",
+    "remove": "Remove",
+    "loadMore": "Load more",
+    "loadFailed": "We couldn’t load this.",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "currency": "EGP",
+    "role": {
+      "merchant": "Merchant",
+      "driver": "Driver",
+      "craftsman": "Craftsman"
+    }
   },
   "auth": {
     "welcome": {
@@ -143,5 +159,23 @@
   "failure": {
     "title": "Something went wrong",
     "body": "Try again in a moment."
+  },
+  "upload": {
+    "pick": "Take a photo or choose one",
+    "running": "Uploading the photo",
+    "done": "Uploaded",
+    "failed": "The upload stopped. Tap to try again",
+    "cancel": "Stop uploading {{name}}",
+    "remove": "Remove {{name}}",
+    "open": "Enlarge {{name}}"
+  },
+  "ago": {
+    "now": "Just now",
+    "minutes_one": "1 minute ago",
+    "minutes_other": "{{count}} minutes ago",
+    "hours_one": "1 hour ago",
+    "hours_other": "{{count}} hours ago",
+    "days_one": "Yesterday",
+    "days_other": "{{count}} days ago"
   }
 }

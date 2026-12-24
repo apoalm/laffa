@@ -10,7 +10,23 @@
     "languageFailed": "مقدرناش نغيّر اللغة. اتأكد من النت وجرّب تاني.",
     "notifications": "الإشعارات",
     "optional": "اختياري",
-    "required": "مطلوب"
+    "required": "مطلوب",
+    "save": "احفظ",
+    "saved": "اتحفظ.",
+    "add": "ضيف",
+    "edit": "عدّل",
+    "close": "اقفل",
+    "remove": "شيل",
+    "loadMore": "هات كمان",
+    "loadFailed": "مقدرناش نحمّل البيانات.",
+    "moveUp": "طلّع {{name}}",
+    "moveDown": "نزّل {{name}}",
+    "currency": "ج.م",
+    "role": {
+      "merchant": "تاجر",
+      "driver": "مندوب",
+      "craftsman": "صنايعي"
+    }
   },
   "auth": {
     "welcome": {
@@ -143,5 +159,35 @@
   "failure": {
     "title": "حصلت مشكلة",
     "body": "جرّب تاني كمان شوية."
+  },
+  "upload": {
+    "pick": "صوّرها أو اختارها من الموبايل",
+    "running": "بنرفع الصورة",
+    "done": "اترفعت",
+    "failed": "الرفع وقف. دوس عشان تجرّب تاني",
+    "cancel": "وقّف رفع {{name}}",
+    "remove": "شيل {{name}}",
+    "open": "كبّر {{name}}"
+  },
+  "ago": {
+    "now": "دلوقتي",
+    "minutes_one": "من دقيقة",
+    "minutes_two": "من دقيقتين",
+    "minutes_few": "من {{count}} دقايق",
+    "minutes_many": "من {{count}} دقيقة",
+    "minutes_other": "من {{count}} دقيقة",
+    "minutes_zero": "من {{count}} دقيقة",
+    "hours_one": "من ساعة",
+    "hours_two": "من ساعتين",
+    "hours_few": "من {{count}} ساعات",
+    "hours_many": "من {{count}} ساعة",
+    "hours_other": "من {{count}} ساعة",
+    "hours_zero": "من {{count}} ساعة",
+    "days_one": "امبارح",
+    "days_two": "من يومين",
+    "days_few": "من {{count}} أيام",
+    "days_many": "من {{count}} يوم",
+    "days_other": "من {{count}} يوم",
+    "days_zero": "من {{count}} يوم"
   }
 }

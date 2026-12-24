@@ -17,6 +17,15 @@ function flatten(value: unknown, path = ''): [key: string, text: unknown][] {
   return Object.entries(value).flatMap(([key, child]) => flatten(child, path ? `${path}.${key}` : key))
 }
 
+/** Languages have different plural forms, so for the comparison all forms of a text are one: "other". */
+function withoutPlurals(entries: [key: string, text: unknown][]) {
+  return entries.flatMap(([key, text]): typeof entries => {
+    const form = /_(zero|one|two|few|many|other)$/.exec(key)?.[1]
+    if (!form) return [[key, text]]
+    return form === 'other' ? [[key.replace(/_other$/, ''), text]] : []
+  })
+}
+
 const placeholders = (text: unknown) => String(text).match(/{{.*?}}/g)?.sort() ?? []
 
 describe('translation files', () => {
@@ -29,11 +38,20 @@ describe('translation files', () => {
   })
 
   it.each(folders)('has the same keys and placeholders in both languages: %s', (folder) => {
-    const arabic = flatten(files[`${folder}ar.json`])
-    const english = flatten(files[`${folder}en.json`])
+    const arabic = withoutPlurals(flatten(files[`${folder}ar.json`]))
+    const english = withoutPlurals(flatten(files[`${folder}en.json`]))
     const shape = (entries: typeof arabic) =>
       entries.map(([key, text]) => [key, placeholders(text)] as const).sort(([a], [b]) => (a < b ? -1 : 1))
     expect(shape(arabic)).toEqual(shape(english))
+  })
+
+  it.each(Object.entries(files))('has every plural form that its language needs: %s', (path, file) => {
+    const forms = new Intl.PluralRules(path.endsWith('/ar.json') ? 'ar' : 'en').resolvedOptions().pluralCategories
+    const keys = flatten(file).map(([key]) => key)
+    for (const key of keys.filter((name) => name.endsWith('_other'))) {
+      const all = keys.filter((name) => name.replace(/_[a-z]+$/, '') === key.replace(/_other$/, ''))
+      expect(all.sort(), key).toEqual(forms.map((form) => key.replace(/other$/, form)).sort())
+    }
   })
 
   it.each(Object.entries(files))('has no empty value: %s', (_path, file) => {
@@ -83,4 +101,10 @@ describe('createI18n', () => {
   it('does not escape values, since React does', () => {
     expect(createI18n('en', app).t('home.hello' as never, { name: 'A & B' })).toBe('Hello A & B')
   })
+})
+
+it('says how long ago something was, in the forms of each language', () => {
+  const say = (locale: 'ar' | 'en', unit: 'hours' | 'days', count: number) => createI18n(locale, app).t(`shared:ago.${unit}`, { count })
+  expect([1, 2, 3, 11].map((count) => say('ar', 'hours', count))).toEqual(['من ساعة', 'من ساعتين', 'من 3 ساعات', 'من 11 ساعة'])
+  expect([1, 3].map((count) => say('en', 'days', count))).toEqual(['Yesterday', '3 days ago'])
 })
