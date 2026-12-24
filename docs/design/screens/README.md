@@ -14,3 +14,12 @@ customer-store-mobile.png           ← صفحة المحل · موبايل
 customer-craft-request.png          ← طلب صنايعي
 customer-order-tracking-states.png  ← متابعة الطلب · الحالات
 customer-order-tracking-steps.png   ← متابعة الطلب · المراحل
+partners-application-form.png       ← فورم بيانات الشريك (اتوافق عليه 24 ديسمبر 2026)
+partners-application-states.png     ← فورم الشريك · تحت المراجعة والمرفوض
+admin-registrations-desktop.png     ← الأدمن · التسجيلات · ديسكتوب
+admin-registrations-mobile.png      ← الأدمن · التسجيلات · موبايل
+admin-partner.png                   ← الأدمن · الشريك بعد الموافقة
+admin-places.png                    ← الأدمن · المكان
+admin-sections.png                  ← الأدمن · الأقسام والصنايع
+admin-banners.png                   ← الأدمن · البانرات
+admin-settings.png                  ← الأدمن · الإعدادات والمزيد
