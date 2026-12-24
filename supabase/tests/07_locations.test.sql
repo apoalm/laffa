@@ -18,7 +18,7 @@ insert into public.governorates (slug, name_ar, name_en) values
 insert into public.centers (governorate_id, slug, name_ar, name_en, status)
 select g.id, c.slug, 'مركز', 'Center', c.status::public.center_status
 from (values
-  ('test-open', 'test-active', 'active'), ('test-open', 'test-soon', 'coming_soon'),
+  ('test-open', 'test-active', 'hidden'), ('test-open', 'test-soon', 'coming_soon'),
   ('test-open', 'test-hidden', 'hidden'), ('test-closed', 'test-lonely', 'hidden')
 ) as c (governorate, slug, status)
 join public.governorates as g on g.slug = c.governorate;
@@ -28,6 +28,8 @@ from (values
   ('test-active', 'zone-on', true), ('test-active', 'zone-off', false), ('test-hidden', 'zone-hidden', true)
 ) as z (center, name, is_active)
 join public.centers as c on c.slug = z.center;
+-- a center opens after it has a zone.
+update public.centers set status = 'active' where slug = 'test-active';
 
 select is(
   (
