@@ -65,6 +65,110 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"craftsman_subscriptions": {
+                  Row: {
+                    "craftsman_id": string,"created_at": string,"ends_at": string,"status": Database["public"]['Enums']["subscription_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "craftsman_id": string,"created_at"?: string,"ends_at": string,"status"?: Database["public"]['Enums']["subscription_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "craftsman_id"?: string,"created_at"?: string,"ends_at"?: string,"status"?: Database["public"]['Enums']["subscription_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "craftsman_subscriptions_craftsman_id_fkey"
+      columns: ["craftsman_id"]
+isOneToOne: true
+      referencedRelation: "craftsmen"
+      referencedColumns: ["profile_id"]
+    }
+                  ]
+                },"craftsman_trades": {
+                  Row: {
+                    "craftsman_id": string,"created_at": string,"trade_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "craftsman_id": string,"created_at"?: string,"trade_id": number
+                  }
+                  Update: {
+                    "craftsman_id"?: string,"created_at"?: string,"trade_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "craftsman_trades_craftsman_id_fkey"
+      columns: ["craftsman_id"]
+isOneToOne: false
+      referencedRelation: "craftsmen"
+      referencedColumns: ["profile_id"]
+    },{
+      foreignKeyName: "craftsman_trades_trade_id_fkey"
+      columns: ["trade_id"]
+isOneToOne: false
+      referencedRelation: "trades"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"craftsmen": {
+                  Row: {
+                    "center_id": number,"completed_jobs": number,"created_at": string,"is_available": boolean,"photo_path": string | null,"profile_id": string,"rating_avg": number | null,"rating_count": number,"rating_sum": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "center_id": number,"completed_jobs"?: number,"created_at"?: string,"is_available"?: boolean,"photo_path"?: string | null,"profile_id": string,"rating_avg"?: never,"rating_count"?: number,"rating_sum"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "center_id"?: number,"completed_jobs"?: number,"created_at"?: string,"is_available"?: boolean,"photo_path"?: string | null,"profile_id"?: string,"rating_avg"?: never,"rating_count"?: number,"rating_sum"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "craftsmen_center_id_fkey"
+      columns: ["center_id"]
+isOneToOne: false
+      referencedRelation: "centers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "craftsmen_photo_path_fkey"
+      columns: ["photo_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "craftsmen_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"drivers": {
+                  Row: {
+                    "center_id": number,"created_at": string,"free_until": string | null,"is_available": boolean,"profile_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "center_id": number,"created_at"?: string,"free_until"?: string | null,"is_available"?: boolean,"profile_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "center_id"?: number,"created_at"?: string,"free_until"?: string | null,"is_available"?: boolean,"profile_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "drivers_center_id_fkey"
+      columns: ["center_id"]
+isOneToOne: false
+      referencedRelation: "centers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "drivers_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"governorates": {
                   Row: {
                     "created_at": string,"id": number,"name_ar": string,"name_en": string,"position": number,"slug": string,"updated_at": string
@@ -97,6 +201,50 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"partner_applications": {
+                  Row: {
+                    "id_card_back_path": string | null,"id_card_front_path": string | null,"profile_id": string,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"selfie_path": string | null,"submitted_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id_card_back_path"?: string | null,"id_card_front_path"?: string | null,"profile_id": string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"selfie_path"?: string | null,"submitted_at"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "id_card_back_path"?: string | null,"id_card_front_path"?: string | null,"profile_id"?: string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"selfie_path"?: string | null,"submitted_at"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "partner_applications_id_card_back_path_fkey"
+      columns: ["id_card_back_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "partner_applications_id_card_front_path_fkey"
+      columns: ["id_card_front_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "partner_applications_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_applications_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "partner_applications_selfie_path_fkey"
+      columns: ["selfie_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
     }
                   ]
                 },"platform_settings": {
@@ -151,6 +299,96 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "media"
       referencedColumns: ["path"]
+    }
+                  ]
+                },"store_hours": {
+                  Row: {
+                    "closes_at": string,"created_at": string,"opens_at": string,"store_id": string,"updated_at": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closes_at": string,"created_at"?: string,"opens_at": string,"store_id": string,"updated_at"?: string,"weekday": number
+                  }
+                  Update: {
+                    "closes_at"?: string,"created_at"?: string,"opens_at"?: string,"store_id"?: string,"updated_at"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_hours_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_terms": {
+                  Row: {
+                    "commission_bps": number,"created_at": string,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "commission_bps": number,"created_at"?: string,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "commission_bps"?: number,"created_at"?: string,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_terms_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: true
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stores": {
+                  Row: {
+                    "address": string,"center_id": number,"cover_path": string | null,"created_at": string,"description": string | null,"description_en": string | null,"id": string,"is_paused": boolean,"logo_path": string | null,"merchant_id": string,"min_order_cents": number,"name": string,"name_en": string | null,"phone": string,"rating_avg": number | null,"rating_count": number,"rating_sum": number,"search_text": string,"section_id": number,"updated_at": string,"zone_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"center_id": number,"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"description_en"?: string | null,"id"?: string,"is_paused"?: boolean,"logo_path"?: string | null,"merchant_id": string,"min_order_cents"?: number,"name": string,"name_en"?: string | null,"phone": string,"rating_avg"?: never,"rating_count"?: number,"rating_sum"?: number,"search_text"?: never,"section_id": number,"updated_at"?: string,"zone_id": number
+                  }
+                  Update: {
+                    "address"?: string,"center_id"?: number,"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"description_en"?: string | null,"id"?: string,"is_paused"?: boolean,"logo_path"?: string | null,"merchant_id"?: string,"min_order_cents"?: number,"name"?: string,"name_en"?: string | null,"phone"?: string,"rating_avg"?: never,"rating_count"?: number,"rating_sum"?: number,"search_text"?: never,"section_id"?: number,"updated_at"?: string,"zone_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stores_center_id_fkey"
+      columns: ["center_id"]
+isOneToOne: false
+      referencedRelation: "centers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stores_cover_path_fkey"
+      columns: ["cover_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "stores_logo_path_fkey"
+      columns: ["logo_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "stores_merchant_id_fkey"
+      columns: ["merchant_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stores_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "sections"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stores_zone_id_center_id_fkey"
+      columns: ["zone_id","center_id"]
+isOneToOne: false
+      referencedRelation: "zones"
+      referencedColumns: ["id","center_id"]
     }
                   ]
                 },"trades": {
@@ -247,7 +485,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","section_kind": "products"|"service"
+            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","section_kind": "products"|"service","subscription_status": "trial"|"active"|"expired"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -363,7 +601,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"section_kind": ["products", "service"]
+            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"section_kind": ["products", "service"],"subscription_status": ["trial", "active", "expired"]
           }
         }
 } as const
