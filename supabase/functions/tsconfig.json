@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    // Deno reads this module from deno.json, and tsc from the package that already has it.
+    "paths": { "@supabase/supabase-js": ["../../packages/api/node_modules/@supabase/supabase-js"] }
+  },
+  "include": ["."]
+}
