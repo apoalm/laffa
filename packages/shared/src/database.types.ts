@@ -559,14 +559,14 @@ isOneToOne: false
                   ]
                 },"order_offers": {
                   Row: {
-                    "center_id": number,"collect_cents": number,"created_at": string,"earn_cents": number,"order_id": string,"pay_store_cents": number,"prep_minutes": number,"store_name": string,"store_zone_ar": string,"store_zone_en": string,"zone_ar": string,"zone_en": string
+                    "center_id": number,"collect_cents": number,"created_at": string,"earn_cents": number,"order_id": string,"pay_store_cents": number,"prep_minutes": number,"store_name": string,"store_name_en": string | null,"store_zone_ar": string,"store_zone_en": string,"zone_ar": string,"zone_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "center_id": number,"collect_cents": number,"created_at"?: string,"earn_cents": number,"order_id": string,"pay_store_cents": number,"prep_minutes": number,"store_name": string,"store_zone_ar": string,"store_zone_en": string,"zone_ar": string,"zone_en": string
+                    "center_id": number,"collect_cents": number,"created_at"?: string,"earn_cents": number,"order_id": string,"pay_store_cents": number,"prep_minutes": number,"store_name": string,"store_name_en"?: string | null,"store_zone_ar": string,"store_zone_en": string,"zone_ar": string,"zone_en": string
                   }
                   Update: {
-                    "center_id"?: number,"collect_cents"?: number,"created_at"?: string,"earn_cents"?: number,"order_id"?: string,"pay_store_cents"?: number,"prep_minutes"?: number,"store_name"?: string,"store_zone_ar"?: string,"store_zone_en"?: string,"zone_ar"?: string,"zone_en"?: string
+                    "center_id"?: number,"collect_cents"?: number,"created_at"?: string,"earn_cents"?: number,"order_id"?: string,"pay_store_cents"?: number,"prep_minutes"?: number,"store_name"?: string,"store_name_en"?: string | null,"store_zone_ar"?: string,"store_zone_en"?: string,"zone_ar"?: string,"zone_en"?: string
                   }
                   Relationships: [
                     {
@@ -611,19 +611,25 @@ isOneToOne: true
                   ]
                 },"order_status_history": {
                   Row: {
-                    "actor_id": string | null,"created_at": string,"from_status": Database["public"]['Enums']["order_status"] | null,"id": number,"order_id": string,"reason": string | null,"to_status": Database["public"]['Enums']["order_status"]
+                    "actor_id": string | null,"created_at": string,"driver_id": string | null,"from_status": Database["public"]['Enums']["order_status"] | null,"id": number,"order_id": string,"reason": string | null,"to_status": Database["public"]['Enums']["order_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["order_status"] | null,"id"?: never,"order_id": string,"reason"?: string | null,"to_status": Database["public"]['Enums']["order_status"]
+                    "actor_id"?: string | null,"created_at"?: string,"driver_id"?: string | null,"from_status"?: Database["public"]['Enums']["order_status"] | null,"id"?: never,"order_id": string,"reason"?: string | null,"to_status": Database["public"]['Enums']["order_status"]
                   }
                   Update: {
-                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["order_status"] | null,"id"?: never,"order_id"?: string,"reason"?: string | null,"to_status"?: Database["public"]['Enums']["order_status"]
+                    "actor_id"?: string | null,"created_at"?: string,"driver_id"?: string | null,"from_status"?: Database["public"]['Enums']["order_status"] | null,"id"?: never,"order_id"?: string,"reason"?: string | null,"to_status"?: Database["public"]['Enums']["order_status"]
                   }
                   Relationships: [
                     {
       foreignKeyName: "order_status_history_actor_id_fkey"
       columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_status_history_driver_id_fkey"
+      columns: ["driver_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -637,14 +643,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "accepted_at": string | null,"center_id": number,"created_at": string,"customer_id": string,"customer_name": string,"delivered_at": string | null,"delivery_fee_cents": number,"delivery_minutes": number | null,"driver_id": string | null,"driver_name": string | null,"driver_phone": string | null,"failure": Database["public"]['Enums']["delivery_failure"] | null,"id": string,"is_returnable": boolean,"items_discount_cents": number,"items_original_cents": number,"items_total_cents": number,"note": string | null,"number": number,"offer_discount_cents": number,"offer_id": string | null,"prep_minutes": number | null,"returned_at": string | null,"status": Database["public"]['Enums']["order_status"],"status_reason": string | null,"store_address": string,"store_id": string,"store_name": string,"store_phone": string,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                    "accepted_at": string | null,"center_id": number,"created_at": string,"customer_id": string,"customer_name": string,"delivered_at": string | null,"delivery_fee_cents": number,"delivery_minutes": number | null,"driver_id": string | null,"driver_name": string | null,"driver_phone": string | null,"failure": Database["public"]['Enums']["delivery_failure"] | null,"id": string,"is_returnable": boolean,"items_discount_cents": number,"items_original_cents": number,"items_total_cents": number,"note": string | null,"number": number,"offer_discount_cents": number,"offer_id": string | null,"prep_minutes": number | null,"returned_at": string | null,"status": Database["public"]['Enums']["order_status"],"status_reason": string | null,"store_address": string,"store_id": string,"store_name": string,"store_name_en": string | null,"store_phone": string,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_at"?: string | null,"center_id": number,"created_at"?: string,"customer_id": string,"customer_name": string,"delivered_at"?: string | null,"delivery_fee_cents": number,"delivery_minutes"?: number | null,"driver_id"?: string | null,"driver_name"?: string | null,"driver_phone"?: string | null,"failure"?: Database["public"]['Enums']["delivery_failure"] | null,"id"?: string,"is_returnable": boolean,"items_discount_cents"?: number,"items_original_cents": number,"items_total_cents": number,"note"?: string | null,"number"?: number,"offer_discount_cents"?: number,"offer_id"?: string | null,"prep_minutes"?: number | null,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"status_reason"?: string | null,"store_address": string,"store_id": string,"store_name": string,"store_phone": string,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                    "accepted_at"?: string | null,"center_id": number,"created_at"?: string,"customer_id": string,"customer_name": string,"delivered_at"?: string | null,"delivery_fee_cents": number,"delivery_minutes"?: number | null,"driver_id"?: string | null,"driver_name"?: string | null,"driver_phone"?: string | null,"failure"?: Database["public"]['Enums']["delivery_failure"] | null,"id"?: string,"is_returnable": boolean,"items_discount_cents"?: number,"items_original_cents": number,"items_total_cents": number,"note"?: string | null,"number"?: number,"offer_discount_cents"?: number,"offer_id"?: string | null,"prep_minutes"?: number | null,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"status_reason"?: string | null,"store_address": string,"store_id": string,"store_name": string,"store_name_en"?: string | null,"store_phone": string,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
                   }
                   Update: {
-                    "accepted_at"?: string | null,"center_id"?: number,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"delivery_minutes"?: number | null,"driver_id"?: string | null,"driver_name"?: string | null,"driver_phone"?: string | null,"failure"?: Database["public"]['Enums']["delivery_failure"] | null,"id"?: string,"is_returnable"?: boolean,"items_discount_cents"?: number,"items_original_cents"?: number,"items_total_cents"?: number,"note"?: string | null,"number"?: number,"offer_discount_cents"?: number,"offer_id"?: string | null,"prep_minutes"?: number | null,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"status_reason"?: string | null,"store_address"?: string,"store_id"?: string,"store_name"?: string,"store_phone"?: string,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
+                    "accepted_at"?: string | null,"center_id"?: number,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"delivered_at"?: string | null,"delivery_fee_cents"?: number,"delivery_minutes"?: number | null,"driver_id"?: string | null,"driver_name"?: string | null,"driver_phone"?: string | null,"failure"?: Database["public"]['Enums']["delivery_failure"] | null,"id"?: string,"is_returnable"?: boolean,"items_discount_cents"?: number,"items_original_cents"?: number,"items_total_cents"?: number,"note"?: string | null,"number"?: number,"offer_discount_cents"?: number,"offer_id"?: string | null,"prep_minutes"?: number | null,"returned_at"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"status_reason"?: string | null,"store_address"?: string,"store_id"?: string,"store_name"?: string,"store_name_en"?: string | null,"store_phone"?: string,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
                   }
                   Relationships: [
                     {
@@ -678,11 +684,11 @@ isOneToOne: false
       referencedRelation: "stores"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "orders_zone_id_fkey"
-      columns: ["zone_id"]
+      foreignKeyName: "orders_zone_id_center_id_fkey"
+      columns: ["zone_id","center_id"]
 isOneToOne: false
       referencedRelation: "zones"
-      referencedColumns: ["id"]
+      referencedColumns: ["id","center_id"]
     }
                   ]
                 },"partner_applications": {
@@ -791,14 +797,14 @@ isOneToOne: false
                   ]
                 },"prescription_requests": {
                   Row: {
-                    "address_id": string | null,"created_at": string,"customer_id": string,"customer_name": string,"customer_note": string | null,"delivery_fee_cents": number,"id": string,"number": number,"order_id": string | null,"pharmacist_note": string | null,"quoted_at": string | null,"status": Database["public"]['Enums']["prescription_status"],"store_id": string,"store_name": string,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                    "address_id": string | null,"created_at": string,"customer_id": string,"customer_name": string,"customer_note": string | null,"delivery_fee_cents": number,"id": string,"number": number,"order_id": string | null,"pharmacist_note": string | null,"prep_minutes": number | null,"quoted_at": string | null,"status": Database["public"]['Enums']["prescription_status"],"store_id": string,"store_name": string,"store_name_en": string | null,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_id"?: string | null,"created_at"?: string,"customer_id": string,"customer_name": string,"customer_note"?: string | null,"delivery_fee_cents": number,"id"?: string,"number"?: number,"order_id"?: string | null,"pharmacist_note"?: string | null,"quoted_at"?: string | null,"status"?: Database["public"]['Enums']["prescription_status"],"store_id": string,"store_name": string,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                    "address_id"?: string | null,"created_at"?: string,"customer_id": string,"customer_name": string,"customer_note"?: string | null,"delivery_fee_cents": number,"id"?: string,"number"?: number,"order_id"?: string | null,"pharmacist_note"?: string | null,"prep_minutes"?: number | null,"quoted_at"?: string | null,"status"?: Database["public"]['Enums']["prescription_status"],"store_id": string,"store_name": string,"store_name_en"?: string | null,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
                   }
                   Update: {
-                    "address_id"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"customer_note"?: string | null,"delivery_fee_cents"?: number,"id"?: string,"number"?: number,"order_id"?: string | null,"pharmacist_note"?: string | null,"quoted_at"?: string | null,"status"?: Database["public"]['Enums']["prescription_status"],"store_id"?: string,"store_name"?: string,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
+                    "address_id"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"customer_note"?: string | null,"delivery_fee_cents"?: number,"id"?: string,"number"?: number,"order_id"?: string | null,"pharmacist_note"?: string | null,"prep_minutes"?: number | null,"quoted_at"?: string | null,"status"?: Database["public"]['Enums']["prescription_status"],"store_id"?: string,"store_name"?: string,"store_name_en"?: string | null,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
                   }
                   Relationships: [
                     {
@@ -1071,19 +1077,25 @@ isOneToOne: false
                   ]
                 },"service_request_status_history": {
                   Row: {
-                    "actor_id": string | null,"created_at": string,"from_status": Database["public"]['Enums']["service_status"] | null,"id": number,"reason": string | null,"request_id": string,"to_status": Database["public"]['Enums']["service_status"]
+                    "actor_id": string | null,"craftsman_id": string | null,"created_at": string,"from_status": Database["public"]['Enums']["service_status"] | null,"id": number,"reason": string | null,"request_id": string,"to_status": Database["public"]['Enums']["service_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["service_status"] | null,"id"?: never,"reason"?: string | null,"request_id": string,"to_status": Database["public"]['Enums']["service_status"]
+                    "actor_id"?: string | null,"craftsman_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["service_status"] | null,"id"?: never,"reason"?: string | null,"request_id": string,"to_status": Database["public"]['Enums']["service_status"]
                   }
                   Update: {
-                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["service_status"] | null,"id"?: never,"reason"?: string | null,"request_id"?: string,"to_status"?: Database["public"]['Enums']["service_status"]
+                    "actor_id"?: string | null,"craftsman_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["service_status"] | null,"id"?: never,"reason"?: string | null,"request_id"?: string,"to_status"?: Database["public"]['Enums']["service_status"]
                   }
                   Relationships: [
                     {
       foreignKeyName: "service_request_status_history_actor_id_fkey"
       columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_request_status_history_craftsman_id_fkey"
+      columns: ["craftsman_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -1097,14 +1109,14 @@ isOneToOne: false
                   ]
                 },"service_requests": {
                   Row: {
-                    "cancelled_from": Database["public"]['Enums']["service_status"] | null,"center_id": number,"completed_at": string | null,"craftsman_id": string | null,"craftsman_name": string | null,"craftsman_phone": string | null,"created_at": string,"customer_id": string,"customer_name": string,"description": string,"id": string,"number": number,"quote_cents": number | null,"quote_note": string | null,"scheduled_on": string | null,"scheduled_period": Database["public"]['Enums']["day_period"] | null,"status": Database["public"]['Enums']["service_status"],"status_reason": string | null,"timing": Database["public"]['Enums']["service_timing"],"trade_id": number,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                    "cancelled_from": Database["public"]['Enums']["service_status"] | null,"center_id": number,"completed_at": string | null,"craftsman_id": string | null,"craftsman_name": string | null,"craftsman_phone": string | null,"created_at": string,"customer_id": string,"customer_name": string,"description": string,"id": string,"number": number,"quote_cents": number | null,"quote_note": string | null,"scheduled_on": string | null,"scheduled_period": Database["public"]['Enums']["day_period"] | null,"status": Database["public"]['Enums']["service_status"],"status_reason": string | null,"timing": Database["public"]['Enums']["service_timing"],"trade_id": number,"trade_name_ar": string,"trade_name_en": string,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancelled_from"?: Database["public"]['Enums']["service_status"] | null,"center_id": number,"completed_at"?: string | null,"craftsman_id"?: string | null,"craftsman_name"?: string | null,"craftsman_phone"?: string | null,"created_at"?: string,"customer_id": string,"customer_name": string,"description": string,"id"?: string,"number"?: number,"quote_cents"?: number | null,"quote_note"?: string | null,"scheduled_on"?: string | null,"scheduled_period"?: Database["public"]['Enums']["day_period"] | null,"status"?: Database["public"]['Enums']["service_status"],"status_reason"?: string | null,"timing": Database["public"]['Enums']["service_timing"],"trade_id": number,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                    "cancelled_from"?: Database["public"]['Enums']["service_status"] | null,"center_id": number,"completed_at"?: string | null,"craftsman_id"?: string | null,"craftsman_name"?: string | null,"craftsman_phone"?: string | null,"created_at"?: string,"customer_id": string,"customer_name": string,"description": string,"id"?: string,"number"?: number,"quote_cents"?: number | null,"quote_note"?: string | null,"scheduled_on"?: string | null,"scheduled_period"?: Database["public"]['Enums']["day_period"] | null,"status"?: Database["public"]['Enums']["service_status"],"status_reason"?: string | null,"timing": Database["public"]['Enums']["service_timing"],"trade_id": number,"trade_name_ar": string,"trade_name_en": string,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
                   }
                   Update: {
-                    "cancelled_from"?: Database["public"]['Enums']["service_status"] | null,"center_id"?: number,"completed_at"?: string | null,"craftsman_id"?: string | null,"craftsman_name"?: string | null,"craftsman_phone"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"description"?: string,"id"?: string,"number"?: number,"quote_cents"?: number | null,"quote_note"?: string | null,"scheduled_on"?: string | null,"scheduled_period"?: Database["public"]['Enums']["day_period"] | null,"status"?: Database["public"]['Enums']["service_status"],"status_reason"?: string | null,"timing"?: Database["public"]['Enums']["service_timing"],"trade_id"?: number,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
+                    "cancelled_from"?: Database["public"]['Enums']["service_status"] | null,"center_id"?: number,"completed_at"?: string | null,"craftsman_id"?: string | null,"craftsman_name"?: string | null,"craftsman_phone"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"description"?: string,"id"?: string,"number"?: number,"quote_cents"?: number | null,"quote_note"?: string | null,"scheduled_on"?: string | null,"scheduled_period"?: Database["public"]['Enums']["day_period"] | null,"status"?: Database["public"]['Enums']["service_status"],"status_reason"?: string | null,"timing"?: Database["public"]['Enums']["service_timing"],"trade_id"?: number,"trade_name_ar"?: string,"trade_name_en"?: string,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
                   }
                   Relationships: [
                     {
@@ -1132,11 +1144,11 @@ isOneToOne: false
       referencedRelation: "trades"
       referencedColumns: ["id"]
     },{
-      foreignKeyName: "service_requests_zone_id_fkey"
-      columns: ["zone_id"]
+      foreignKeyName: "service_requests_zone_id_center_id_fkey"
+      columns: ["zone_id","center_id"]
 isOneToOne: false
       referencedRelation: "zones"
-      referencedColumns: ["id"]
+      referencedColumns: ["id","center_id"]
     }
                   ]
                 },"store_categories": {
@@ -1296,7 +1308,7 @@ isOneToOne: false
     },{
       foreignKeyName: "topup_requests_receipt_path_fkey"
       columns: ["receipt_path"]
-isOneToOne: false
+isOneToOne: true
       referencedRelation: "media"
       referencedColumns: ["path"]
     },{
@@ -1329,14 +1341,14 @@ isOneToOne: false
                   ]
                 },"wallet_entries": {
                   Row: {
-                    "amount_cents": number,"complaint_id": string | null,"created_at": string,"created_by": string | null,"id": number,"order_id": string | null,"profile_id": string,"reason": string | null,"reward_grant_id": number | null,"service_request_id": string | null,"statement_id": number | null,"topup_id": string | null,"type": Database["public"]['Enums']["wallet_entry_type"]
+                    "amount_cents": number,"complaint_id": string | null,"created_at": string,"created_by": string | null,"id": number,"order_id": string | null,"period_starts_on": string | null,"profile_id": string,"reason": string | null,"reward_grant_id": number | null,"service_request_id": string | null,"statement_id": number | null,"topup_id": string | null,"type": Database["public"]['Enums']["wallet_entry_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"complaint_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"order_id"?: string | null,"profile_id": string,"reason"?: string | null,"reward_grant_id"?: number | null,"service_request_id"?: string | null,"statement_id"?: number | null,"topup_id"?: string | null,"type": Database["public"]['Enums']["wallet_entry_type"]
+                    "amount_cents": number,"complaint_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"order_id"?: string | null,"period_starts_on"?: string | null,"profile_id": string,"reason"?: string | null,"reward_grant_id"?: number | null,"service_request_id"?: string | null,"statement_id"?: number | null,"topup_id"?: string | null,"type": Database["public"]['Enums']["wallet_entry_type"]
                   }
                   Update: {
-                    "amount_cents"?: number,"complaint_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"order_id"?: string | null,"profile_id"?: string,"reason"?: string | null,"reward_grant_id"?: number | null,"service_request_id"?: string | null,"statement_id"?: number | null,"topup_id"?: string | null,"type"?: Database["public"]['Enums']["wallet_entry_type"]
+                    "amount_cents"?: number,"complaint_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"order_id"?: string | null,"period_starts_on"?: string | null,"profile_id"?: string,"reason"?: string | null,"reward_grant_id"?: number | null,"service_request_id"?: string | null,"statement_id"?: number | null,"topup_id"?: string | null,"type"?: Database["public"]['Enums']["wallet_entry_type"]
                   }
                   Relationships: [
                     {
