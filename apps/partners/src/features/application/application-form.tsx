@@ -184,7 +184,8 @@ export function ApplicationForm({ userId, role, sent, choices, supportPhone, chi
     <form
       method="post"
       noValidate
-      className="flex flex-1 flex-col gap-3"
+      // The browser scrolls to a focused field, and must not leave it behind the bar at the bottom.
+      className="flex flex-1 flex-col gap-3 [&_button]:scroll-mb-32 [&_input]:scroll-mb-32"
       onSubmit={(event) => {
         event.preventDefault()
         setFormError(isUploading ? 'photo_uploading' : null)
