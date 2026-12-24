@@ -1,4 +1,5 @@
 export * from './auth'
 export { type LaffaClient, toAppError } from './client'
+export * from './media'
 export * from './profile'
 export * from './settings'

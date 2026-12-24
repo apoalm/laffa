@@ -25,6 +25,7 @@ describe('package entry', () => {
       'passwordSchema',
       'phoneFormSchema',
       'phoneSchema',
+      'publicImageUrl',
       'registrationFormSchema',
       'resolveLocale',
       'resolveLoginStep',

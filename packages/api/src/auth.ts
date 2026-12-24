@@ -1,6 +1,6 @@
 import { AppError, type Locale, OTP_EXPIRY_SECONDS, type SignUpRole } from '@laffa/shared'
 
-import { type LaffaClient, send, supabaseCodeOf } from './client'
+import { type LaffaClient, requireUser, send, supabaseCodeOf } from './client'
 
 export interface AuthActions {
   /**
@@ -37,19 +37,6 @@ const failedWith = (error: unknown, code: string): error is AppError =>
   error instanceof AppError && supabaseCodeOf(error.cause) === code
 
 export function createAuthActions(client: LaffaClient, now: () => number = Date.now): AuthActions {
-  /**
-   * All tabs share one session, and another tab can replace it at any moment. Without this check, a form
-   * would save one person's name and password to the account of the next.
-   *
-   * It only asks who is signed in on this device, so it reads the stored session, without a request
-   * unless the token is about to expire. It decides nothing about access: the server checks the token
-   * itself, and server code must use getClaims() or getUser().
-   */
-  async function requireUser(userId: string | null) {
-    const { data } = await send(client.auth.getSession())
-    if (!userId || data.session?.user.id !== userId) throw new AppError('not_authenticated')
-  }
-
   return {
     async checkPhone(phone) {
       // phone_status returns nothing and answers with the HTTP status.
@@ -86,7 +73,7 @@ export function createAuthActions(client: LaffaClient, now: () => number = Date.
     },
 
     async setPassword({ userId, password }) {
-      await requireUser(userId)
+      await requireUser(client, userId)
       try {
         await send(client.auth.updateUser({ password }))
       } catch (error) {
@@ -96,7 +83,7 @@ export function createAuthActions(client: LaffaClient, now: () => number = Date.
     },
 
     async completeRegistration({ userId, fullName, role, locale, inviteCode }) {
-      await requireUser(userId)
+      await requireUser(client, userId)
       try {
         await send(
           client.rpc('complete_registration', {

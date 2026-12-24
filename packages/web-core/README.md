@@ -49,6 +49,7 @@ All tabs share one session, so another person can sign in while a form is open.
 - **A password save is any `PUT`.** If we ever call Supabase with `PUT` for something else, a sign-out would
   abort that too. If Supabase changes the method, nothing would stop a password save, and its late answer
   could bring the old session back.
+- An upload is a URL that ends with `/functions/v1/upload-media`. It gets 90 seconds, and everything else 20.
 - A token refresh is a URL with `grant_type=refresh_token`. Its 429 becomes a 503, so that Supabase tries
   again instead of ending the session.
 

@@ -3,7 +3,7 @@ import { onlineManager, type QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Bootstrap } from './bootstrap'
-import { bootstrapQuery, changeCachedLocale, recoverBootstrap, refreshBootstrap } from './bootstrap-client'
+import { bootstrapQuery, changeCachedLocale, forgetProfile, recoverBootstrap, refreshBootstrap } from './bootstrap-client'
 import { createQueryClient } from './query-client'
 
 const getBootstrap = vi.fn<(options: { signal: AbortSignal }) => Promise<Bootstrap>>()
@@ -179,5 +179,15 @@ describe('refreshBootstrap', () => {
     lateAnswer(failed)
     await expect(recovery).resolves.toBe(false)
     expect(cached()).toEqual(complete)
+  })
+})
+
+describe('forgetProfile', () => {
+  it.each([false, true])('forgets everything the last account had loaded (someone else: %s)', (someoneElse) => {
+    start(complete)
+    queryClient.setQueryData(['partners', 'waiting'], [{ fullName: 'سارة' }])
+    forgetProfile(queryClient, someoneElse)
+    expect(queryClient.getQueryData(['partners', 'waiting'])).toBeUndefined()
+    expect(cached()).toEqual({ ...guest, profileKnown: !someoneElse })
   })
 })

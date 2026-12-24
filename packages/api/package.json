@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
     "@laffa/shared": "workspace:*",
@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@tanstack/react-query": "5.108.9",
+    "@types/node": "26.6.12",
     "react": "19.3.1"
   },
   "peerDependencies": {
