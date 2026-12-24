@@ -31,6 +31,10 @@ test('a new customer signs up, signs out and signs in with the password', async 
   await open(page, `${WEB}/account`)
   await follow(page, account.guest.signIn)
   await enterPhone(page, phone)
+  // A phone may drop the page while its owner reads the message.
+  await expect(title(page, auth.code.title)).toBeVisible()
+  await page.reload()
+  await expect(title(page, auth.code.title)).toBeVisible()
   await enterCode(page)
   await expect(title(page, auth.profile.title)).toBeVisible()
   await enterProfile(page, name)

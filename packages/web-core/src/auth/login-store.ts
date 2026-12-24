@@ -22,8 +22,8 @@ const EMPTY: LoginState = {
 }
 
 /**
- * In memory only: a phone number must not reach the URL or the storage. The server never writes to it,
- * because all visitors share its memory.
+ * In memory only, so a phone number never reaches the URL. `remembered-code.ts` is the one exception to
+ * keeping it out of the storage. The server never writes here, because all visitors share its memory.
  */
 export const useLoginStore = create<LoginState>(() => EMPTY)
 

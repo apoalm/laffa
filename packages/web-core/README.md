@@ -11,7 +11,7 @@ signed in, and what the page knows about them.
 | `src/auth/session.ts` | Signs in and out, and follows what other tabs do (`followSession`) |
 | `src/auth/login.ts` | What the sign-in form does, and where it goes after each step |
 | `src/auth/login-page.ts` | Rules without state: which step the URL may show, and where to go instead |
-| `src/auth/login-store.ts` | What the form remembers, in memory only, such as the phone number |
+| `src/auth/login-store.ts` | What the form remembers, in memory only, such as the phone number. `remembered-code.ts` keeps the number in `sessionStorage` while a code is awaited |
 
 ## Who writes the page data
 

@@ -24,7 +24,7 @@ export type LoginFlowProps = {
   surface: Surface
   step: LoginStep
   onStepChange(step: LoginStep): void
-  /** Keep it in memory only: a phone number must not reach the URL or the storage. */
+  /** Keep it out of the URL, and out of any storage that outlives the tab. */
   session: LoginSession
   onPhoneChange(phone: string): void
   /** Add it to `codesSentAt`. It can come late, when the visitor has chosen another number or left. */
