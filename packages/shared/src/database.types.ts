@@ -261,6 +261,78 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"product_option_groups": {
+                  Row: {
+                    "created_at": string,"id": string,"max_select": number,"min_select": number,"name": string,"name_en": string | null,"position": number,"product_id": string,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"max_select"?: number,"min_select"?: number,"name": string,"name_en"?: string | null,"position"?: number,"product_id": string,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"max_select"?: number,"min_select"?: number,"name"?: string,"name_en"?: string | null,"position"?: number,"product_id"?: string,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_option_groups_product_id_store_id_fkey"
+      columns: ["product_id","store_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id","store_id"]
+    }
+                  ]
+                },"product_options": {
+                  Row: {
+                    "created_at": string,"group_id": string,"id": string,"is_available": boolean,"name": string,"name_en": string | null,"position": number,"price_cents": number,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"id"?: string,"is_available"?: boolean,"name": string,"name_en"?: string | null,"position"?: number,"price_cents"?: number,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"id"?: string,"is_available"?: boolean,"name"?: string,"name_en"?: string | null,"position"?: number,"price_cents"?: number,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_options_group_id_store_id_fkey"
+      columns: ["group_id","store_id"]
+isOneToOne: false
+      referencedRelation: "product_option_groups"
+      referencedColumns: ["id","store_id"]
+    }
+                  ]
+                },"products": {
+                  Row: {
+                    "category_id": string,"created_at": string,"description": string | null,"id": string,"image_path": string | null,"is_available": boolean,"name": string,"name_en": string | null,"position": number,"price_cents": number,"requires_prescription": boolean,"sale_unit": Database["public"]['Enums']["sale_unit"],"search_text": string,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_path"?: string | null,"is_available"?: boolean,"name": string,"name_en"?: string | null,"position"?: number,"price_cents": number,"requires_prescription"?: boolean,"sale_unit"?: Database["public"]['Enums']["sale_unit"],"search_text"?: never,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_path"?: string | null,"is_available"?: boolean,"name"?: string,"name_en"?: string | null,"position"?: number,"price_cents"?: number,"requires_prescription"?: boolean,"sale_unit"?: Database["public"]['Enums']["sale_unit"],"search_text"?: never,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "products_category_id_store_id_fkey"
+      columns: ["category_id","store_id"]
+isOneToOne: false
+      referencedRelation: "store_categories"
+      referencedColumns: ["id","store_id"]
+    },{
+      foreignKeyName: "products_image_path_fkey"
+      columns: ["image_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "products_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"deleted_at": string | null,"full_name": string | null,"id": string,"invite_code": string,"invited_by": string | null,"locale": Database["public"]['Enums']["app_locale"] | null,"phone": string | null,"role": Database["public"]['Enums']["app_role"],"status": Database["public"]['Enums']["account_status"],"updated_at": string
@@ -299,6 +371,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "media"
       referencedColumns: ["path"]
+    }
+                  ]
+                },"store_categories": {
+                  Row: {
+                    "created_at": string,"id": string,"is_hidden": boolean,"name": string,"name_en": string | null,"position": number,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_hidden"?: boolean,"name": string,"name_en"?: string | null,"position"?: number,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_hidden"?: boolean,"name"?: string,"name_en"?: string | null,"position"?: number,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_categories_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
     }
                   ]
                 },"store_hours": {
@@ -485,7 +577,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","section_kind": "products"|"service","subscription_status": "trial"|"active"|"expired"
+            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","sale_unit": "piece"|"kg","section_kind": "products"|"service","subscription_status": "trial"|"active"|"expired"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -601,7 +693,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"section_kind": ["products", "service"],"subscription_status": ["trial", "active", "expired"]
+            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"sale_unit": ["piece", "kg"],"section_kind": ["products", "service"],"subscription_status": ["trial", "active", "expired"]
           }
         }
 } as const
