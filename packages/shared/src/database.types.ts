@@ -109,6 +109,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"commission_statements": {
+                  Row: {
+                    "commission_bps": number,"commission_cents": number,"created_at": string,"id": number,"month": string,"orders_count": number,"sales_cents": number,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "commission_bps": number,"commission_cents": number,"created_at"?: string,"id"?: never,"month": string,"orders_count": number,"sales_cents": number,"store_id": string
+                  }
+                  Update: {
+                    "commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"id"?: never,"month"?: string,"orders_count"?: number,"sales_cents"?: number,"store_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "commission_statements_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"coupon_redemptions": {
+                  Row: {
+                    "coupon_id": number,"created_at": string,"customer_id": string,"id": number,"order_id": string,"released_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "coupon_id": number,"created_at"?: string,"customer_id": string,"id"?: never,"order_id": string,"released_at"?: string | null
+                  }
+                  Update: {
+                    "coupon_id"?: number,"created_at"?: string,"customer_id"?: string,"id"?: never,"order_id"?: string,"released_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "coupon_redemptions_coupon_id_fkey"
+      columns: ["coupon_id"]
+isOneToOne: false
+      referencedRelation: "coupons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "coupon_redemptions_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "coupon_redemptions_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"coupons": {
                   Row: {
                     "amount_cents": number | null,"center_id": number | null,"code": string,"created_at": string,"discount_type": Database["public"]['Enums']["discount_type"],"ends_at": string | null,"first_order_only": boolean,"id": number,"is_active": boolean,"max_discount_cents": number | null,"max_uses": number | null,"max_uses_per_customer": number,"min_order_cents": number,"percent": number | null,"section_id": number | null,"starts_at": string,"updated_at": string
@@ -731,6 +783,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reward_grants": {
+                  Row: {
+                    "achievement": string,"amount_cents": number,"created_at": string,"customer_id": string,"id": number,"order_id": string,"rule_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "achievement": string,"amount_cents": number,"created_at"?: string,"customer_id": string,"id"?: never,"order_id": string,"rule_id": number
+                  }
+                  Update: {
+                    "achievement"?: string,"amount_cents"?: number,"created_at"?: string,"customer_id"?: string,"id"?: never,"order_id"?: string,"rule_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reward_grants_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reward_grants_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reward_grants_rule_id_fkey"
+      columns: ["rule_id"]
+isOneToOne: false
+      referencedRelation: "reward_rules"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reward_rules": {
+                  Row: {
+                    "created_at": string,"ends_at": string | null,"id": number,"is_active": boolean,"kind": Database["public"]['Enums']["reward_kind"],"min_order_cents": number,"monthly_limit": number | null,"orders_count": number,"reward_cents": number,"starts_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"ends_at"?: string | null,"id"?: never,"is_active"?: boolean,"kind": Database["public"]['Enums']["reward_kind"],"min_order_cents": number,"monthly_limit"?: number | null,"orders_count": number,"reward_cents": number,"starts_at"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"ends_at"?: string | null,"id"?: never,"is_active"?: boolean,"kind"?: Database["public"]['Enums']["reward_kind"],"min_order_cents"?: number,"monthly_limit"?: number | null,"orders_count"?: number,"reward_cents"?: number,"starts_at"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"sections": {
                   Row: {
                     "color": Database["public"]['Enums']["brand_color"],"created_at": string,"icon": string,"id": number,"image_path": string | null,"is_active": boolean,"is_returnable": boolean | null,"kind": Database["public"]['Enums']["section_kind"],"name_ar": string,"name_en": string,"position": number,"slug": string,"updated_at": string
@@ -977,6 +1075,38 @@ isOneToOne: false
       referencedColumns: ["id","center_id"]
     }
                   ]
+                },"topup_requests": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"id": string,"method": Database["public"]['Enums']["topup_method"],"profile_id": string,"receipt_path": string,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["review_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"id"?: string,"method": Database["public"]['Enums']["topup_method"],"profile_id": string,"receipt_path": string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["topup_method"],"profile_id"?: string,"receipt_path"?: string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["review_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "topup_requests_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "topup_requests_receipt_path_fkey"
+      columns: ["receipt_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "topup_requests_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trades": {
                   Row: {
                     "created_at": string,"icon": string,"id": number,"image_path": string | null,"is_active": boolean,"name_ar": string,"name_en": string,"position": number,"slug": string,"updated_at": string
@@ -995,6 +1125,62 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "media"
       referencedColumns: ["path"]
+    }
+                  ]
+                },"wallet_entries": {
+                  Row: {
+                    "amount_cents": number,"complaint_id": string | null,"created_at": string,"created_by": string | null,"id": number,"order_id": string | null,"profile_id": string,"reason": string | null,"reward_grant_id": number | null,"service_request_id": string | null,"statement_id": number | null,"topup_id": string | null,"type": Database["public"]['Enums']["wallet_entry_type"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"complaint_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"order_id"?: string | null,"profile_id": string,"reason"?: string | null,"reward_grant_id"?: number | null,"service_request_id"?: string | null,"statement_id"?: number | null,"topup_id"?: string | null,"type": Database["public"]['Enums']["wallet_entry_type"]
+                  }
+                  Update: {
+                    "amount_cents"?: number,"complaint_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"order_id"?: string | null,"profile_id"?: string,"reason"?: string | null,"reward_grant_id"?: number | null,"service_request_id"?: string | null,"statement_id"?: number | null,"topup_id"?: string | null,"type"?: Database["public"]['Enums']["wallet_entry_type"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wallet_entries_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_reward_grant_id_fkey"
+      columns: ["reward_grant_id"]
+isOneToOne: true
+      referencedRelation: "reward_grants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_service_request_id_fkey"
+      columns: ["service_request_id"]
+isOneToOne: false
+      referencedRelation: "service_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_statement_id_fkey"
+      columns: ["statement_id"]
+isOneToOne: true
+      referencedRelation: "commission_statements"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "wallet_entries_topup_id_fkey"
+      columns: ["topup_id"]
+isOneToOne: true
+      referencedRelation: "topup_requests"
+      referencedColumns: ["id"]
     }
                   ]
                 },"zones": {
@@ -1020,7 +1206,21 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "wallet_balances": {
+                  Row: {
+                    "balance_cents": number | null,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "wallet_entries_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             "complete_registration":
@@ -1071,7 +1271,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","banner_target": "store"|"section"|"coupon","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","day_period": "morning"|"afternoon"|"evening","delivery_failure": "refused"|"absent"|"no_answer","discount_type": "percent"|"amount","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","offer_target": "product"|"category"|"store"|"order","order_status": "pending"|"accepted"|"driver_assigned"|"picked_up"|"delivered"|"rejected"|"cancelled"|"failed","prescription_status": "pending"|"quoted"|"accepted"|"declined"|"rejected"|"cancelled","sale_unit": "piece"|"kg","section_kind": "products"|"service","service_status": "pending"|"accepted"|"quoted"|"approved"|"completed"|"rejected_after_quote"|"cancelled","service_timing": "now"|"scheduled","subscription_status": "trial"|"active"|"expired"
+            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","banner_target": "store"|"section"|"coupon","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","day_period": "morning"|"afternoon"|"evening","delivery_failure": "refused"|"absent"|"no_answer","discount_type": "percent"|"amount","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","offer_target": "product"|"category"|"store"|"order","order_status": "pending"|"accepted"|"driver_assigned"|"picked_up"|"delivered"|"rejected"|"cancelled"|"failed","prescription_status": "pending"|"quoted"|"accepted"|"declined"|"rejected"|"cancelled","review_status": "pending"|"approved"|"rejected","reward_kind": "monthly_orders"|"lifetime_orders"|"referral","sale_unit": "piece"|"kg","section_kind": "products"|"service","service_status": "pending"|"accepted"|"quoted"|"approved"|"completed"|"rejected_after_quote"|"cancelled","service_timing": "now"|"scheduled","subscription_status": "trial"|"active"|"expired","topup_method": "instapay"|"vodafone_cash","wallet_entry_type": "topup"|"order_fee"|"discount_compensation"|"failed_order_compensation"|"commission"|"subscription"|"refund"|"gift"|"order_reward"|"referral_reward"|"order_payment"|"order_payment_return"|"adjustment"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1187,7 +1387,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"banner_target": ["store", "section", "coupon"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"day_period": ["morning", "afternoon", "evening"],"delivery_failure": ["refused", "absent", "no_answer"],"discount_type": ["percent", "amount"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"offer_target": ["product", "category", "store", "order"],"order_status": ["pending", "accepted", "driver_assigned", "picked_up", "delivered", "rejected", "cancelled", "failed"],"prescription_status": ["pending", "quoted", "accepted", "declined", "rejected", "cancelled"],"sale_unit": ["piece", "kg"],"section_kind": ["products", "service"],"service_status": ["pending", "accepted", "quoted", "approved", "completed", "rejected_after_quote", "cancelled"],"service_timing": ["now", "scheduled"],"subscription_status": ["trial", "active", "expired"]
+            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"banner_target": ["store", "section", "coupon"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"day_period": ["morning", "afternoon", "evening"],"delivery_failure": ["refused", "absent", "no_answer"],"discount_type": ["percent", "amount"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"offer_target": ["product", "category", "store", "order"],"order_status": ["pending", "accepted", "driver_assigned", "picked_up", "delivered", "rejected", "cancelled", "failed"],"prescription_status": ["pending", "quoted", "accepted", "declined", "rejected", "cancelled"],"review_status": ["pending", "approved", "rejected"],"reward_kind": ["monthly_orders", "lifetime_orders", "referral"],"sale_unit": ["piece", "kg"],"section_kind": ["products", "service"],"service_status": ["pending", "accepted", "quoted", "approved", "completed", "rejected_after_quote", "cancelled"],"service_timing": ["now", "scheduled"],"subscription_status": ["trial", "active", "expired"],"topup_method": ["instapay", "vodafone_cash"],"wallet_entry_type": ["topup", "order_fee", "discount_compensation", "failed_order_compensation", "commission", "subscription", "refund", "gift", "order_reward", "referral_reward", "order_payment", "order_payment_return", "adjustment"]
           }
         }
 } as const
