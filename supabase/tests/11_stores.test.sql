@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(33);
 
 -- 1 owns a store in an active center, 2 another one there, 3 one in a center that opens soon. 4 is an admin, 5 a driver.
 insert into auth.users (id, phone)

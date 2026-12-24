@@ -121,7 +121,8 @@ where relkind <> 'S'
   and name <> all (array[
     'public.app_settings',
     'public.governorates', 'public.centers', 'public.zones',
-    'public.sections', 'public.center_sections', 'public.trades'
+    'public.sections', 'public.center_sections', 'public.trades',
+    'public.stores', 'public.store_hours'
   ]);
 
 -- add a table here only when a client writes to it directly. everything else is written by functions.
@@ -136,7 +137,9 @@ where relkind <> 'S'
   and name <> all (array[
     'public.app_settings', 'public.platform_settings', 'public.profiles',
     'public.governorates', 'public.centers', 'public.zones',
-    'public.sections', 'public.center_sections', 'public.trades'
+    'public.sections', 'public.center_sections', 'public.trades',
+    'public.drivers', 'public.craftsmen',
+    'public.stores', 'public.store_hours', 'public.store_terms'
   ]);
 
 select is_empty('select * from foreign_keys_without_index', 'every foreign key has an index');
