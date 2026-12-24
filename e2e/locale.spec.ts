@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import {
+  applyAsMerchant,
   ar,
   en,
   enterCode,
@@ -122,9 +123,9 @@ test.describe('on a phone 390 wide, nothing scrolls sideways', () => {
   test('on the pages of an account with a long name', async ({ page }) => {
     const name = 'عبد الرحمن محمد عبد العزيز إبراهيم السيد مصطفى'
     const customer = { phone: '+201100000009', name }
-    const driver = { phone: '+201100000010', name, role: 'driver', status: 'pending' } as const
+    const merchant = { phone: '+201100000010', name, role: 'merchant', status: 'pending' } as const
     await seedAccount(customer)
-    await seedAccount(driver)
+    await seedAccount(merchant)
 
     await open(page, `${WEB}/login?redirect=/account`)
     await enterPhone(page, customer.phone)
@@ -135,9 +136,11 @@ test.describe('on a phone 390 wide, nothing scrolls sideways', () => {
     await expectNoSidewaysScroll(page)
 
     await open(page, `${PARTNERS}/login`)
-    await enterPhone(page, driver.phone)
+    await enterPhone(page, merchant.phone)
     await enterPassword(page)
-    await expect(title(page, ar.partners.pending.title)).toBeVisible()
+    await expect(title(page, ar.partners.application.titleStore)).toBeVisible()
+    await expectNoSidewaysScroll(page)
+    await applyAsMerchant(page, name)
     await expectNoSidewaysScroll(page)
   })
 })

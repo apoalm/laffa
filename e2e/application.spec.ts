@@ -36,7 +36,7 @@ test('a new merchant sends the store, and waits', async ({ page }) => {
 })
 
 test('the photos of a driver leave the phone small, and as WebP', async ({ page }) => {
-  const phone = '+201100000009'
+  const phone = '+201100000011'
   await seedAccount({ phone, name: 'مندوب تجربة', role: 'driver', status: 'pending' })
   const uploads = await fakeUploads(page)
   await open(page, `${PARTNERS}/`)
@@ -57,7 +57,7 @@ test('the photos of a driver leave the phone small, and as WebP', async ({ page 
 })
 
 test('somebody who chose the wrong work changes it, and what was typed for it is gone', async ({ page }) => {
-  const phone = '+201100000010'
+  const phone = '+201100000012'
   await seedAccount({ phone, name: 'أحمد سمير', role: 'merchant', status: 'pending' })
   await open(page, `${PARTNERS}/`)
   await enterPhone(page, phone)

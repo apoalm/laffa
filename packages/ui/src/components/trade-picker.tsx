@@ -15,7 +15,7 @@ type TradePickerProps = {
 /** The trades as tiles, of which a craftsman can take several. */
 export function TradePicker({ label, trades, value, onChange, ...props }: TradePickerProps) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2" {...props}>
+    <div role="group" aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2" {...props}>
       {trades.map((trade) => {
         const isChosen = value.includes(trade.id)
         return (
