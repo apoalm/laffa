@@ -1,4 +1,5 @@
 export * from './access'
+export * from './auth-config'
 export type { Database } from './database.types'
 export * from './errors'
 export * from './locale'
