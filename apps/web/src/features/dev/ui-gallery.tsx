@@ -4,6 +4,7 @@ import { Card } from '@laffa/ui/components/card'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { Field } from '@laffa/ui/components/field'
 import { Input } from '@laffa/ui/components/input'
+import { LanguageToggle } from '@laffa/ui/components/language-toggle'
 import { OtpInput } from '@laffa/ui/components/otp-input'
 import { PageHeader } from '@laffa/ui/components/page-header'
 import { PasswordInput } from '@laffa/ui/components/password-input'
@@ -82,7 +83,8 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
 }
 
 export function UiGallery() {
-  const s = samples[useLocale()]
+  const locale = useLocale()
+  const s = samples[locale]
   const [code, setCode] = useState('48')
   const radios = (idPrefix: string) =>
     s.sizes.map((size, index) => (
@@ -105,6 +107,7 @@ export function UiGallery() {
           }
         />
         <PageHeader backLabel={s.back} onBack={() => {}} end={<LanguageButton />} />
+        <PageHeader backLabel={s.back} end={<LanguageToggle locale={locale} onChange={() => {}} pending />} />
       </Section>
 
       <Section name="Button">

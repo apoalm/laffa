@@ -1,7 +1,7 @@
 import type { SessionProfile } from '@laffa/shared'
 import { describe, expect, it } from 'vitest'
 
-import { accountRedirect } from './account-access'
+import { accountRedirect, suspendedRedirect, wrongAppRedirect } from './account-access'
 
 const customer: SessionProfile = {
   id: 'user-1',
@@ -27,5 +27,25 @@ describe('accountRedirect', () => {
       to: '/login',
       search: { step: 'profile' },
     })
+  })
+})
+
+describe('suspendedRedirect', () => {
+  it('keeps suspended accounts only', () => {
+    expect(suspendedRedirect({ ...customer, status: 'suspended' })).toBeUndefined()
+    for (const profile of [null, customer, { ...customer, role: 'driver' } as const]) {
+      expect(suspendedRedirect(profile)?.options).toMatchObject({ to: '/account' })
+    }
+  })
+})
+
+describe('wrongAppRedirect', () => {
+  it('sends an active customer to the account page', () => {
+    expect(wrongAppRedirect(customer)?.options).toMatchObject({ to: '/account' })
+  })
+
+  it('keeps partners, and guests who were just signed out', () => {
+    expect(wrongAppRedirect({ ...customer, role: 'driver' })).toBeUndefined()
+    expect(wrongAppRedirect(null)).toBeUndefined()
   })
 })

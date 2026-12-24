@@ -15,8 +15,8 @@ export const setLocale = createServerFn({ method: 'POST' })
     saveLocale(data, {
       writeCookie: (locale) =>
         setCookie(LOCALE_COOKIE, locale, { path: '/', maxAge: ONE_YEAR, sameSite: 'lax' }),
-      async updateProfile(locale) {
-        const client = createRequestClient()
+      async updateProfile(locale, signal) {
+        const client = createRequestClient(signal)
         const userId = await getUserId(client)
         if (userId) await updateProfileLocale(client, userId, locale)
       },

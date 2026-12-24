@@ -1,17 +1,17 @@
-import { getAccessDecision } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { Lock, Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { suspendedRedirect } from '../features/account/account-access'
 import { useSignOut } from '../features/auth/use-sign-out'
 import { StatusPage } from '../features/layout/status-page'
 import { pageTitle } from '../lib/head'
 
 export const Route = createFileRoute('/suspended')({
   beforeLoad: ({ context }) => {
-    // The account may have been restored since this page was opened.
-    if (getAccessDecision('customer', context.bootstrap.profile) === 'ok') throw redirect({ to: '/account' })
+    const target = suspendedRedirect(context.bootstrap.profile)
+    if (target) throw target
   },
   head: ({ match }) => pageTitle(match.context.bootstrap.locale, (t) => t('account.suspended.title')),
   component: SuspendedPage,

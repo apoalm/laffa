@@ -8,7 +8,14 @@ const offers = {
   en: { next: 'ar', text: 'ع', name: 'العربية' },
 } as const
 
-export function LanguageToggle({ locale, onChange }: { locale: Locale; onChange(next: Locale): void }) {
+type LanguageToggleProps = {
+  locale: Locale
+  onChange(next: Locale): void
+  /** Shows a spinner instead of the letters while the choice is being saved. */
+  pending?: boolean
+}
+
+export function LanguageToggle({ locale, onChange, pending }: LanguageToggleProps) {
   const { next, text, name } = offers[locale]
   return (
     <Button
@@ -17,10 +24,11 @@ export function LanguageToggle({ locale, onChange }: { locale: Locale; onChange(
       size="icon"
       lang={next}
       aria-label={name}
+      loading={pending}
       onClick={() => onChange(next)}
       className="text-small font-extrabold"
     >
-      {text}
+      {!pending && text}
     </Button>
   )
 }

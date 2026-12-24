@@ -4,11 +4,16 @@ import { Store } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { readEnv } from '../env'
+import { wrongAppRedirect } from '../features/account/account-access'
 import { useSignOut } from '../features/auth/use-sign-out'
 import { StatusPage } from '../features/layout/status-page'
 import { pageTitle } from '../lib/head'
 
 export const Route = createFileRoute('/wrong-app')({
+  beforeLoad: ({ context }) => {
+    const target = wrongAppRedirect(context.bootstrap.profile)
+    if (target) throw target
+  },
   head: ({ match }) => pageTitle(match.context.bootstrap.locale, (t) => t('wrongApp.title')),
   component: WrongAppPage,
 })

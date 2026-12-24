@@ -14,7 +14,7 @@ describe('saveLocale', () => {
     const updateProfile = vi.fn().mockResolvedValue(undefined)
     await saveLocale('en', { writeCookie, updateProfile })
     expect(writeCookie).toHaveBeenCalledExactlyOnceWith('en')
-    expect(updateProfile).toHaveBeenCalledExactlyOnceWith('en')
+    expect(updateProfile).toHaveBeenCalledExactlyOnceWith('en', expect.any(AbortSignal))
     expect(log).not.toHaveBeenCalled()
   })
 

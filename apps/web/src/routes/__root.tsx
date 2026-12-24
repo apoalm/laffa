@@ -8,9 +8,10 @@ import { type ReactNode, useMemo } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
 import { useLocale } from '../features/locale/use-locale'
-import { bootstrapQuery } from '../lib/bootstrap.functions'
+import { bootstrapQuery } from '../lib/bootstrap-client'
 import { THEME_COLOR, translator } from '../lib/head'
 import { createAppI18n } from '../lib/i18n'
+import { useBootstrapRecovery } from '../lib/use-bootstrap-recovery'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   beforeLoad: async ({ context }) => ({
@@ -34,8 +35,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     }
   },
   shellComponent: Document,
-  component: Outlet,
+  component: Root,
 })
+
+function Root() {
+  useBootstrapRecovery()
+  return <Outlet />
+}
 
 /** Also wraps the error and not-found pages, so they are translated too. */
 function Document({ children }: { children: ReactNode }) {

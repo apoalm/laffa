@@ -3,6 +3,7 @@ import { type ErrorComponentProps, Link, useRouter } from '@tanstack/react-route
 import { SearchX, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { errorCodes, stackFrames } from '../../lib/log'
 import { StatusPage } from './status-page'
 
 export function NotFoundPage() {
@@ -17,8 +18,8 @@ export function NotFoundPage() {
 }
 
 export function ErrorPage({ error, reset }: ErrorComponentProps) {
-  // The router does not report what fails on the server. The cause is left out: it may hold personal data.
-  if (import.meta.env.SSR) console.error('[page] failed:', error instanceof Error ? error.stack : typeof error)
+  // The router does not report what fails on the server.
+  if (import.meta.env.SSR) console.error(`[page] failed: ${errorCodes(error)}\n${stackFrames(error)}`)
 
   const { t } = useTranslation()
   const router = useRouter()

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Bootstrap } from '../../lib/bootstrap'
+import { createQueryClient } from '../../lib/query-client'
 import { useSignOut } from './use-sign-out'
 
 const mocks = vi.hoisted(() => ({
@@ -13,16 +14,14 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('@laffa/api', () => ({ createAuthActions: () => ({ signOut: mocks.signOut }) }))
 vi.mock('../../lib/supabase.browser', () => ({ getBrowserClient: () => ({}) }))
-vi.mock('../../lib/bootstrap.functions', () => ({
-  bootstrapQuery: { queryKey: ['bootstrap'], queryFn: mocks.getBootstrap, staleTime: Infinity },
-}))
+vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
 vi.mock('@tanstack/react-router', () => ({ useRouter: () => mocks.router }))
 
-const signedIn = { locale: 'en', supportPhone: null, profile: { id: 'user-1' } } as Bootstrap
-const guest: Bootstrap = { locale: 'ar', supportPhone: null, profile: null }
+const signedIn = { locale: 'en', supportPhone: null, profile: { id: 'user-1' }, incomplete: false } as Bootstrap
+const guest: Bootstrap = { locale: 'ar', supportPhone: null, profile: null, incomplete: false }
 
 async function signOut(options?: Parameters<typeof useSignOut>[0]) {
-  const queryClient = new QueryClient()
+  const queryClient = createQueryClient()
   queryClient.setQueryData(['bootstrap'], signedIn)
   const { result } = renderHook(() => useSignOut(options), {
     wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
@@ -50,9 +49,11 @@ describe('useSignOut', () => {
     expect(mocks.router.invalidate).toHaveBeenCalledOnce()
   })
 
-  it('drops the profile when the page data cannot be loaded', async () => {
+  it('drops the profile when the page data cannot be loaded, even without a connection', async () => {
+    onlineManager.setOnline(false)
     mocks.getBootstrap.mockRejectedValue(new Error('network'))
-    await expect(signOut()).resolves.toEqual({ ...signedIn, profile: null })
+    await expect(signOut()).resolves.toEqual({ ...signedIn, profile: null, incomplete: true })
+    onlineManager.setOnline(true)
   })
 
   it('can leave for the home page', async () => {

@@ -1,13 +1,13 @@
-import { QueryClient } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 
 import { ErrorPage, NotFoundPage } from './features/layout/fallback-pages'
+import { createQueryClient } from './lib/query-client'
 import { routeTree } from './routeTree.gen'
 
 /** The server calls it for every request, so nothing here may be shared between visitors. */
 export function getRouter() {
-  const queryClient = new QueryClient()
+  const queryClient = createQueryClient()
   const router = createRouter({
     routeTree,
     context: { queryClient },

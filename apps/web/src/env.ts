@@ -13,5 +13,9 @@ export function readEnv(source: Record<string, unknown> = import.meta.env): z.in
   const result = envSchema.safeParse(source)
   if (result.success) return result.data
   const names = [...new Set(result.error.issues.map((issue) => issue.path.join('.')))]
-  throw new Error(`Missing or invalid environment variables: ${names.join(', ')}. See apps/web/.env.example.`)
+  // The server log prints codes, not messages.
+  throw Object.assign(
+    new Error(`Missing or invalid environment variables: ${names.join(', ')}. See apps/web/.env.example.`),
+    { code: `invalid env: ${names.join(', ')}` },
+  )
 }

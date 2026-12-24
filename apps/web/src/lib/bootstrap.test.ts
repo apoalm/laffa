@@ -1,7 +1,7 @@
 import { AppError, type SessionProfile } from '@laffa/shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { loadBootstrap } from './bootstrap'
+import { type Bootstrap, loadBootstrap, mergeBootstrap } from './bootstrap'
 
 const settings = { defaultLocale: 'ar', supportPhone: '+201000000009' } as const
 const profile: SessionProfile = {
@@ -33,13 +33,14 @@ describe('loadBootstrap', () => {
       locale: 'en',
       supportPhone: '+201000000009',
       profile: null,
+      incomplete: false,
     })
     expect(log).not.toHaveBeenCalled()
   })
 
   it('uses the profile language when there is no cookie', async () => {
     const result = await loadBootstrap({ ...guest, getProfile: () => Promise.resolve(profile) })
-    expect(result).toEqual({ locale: 'en', supportPhone: '+201000000009', profile })
+    expect(result).toEqual({ locale: 'en', supportPhone: '+201000000009', profile, incomplete: false })
   })
 
   it('puts the cookie before the profile, and ignores a cookie it does not know', async () => {
@@ -54,6 +55,7 @@ describe('loadBootstrap', () => {
       locale: 'ar',
       supportPhone: null,
       profile: null,
+      incomplete: true,
     })
     expect(log).toHaveBeenCalledOnce()
     expect(log.mock.lastCall?.join(' ')).toMatch(/settings.*network/)
@@ -65,6 +67,7 @@ describe('loadBootstrap', () => {
       locale: 'ar',
       supportPhone: '+201000000009',
       profile: null,
+      incomplete: true,
     })
     expect(log.mock.lastCall?.join(' ')).toMatch(/profile.*unknown/)
   })
@@ -90,7 +93,7 @@ describe('loadBootstrap', () => {
 
   it('stops waiting for each source at its own limit', async () => {
     const result = await loadBootstrap({ ...guest, getSettings: never, getProfile: never }, fast)
-    expect(result).toEqual({ locale: 'ar', supportPhone: null, profile: null })
+    expect(result).toEqual({ locale: 'ar', supportPhone: null, profile: null, incomplete: true })
     expect(log).toHaveBeenCalledTimes(2)
     expect(log.mock.calls.flat().join(' ')).toContain('timeout')
   })
@@ -100,7 +103,26 @@ describe('loadBootstrap', () => {
       { ...guest, getSettings: never, getProfile: () => Promise.resolve(profile) },
       fast,
     )
-    expect(result).toEqual({ locale: 'en', supportPhone: null, profile })
+    expect(result).toEqual({ locale: 'en', supportPhone: null, profile, incomplete: true })
+  })
+
+  it('cancels a source at its limit, and leaves one that answered alone', async () => {
+    const signals: AbortSignal[] = []
+    await loadBootstrap(
+      {
+        ...guest,
+        getSettings: (signal) => {
+          signals.push(signal)
+          return never()
+        },
+        getProfile: (signal) => {
+          signals.push(signal)
+          return Promise.resolve(null)
+        },
+      },
+      fast,
+    )
+    expect(signals.map((signal) => signal.aborted)).toEqual([true, false])
   })
 
   it('waits 2 seconds for the settings and 5 for the profile by default', async () => {
@@ -142,5 +164,28 @@ describe('loadBootstrap', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+})
+
+describe('mergeBootstrap', () => {
+  const failed: Bootstrap = { locale: 'ar', supportPhone: null, profile: null, incomplete: true }
+  const complete: Bootstrap = { locale: 'en', supportPhone: '+201000000009', profile, incomplete: false }
+
+  it('takes a complete answer as it is', () => {
+    expect(mergeBootstrap(failed, complete)).toEqual(complete)
+    expect(mergeBootstrap({ ...failed, profile }, { ...complete, profile: null }).profile).toBeNull()
+  })
+
+  it('adds what a partial answer brings, and never loses what was known', () => {
+    const onlyProfile: Bootstrap = { ...failed, profile }
+    const onlySettings: Bootstrap = { ...failed, supportPhone: '+201000000009' }
+    const both: Bootstrap = { ...failed, supportPhone: '+201000000009', profile }
+    expect(mergeBootstrap(onlyProfile, onlySettings)).toEqual(both)
+    expect(mergeBootstrap(onlySettings, onlyProfile)).toEqual(both)
+    expect(mergeBootstrap(both, failed)).toEqual(both)
+  })
+
+  it('keeps the language until the answer is complete', () => {
+    expect(mergeBootstrap({ ...failed, locale: 'en' }, failed).locale).toBe('en')
   })
 })

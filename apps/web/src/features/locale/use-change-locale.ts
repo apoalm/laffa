@@ -1,26 +1,30 @@
 import type { Locale } from '@laffa/shared'
 import { toast } from '@laffa/ui/components/toaster'
-import { useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { bootstrapQuery } from '../../lib/bootstrap.functions'
+import { changeCachedLocale } from '../../lib/bootstrap-client'
 import { setLocale } from '../../lib/locale.functions'
+
+const mutationKey = ['change-locale']
 
 /** Saves the visitor's choice, then shows the whole page in it without a reload. */
 export function useChangeLocale() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const router = useRouter()
+  // Shared, because a page can offer the language in two places.
+  const pending = useIsMutating({ mutationKey }) > 0
 
-  return async (locale: Locale) => {
-    try {
+  const { mutate: changeLocale } = useMutation({
+    mutationKey,
+    async mutationFn(locale: Locale) {
       await setLocale({ data: locale })
-    } catch {
-      toast.error(t('common.languageFailed'))
-      return
-    }
-    queryClient.setQueryData(bootstrapQuery.queryKey, (current) => current && { ...current, locale })
-    await router.invalidate()
-  }
+      await changeCachedLocale(queryClient, locale)
+      await router.invalidate()
+    },
+    onError: () => toast.error(t('common.languageFailed')),
+  })
+  return { changeLocale, pending }
 }

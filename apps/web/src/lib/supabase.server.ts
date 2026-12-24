@@ -1,15 +1,38 @@
 import { type LaffaClient, toAppError } from '@laffa/api'
 import type { Database } from '@laffa/shared'
 import { createServerClient } from '@supabase/ssr'
+import { createClient } from '@supabase/supabase-js'
 import { getCookies, setCookie, setResponseHeader } from '@tanstack/react-start/server'
 
 import { readEnv } from '../env'
 import { AUTH_COOKIE } from './auth-cookie'
 
+/**
+ * A fetch that ends with the signal. The running request fails, and one started later never settles:
+ * auth-js retries a failed token refresh for 30 seconds, and it would sign the visitor out if we
+ * answered with an error it takes as final.
+ */
+const fetchUntil =
+  (signal: AbortSignal): typeof fetch =>
+  (input, init) => {
+    if (signal.aborted) return new Promise(() => {})
+    return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal })
+  }
+
+/** Reads what everyone may read. It has no session, so it never waits for a token refresh. */
+export function createPublicClient(signal: AbortSignal): LaffaClient {
+  const env = readEnv()
+  return createClient<Database>(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: fetchUntil(signal) },
+  })
+}
+
 /** Belongs to the current request, because it reads the visitor's cookies. Never share it. */
-export function createRequestClient(): LaffaClient {
+export function createRequestClient(signal: AbortSignal): LaffaClient {
   const env = readEnv()
   return createServerClient<Database>(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, {
+    global: { fetch: fetchUntil(signal) },
     cookieOptions: AUTH_COOKIE,
     cookies: {
       getAll: () => Object.entries(getCookies()).map(([name, value]) => ({ name, value })),

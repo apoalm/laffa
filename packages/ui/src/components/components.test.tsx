@@ -405,6 +405,16 @@ describe('LanguageToggle', () => {
     await userEvent.click(button)
     expect(onChange).toHaveBeenCalledWith(next)
   })
+
+  test('keeps its name and ignores presses while the choice is being saved', async () => {
+    const onChange = vi.fn()
+    render(<LanguageToggle locale="ar" onChange={onChange} pending />)
+    const button = screen.getByRole('button', { name: 'English' })
+    expect(button.getAttribute('aria-busy')).toBe('true')
+    expect(button.textContent).toBe('')
+    await userEvent.click(button)
+    expect(onChange).not.toHaveBeenCalled()
+  })
 })
 
 describe('PageHeader', () => {

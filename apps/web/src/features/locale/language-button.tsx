@@ -4,5 +4,6 @@ import { useChangeLocale } from './use-change-locale'
 import { useLocale } from './use-locale'
 
 export function LanguageButton() {
-  return <LanguageToggle locale={useLocale()} onChange={useChangeLocale()} />
+  const { changeLocale, pending } = useChangeLocale()
+  return <LanguageToggle locale={useLocale()} onChange={changeLocale} pending={pending} />
 }

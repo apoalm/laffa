@@ -2,7 +2,7 @@ import { createAuthActions } from '@laffa/api'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 
-import { bootstrapQuery } from '../../lib/bootstrap.functions'
+import { bootstrapQuery, refreshBootstrap } from '../../lib/bootstrap-client'
 import { getBrowserClient } from '../../lib/supabase.browser'
 
 /**
@@ -21,9 +21,12 @@ export function useSignOut({ goHome = false } = {}) {
         // The device is signed out even so: only telling the server failed.
       }
       try {
-        await queryClient.fetchQuery({ ...bootstrapQuery, staleTime: 0 })
+        await refreshBootstrap(queryClient)
       } catch {
-        queryClient.setQueryData(bootstrapQuery.queryKey, (current) => current && { ...current, profile: null })
+        queryClient.setQueryData(
+          bootstrapQuery.queryKey,
+          (current) => current && { ...current, profile: null, incomplete: true },
+        )
       }
       await (goHome ? router.navigate({ to: '/' }) : router.invalidate())
     },
