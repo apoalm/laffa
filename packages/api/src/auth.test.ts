@@ -136,6 +136,16 @@ describe('a failed database request', () => {
   })
 })
 
+describe('a database error code', () => {
+  it.each([401, 500])('wins over http status %i', async (status) => {
+    const { client, rpc } = createFakeClient()
+    const error = databaseError('invite_code_not_found')
+    rpc.mockResolvedValue({ data: null, error, status })
+
+    await expectCode(createAuthActions(client).checkPhone(phone), 'invite_code_not_found', error)
+  })
+})
+
 describe('sendCode', () => {
   it.each([true, false])('asks for an sms, with createUser %s', async (createUser) => {
     const { client, auth } = createFakeClient()
@@ -333,6 +343,20 @@ describe('with the installed supabase-js', () => {
     const actions = createAuthActions(realClient(offline))
 
     await expectCode(actions.checkPhone(phone), 'network')
+  })
+
+  // The HTTP status rules are for database requests. An auth result has no status beside its error.
+  it.each([
+    [401, 'invalid_credentials', 'wrong_password'],
+    // auth-js itself reports 500 to 504 and 520 to 530 as retryable.
+    [500, 'unexpected_failure', 'network'],
+  ] as const)('reads an auth answer %i %s as %s', async (status, errorCode, expected) => {
+    const body = JSON.stringify({ code: status, error_code: errorCode, msg: 'refused' })
+    const actions = createAuthActions(
+      realClient(() => Promise.resolve(new Response(body, { status }))),
+    )
+
+    await expectCode(actions.signIn({ phone, password: 'secret-password' }), expected)
   })
 
   it('maps a password change without a session to not_authenticated', async () => {

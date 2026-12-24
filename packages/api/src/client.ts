@@ -69,6 +69,8 @@ export async function send<T extends { error: unknown; status?: number }>(
     throw toAppError(error)
   }
   if (!result.error) return result as T & { error: null }
+  // A code our database raised says more than the status it came with.
+  if (supabaseCodeOf(result.error) === 'P0001') throw toAppError(result.error)
   const code = appCodeOfStatus(result.status)
   if (code) throw new AppError(code, { cause: result.error })
   throw toAppError(result.error)
