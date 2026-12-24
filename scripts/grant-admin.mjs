@@ -15,7 +15,9 @@ function readInput() {
   }
 
   const url = URL.parse(process.env.SUPABASE_URL ?? '')
-  if (url?.protocol !== 'https:') {
+  // The key must not cross a network in the clear. A local stack has no https.
+  const isLocal = url?.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname)
+  if (url?.protocol !== 'https:' && !isLocal) {
     throw new Error('SUPABASE_URL in .env.admin must be the https URL of the project.')
   }
 
