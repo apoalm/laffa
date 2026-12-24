@@ -145,6 +145,8 @@ create table public.media_probe (id integer, logo_path text references public.me
 grant insert, update on public.media_probe to authenticated;
 create trigger check_logo before insert or update of logo_path on public.media_probe
 for each row execute function private.check_media('logo_path', 'store_logo');
+-- check_media trusts a writer without a session, like a migration.
+set local request.jwt.claims = '';
 insert into public.media_probe values (1, 'store_logo/other.webp');
 
 set local role authenticated;
