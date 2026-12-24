@@ -85,25 +85,35 @@ assertAnswer(await phoneStatus(REGISTERED, { ip }), 200, 'a call with an ip')
 assert.equal(await countAllowed(() => phoneStatus(REGISTERED, { ip })), LIMIT, 'calls allowed from one ip')
 console.log(`ok - ${LIMIT} calls allowed from one ip, although they came in parallel`)
 
+// Expected statuses, for the registered phone and the new one.
+const REFUSED = '400 and 400'
+const ANSWERED = '200 and 202'
+
 const attacks = {
-  'cast': { query: { select: 'pgrst_scalar::integer' } },
-  'cast through a json path': { query: { select: 'pgrst_scalar->>0::integer' } },
-  'like filter that fails on new': { query: { 'pgrst_scalar->>0': 'like.ne\\' } },
-  'like filter that fails on registered': { query: { 'pgrst_scalar->>0': 'like.registere\\' } },
-  'single object': { headers: { Accept: 'application/vnd.pgrst.object+json' } },
-  'rollback preference': { headers: { Prefer: 'tx=rollback' } },
-  'exact count': { headers: { Prefer: 'count=exact' } },
-  'exact count past the end': { query: { offset: '1' }, headers: { Prefer: 'count=exact' } },
-  'GET': { method: 'GET' },
+  'cast': { expected: REFUSED, query: { select: 'pgrst_scalar::integer' } },
+  'cast through a json path': { expected: REFUSED, query: { select: 'pgrst_scalar->>0::integer' } },
+  'like filter that fails on new': { expected: ANSWERED, query: { 'pgrst_scalar->>0': 'like.ne\\' } },
+  'like filter that fails on registered': { expected: ANSWERED, query: { 'pgrst_scalar->>0': 'like.registere\\' } },
+  'single object': { expected: ANSWERED, headers: { Accept: 'application/vnd.pgrst.object+json' } },
+  'rollback preference': { expected: ANSWERED, headers: { Prefer: 'tx=rollback' } },
+  'exact count': { expected: ANSWERED, headers: { Prefer: 'count=exact' } },
+  'exact count past the end': { expected: ANSWERED, query: { offset: '1' }, headers: { Prefer: 'count=exact' } },
+  'GET': { expected: '405 and 405', method: 'GET' },
 }
 
 let failures = 0
-for (const [name, options] of Object.entries(attacks)) {
+for (const [name, { expected, ...options }] of Object.entries(attacks)) {
   const targets = [REGISTERED, NEW].map((target) => ({ target, ip: nextIp() }))
   const send = ({ target, ip }) => phoneStatus(target, { ...options, ip })
   const responses = await Promise.all(targets.map(send))
   const statuses = responses.map((response) => response.status).join(' and ')
 
+  // Two equal gateway errors would prove nothing.
+  if (statuses !== expected) {
+    failures += 1
+    console.log(`NOT OK - ${name}: expected ${expected}, got ${statuses}`)
+    continue
+  }
   if (visible(responses[0]) === visible(responses[1])) {
     console.log(`ok - ${name}: same response for both phones (${statuses})`)
     continue
@@ -114,4 +124,4 @@ for (const [name, options] of Object.entries(attacks)) {
   if (!counted) failures += 1
   console.log(`${counted ? 'ok' : 'NOT OK'} - ${name}: answers (${statuses}), calls allowed ${allowed.join(' and ')}`)
 }
-assert.equal(failures, 0, 'an attack gets answers that are not counted')
+assert.equal(failures, 0, 'attacks that are not counted, or have an unexpected status')

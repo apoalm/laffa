@@ -89,7 +89,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      complete_registration: {
+        Args: {
+          p_full_name: string
+          p_invite_code?: string
+          p_locale: Database["public"]["Enums"]["app_locale"]
+          p_role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: {
+          created_at: string
+          full_name: string | null
+          id: string
+          invite_code: string
+          invited_by: string | null
+          locale: Database["public"]["Enums"]["app_locale"] | null
+          phone: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          status: Database["public"]["Enums"]["account_status"]
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      grant_admin: { Args: { p_phone: string }; Returns: undefined }
+      phone_status: { Args: { p_phone: string }; Returns: undefined }
     }
     Enums: {
       account_status:
