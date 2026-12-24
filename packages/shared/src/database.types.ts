@@ -549,6 +549,96 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"prescription_images": {
+                  Row: {
+                    "created_at": string,"image_path": string,"request_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"image_path": string,"request_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"image_path"?: string,"request_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prescription_images_image_path_fkey"
+      columns: ["image_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "prescription_images_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "prescription_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prescription_quote_items": {
+                  Row: {
+                    "created_at": string,"id": number,"is_available": boolean,"name": string,"pieces": number,"position": number,"request_id": string,"unit_price_cents": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"is_available"?: boolean,"name": string,"pieces": number,"position"?: number,"request_id": string,"unit_price_cents"?: number | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"is_available"?: boolean,"name"?: string,"pieces"?: number,"position"?: number,"request_id"?: string,"unit_price_cents"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prescription_quote_items_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "prescription_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prescription_requests": {
+                  Row: {
+                    "address_id": string | null,"created_at": string,"customer_id": string,"customer_name": string,"customer_note": string | null,"delivery_fee_cents": number,"id": string,"number": number,"order_id": string | null,"pharmacist_note": string | null,"quoted_at": string | null,"status": Database["public"]['Enums']["prescription_status"],"store_id": string,"store_name": string,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_id"?: string | null,"created_at"?: string,"customer_id": string,"customer_name": string,"customer_note"?: string | null,"delivery_fee_cents": number,"id"?: string,"number"?: number,"order_id"?: string | null,"pharmacist_note"?: string | null,"quoted_at"?: string | null,"status"?: Database["public"]['Enums']["prescription_status"],"store_id": string,"store_name": string,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                  }
+                  Update: {
+                    "address_id"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"customer_note"?: string | null,"delivery_fee_cents"?: number,"id"?: string,"number"?: number,"order_id"?: string | null,"pharmacist_note"?: string | null,"quoted_at"?: string | null,"status"?: Database["public"]['Enums']["prescription_status"],"store_id"?: string,"store_name"?: string,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prescription_requests_address_id_fkey"
+      columns: ["address_id"]
+isOneToOne: false
+      referencedRelation: "customer_addresses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prescription_requests_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prescription_requests_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prescription_requests_store_id_fkey"
+      columns: ["store_id"]
+isOneToOne: false
+      referencedRelation: "stores"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "prescription_requests_zone_id_fkey"
+      columns: ["zone_id"]
+isOneToOne: false
+      referencedRelation: "zones"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"product_option_groups": {
                   Row: {
                     "created_at": string,"id": string,"max_select": number,"min_select": number,"name": string,"name_en": string | null,"position": number,"product_id": string,"store_id": string,"updated_at": string
@@ -659,6 +749,122 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "media"
       referencedColumns: ["path"]
+    }
+                  ]
+                },"service_request_contacts": {
+                  Row: {
+                    "address_label": string,"created_at": string,"floor": string | null,"landmark": string | null,"latitude": number | null,"longitude": number | null,"phone": string,"request_id": string,"street": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_label": string,"created_at"?: string,"floor"?: string | null,"landmark"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"phone": string,"request_id": string,"street": string
+                  }
+                  Update: {
+                    "address_label"?: string,"created_at"?: string,"floor"?: string | null,"landmark"?: string | null,"latitude"?: number | null,"longitude"?: number | null,"phone"?: string,"request_id"?: string,"street"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_request_contacts_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: true
+      referencedRelation: "service_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"service_request_photos": {
+                  Row: {
+                    "created_at": string,"photo_path": string,"request_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"photo_path": string,"request_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"photo_path"?: string,"request_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_request_photos_photo_path_fkey"
+      columns: ["photo_path"]
+isOneToOne: false
+      referencedRelation: "media"
+      referencedColumns: ["path"]
+    },{
+      foreignKeyName: "service_request_photos_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "service_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"service_request_status_history": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"from_status": Database["public"]['Enums']["service_status"] | null,"id": number,"reason": string | null,"request_id": string,"to_status": Database["public"]['Enums']["service_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["service_status"] | null,"id"?: never,"reason"?: string | null,"request_id": string,"to_status": Database["public"]['Enums']["service_status"]
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"from_status"?: Database["public"]['Enums']["service_status"] | null,"id"?: never,"reason"?: string | null,"request_id"?: string,"to_status"?: Database["public"]['Enums']["service_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_request_status_history_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_request_status_history_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "service_requests"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"service_requests": {
+                  Row: {
+                    "cancelled_from": Database["public"]['Enums']["service_status"] | null,"center_id": number,"completed_at": string | null,"craftsman_id": string | null,"craftsman_name": string | null,"craftsman_phone": string | null,"created_at": string,"customer_id": string,"customer_name": string,"description": string,"id": string,"number": number,"quote_cents": number | null,"quote_note": string | null,"scheduled_on": string | null,"scheduled_period": Database["public"]['Enums']["day_period"] | null,"status": Database["public"]['Enums']["service_status"],"status_reason": string | null,"timing": Database["public"]['Enums']["service_timing"],"trade_id": number,"updated_at": string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_from"?: Database["public"]['Enums']["service_status"] | null,"center_id": number,"completed_at"?: string | null,"craftsman_id"?: string | null,"craftsman_name"?: string | null,"craftsman_phone"?: string | null,"created_at"?: string,"customer_id": string,"customer_name": string,"description": string,"id"?: string,"number"?: number,"quote_cents"?: number | null,"quote_note"?: string | null,"scheduled_on"?: string | null,"scheduled_period"?: Database["public"]['Enums']["day_period"] | null,"status"?: Database["public"]['Enums']["service_status"],"status_reason"?: string | null,"timing": Database["public"]['Enums']["service_timing"],"trade_id": number,"updated_at"?: string,"zone_id": number,"zone_name_ar": string,"zone_name_en": string
+                  }
+                  Update: {
+                    "cancelled_from"?: Database["public"]['Enums']["service_status"] | null,"center_id"?: number,"completed_at"?: string | null,"craftsman_id"?: string | null,"craftsman_name"?: string | null,"craftsman_phone"?: string | null,"created_at"?: string,"customer_id"?: string,"customer_name"?: string,"description"?: string,"id"?: string,"number"?: number,"quote_cents"?: number | null,"quote_note"?: string | null,"scheduled_on"?: string | null,"scheduled_period"?: Database["public"]['Enums']["day_period"] | null,"status"?: Database["public"]['Enums']["service_status"],"status_reason"?: string | null,"timing"?: Database["public"]['Enums']["service_timing"],"trade_id"?: number,"updated_at"?: string,"zone_id"?: number,"zone_name_ar"?: string,"zone_name_en"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_requests_center_id_fkey"
+      columns: ["center_id"]
+isOneToOne: false
+      referencedRelation: "centers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_requests_craftsman_id_fkey"
+      columns: ["craftsman_id"]
+isOneToOne: false
+      referencedRelation: "craftsmen"
+      referencedColumns: ["profile_id"]
+    },{
+      foreignKeyName: "service_requests_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_requests_trade_id_fkey"
+      columns: ["trade_id"]
+isOneToOne: false
+      referencedRelation: "trades"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "service_requests_zone_id_fkey"
+      columns: ["zone_id"]
+isOneToOne: false
+      referencedRelation: "zones"
+      referencedColumns: ["id"]
     }
                   ]
                 },"store_categories": {
@@ -865,7 +1071,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","banner_target": "store"|"section"|"coupon","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","delivery_failure": "refused"|"absent"|"no_answer","discount_type": "percent"|"amount","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","offer_target": "product"|"category"|"store"|"order","order_status": "pending"|"accepted"|"driver_assigned"|"picked_up"|"delivered"|"rejected"|"cancelled"|"failed","sale_unit": "piece"|"kg","section_kind": "products"|"service","subscription_status": "trial"|"active"|"expired"
+            "account_status": "incomplete"|"pending"|"active"|"rejected"|"suspended","app_locale": "ar"|"en","app_role": "customer"|"merchant"|"driver"|"craftsman"|"admin","banner_target": "store"|"section"|"coupon","brand_color": "yellow"|"orange"|"purple"|"teal"|"navy","center_status": "hidden"|"coming_soon"|"active","day_period": "morning"|"afternoon"|"evening","delivery_failure": "refused"|"absent"|"no_answer","discount_type": "percent"|"amount","media_kind": "store_logo"|"store_cover"|"product_image"|"section_image"|"trade_image"|"banner_image"|"craftsman_photo"|"id_card"|"selfie"|"prescription"|"topup_receipt"|"complaint_photo"|"service_photo","offer_target": "product"|"category"|"store"|"order","order_status": "pending"|"accepted"|"driver_assigned"|"picked_up"|"delivered"|"rejected"|"cancelled"|"failed","prescription_status": "pending"|"quoted"|"accepted"|"declined"|"rejected"|"cancelled","sale_unit": "piece"|"kg","section_kind": "products"|"service","service_status": "pending"|"accepted"|"quoted"|"approved"|"completed"|"rejected_after_quote"|"cancelled","service_timing": "now"|"scheduled","subscription_status": "trial"|"active"|"expired"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -981,7 +1187,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"banner_target": ["store", "section", "coupon"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"delivery_failure": ["refused", "absent", "no_answer"],"discount_type": ["percent", "amount"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"offer_target": ["product", "category", "store", "order"],"order_status": ["pending", "accepted", "driver_assigned", "picked_up", "delivered", "rejected", "cancelled", "failed"],"sale_unit": ["piece", "kg"],"section_kind": ["products", "service"],"subscription_status": ["trial", "active", "expired"]
+            "account_status": ["incomplete", "pending", "active", "rejected", "suspended"],"app_locale": ["ar", "en"],"app_role": ["customer", "merchant", "driver", "craftsman", "admin"],"banner_target": ["store", "section", "coupon"],"brand_color": ["yellow", "orange", "purple", "teal", "navy"],"center_status": ["hidden", "coming_soon", "active"],"day_period": ["morning", "afternoon", "evening"],"delivery_failure": ["refused", "absent", "no_answer"],"discount_type": ["percent", "amount"],"media_kind": ["store_logo", "store_cover", "product_image", "section_image", "trade_image", "banner_image", "craftsman_photo", "id_card", "selfie", "prescription", "topup_receipt", "complaint_photo", "service_photo"],"offer_target": ["product", "category", "store", "order"],"order_status": ["pending", "accepted", "driver_assigned", "picked_up", "delivered", "rejected", "cancelled", "failed"],"prescription_status": ["pending", "quoted", "accepted", "declined", "rejected", "cancelled"],"sale_unit": ["piece", "kg"],"section_kind": ["products", "service"],"service_status": ["pending", "accepted", "quoted", "approved", "completed", "rejected_after_quote", "cancelled"],"service_timing": ["now", "scheduled"],"subscription_status": ["trial", "active", "expired"]
           }
         }
 } as const
