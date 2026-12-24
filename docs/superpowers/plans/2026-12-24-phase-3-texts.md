@@ -121,7 +121,7 @@
 | `wrongRole.hint` | مينفعش يتغيّر بعد ما تبعت بياناتك. | It can’t change after you send your details. |
 | `wrongRole.submit` | غيّر | Change |
 
-`pending.*` زي ما هي. و`rejected.title` القديمة تفضل عنوان الصفحة، و`rejected.body` و`rejected.unchanged` يتشالوا، لأن السبب بقى ظاهر في الفورم.
+`pending.*` زي ما هي. و`rejected.*` القديمة اتشالت، لأن السبب بقى ظاهر في الفورم، وعنوان الصفحتين في المتصفح بقى "بيانات شغلك".
 
 ### القايمة (`admin.nav`)
 

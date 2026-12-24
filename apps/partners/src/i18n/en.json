@@ -18,9 +18,6 @@
     "body": "We’re reviewing your account now. You can start working as soon as we approve it.",
     "unchanged": "We’re still reviewing your account."
   },
-  "rejected": {
-    "title": "Your account wasn’t approved"
-  },
   "wrongApp": {
     "title": "This number belongs to a customer account",
     "body": "This site is for Laffa’s partners only. To place an order, use the customer site.",

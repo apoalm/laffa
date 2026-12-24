@@ -8,7 +8,7 @@ export const Route = createFileRoute('/rejected')({
   // The browser reads the data of a partner itself. The server only decides who may see the page.
   ssr: 'data-only',
   beforeLoad: guard,
-  head: ({ match }) => pageTitle(match.context.bootstrap.locale, (t) => t('rejected.title')),
+  head: ({ match }) => pageTitle(match.context.bootstrap.locale, (t) => t('application.title')),
   pendingComponent: () => <ApplicationSkeleton />,
   component: Rejected,
 })
