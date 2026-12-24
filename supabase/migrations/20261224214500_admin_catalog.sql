@@ -69,10 +69,16 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  center_status public.center_status;
 begin
-  -- the lock makes two admins who close the last two zones, or one who opens the center, take turns.
-  perform 1 from public.centers as c where c.id = old.center_id and c.status = 'active' for no key update;
-  if found and not exists (select 1 from public.zones as z where z.center_id = old.center_id and z.is_active) then
+  -- the lock makes two admins who close the last two zones take turns. it does not ask for the status first:
+  -- another admin may be opening this center right now, and this transaction would not see that yet.
+  select c.status into center_status from public.centers as c where c.id = old.center_id for no key update;
+
+  if center_status = 'active'
+    and not exists (select 1 from public.zones as z where z.center_id = old.center_id and z.is_active)
+  then
     raise exception 'center_needs_zone' using errcode = 'P0001';
   end if;
   return null;
