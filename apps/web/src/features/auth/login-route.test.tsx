@@ -352,6 +352,31 @@ describe('another user takes over the browser', () => {
   })
 })
 
+describe('/account', () => {
+  const GUEST = 'You’re browsing as a guest'
+
+  it('does not take a customer for a guest when the account did not load', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(null, true))
+    const router = await open('/account')
+    await title('Something went wrong')
+    expect(screen.queryByText(GUEST)).toBeNull()
+    expect(router.state.location.href).toBe('/account')
+    // The page asks again by itself once.
+    await waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledTimes(2))
+    mocks.getBootstrap.mockResolvedValue(answer(account('active')))
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await title('Account')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+  })
+
+  it('is the page of a guest if only the settings failed', async () => {
+    mocks.getBootstrap.mockResolvedValue({ ...answer(null), settingsKnown: false })
+    await open('/account')
+    await title('Account')
+    expect(screen.getByText(GUEST)).toBeTruthy()
+  })
+})
+
 describe('/wrong-app', () => {
   it.each(['/wrong-app', '/login'])('signs out a partner who comes from %s still signed in', async (href) => {
     mocks.getBootstrap.mockResolvedValue(answer(account('active', 'driver')))

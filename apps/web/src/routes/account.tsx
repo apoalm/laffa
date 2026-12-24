@@ -1,8 +1,10 @@
 import { Button } from '@laffa/ui/components/button'
 import { PageHeader } from '@laffa/ui/components/page-header'
 import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
+import { ConnectionProblem } from '@laffa/web-core/components/connection-problem'
 import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { Page } from '@laffa/web-core/components/page'
+import { isAccountUnknown } from '@laffa/web-core/lib/bootstrap'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
@@ -23,8 +25,10 @@ export const Route = createFileRoute('/account')({
 
 function AccountPage() {
   const { t } = useTranslation()
-  const { profile } = Route.useRouteContext({ select: (context) => context.bootstrap })
+  const bootstrap = Route.useRouteContext({ select: (context) => context.bootstrap })
   const signOut = useSignOut()
+  if (isAccountUnknown(bootstrap)) return <ConnectionProblem />
+  const { profile } = bootstrap
   return (
     <Page>
       <PageHeader title={t('account.title')} backLabel={t('common.back')} end={<LanguageButton />} />
