@@ -358,12 +358,12 @@ describe('OtpInput', () => {
     expect(input.getAttribute('autocomplete')).toBe('one-time-code')
   })
 
-  test.each(['٤٨٢١٩٣', '۴۸۲۱۹۳', '482 193'])('completes with Latin digits when %s is pasted', async (text) => {
-    const onComplete = vi.fn()
-    render(<Otp onComplete={onComplete} />)
+  test.each(['٤٨٢١٩٣', '۴۸۲۱۹۳', '482 193'])('takes Latin digits when %s is pasted', (text) => {
+    const onChange = vi.fn()
+    render(<Otp onChange={onChange} />)
     fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { getData: () => text } })
-    await waitFor(() => expect(onComplete).toHaveBeenCalledWith('482193'))
-    expect(onComplete).toHaveBeenCalledOnce()
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('482193')
+    expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('482193')
   })
 
   test('turns typed Arabic digits into Latin ones and drops everything else', async () => {

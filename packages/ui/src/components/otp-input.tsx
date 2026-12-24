@@ -17,7 +17,6 @@ type OtpInputProps = Pick<
   'aria-label': string
   value: string
   onChange(value: string): void
-  onComplete?(value: string): void
   invalid?: boolean
   disabled?: boolean
   ref?: Ref<HTMLInputElement>
