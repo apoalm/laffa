@@ -36,6 +36,8 @@ async function callAsAdmin(method: string, path: string, body?: object): Promise
     redirect: 'error',
     signal: AbortSignal.timeout(15_000),
   })
+  // The login is already gone.
+  if (method === 'DELETE' && response.status === 404) return null
   const text = await response.text()
   if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status} ${text}`)
   return text ? JSON.parse(text) : null

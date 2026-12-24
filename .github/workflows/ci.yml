@@ -43,10 +43,13 @@ jobs:
       # Docker binds 54321 and 54322. Linux may already have given them to an outgoing connection.
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # Applies every migration. Auth, the data API and its gateway stay for the HTTP test, and profiles follow auth.users.
+      # It ends by printing the local keys, so its output is shown only if it fails.
       - name: Start the local database
-        run: >-
-          pnpm supabase start --exclude
-          realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        shell: bash
+        run: |
+          pnpm supabase start --exclude \
+            realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
+            > "$RUNNER_TEMP/start.log" 2>&1 || { cat "$RUNNER_TEMP/start.log"; exit 1; }
       - run: pnpm supabase test db
       # The pgTAP tests roll back, so this starts from an empty project.
       - name: Test phone_status over HTTP
@@ -92,10 +95,13 @@ jobs:
       - run: pnpm exec playwright install --only-shell chromium
       # Docker binds 54321 and 54322. Linux may already have given them to an outgoing connection.
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      # It ends by printing the local keys, so its output is shown only if it fails.
       - name: Start the local stack
-        run: >-
-          pnpm supabase start --exclude
-          realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        shell: bash
+        run: |
+          pnpm supabase start --exclude \
+            realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
+            > "$RUNNER_TEMP/start.log" 2>&1 || { cat "$RUNNER_TEMP/start.log"; exit 1; }
       # Playwright builds both sites for this stack and serves them. The keys stay inside this step.
       - name: Test the sites in a browser
         shell: bash
