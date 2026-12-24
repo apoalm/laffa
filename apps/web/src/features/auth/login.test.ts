@@ -319,6 +319,51 @@ describe('other tabs', () => {
     expect(useLoginStore.getState()).toMatchObject({ phone: PHONE, choosingPassword: true })
   })
 
+  /** A code for a new password was right, but the account does not load, also not when the tab is seen again. */
+  async function stuckAfterCode() {
+    await open('/', '/login?redirect=%2Faccount')
+    await change('phone')
+    useLoginStore.setState({ phone: PHONE })
+    await change('password')
+    await change('forgot')
+    mocks.auth.verifyOtp.mockImplementation(async () => {
+      emit('SIGNED_IN', { user: { id: 'user-1' } })
+      return { error: null }
+    })
+    mocks.getBootstrap.mockResolvedValue(answer(null, true))
+    await login.actions.verifyCode({ phone: PHONE, code: '123456', sentAt: Date.now() })
+    await expect(login.onVerified('new-password')).rejects.toMatchObject({ code: 'network' })
+    const asked = mocks.getBootstrap.mock.calls.length
+    emit('SIGNED_IN', { user: { id: 'user-1' } })
+    await vi.waitFor(() => expect(mocks.getBootstrap.mock.calls.length).toBeGreaterThan(asked))
+    await settled()
+    await settle()
+  }
+
+  it('still asks for the new password after the account failed to load twice', async () => {
+    await stuckAfterCode()
+    mocks.getBootstrap.mockResolvedValue(answer(account('active')))
+    emit('SIGNED_IN', { user: { id: 'user-1' } })
+    await vi.waitFor(() => expect(step()).toBe('new-password'))
+    expect(useLoginStore.getState()).toMatchObject({ phone: PHONE, choosingPassword: true })
+  })
+
+  it.each([
+    ['', false],
+    [', after the first one signed out', true],
+  ])('never asks another user for a new password%s', async (_, signedOutFirst) => {
+    await stuckAfterCode()
+    if (signedOutFirst) emit('SIGNED_OUT', null)
+    mocks.getBootstrap.mockResolvedValue(answer(account('active', 'customer', 'user-2')))
+    emit('SIGNED_IN', { user: { id: 'user-2' } })
+    await vi.waitFor(() => expect(cached()).toMatchObject({ profile: { id: 'user-2' } }))
+    await settled()
+    await settle()
+    expect(step()).not.toBe('new-password')
+    expect(useLoginStore.getState()).toMatchObject({ phone: null, choosingPassword: false })
+    if (!signedOutFirst) expect(href()).toBe('/account')
+  })
+
   it('forgets the form when somebody else signs in instead', async () => {
     await open('/login?step=phone&redirect=%2Faccount')
     useLoginStore.setState({ phone: PHONE, choosingPassword: true })
@@ -355,6 +400,26 @@ describe('other tabs', () => {
     await settled()
     expect(invalidate).not.toHaveBeenCalled()
     expect(step()).toBe('profile')
+  })
+
+  it('asks about an unfinished account on the name step only, once in 30 seconds', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('incomplete')))
+    await open('/login?step=profile&redirect=%2Faccount')
+    const now = vi.spyOn(Date, 'now')
+    const seenAgain = async (seconds: number) => {
+      now.mockReturnValue(1_800_000_000_000 + seconds * 1000)
+      mocks.getBootstrap.mockClear()
+      emit('SIGNED_IN', { user: { id: 'user-1' } })
+      await settled()
+      return mocks.getBootstrap.mock.calls.length
+    }
+    expect(await seenAgain(0)).toBe(1)
+    expect(await seenAgain(1)).toBe(0)
+    expect(await seenAgain(29)).toBe(0)
+    expect(await seenAgain(31)).toBe(1)
+    await router.navigate({ to: '/' })
+    expect(await seenAgain(90)).toBe(0)
+    now.mockRestore()
   })
 
   it('never asks twice at once', async () => {

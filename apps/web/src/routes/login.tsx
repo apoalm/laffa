@@ -41,12 +41,13 @@ function LoginPage() {
   const router = useRouter()
   const navigate = useNavigate()
   const login = useMemo(() => createLogin(router, queryClient), [router, queryClient])
-  const { phone, codesSentAt } = useLoginStore()
+  const { phone, codesSentAt, form } = useLoginStore()
 
   if (isProfileUnknown(step, bootstrap)) return <ConnectionProblem />
   return (
     <Page>
       <LoginFlow
+        key={form}
         {...login}
         surface="customer"
         step={step ?? 'welcome'}

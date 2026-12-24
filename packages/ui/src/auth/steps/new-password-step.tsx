@@ -9,7 +9,7 @@ import { PasswordInput } from '../../components/password-input'
 import { callsInSession } from '../session-turns'
 import { AccountField, StepForm } from '../step-form'
 import { useFieldError } from '../use-field-error'
-import { useTask } from '../use-task'
+import { useIsShown, useTask } from '../use-task'
 
 type NewPasswordStepProps = {
   phone: string | null
@@ -20,6 +20,7 @@ type NewPasswordStepProps = {
 export function NewPasswordStep({ phone, actions, onSaved }: NewPasswordStepProps) {
   const { t } = useTranslation('shared')
   const fieldError = useFieldError()
+  const isShown = useIsShown()
   const { running, error, run } = useTask<'submit'>()
   const form = useForm({ resolver: zodResolver(newPasswordFormSchema) })
 
@@ -27,7 +28,7 @@ export function NewPasswordStep({ phone, actions, onSaved }: NewPasswordStepProp
     run(
       'submit',
       async () => {
-        if (await callsInSession(() => actions.setPassword(password))) await onSaved()
+        if (await callsInSession(isShown, () => actions.setPassword(password))) await onSaved()
       },
       { weak_password: () => form.setError('password', { message: 'weak_password' }, { shouldFocus: true }) },
     ),

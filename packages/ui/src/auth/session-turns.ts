@@ -1,12 +1,19 @@
 import type { AuthActions } from '@laffa/api'
+import { AppError } from '@laffa/shared'
 
 // A device has one session, and Supabase saves it whenever a call that uses it ends. Two calls at once
 // could undo each other, and an answer can come after the visitor has moved on. So every call that
 // touches the session waits here for the one before it, and the rules for late answers live here.
 // Browser only: the state belongs to the page, not to one screen.
 
+/** A call that takes longer ends as a network error, so that the next one can start. */
+const CALL_LIMIT_MS = 20_000
+
 let lastTurn: Promise<unknown> = Promise.resolve()
-let timesClosed = 0
+/** True while the session belongs to a sign-in that was in time. */
+let isOpen = false
+/** Aborts when the session is closed. Each session has its own. */
+let closing = new AbortController()
 
 function inTurn<T>(call: () => Promise<T>): Promise<T> {
   const turn = lastTurn.then(call)
@@ -14,17 +21,41 @@ function inTurn<T>(call: () => Promise<T>): Promise<T> {
   return turn
 }
 
+/** Waits for a call up to the limit. `onLate` runs if the call works after that. */
+function inTime(call: Promise<void>, onLate?: () => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let isLate = false
+    const timer = setTimeout(() => {
+      isLate = true
+      reject(new AppError('network'))
+    }, CALL_LIMIT_MS)
+    call.then(
+      () => {
+        clearTimeout(timer)
+        if (isLate) onLate?.()
+        else resolve()
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}
+
 async function signOut(actions: AuthActions) {
+  isOpen = false
   try {
-    await actions.signOut()
+    await inTime(actions.signOut())
   } catch {
     // The device is signed out even so.
   }
 }
 
-/** Signs out this device, after the running call. What `callsInSession` still has to do is dropped. */
+/** Signs out this device. A running save is not waited for, and what comes after it is dropped. */
 export function closeSession(actions: AuthActions): Promise<void> {
-  timesClosed += 1
+  closing.abort()
+  closing = new AbortController()
   return inTurn(() => signOut(actions))
 }
 
@@ -33,23 +64,33 @@ export function closeSession(actions: AuthActions): Promise<void> {
  * closed again, before any other call can start, so a newer one is never touched.
  */
 export function openSession(call: () => Promise<void>, actions: AuthActions, isShown: () => boolean): Promise<boolean> {
+  // Nobody waits for this answer any more, but it still signed in. A newer session is left alone.
+  const undo = () => void inTurn(async () => (isOpen ? undefined : signOut(actions)))
+
   return inTurn(async () => {
     if (!isShown()) return false
-    await call()
-    if (isShown()) return true
+    isOpen = false
+    await inTime(call(), undo)
+    if (isShown()) return (isOpen = true)
     await signOut(actions)
     return false
   })
 }
 
-/** Makes calls that need the session, in order. Returns false if the session was closed meanwhile. */
-export async function callsInSession(...calls: (() => Promise<void>)[]): Promise<boolean> {
-  const started = timesClosed
-  const isOpen = () => timesClosed === started
+/**
+ * Makes calls that need the session, in order. Returns false if the session was closed meanwhile. No
+ * call starts once the screen is gone: the session may be somebody else's by then.
+ */
+export async function callsInSession(isShown: () => boolean, ...calls: (() => Promise<void>)[]): Promise<boolean> {
+  const { signal } = closing
+  const closed = new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
   for (const call of calls) {
-    await inTurn(async () => {
-      if (isOpen()) await call()
+    const started = await inTurn(async () => {
+      if (signal.aborted || !isShown()) return false
+      await Promise.race([inTime(call()), closed])
+      return true
     })
+    if (!started) return false
   }
-  return isOpen()
+  return !signal.aborted
 }

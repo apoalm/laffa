@@ -4,9 +4,11 @@ import { create } from 'zustand'
 type LoginState = LoginSession & {
   /** A code for a new password was right. Until it is chosen, the sign-in page asks for nothing else. */
   choosingPassword: boolean
+  /** Changes when the form starts over, so that nothing of the last visitor stays in it. */
+  form: number
 }
 
-const EMPTY: LoginState = { phone: null, codesSentAt: {}, choosingPassword: false }
+const EMPTY: LoginState = { phone: null, codesSentAt: {}, choosingPassword: false, form: 0 }
 
 /**
  * In memory only: a phone number must not reach the URL or the storage. The server never writes to it,
@@ -17,4 +19,4 @@ export const useLoginStore = create<LoginState>(() => EMPTY)
 export const rememberCode = (phone: string, sentAt: number) =>
   useLoginStore.setState(({ codesSentAt }) => ({ codesSentAt: { ...codesSentAt, [phone]: sentAt } }))
 
-export const resetLogin = () => useLoginStore.setState(EMPTY)
+export const resetLogin = () => useLoginStore.setState(({ form }) => ({ ...EMPTY, form: form + 1 }))

@@ -13,7 +13,7 @@ import { RadioGroup, RadioGroupItem } from '../../components/radio-group'
 import { callsInSession } from '../session-turns'
 import { AccountField, StepForm } from '../step-form'
 import { useFieldError } from '../use-field-error'
-import { useTask } from '../use-task'
+import { useIsShown, useTask } from '../use-task'
 
 type ProfileStepProps = {
   surface: Surface
@@ -28,6 +28,7 @@ const PARTNER_ROLES = ['merchant', 'driver', 'craftsman'] as const
 export function ProfileStep({ surface, phone, locale, actions, onRegistered }: ProfileStepProps) {
   const { t } = useTranslation('shared')
   const fieldError = useFieldError()
+  const isShown = useIsShown()
   const { running, error, run } = useTask<'submit'>()
   const schema = useMemo(() => registrationFormSchema(surface), [surface])
   const form = useForm({
@@ -47,6 +48,7 @@ export function ProfileStep({ surface, phone, locale, actions, onRegistered }: P
       'submit',
       async () => {
         const signedIn = await callsInSession(
+          isShown,
           () => actions.setPassword(password),
           () => actions.completeRegistration({ ...account, locale }),
         )
