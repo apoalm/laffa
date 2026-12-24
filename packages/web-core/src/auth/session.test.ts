@@ -165,6 +165,31 @@ describe('with the real Supabase client', () => {
     expect(requests.length).toBe(sent)
   })
 
+  it('keeps the session when its refresh meets the rate limit, and tries again', async () => {
+    await signInAs('user-1')
+    stored.set('auth', JSON.stringify({ ...session('user-1'), expires_at: 1 }))
+    const saving = actions.setPassword({ userId: 'user-1', password: 'secret123' })
+    const tooMany = { error_code: 'over_request_rate_limit', msg: 'no' }
+    ;(await requestTo('refresh_token')).answer(tooMany, 429)
+    const second = await requestTo('refresh_token', 2)
+    expect(storedUser()).toBe('user-1')
+    second.answer(session('user-1'))
+    ;(await requestTo('/user')).answer({ id: 'user-1' })
+    await saving
+    expect(storedUser()).toBe('user-1')
+  })
+
+  it('still says "too many tries" for a sign-in and a code', async () => {
+    const tooMany = { error_code: 'over_request_rate_limit', msg: 'no' }
+    const signIn = actions.signIn({ phone: '+201012345678', password: 'secret123' }).catch((error: unknown) => error)
+    ;(await requestTo('/token')).answer(tooMany, 429)
+    expect(await signIn).toMatchObject({ code: 'too_many_requests' })
+    const code = actions.sendCode('+201012345678', { createUser: true }).catch((error: unknown) => error)
+    ;(await requestTo('/otp')).answer(tooMany, 429)
+    expect(await code).toMatchObject({ code: 'too_many_requests' })
+    expect(requests).toHaveLength(2)
+  })
+
   const phone = '+201012345678'
   const userId = 'user-1'
   it.each([

@@ -48,6 +48,7 @@ describe('toAppError', () => {
     [authError('invalid_jwt', 400), 'not_authenticated'],
     [authError('no_authorization', 401), 'not_authenticated'],
     [authError('user_not_found', 403), 'not_authenticated'],
+    [authError('user_banned', 403), 'not_authenticated'],
     [new TypeError('Failed to fetch'), 'network'],
     [new TypeError('NetworkError when attempting to fetch resource.'), 'network'],
     [new TypeError('Load failed'), 'network'],

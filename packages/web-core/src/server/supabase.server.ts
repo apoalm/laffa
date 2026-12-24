@@ -34,6 +34,9 @@ export function createRequestClient(config: SupabaseConfig, signal: AbortSignal)
     cookies: {
       getAll: () => Object.entries(getCookies()).map(([name, value]) => ({ name, value })),
       setAll(cookies, headers) {
+        // Only removals: auth-js gives a session up after any 4xx, also after a rate limit or a page of a
+        // firewall. readBootstrap deletes a session that Supabase really refused.
+        if (cookies.every(({ value }) => !value)) return
         for (const { name, value, options } of cookies) setCookie(name, value, options)
         // They keep a response that sets a session out of shared caches.
         for (const [name, value] of Object.entries(headers)) setResponseHeader(name, value)

@@ -6,6 +6,10 @@ const LIMIT_MS = 20_000
 
 const passwordSaves = new Set<AbortController>()
 
+/** True for the request with which Supabase renews a session. A sign-in has another grant type. */
+const isTokenRefresh = (input: Parameters<typeof fetch>[0]) =>
+  typeof input === 'string' && input.includes('grant_type=refresh_token')
+
 /**
  * The fetch of the browser client. At the limit it really stops the request: an answer that came later
  * would still make Supabase store its session, over a newer one. It waits for the whole answer, so one
@@ -26,7 +30,10 @@ export const limitedFetch: typeof fetch = async (input, init) => {
     const body = await response.arrayBuffer()
     // Stopped while the last of it was being read: Supabase must not see this answer either.
     if (controller.signal.aborted) throw new DOMException('The request was stopped.', 'AbortError')
-    const { status, statusText, headers } = response
+    const { statusText, headers } = response
+    // Supabase ends the session after a 429, and phones on one mobile network share an IP and its limit.
+    // It takes a 503 for an outage: it tries again, and keeps the session.
+    const status = response.status === 429 && isTokenRefresh(input) ? 503 : response.status
     return new Response(body.byteLength > 0 ? body : null, { status, statusText, headers })
   } finally {
     clearTimeout(timer)

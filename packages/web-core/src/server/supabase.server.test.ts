@@ -80,6 +80,20 @@ describe('createRequestClient', () => {
     expect(server.setResponseHeader).toHaveBeenCalledWith('Cache-Control', expect.stringContaining('no-store'))
   })
 
+  it('removes the old parts of a session that needs fewer of them now', async () => {
+    const [[name, value]] = Object.entries(signedIn(-10)) as [[string, string]]
+    server.getCookies.mockReturnValue({ [`${name}.0`]: value.slice(0, 100), [`${name}.1`]: value.slice(100) })
+    fetchMock.mockImplementation((input) =>
+      Promise.resolve(String(input).includes('/token') ? json(createSession(3600)) : json({ id: 'user-1' })),
+    )
+    await expect(getUserId(createClient())).resolves.toBe('user-1')
+    expect(server.setCookie.mock.calls).toEqual([
+      [`${name}.0`, '', expect.objectContaining({ maxAge: 0 })],
+      [`${name}.1`, '', expect.objectContaining({ maxAge: 0 })],
+      [name, expect.stringMatching(/^base64-/), expect.objectContaining({ path: '/' })],
+    ])
+  })
+
   it('cancels its requests with the signal, and starts no other', async () => {
     vi.useFakeTimers()
     server.getCookies.mockReturnValue(signedIn(-10))

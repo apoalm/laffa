@@ -19,6 +19,7 @@ const AUTH_ERROR_CODES = new Map<unknown, AppErrorCode>([
   ['invalid_jwt', 'not_authenticated'],
   ['no_authorization', 'not_authenticated'],
   ['user_not_found', 'not_authenticated'],
+  ['user_banned', 'not_authenticated'],
 ])
 
 // How fetch words its own TypeError: Node, Chrome, Firefox, Safari and React Native.

@@ -68,6 +68,17 @@ describe('limitedFetch', () => {
     expect(await done).toBe('AbortError')
   })
 
+  it('makes a rate limit on a token refresh look like an outage, and on nothing else', async () => {
+    answer = async () => Response.json({ error_code: 'over_request_rate_limit' }, { status: 429 })
+    const ask = (path: string) => limitedFetch(`https://example.com/auth/v1/${path}`, { method: 'POST' })
+    const refresh = await ask('token?grant_type=refresh_token')
+    expect(refresh.status).toBe(503)
+    expect(await refresh.json()).toEqual({ error_code: 'over_request_rate_limit' })
+    for (const path of ['token?grant_type=password', 'otp', 'verify']) expect((await ask(path)).status).toBe(429)
+    answer = async () => Response.json({ error_code: 'refresh_token_not_found' }, { status: 400 })
+    expect((await ask('token?grant_type=refresh_token')).status).toBe(400)
+  })
+
   it('stops running password saves only', async () => {
     void limitedFetch('https://example.com/auth/v1/user', { method: 'PUT' }).catch(() => {})
     void limitedFetch('https://example.com/auth/v1/token', { method: 'POST' }).catch(() => {})
