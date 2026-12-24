@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
-import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Bootstrap } from '../../lib/bootstrap'
+import { bootstrapQuery, changeCachedLocale, recoverBootstrap } from '../../lib/bootstrap-client'
 import { createQueryClient } from '../../lib/query-client'
 import { useSignOut } from './use-sign-out'
 
 const mocks = vi.hoisted(() => ({
   signOut: vi.fn<() => Promise<void>>(),
-  getBootstrap: vi.fn<() => Promise<unknown>>(),
+  getBootstrap: vi.fn<(options: { signal: AbortSignal }) => Promise<unknown>>(),
   router: { invalidate: vi.fn(), navigate: vi.fn() },
 }))
 vi.mock('@laffa/api', () => ({ createAuthActions: () => ({ signOut: mocks.signOut }) }))
@@ -17,47 +18,86 @@ vi.mock('../../lib/supabase.browser', () => ({ getBrowserClient: () => ({}) }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
 vi.mock('@tanstack/react-router', () => ({ useRouter: () => mocks.router }))
 
-const signedIn = { locale: 'en', supportPhone: null, profile: { id: 'user-1' }, incomplete: false } as Bootstrap
-const guest: Bootstrap = { locale: 'ar', supportPhone: null, profile: null, incomplete: false }
+const signedIn = {
+  locale: 'ar',
+  supportPhone: '19000',
+  profile: { id: 'user-1' },
+  incomplete: false,
+} as Bootstrap
+const signedOut: Bootstrap = { ...signedIn, profile: null }
 
-async function signOut(options?: Parameters<typeof useSignOut>[0]) {
-  const queryClient = createQueryClient()
-  queryClient.setQueryData(['bootstrap'], signedIn)
+let queryClient: QueryClient
+const cached = () => queryClient.getQueryData(bootstrapQuery.queryKey)
+
+function signOut(options?: Parameters<typeof useSignOut>[0]) {
   const { result } = renderHook(() => useSignOut(options), {
     wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
   })
-  await act(() => result.current.mutateAsync())
-  return queryClient.getQueryData<Bootstrap>(['bootstrap'])
+  return act(() => result.current.mutateAsync())
+}
+
+/** Lets a mocked call answer only when told to. */
+function hold<T>(mock: { mockReturnValueOnce(value: Promise<T>): unknown }) {
+  let answer!: (value: T) => void
+  mock.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+  return answer
 }
 
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.signOut.mockResolvedValue()
-  mocks.getBootstrap.mockResolvedValue(guest)
+  // Whatever still asks gets the answer from before the sign-out.
+  mocks.getBootstrap.mockResolvedValue(signedIn)
+  queryClient = createQueryClient()
+  queryClient.setQueryData(bootstrapQuery.queryKey, signedIn)
 })
 
 describe('useSignOut', () => {
-  it('loads the page data again, then shows the page as a guest', async () => {
-    await expect(signOut()).resolves.toEqual(guest)
+  it('shows the page as a guest sees it, without asking the server', async () => {
+    await signOut()
+    expect(cached()).toEqual(signedOut)
+    expect(mocks.getBootstrap).not.toHaveBeenCalled()
     expect(mocks.router.invalidate).toHaveBeenCalledOnce()
     expect(mocks.router.navigate).not.toHaveBeenCalled()
   })
 
   it('does the same when signing out rejects, because the device is signed out anyway', async () => {
     mocks.signOut.mockRejectedValue(new Error('network'))
-    await expect(signOut()).resolves.toEqual(guest)
+    await signOut()
+    expect(cached()).toEqual(signedOut)
     expect(mocks.router.invalidate).toHaveBeenCalledOnce()
-  })
-
-  it('drops the profile when the page data cannot be loaded, even without a connection', async () => {
-    onlineManager.setOnline(false)
-    mocks.getBootstrap.mockRejectedValue(new Error('network'))
-    await expect(signOut()).resolves.toEqual({ ...signedIn, profile: null, incomplete: true })
-    onlineManager.setOnline(true)
   })
 
   it('can leave for the home page', async () => {
     await signOut({ goHome: true })
     expect(mocks.router.navigate).toHaveBeenCalledExactlyOnceWith({ to: '/' })
+  })
+
+  it.each(['before', 'after'])('stays signed out if the language changes just %s it settles', async (moment) => {
+    const settle = hold(mocks.signOut)
+    const answer = hold(mocks.getBootstrap)
+    const done = signOut()
+    if (moment === 'after') settle()
+    // Give the sign-out time to start whatever it does next.
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    changeCachedLocale(queryClient, 'en')
+    settle()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    answer(signedIn)
+    await done
+    expect(cached()).toEqual({ ...signedOut, locale: 'en' })
+  })
+
+  it('stops a running recovery, so its older answer cannot bring the profile back', async () => {
+    queryClient.setQueryData(bootstrapQuery.queryKey, { ...signedIn, incomplete: true })
+    const answer = hold(mocks.getBootstrap)
+    const recovery = recoverBootstrap(queryClient)
+    await vi.waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledOnce())
+    await signOut()
+    // Aborted for real: the server can no longer set the session cookie again.
+    expect(mocks.getBootstrap.mock.lastCall?.[0].signal.aborted).toBe(true)
+    answer(signedIn)
+    await expect(recovery).resolves.toBe(false)
+    expect(cached()).toEqual(signedOut)
   })
 })

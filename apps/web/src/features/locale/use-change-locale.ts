@@ -21,7 +21,7 @@ export function useChangeLocale() {
     mutationKey,
     async mutationFn(locale: Locale) {
       await setLocale({ data: locale })
-      await changeCachedLocale(queryClient, locale)
+      changeCachedLocale(queryClient, locale)
       await router.invalidate()
     },
     onError: () => toast.error(t('common.languageFailed')),

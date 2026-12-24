@@ -6,11 +6,12 @@ import type { Bootstrap } from './bootstrap'
 import { bootstrapQuery, changeCachedLocale, recoverBootstrap, refreshBootstrap } from './bootstrap-client'
 import { createQueryClient } from './query-client'
 
-const getBootstrap = vi.hoisted(() => vi.fn<() => Promise<Bootstrap>>())
+const getBootstrap = vi.hoisted(() => vi.fn<(options: { signal: AbortSignal }) => Promise<Bootstrap>>())
 vi.mock('./bootstrap.functions', () => ({ getBootstrap }))
 
 const profile = { id: 'user-1', fullName: 'سارة' } as SessionProfile
 const complete: Bootstrap = { locale: 'ar', supportPhone: '19000', profile, incomplete: false }
+const guest: Bootstrap = { ...complete, profile: null }
 const failed: Bootstrap = { locale: 'ar', supportPhone: null, profile: null, incomplete: true }
 
 let queryClient: QueryClient
@@ -75,32 +76,68 @@ describe('recoverBootstrap', () => {
     expect(getBootstrap).toHaveBeenCalledOnce()
   })
 
-  it('does not undo a language chosen while it was asking', async () => {
+  it('keeps a language chosen while it was asking, and still brings the rest', async () => {
     start(failed)
     const answer = holdNextAnswer()
     const recovery = recoverBootstrap(queryClient)
-    await changeCachedLocale(queryClient, 'en')
+    changeCachedLocale(queryClient, 'en')
     answer(complete)
-    await expect(recovery).resolves.toBe(false)
-    expect(cached()).toEqual({ ...failed, locale: 'en' })
+    await expect(recovery).resolves.toBe(true)
+    expect(cached()).toEqual({ ...complete, locale: 'en' })
   })
 })
 
 describe('refreshBootstrap', () => {
-  it('replaces the page data, and drops an older answer that comes late', async () => {
+  it('replaces the guest from before the sign-in, and returns the new page data', async () => {
+    start(guest)
+    getBootstrap.mockResolvedValue(complete)
+    await expect(refreshBootstrap(queryClient)).resolves.toEqual(complete)
+    expect(cached()).toEqual(complete)
+  })
+
+  it('survives a language change, which wins over its answer', async () => {
+    start(guest)
+    const answer = holdNextAnswer()
+    const refresh = refreshBootstrap(queryClient)
+    await vi.waitFor(() => expect(getBootstrap).toHaveBeenCalledOnce())
+    changeCachedLocale(queryClient, 'en')
+    answer(complete)
+    await expect(refresh).resolves.toEqual({ ...complete, locale: 'en' })
+    expect(cached()).toEqual({ ...complete, locale: 'en' })
+  })
+
+  it.each([
+    ['is incomplete', () => getBootstrap.mockResolvedValue(failed)],
+    ['fails', () => getBootstrap.mockRejectedValue(new TypeError('fetch failed'))],
+    [
+      'finds no connection',
+      () => {
+        onlineManager.setOnline(false)
+        getBootstrap.mockRejectedValue(new TypeError('fetch failed'))
+      },
+    ],
+  ])('keeps what is known when its answer %s, and leaves the rest to the recovery', async (_, prepare) => {
+    prepare()
+    for (const known of [guest, complete]) {
+      start(known)
+      await expect(refreshBootstrap(queryClient)).resolves.toEqual({ ...known, incomplete: true })
+    }
+    getBootstrap.mockReset()
+    getBootstrap.mockResolvedValue(complete)
+    await recoverBootstrap(queryClient)
+    expect(cached()).toEqual(complete)
+  })
+
+  it('aborts an older request, whose late incomplete answer changes nothing', async () => {
     start(failed)
     const lateAnswer = holdNextAnswer()
     const recovery = recoverBootstrap(queryClient)
-    getBootstrap.mockResolvedValueOnce({ ...complete, profile: null })
+    await vi.waitFor(() => expect(getBootstrap).toHaveBeenCalledOnce())
+    getBootstrap.mockResolvedValueOnce(complete)
     await refreshBootstrap(queryClient)
-    lateAnswer(complete)
-    await recovery
-    expect(cached()?.profile).toBeNull()
-  })
-
-  it('rejects without a connection instead of waiting for one', async () => {
-    onlineManager.setOnline(false)
-    getBootstrap.mockRejectedValue(new TypeError('fetch failed'))
-    await expect(refreshBootstrap(queryClient)).rejects.toThrow('fetch failed')
+    expect(getBootstrap.mock.calls[0]?.[0].signal.aborted).toBe(true)
+    lateAnswer(failed)
+    await expect(recovery).resolves.toBe(false)
+    expect(cached()).toEqual(complete)
   })
 })

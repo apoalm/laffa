@@ -1,53 +1,102 @@
 import type { Locale } from '@laffa/shared'
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
 
-import { mergeBootstrap } from './bootstrap'
+import { type Bootstrap, mergeBootstrap } from './bootstrap'
 import { getBootstrap } from './bootstrap.functions'
+
+// The only module that writes the page data in the browser. Answers can arrive in any order, so:
+// - an answer asked for before a sign-in or sign-out is dropped;
+// - the language chosen during this visit wins over every answer, as its cookie does on the server;
+// - an incomplete answer only adds to what is known.
 
 const BOOTSTRAP_KEY = ['bootstrap']
 
 /** Fetched once by the server and kept in the browser. */
 export const bootstrapQuery = queryOptions({
   queryKey: BOOTSTRAP_KEY,
-  queryFn: () => getBootstrap(),
+  queryFn: ({ signal }) => getBootstrap({ signal }),
   staleTime: Infinity,
   gcTime: Infinity,
 })
 
-/** Asks a second time without touching the page data. The key starts with BOOTSTRAP_KEY, to be cancelled with it. */
-const recoveryQuery = queryOptions({
-  queryKey: [...BOOTSTRAP_KEY, 'recovery'],
-  queryFn: () => getBootstrap(),
+/** Every later request. It has its own key, so that its answer goes through the rules above. */
+const requestQuery = queryOptions({
+  queryKey: [...BOOTSTRAP_KEY, 'request'],
+  queryFn: ({ signal }) => getBootstrap({ signal }),
   staleTime: 0,
   gcTime: 0,
 })
 
-/** Call it after a sign-in or a sign-out. An answer that is still on its way belongs to the old session. */
-export async function refreshBootstrap(queryClient: QueryClient) {
-  await queryClient.cancelQueries({ queryKey: BOOTSTRAP_KEY })
-  return queryClient.fetchQuery({ ...bootstrapQuery, staleTime: 0 })
+/** `session` counts the sign-ins and sign-outs. */
+type Visit = { session: number; chosenLocale?: Locale }
+const visits = new WeakMap<QueryClient, Visit>()
+
+function visitOf(queryClient: QueryClient): Visit {
+  let visit = visits.get(queryClient)
+  if (!visit) visits.set(queryClient, (visit = { session: 0 }))
+  return visit
 }
 
-/** Call it once the choice is saved. An answer that is still on its way has the old language. */
-export async function changeCachedLocale(queryClient: QueryClient, locale: Locale) {
-  await queryClient.cancelQueries({ queryKey: BOOTSTRAP_KEY })
-  queryClient.setQueryData(bootstrapQuery.queryKey, (current) => current && { ...current, locale })
+const read = (queryClient: QueryClient) => queryClient.getQueryData(bootstrapQuery.queryKey)
+
+function write(queryClient: QueryClient, next: Bootstrap) {
+  const locale = visitOf(queryClient).chosenLocale ?? next.locale
+  queryClient.setQueryData(bootstrapQuery.queryKey, { ...next, locale })
+}
+
+/** Aborts the running request, so that it cannot set a session cookie later, and drops its answer. */
+export function dropBootstrapRequests(queryClient: QueryClient): Promise<void> {
+  visitOf(queryClient).session += 1
+  return queryClient.cancelQueries({ queryKey: BOOTSTRAP_KEY })
+}
+
+/** The answer, "failed", or "dropped" if there was a sign-in or a sign-out meanwhile. */
+async function ask(queryClient: QueryClient): Promise<Bootstrap | 'failed' | 'dropped'> {
+  const visit = visitOf(queryClient)
+  const { session } = visit
+  const answer = await queryClient.fetchQuery(requestQuery).catch(() => 'failed' as const)
+  return visit.session === session ? answer : 'dropped'
+}
+
+/**
+ * Call it after a sign-in. Never rejects, and returns the page data as it now stands. If that is
+ * incomplete, a null profile means "not known yet", and the recovery goes on asking.
+ */
+export async function refreshBootstrap(queryClient: QueryClient): Promise<Bootstrap | undefined> {
+  await dropBootstrapRequests(queryClient)
+  const answer = await ask(queryClient)
+  const current = read(queryClient)
+  if (answer === 'failed') {
+    if (current) write(queryClient, { ...current, incomplete: true })
+  } else if (answer !== 'dropped') {
+    write(queryClient, current ? mergeBootstrap(current, answer) : answer)
+  }
+  return read(queryClient)
+}
+
+/** Call it once the sign-out settles. It asks nothing: whoever signed out is a guest. */
+export function forgetProfile(queryClient: QueryClient) {
+  void dropBootstrapRequests(queryClient)
+  const current = read(queryClient)
+  if (current) write(queryClient, { ...current, profile: null, incomplete: false })
+}
+
+/** Call it once the choice is saved. */
+export function changeCachedLocale(queryClient: QueryClient, locale: Locale) {
+  visitOf(queryClient).chosenLocale = locale
+  const current = read(queryClient)
+  if (current) write(queryClient, current)
 }
 
 /** Asks once more for page data that came incomplete. Never rejects. True if the page must change. */
 export async function recoverBootstrap(queryClient: QueryClient): Promise<boolean> {
-  const read = () => queryClient.getQueryData(bootstrapQuery.queryKey)
-  if (!read()?.incomplete) return false
-  try {
-    const next = await queryClient.fetchQuery(recoveryQuery)
-    const current = read()
-    if (!current?.incomplete) return false
-    // Equal parts keep their identity in the cache, so a profile that did not change compares equal.
-    queryClient.setQueryData(bootstrapQuery.queryKey, mergeBootstrap(current, next))
-    const merged = read()
-    return (['locale', 'supportPhone', 'profile'] as const).some((part) => merged?.[part] !== current[part])
-  } catch {
-    // Still down, or cancelled by a newer answer. The next navigation asks again.
-    return false
-  }
+  if (!read(queryClient)?.incomplete) return false
+  const answer = await ask(queryClient)
+  const current = read(queryClient)
+  if (typeof answer === 'string' || !current?.incomplete) return false
+
+  write(queryClient, mergeBootstrap(current, answer))
+  // Equal parts keep their identity in the cache, so a profile that did not change compares equal.
+  const merged = read(queryClient)
+  return (['locale', 'supportPhone', 'profile'] as const).some((part) => merged?.[part] !== current[part])
 }
