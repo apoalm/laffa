@@ -123,7 +123,8 @@ where relkind <> 'S'
     'public.governorates', 'public.centers', 'public.zones',
     'public.sections', 'public.center_sections', 'public.trades',
     'public.stores', 'public.store_hours',
-    'public.store_categories', 'public.products', 'public.product_option_groups', 'public.product_options'
+    'public.store_categories', 'public.products', 'public.product_option_groups', 'public.product_options',
+    'public.offers', 'public.coupons', 'public.banners'
   ]);
 
 -- add a table here only when a client writes to it directly. everything else is written by functions.
@@ -141,7 +142,8 @@ where relkind <> 'S'
     'public.sections', 'public.center_sections', 'public.trades',
     'public.drivers', 'public.craftsmen',
     'public.stores', 'public.store_hours', 'public.store_terms',
-    'public.store_categories', 'public.products', 'public.product_option_groups', 'public.product_options'
+    'public.store_categories', 'public.products', 'public.product_option_groups', 'public.product_options',
+    'public.offers', 'public.coupons', 'public.banners'
   ]);
 
 select is_empty('select * from foreign_keys_without_index', 'every foreign key has an index');
