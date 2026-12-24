@@ -124,7 +124,7 @@ where relkind <> 'S'
     'public.sections', 'public.center_sections', 'public.trades',
     'public.stores', 'public.store_hours',
     'public.store_categories', 'public.products', 'public.product_option_groups', 'public.product_options',
-    'public.offers', 'public.coupons', 'public.banners'
+    'public.offers', 'public.coupons', 'public.banners', 'public.store_reviews'
   ]);
 
 -- add a table here only when a client writes to it directly. everything else is written by functions.
