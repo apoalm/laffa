@@ -67,12 +67,17 @@ describe('createI18n', () => {
     const arabic = createI18n('ar', app)
     const english = createI18n('en', app)
     const title = (i18n: typeof arabic) => i18n.t('shared:account.guest.title')
-    expect([title(arabic), title(english)]).toEqual([ar.account.guest.title, en.account.guest.title])
+    // Saved first: a change must not reach the files either, so they cannot be what we compare with.
+    const expected = { ar: ar.account.guest.title, en: en.account.guest.title }
+    expect([title(arabic), title(english)]).toEqual([expected.ar, expected.en])
 
     await english.changeLanguage('ar')
     english.addResource('ar', 'shared', 'account.guest.title', 'changed')
-    expect(title(arabic)).toBe(ar.account.guest.title)
-    expect(title(createI18n('ar', app))).toBe(ar.account.guest.title)
+    english.addResource('ar', 'app', 'home.hello', 'changed')
+    expect(title(english)).toBe('changed')
+    expect(title(arabic)).toBe(expected.ar)
+    expect(title(createI18n('ar', app))).toBe(expected.ar)
+    expect(arabic.t('home.hello' as never, { name: 'سارة' })).toBe('أهلًا سارة')
   })
 
   it('does not escape values, since React does', () => {

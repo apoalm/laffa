@@ -11,6 +11,9 @@ declare module 'i18next' {
   }
 }
 
+/** i18next keeps the objects it is given and writes to them, so every instance gets its own. */
+const copy = (texts: object): Record<string, string> => JSON.parse(JSON.stringify(texts))
+
 /**
  * A new instance every time, ready at once. The server renders both languages at the same moment,
  * so the global i18next instance is never used.
@@ -24,8 +27,8 @@ export function createI18n(locale: Locale, appResources: { ar: object; en: objec
     fallbackLng: false,
     initAsync: false,
     resources: {
-      ar: { app: appResources.ar, shared: ar },
-      en: { app: appResources.en, shared: en },
+      ar: { app: copy(appResources.ar), shared: copy(ar) },
+      en: { app: copy(appResources.en), shared: copy(en) },
     },
     defaultNS: 'app',
     fallbackNS: 'shared',
