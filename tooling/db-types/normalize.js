@@ -1,9 +1,17 @@
 import ts from 'typescript'
 
+/** @param {ts.PropertySignature} node */
+const propertyName = (node) =>
+  ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : null
+
+/** @param {ts.TypeNode} type */
+const isNull = (type) => ts.isLiteralTypeNode(type) && type.literal.kind === ts.SyntaxKind.NullKeyword
+
 /**
  * Prints generated database types in one fixed style, so a diff shows only real changes.
  * The hosted and local generators differ in layout, quotes and comments, and only the
- * hosted one adds __InternalSupabase.
+ * hosted one adds __InternalSupabase. They also disagree on which columns of a view may be null,
+ * which Postgres does not know, so null is left out of views.
  *
  * @param {string} source
  */
@@ -13,12 +21,24 @@ export function normalizeDatabaseTypes(source) {
   const { transformed } = ts.transform(file, [
     ({ factory }) =>
       (root) => {
+        let insideViews = false
         /** @type {(node: ts.Node) => ts.Node | undefined} */
         const visit = (node) => {
+          if (ts.isPropertySignature(node) && propertyName(node) === 'Views' && !insideViews) {
+            insideViews = true
+            const views = visit(node)
+            insideViews = false
+            return views
+          }
+          if (insideViews && ts.isUnionTypeNode(node)) {
+            const types = node.types.filter((type) => !isNull(type))
+            const [only] = types
+            if (types.length === 1 && only) return visit(only)
+            return ts.visitEachChild(factory.createUnionTypeNode(types), visit, undefined)
+          }
           if (
             ts.isPropertySignature(node) &&
-            (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
-            node.name.text === '__InternalSupabase'
+            propertyName(node) === '__InternalSupabase'
           ) {
             return undefined
           }

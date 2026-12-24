@@ -103,3 +103,17 @@ describe('normalizeDatabaseTypes', () => {
     expect(normalizeDatabaseTypes(withParens)).not.toBe(normalizeDatabaseTypes(without))
   })
 })
+
+describe('nullable columns', () => {
+  const types = (part: string, column: string) =>
+    normalizeDatabaseTypes(`export type Database = { public: { ${part}: { a: { Row: { id: ${column} } } } } }`)
+
+  test('are ignored in views, where the two generators disagree', () => {
+    expect(types('Views', 'string | null')).toBe(types('Views', 'string'))
+    expect(types('Views', 'number')).not.toBe(types('Views', 'string'))
+  })
+
+  test('still count in tables', () => {
+    expect(types('Tables', 'string | null')).not.toBe(types('Tables', 'string'))
+  })
+})

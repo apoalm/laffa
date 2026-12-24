@@ -85,7 +85,7 @@ supabase/         # migrations, seed, functions
 - خصومات العميل (محفظة أو كوبون) **تتعوض للمندوب** في محفظته أوتوماتيك. ورصيد العميل **لأوردرات المنتجات بس**، مش لطلبات الصنايعية.
 - **المكافآت:** قواعد في الداتابيز يتحكم فيها الأدمن، ومفيش أرقام مكتوبة في الكود. بتتحسب على الأوردرات المكتملة (`delivered`) بس، وفوق حد أدنى للقيمة، ومتتصرفش مرتين لنفس الإنجاز. ومكافأة الدعوة للي بعت الكود بس، وبتنزل بعد أول أوردر مكتمل للشخص الجديد، مش عند التسجيل.
 - **التقييمات:** بعد التسليم بس، ومرة لكل أوردر. تقييم المندوب يظهر للأدمن بس. والتاجر ميقدرش يمسح تقييم.
-- **الخصوصية:** المندوب والصنايعي ميشوفوش اسم العميل ولا رقمه ولا عنوانه قبل ما يقبلوا. وعروض الأوردرات تتبعت من جدول أو view منفصل، مش من جدول الأوردرات.
+- **الخصوصية:** المندوب والصنايعي ميشوفوش اسم العميل ولا رقمه ولا عنوانه قبل ما يقبلوا. وعروض الأوردرات تتبعت من جدول أو view منفصل، مش من جدول الأوردرات. وبعد القبول يشوفوا الرقم والعنوان والطلب معاهم بس. والتاجر يشوف اسم العميل ومنطقته بس: لا رقم ولا عنوان ولا كوبون ولا محفظة.
 - **التوصيل الفاشل:** الأقسام اللي بترجع، التاجر يرجّع الفلوس للمندوب. والمطاعم، لفه تعوض المندوب. والعميل يتسجل عليه في الحالتين.
 
 ## قواعد تقنية إلزامية
@@ -98,13 +98,17 @@ supabase/         # migrations, seed, functions
 - `security definer` functions: `set search_path = ''` + تحقق من `auth.uid()` والدور.
 - التحقق من الدور في الـ policies: `(select private.has_role('admin'))`. بتقرا من `profiles` مش من الـ JWT، وبترجع true للحساب الـ `active` بس.
 - أي جدول أو function جديدة محتاجة `grant` صريح في الـ migration، لأن الصلاحيات الافتراضية مقفولة، حتى على `service_role`.
+- أي جدول جديد الزائر بيقراه، أو الـ client بيكتب فيه مباشرة، يتضاف في قوايم `supabase/tests/00_guards.test.sql`.
+- عمود للأدمن على جدول شريك بيعدّل فيه بيتغير بـ function بس، لأن الاتنين نفس الـ Postgres role. وجزء من صف مينفعش طرف يشوفه = جدول لوحده.
+- أي عمود فيه صورة: FK على `media(path)` + trigger `private.check_media`.
+- أي function بتخصم من محفظة تقفل صف `profiles` بتاع صاحبها (`for update`) قبل ما تقرا الرصيد.
 - **bunny.net:** الرفع **من خلال Edge Function بس** (`upload-media`)، والـ AccessKey ميتحطش في أي frontend أبدًا. منطقتين: عامة (صور المحلات والأصناف) وخاصة (البطايق، والروشتات، وصور التحويلات والشكاوى) بـ Token Authentication ولينكات موقّعة بتخلص. والداتابيز بتخزن الـ path بس، مش اللينك كامل.
 - `.env` وأي secrets ميتعملهمش commit. اعمل `.env.example` بس.
 
 ### الداتا
 - الفلوس integer بالقروش (`*_cents`).
 - `order_items` تسجل نسخة من الاسم والسعر والاختيارات.
-- الحالات enums، والانتقالات بتتحقق منها في الداتابيز وتتسجل في history.
+- الحالات enums، والانتقالات بتتحقق منها في الداتابيز وتتسجل في history. الانتقالات المسموحة في triggers الـ `guard_*_status`، والـ function بتتحقق من مين بيعمل الانتقال.
 - `timestamptz` UTC، والعرض بتوقيت القاهرة.
 - كل تعديل = migration في `supabase/migrations`. وبعده اعمل generate للـ types.
 - أخطاء الـ functions أكواد مش جمل: `raise exception 'invite_code_not_found' using errcode = 'P0001'`. والكود اللي المستخدم ممكن يشوفه يتضاف في `packages/shared/src/errors.ts`، ونصه في `errors` في ملفات الترجمة.
@@ -140,6 +144,7 @@ pnpm supabase migration new <name>
 pnpm supabase db push --remote                # يطبّق الـ migrations على laffa-dev
 pnpm db:types                                 # يحدّث packages/shared/src/database.types.ts من laffa-dev
 pnpm admin:grant +201XXXXXXXXX                # يخلي حساب متسجل أدمن. المفتاح في .env.admin
+pnpm supabase db push --remote --include-seed # ومعاه البيانات التجريبية. laffa-dev بس
 pnpm supabase functions deploy <name> --use-api    # من غير Docker
 pnpm lint && pnpm typecheck && pnpm test
 ```
@@ -148,6 +153,7 @@ pnpm lint && pnpm typecheck && pnpm test
 
 - TypeScript strict، ومفيش `any`. والإصدار مثبت على 6.0.3، لأن `typescript-eslint` بيدعم أقل من 6.1 بس.
 - Zod schemas في `packages/shared` وتتشارك بين الويب والموبايل.
+- `packages/api`: القراءة `xxxQuery(client)` بترجع `queryOptions`، والكتابة function عادية بترجع Promise والـ app بيحطها في `useMutation`.
 - الفلاتر في الـ URL search params (`validateSearch` + Zod).
 - **الكود والداتابيز بالإنجليزي** (أسماء الجداول والأعمدة والمتغيرات والـ functions والـ commits). **الواجهة بالعربي** من ملفات الترجمة.
 - **الاختبارات:**

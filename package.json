@@ -12,7 +12,7 @@
     "dev:partners": "turbo run dev --filter=@laffa/partners",
     "build": "turbo run build",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc -p tooling/tsconfig.json && tsc -p e2e/tsconfig.json && turbo run typecheck",
+    "typecheck": "tsc -p tooling/tsconfig.json && tsc -p e2e/tsconfig.json && tsc -p supabase/functions/tsconfig.json && turbo run typecheck",
     "test": "vitest run",
     "test:e2e": "playwright test -c e2e",
     "db:types": "pnpm supabase gen types --remote --schema public > packages/shared/src/database.types.ts",
