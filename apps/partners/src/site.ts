@@ -1,0 +1,16 @@
+import type { Site } from '@laffa/web-core/site'
+
+import { supabaseConfig } from './env'
+import { getBootstrap } from './lib/bootstrap.functions'
+import { leaveLogin } from './lib/guard'
+import { setLocale } from './lib/locale.functions'
+
+export const site: Site = {
+  surface: 'partners',
+  // Guests have no other page here, and it leads everybody else to theirs.
+  home: '/login',
+  supabase: supabaseConfig,
+  getBootstrap,
+  setLocale,
+  leaveLogin,
+}

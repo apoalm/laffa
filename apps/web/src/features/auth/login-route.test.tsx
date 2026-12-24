@@ -80,6 +80,14 @@ afterEach(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
+it('leaves the customer site open to search engines', async () => {
+  mocks.getBootstrap.mockResolvedValue(answer(null))
+  await open('/')
+  await screen.findByRole('heading', { level: 1 })
+  expect(document.querySelector('meta[name="theme-color"]')).toBeTruthy()
+  expect(document.querySelector('meta[name="robots"]')).toBeNull()
+})
+
 describe('/login', () => {
   it('shows the form, with a way in for guests', async () => {
     mocks.getBootstrap.mockResolvedValue(answer(null))

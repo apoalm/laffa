@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "title": "Laffa Partners",
+    "description": "The site for Laffa’s merchants, delivery drivers and craftsmen.",
+    "pageTitle": "{{page}} | Laffa Partners"
+  },
+  "areas": {
+    "merchant": "Merchant dashboard",
+    "driver": "Driver dashboard",
+    "craftsman": "Craftsman dashboard",
+    "admin": "Admin dashboard"
+  },
+  "review": {
+    "checkAgain": "Check again"
+  },
+  "pending": {
+    "title": "Your account is under review",
+    "body": "We’re reviewing your account now. You can start working as soon as we approve it.",
+    "unchanged": "We’re still reviewing your account."
+  },
+  "rejected": {
+    "title": "Your account wasn’t approved",
+    "body": "To find out why, contact customer support.",
+    "unchanged": "Nothing has changed yet."
+  },
+  "wrongApp": {
+    "title": "This number belongs to a customer account",
+    "body": "This site is for Laffa’s partners only. To place an order, use the customer site.",
+    "openWeb": "Go to the Laffa site",
+    "otherNumber": "Use another number"
+  }
+}

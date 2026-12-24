@@ -143,6 +143,12 @@ describe('welcome', () => {
     expect(screen.queryByRole('button', { name: 'Browse as guest' })).toBeNull()
     expect(screen.queryByText(/fill your cart/)).toBeNull()
   })
+
+  test('speaks to partners about their work, not about shopping', () => {
+    start({ step: 'welcome', surface: 'partners', guest: false })
+    expect(screen.queryByText(/right to your door/)).toBeNull()
+    expect(screen.getByText('Sign in to manage your work with Laffa, or create a partner account.')).toBeTruthy()
+  })
 })
 
 describe('phone', () => {

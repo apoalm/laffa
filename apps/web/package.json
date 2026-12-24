@@ -11,7 +11,6 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@laffa/api": "workspace:*",
     "@laffa/shared": "workspace:*",
     "@laffa/ui": "workspace:*",
     "@laffa/web-core": "workspace:*",

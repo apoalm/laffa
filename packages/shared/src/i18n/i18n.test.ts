@@ -24,8 +24,8 @@ describe('translation files', () => {
     .filter((path) => path.endsWith('/ar.json'))
     .map((path) => path.replace('ar.json', ''))
 
-  it('finds the shared files and the web app files', () => {
-    expect(folders).toEqual(expect.arrayContaining(['./', '../../../../apps/web/src/i18n/']))
+  it('finds the shared files and the files of both apps', () => {
+    expect(folders).toEqual(expect.arrayContaining(['./', '../../../../apps/web/src/i18n/', '../../../../apps/partners/src/i18n/']))
   })
 
   it.each(folders)('has the same keys and placeholders in both languages: %s', (folder) => {

@@ -151,6 +151,7 @@ function Step({ step, session, actions, opening, codes, goBack, ...props }: Step
     case 'welcome':
       return (
         <WelcomeStep
+          surface={surface}
           logoSrc={props.logoSrc}
           onSignIn={() => onStepChange('phone')}
           onBrowseAsGuest={props.onBrowseAsGuest}

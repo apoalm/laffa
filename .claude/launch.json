@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev:web"],
       "port": 3000
+    },
+    {
+      "name": "partners",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev:partners"],
+      "port": 3001
     }
   ]
 }

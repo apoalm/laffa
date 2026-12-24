@@ -15,6 +15,7 @@
     "welcome": {
       "title": "Welcome to Laffa",
       "body": "Everything from your town’s shops, right to your door.",
+      "partnersBody": "Sign in to manage your work with Laffa, or create a partner account.",
       "signIn": "Sign in",
       "guest": "Browse as guest",
       "hint": "You can browse and fill your cart. You only sign up when you order."
