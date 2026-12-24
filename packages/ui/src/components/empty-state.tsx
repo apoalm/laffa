@@ -10,14 +10,16 @@ const tones = {
 }
 
 const shapes = {
-  tile: 'size-18 -rotate-4 rounded-t-tile rounded-b-xl',
-  circle: 'size-16 rounded-full',
+  tile: { box: 'size-18 -rotate-4 rounded-t-tile rounded-b-xl', icon: 'size-8' },
+  circle: { box: 'size-16 rounded-full', icon: 'size-7' },
 }
 
-// 'page' is for a state that is the whole screen, such as a suspended account.
+// 'card' is for a state inside a card, such as the guest account. 'page' is for a state that is the
+// whole screen, such as a suspended account.
 const sizes = {
-  default: { Title: 'h2', title: 'text-h3', description: 'text-option' },
-  page: { Title: 'h1', title: 'text-h1', description: 'text-body' },
+  default: { Title: 'h2', title: 'mt-4 text-h3', description: 'text-option' },
+  card: { Title: 'h2', title: 'mt-3 text-title font-extrabold', description: 'text-option' },
+  page: { Title: 'h1', title: 'mt-4 text-h2', description: 'text-body' },
 } as const
 
 type EmptyStateProps = {
@@ -41,13 +43,13 @@ export function EmptyState({
 }: EmptyStateProps) {
   const { Title, ...text } = sizes[size]
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
-      <div className={cn('flex items-center justify-center', shapes[shape], tones[tone])}>
-        <Icon aria-hidden className="size-7" />
+    <div className="flex flex-col items-center text-center">
+      <div className={cn('flex items-center justify-center', shapes[shape].box, tones[tone])}>
+        <Icon aria-hidden className={shapes[shape].icon} />
       </div>
       <Title className={text.title}>{title}</Title>
-      {description && <p className={cn('max-w-70 text-muted-foreground', text.description)}>{description}</p>}
-      {action}
+      {description && <p className={cn('mt-2 max-w-70 text-muted-foreground', text.description)}>{description}</p>}
+      {action && <div className="mt-4 flex w-full justify-center">{action}</div>}
     </div>
   )
 }

@@ -26,7 +26,7 @@ export function RadioGroup({ title, hint, badge, error, className, children, ...
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <div id={titleId} className="text-body font-extrabold">
             {title}

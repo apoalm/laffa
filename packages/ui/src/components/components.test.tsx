@@ -417,6 +417,13 @@ describe('PageHeader', () => {
     expect(onBack).toHaveBeenCalledOnce()
   })
 
+  test('lines the back arrow up with the page edge when there is no card around it', () => {
+    const { rerender } = render(<PageHeader backLabel="Back" onBack={() => {}} />)
+    expect(screen.getByRole('button').className).toContain('-ms-2')
+    rerender(<PageHeader title="Cart" backLabel="Back" onBack={() => {}} />)
+    expect(screen.getByRole('button').className).not.toContain('-ms-2')
+  })
+
   test('has no back button or heading when there is nothing to show', () => {
     render(<PageHeader backLabel="Back" />)
     expect(screen.queryByRole('button')).toBeNull()
@@ -482,11 +489,13 @@ describe('Badge and EmptyState', () => {
 })
 
 describe('EmptyState size', () => {
-  test('is a section heading by default and the page heading for a whole page', () => {
+  test('follows the design: a section by default, a card, or the heading of a whole page', () => {
     const { rerender } = render(<EmptyState icon={Search} title="Empty" description="Nothing" />)
     expect(screen.getByRole('heading', { level: 2, name: 'Empty' }).className).toContain('text-h3')
+    rerender(<EmptyState size="card" icon={Search} title="Guest" />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Guest' }).className).toContain('text-title font-extrabold')
     rerender(<EmptyState size="page" icon={Search} title="Suspended" description="Call us" />)
-    expect(screen.getByRole('heading', { level: 1, name: 'Suspended' }).className).toContain('text-h1')
+    expect(screen.getByRole('heading', { level: 1, name: 'Suspended' }).className).toContain('text-h2')
     expect(screen.getByText('Call us').className).toContain('text-body')
   })
 })

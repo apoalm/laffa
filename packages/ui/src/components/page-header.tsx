@@ -16,11 +16,11 @@ export function PageHeader({ title, onBack, backLabel, end }: PageHeaderProps) {
   return (
     <header className={cn('flex min-h-12 items-center gap-2', title && 'rounded-xl bg-card p-2 shadow-sm')}>
       {onBack && (
-        <Button type="button" variant="ghost" size="icon" aria-label={backLabel} onClick={onBack}>
+        <Button type="button" variant="ghost" size="icon" aria-label={backLabel} onClick={onBack} className={cn(!title && '-ms-2')}>
           <ArrowLeft aria-hidden className="rtl:-scale-x-100" />
         </Button>
       )}
-      {title && <h1 className={cn('min-w-0 text-h3', !onBack && 'ps-2')}>{title}</h1>}
+      {title && <h1 className={cn('min-w-0 text-title font-extrabold', !onBack && 'ps-2')}>{title}</h1>}
       {end && <div className="ms-auto flex items-center gap-2">{end}</div>}
     </header>
   )
