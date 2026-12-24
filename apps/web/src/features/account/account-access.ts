@@ -1,7 +1,19 @@
 import { getAccessDecision, type SessionProfile } from '@laffa/shared'
-import { redirect } from '@tanstack/react-router'
+import { type AnyRedirect, redirect } from '@tanstack/react-router'
 
-// Each function says where a page sends someone it is not for, or undefined if they may stay.
+/** Where the sign-in page sends whoever is signed in. */
+export function leaveLogin(profile: SessionProfile, href: string): AnyRedirect {
+  switch (getAccessDecision('customer', profile)) {
+    case 'suspended':
+      return redirect({ to: '/suspended' })
+    case 'wrong_app':
+      return redirect({ to: '/wrong-app' })
+    default:
+      return redirect({ href })
+  }
+}
+
+// Each function below says where a page sends someone it is not for, or undefined if they may stay.
 
 export function accountRedirect(profile: SessionProfile | null) {
   switch (getAccessDecision('customer', profile)) {

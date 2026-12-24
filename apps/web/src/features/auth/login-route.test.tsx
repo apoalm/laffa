@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import type { AccountStatus, AppRole, SessionProfile } from '@laffa/shared'
+import { resetLogin } from '@laffa/web-core/auth/login-store'
+import { refreshSession } from '@laffa/web-core/auth/session'
+import type { Bootstrap } from '@laffa/web-core/lib/bootstrap'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { resetLogin } from './login-store'
-import { refreshSession } from './session'
-import type { Bootstrap } from '../../lib/bootstrap'
 import { getRouter } from '../../router'
 
 const mocks = vi.hoisted(() => ({
@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
 }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
-vi.mock('../../lib/supabase.browser', () => ({ getBrowserClient: () => ({ auth: mocks.auth, rpc: mocks.rpc }) }))
+vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () => ({ auth: mocks.auth, rpc: mocks.rpc }) }))
 
 const PHONE = '+201012345678'
 const account = (status: AccountStatus, role: AppRole = 'customer', id = 'user-1'): SessionProfile => ({

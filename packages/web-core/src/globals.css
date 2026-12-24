@@ -1,0 +1,5 @@
+/* The design system, plus the classes this package uses. Both sites load this file. */
+@import '@laffa/ui/globals.css';
+
+@source './**/*.{ts,tsx}';
+@source not './**/*.test.{ts,tsx}';

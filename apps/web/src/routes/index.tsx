@@ -1,9 +1,8 @@
 import { Button } from '@laffa/ui/components/button'
+import { LanguageButton } from '@laffa/web-core/components/language-button'
+import { Page } from '@laffa/web-core/components/page'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-
-import { Page } from '../features/layout/page'
-import { LanguageButton } from '../features/locale/language-button'
 
 export const Route = createFileRoute('/')({ component: HomePage })
 

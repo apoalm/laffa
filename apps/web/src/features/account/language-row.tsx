@@ -1,9 +1,9 @@
 import { Card } from '@laffa/ui/components/card'
+import { useChangeLocale } from '@laffa/web-core/locale/use-change-locale'
+import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { ChevronRight, Globe, LoaderCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { useChangeLocale } from '../locale/use-change-locale'
-import { useLocale } from '../locale/use-locale'
 import { SettingsRow } from './settings-row'
 
 /** There are two languages, so pressing the row switches to the other one. */

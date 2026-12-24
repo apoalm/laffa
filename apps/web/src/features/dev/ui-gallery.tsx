@@ -15,8 +15,8 @@ import { toast } from '@laffa/ui/components/toaster'
 import { Gift, Lock, MapPin, Phone, Search, ShoppingBag, User } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
-import { LanguageButton } from '../locale/language-button'
-import { useLocale } from '../locale/use-locale'
+import { LanguageButton } from '@laffa/web-core/components/language-button'
+import { useLocale } from '@laffa/web-core/locale/use-locale'
 
 // Sample texts stay here, not in the translation files, so production never downloads them.
 const samples = {

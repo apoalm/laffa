@@ -1,7 +1,7 @@
 import type { SessionProfile } from '@laffa/shared'
 import { describe, expect, it } from 'vitest'
 
-import { accountRedirect, suspendedRedirect, wrongAppRedirect } from './account-access'
+import { accountRedirect, leaveLogin, suspendedRedirect, wrongAppRedirect } from './account-access'
 
 const customer: SessionProfile = {
   id: 'user-1',
@@ -47,5 +47,18 @@ describe('wrongAppRedirect', () => {
   it('keeps partners, whom the page signs out, and the guests they become', () => {
     expect(wrongAppRedirect({ ...customer, role: 'driver' })).toBeUndefined()
     expect(wrongAppRedirect(null)).toBeUndefined()
+  })
+})
+
+describe('leaveLogin', () => {
+  const target = (profile: SessionProfile) => leaveLogin(profile, '/account?tab=1').options
+
+  it('sends a customer to where they came from', () => {
+    expect(target(customer)).toMatchObject({ href: '/account?tab=1' })
+  })
+
+  it('sends the others to the page made for them', () => {
+    expect(target({ ...customer, status: 'suspended' })).toMatchObject({ to: '/suspended' })
+    expect(target({ ...customer, role: 'driver', status: 'pending' })).toMatchObject({ to: '/wrong-app' })
   })
 })

@@ -1,5 +1,6 @@
+import { readBootstrap } from '@laffa/web-core/server'
 import { createServerFn } from '@tanstack/react-start'
 
-import { readBootstrap } from './bootstrap.server'
+import { supabaseConfig } from '../env'
 
-export const getBootstrap = createServerFn({ method: 'GET' }).handler(() => readBootstrap())
+export const getBootstrap = createServerFn({ method: 'GET' }).handler(() => readBootstrap(supabaseConfig))

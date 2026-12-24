@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import type { AccountStatus, AppRole, LoginStep, SessionProfile } from '@laffa/shared'
+import { createLogin } from '@laffa/web-core/auth/login'
+import { resetLogin, useLoginStore } from '@laffa/web-core/auth/login-store'
+import { followSession } from '@laffa/web-core/auth/session'
+import type { Bootstrap } from '@laffa/web-core/lib/bootstrap'
+import { bootstrapQuery } from '@laffa/web-core/lib/bootstrap-client'
 import { createMemoryHistory } from '@tanstack/react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Bootstrap } from '../../lib/bootstrap'
-import { bootstrapQuery } from '../../lib/bootstrap-client'
 import { getRouter } from '../../router'
-import { createLogin } from './login'
-import { resetLogin, useLoginStore } from './login-store'
-import { followSession } from './session'
+import { site } from '../../site'
 
 type Listener = (event: string, session: { user: { id: string } } | null) => void
 const mocks = vi.hoisted(() => ({
@@ -21,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
-vi.mock('../../lib/supabase.browser', () => ({ getBrowserClient: () => ({ auth: mocks.auth }) }))
+vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () => ({ auth: mocks.auth }) }))
 
 const PHONE = '+201012345678'
 const account = (status: AccountStatus, role: AppRole = 'customer', id = 'user-1'): SessionProfile => ({
@@ -54,8 +55,8 @@ async function open(...entries: string[]) {
   router.update({ ...router.options, history: createMemoryHistory({ initialEntries: entries }) })
   router.history.subscribe(() => router.load())
   const { queryClient } = router.options.context
-  login = createLogin(router, queryClient)
-  stopFollowing = followSession(router, queryClient)
+  login = createLogin(router, queryClient, site)
+  stopFollowing = followSession(router, queryClient, site)
   emit = mocks.auth.onAuthStateChange.mock.lastCall?.[0] as Listener
   await router.load()
 }
@@ -76,6 +77,11 @@ async function back() {
   await settle()
 }
 
+beforeAll(() => {
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co')
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'key')
+  vi.stubEnv('VITE_PARTNERS_URL', 'https://partners.laffa.test')
+})
 beforeEach(() => {
   vi.resetAllMocks()
   resetLogin()

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { readEnv } from './env'
+import { readEnv, supabaseConfig } from './env'
 
 const valid = {
   VITE_SUPABASE_URL: 'https://project.supabase.co',
@@ -21,5 +21,23 @@ describe('readEnv', () => {
     const read = () => readEnv({ ...valid, VITE_SUPABASE_URL: 'project', VITE_PARTNERS_URL: undefined })
     expect(read).toThrow(/VITE_SUPABASE_URL, VITE_PARTNERS_URL.*\.env\.example/)
     expect(() => readEnv({ ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: '' })).toThrow(/VITE_SUPABASE_PUBLISHABLE_KEY/)
+  })
+})
+
+describe('supabaseConfig', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('has the values and the cookie of this site', () => {
+    for (const [name, value] of Object.entries(valid)) vi.stubEnv(name, value)
+    expect(supabaseConfig()).toEqual({
+      url: 'https://project.supabase.co',
+      publishableKey: 'sb_publishable_key',
+      cookieName: 'laffa-web-auth',
+    })
+  })
+
+  it('fails if any value is missing', () => {
+    vi.stubEnv('VITE_SUPABASE_URL', '')
+    expect(() => supabaseConfig()).toThrow(/VITE_SUPABASE_URL/)
   })
 })
