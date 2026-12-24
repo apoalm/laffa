@@ -279,6 +279,22 @@ describe('other tabs', () => {
     expect(mocks.getBootstrap).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['SIGNED_IN', 'user-2'],
+    ['SIGNED_OUT', null],
+  ])('follows another tab also when its %s is the first thing this one hears', async (event, id) => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('active'), true))
+    await open('/login?step=new-password')
+    useLoginStore.setState({ phone: PHONE, choosingPassword: true })
+    mocks.getBootstrap.mockResolvedValue(answer(id ? account('active', 'customer', id) : null))
+    emit(event, id ? { user: { id } } : null)
+    await vi.waitFor(() => expect(cached()?.profile?.id ?? null).toBe(id))
+    await settled()
+    await settle()
+    expect(step()).not.toBe('new-password')
+    expect(useLoginStore.getState()).toMatchObject({ phone: null, choosingPassword: false })
+  })
+
   it('ignores what this tab did, and asks once for it', async () => {
     await open('/login?step=phone&redirect=%2Faccount')
     useLoginStore.setState({ phone: PHONE })

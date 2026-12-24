@@ -78,8 +78,8 @@ export function followSession(
   queryClient: QueryClient,
   client: LaffaClient = getBrowserClient(),
 ): () => void {
-  /** The user of the stored session, as far as this tab has heard. Known before the profile loads. */
-  let lastUserId: string | null = null
+  /** The user of the stored session, or undefined until this tab has heard. Known before the profile loads. */
+  let lastUserId: string | null | undefined
   let askedAt = -Infinity
   const profileOf = (page = queryClient.getQueryData(bootstrapQuery.queryKey)) => page?.profile
 
@@ -115,7 +115,11 @@ export function followSession(
 
   const { data } = client.auth.onAuthStateChange((event, session) => {
     const userId = session?.user.id ?? null
-    const isOther = userId !== (profileOf()?.id ?? lastUserId)
+    const page = queryClient.getQueryData(bootstrapQuery.queryKey)
+    // On a page load Supabase announces the stored session as SIGNED_IN, and only then as INITIAL_SESSION.
+    // If the profile did not load, that first event is how this tab learns its own user.
+    const isFirstNews = lastUserId === undefined && page?.incomplete && !page.profile
+    const isOther = !isFirstNews && userId !== (page?.profile?.id ?? lastUserId ?? null)
     if (event === 'INITIAL_SESSION') lastUserId = userId
     if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return
     lastUserId = userId

@@ -55,6 +55,12 @@ async function open(href: string) {
 const title = (name: string) => screen.findByRole('heading', { level: 1, name })
 const username = () => document.querySelector<HTMLInputElement>('input[autocomplete="username"]')?.value
 
+/** What Supabase announces on every page load with a stored session, in its order. See session.test.ts. */
+function pageLoad(emit: (event: string, session: object) => void, id: string) {
+  emit('SIGNED_IN', { user: { id } })
+  emit('INITIAL_SESSION', { user: { id } })
+}
+
 beforeAll(() => {
   window.scrollTo = () => {}
   vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co')
@@ -106,6 +112,30 @@ describe('/login', () => {
     mocks.getBootstrap.mockResolvedValue(answer(account('active')))
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await title('New password')
+  })
+})
+
+describe('a reload whose profile does not load at first', () => {
+  it.each([
+    ['new-password', 'active', 'New password', 1],
+    ['new-password', 'active', 'New password', 2],
+    ['profile', 'incomplete', 'One last step', 1],
+    ['profile', 'incomplete', 'One last step', 2],
+  ] as const)('stays on %s (%s, "%s") after failed answers: %i', async (step, status, heading, failed) => {
+    for (let i = 0; i < failed; i++) mocks.getBootstrap.mockResolvedValueOnce(answer(null, true))
+    // The page asks again by itself. After one failure, Supabase speaks before that answer arrives.
+    if (failed === 1) mocks.getBootstrap.mockImplementationOnce(never)
+    mocks.getBootstrap.mockResolvedValue(answer(account(status)))
+    const router = await open(`/login?step=${step}&redirect=%2Faccount`)
+    await title('Something went wrong')
+    await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledTimes(2))
+    await act(async () => pageLoad(mocks.auth.onAuthStateChange.mock.lastCall?.[0], 'user-1'))
+    await title(heading)
+    expect(router.state.location.href).toBe(`/login?step=${step}&redirect=%2Faccount`)
+    expect(username()).toBe(PHONE)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(mocks.getBootstrap).toHaveBeenCalledTimes(3)
   })
 })
 
@@ -250,7 +280,8 @@ describe('another user takes over the browser', () => {
     await title('Something went wrong')
     await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
     const emit = mocks.auth.onAuthStateChange.mock.lastCall?.[0]
-    emit('INITIAL_SESSION', { user: { id: 'user-1' } })
+    await act(async () => pageLoad(emit, 'user-1'))
+    expect(router.state.location.href).toContain('step=new-password')
     mocks.getBootstrap.mockResolvedValue(answer(other()))
     await act(async () => emit('SIGNED_IN', { user: { id: 'user-2' } }))
     await waitFor(() => expect(router.state.location.href).toBe('/account'))

@@ -98,6 +98,14 @@ afterEach(() => {
 })
 
 describe('with the real Supabase client', () => {
+  it('announces a stored session as a sign-in first, and then as the initial session', async () => {
+    stored.set('auth', JSON.stringify(session('user-1')))
+    const heard: unknown[] = []
+    newTab().auth.onAuthStateChange((event, current) => void heard.push([event, current?.user.id]))
+    await vi.waitFor(() => expect(heard).toHaveLength(2))
+    expect(heard).toEqual([['SIGNED_IN', 'user-1'], ['INITIAL_SESSION', 'user-1']])
+  })
+
   it('stops a password save when the visitor signs out, so it cannot bring the session back', async () => {
     await signInAs('user-1')
     const saving = actions.setPassword({ userId: 'user-1', password: 'secret123' }).catch((error: unknown) => error)
