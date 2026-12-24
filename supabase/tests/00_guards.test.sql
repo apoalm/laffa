@@ -143,7 +143,7 @@ where relkind <> 'S'
     'public.drivers', 'public.craftsmen',
     'public.stores', 'public.store_hours', 'public.store_terms',
     'public.store_categories', 'public.products', 'public.product_option_groups', 'public.product_options',
-    'public.offers', 'public.coupons', 'public.banners', 'public.customer_addresses'
+    'public.offers', 'public.coupons', 'public.banners', 'public.customer_addresses', 'public.reward_rules'
   ]);
 
 -- a column that points to media needs the trigger that checks the owner and the kind of the file.
