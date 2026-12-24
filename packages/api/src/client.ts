@@ -16,6 +16,7 @@ const AUTH_ERROR_CODES = new Map<unknown, AppErrorCode>([
   ['session_expired', 'not_authenticated'],
   ['session_not_found', 'not_authenticated'],
   ['bad_jwt', 'not_authenticated'],
+  ['invalid_jwt', 'not_authenticated'],
   ['no_authorization', 'not_authenticated'],
   ['user_not_found', 'not_authenticated'],
 ])

@@ -4,6 +4,7 @@
     "back": "Back",
     "home": "Back to home",
     "retry": "Try again",
+    "loading": "Loading",
     "language": "Language",
     "languageName": "English",
     "languageFailed": "We couldn’t change the language. Check your connection and try again.",

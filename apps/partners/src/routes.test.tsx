@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { AccountStatus, AppRole, SessionProfile } from '@laffa/shared'
+import { toast } from '@laffa/ui/components/toaster'
 import { resetLogin } from '@laffa/web-core/auth/login-store'
 import type { Bootstrap } from '@laffa/web-core/lib/bootstrap'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
@@ -33,10 +34,11 @@ const answer = (profile: SessionProfile | null, rest: Partial<Bootstrap> = {}): 
   locale: 'en',
   supportPhone: null,
   profile,
-  incomplete: false,
+  settingsKnown: true,
+  profileKnown: true,
   ...rest,
 })
-const unknown = answer(null, { incomplete: true })
+const unknown = answer(null, { settingsKnown: false, profileKnown: false })
 
 async function open(href: string) {
   const router = getRouter()
@@ -73,7 +75,11 @@ beforeEach(() => {
   mocks.auth.signOut.mockResolvedValue({ error: null })
   mocks.auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } })
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  // They outlive the page.
+  toast.dismiss()
+})
 
 describe('the areas', () => {
   it.each(AREAS)('opens the area of an active %s from the start page', async (role, heading) => {
@@ -171,6 +177,27 @@ describe('the status pages', () => {
     await title('Driver dashboard')
   })
 
+  it('moves a partner who was approved while the tab was hidden', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'pending')))
+    const { href } = await open('/pending')
+    await title('Your account is under review')
+    await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'active')))
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+    await act(async () => mocks.auth.onAuthStateChange.mock.lastCall?.[0]('SIGNED_IN', { user: { id: 'user-1' } }))
+    now.mockRestore()
+    await title('Driver dashboard')
+    expect(href()).toBe('/driver')
+  })
+
+  it('does not blame the connection for the settings', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'pending'), { settingsKnown: false }))
+    await open('/pending')
+    await title('Your account is under review')
+    await press('Check again')
+    await screen.findByText('We’re still reviewing your account.')
+  })
+
   it('says so when checking again fails', async () => {
     mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'pending')))
     await open('/pending')
@@ -223,6 +250,13 @@ describe('an account that did not load', () => {
     await title(heading)
   })
 
+  it('is a guest if only the settings failed', async () => {
+    mocks.getBootstrap.mockResolvedValue(answer(null, { settingsKnown: false }))
+    const { href } = await open('/merchant')
+    await title('Welcome to Laffa')
+    expect(href()).toBe('/login?redirect=%2Fmerchant')
+  })
+
   it('does not stop anybody from signing in', async () => {
     mocks.getBootstrap.mockResolvedValue(unknown)
     await open('/login')
@@ -264,6 +298,8 @@ describe('/login', () => {
 
   it.each([
     ['/merchant', account('merchant', 'active'), 'Merchant dashboard', '/merchant'],
+    ['/merchant?tab=1&q=new%20ones', account('merchant', 'active'), 'Merchant dashboard', '/merchant?tab=1&q=new+ones'],
+    ['/Login', account('merchant', 'active'), 'Merchant dashboard', '/merchant'],
     ['/admin', account('driver', 'active'), 'Driver dashboard', '/driver'],
     ['/merchant', account('merchant', 'pending'), 'Your account is under review', '/pending'],
   ])('leads from %s to the page of the account: %o', async (path, profile, heading, expected) => {

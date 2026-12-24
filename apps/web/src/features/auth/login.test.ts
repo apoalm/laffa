@@ -38,7 +38,8 @@ const answer = (profile: SessionProfile | null, incomplete = false): Bootstrap =
   locale: 'ar',
   supportPhone: null,
   profile,
-  incomplete,
+  settingsKnown: !incomplete,
+  profileKnown: !incomplete || profile !== null,
 })
 
 let router: ReturnType<typeof getRouter>
@@ -147,7 +148,7 @@ describe('after a sign-in', () => {
     await login.onAuthenticated()
     expect(href()).toBe('/wrong-app')
     expect(mocks.auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' })
-    expect(cached()).toMatchObject({ profile: null, incomplete: false })
+    expect(cached()).toMatchObject({ profile: null, profileKnown: true })
   })
 
   it.each([
@@ -442,6 +443,70 @@ describe('other tabs', () => {
     await router.navigate({ to: '/' })
     expect(await seenAgain(90)).toBe(0)
     now.mockRestore()
+  })
+
+  describe('a tab that is seen again', () => {
+    const START = 1_800_000_000_000
+    let now: ReturnType<typeof vi.spyOn>
+    beforeEach(() => (now = vi.spyOn(Date, 'now').mockReturnValue(START)))
+    afterEach(() => {
+      now.mockRestore()
+      vi.restoreAllMocks()
+    })
+    async function seenAgain(seconds: number, event = 'SIGNED_IN') {
+      now.mockReturnValue(START + seconds * 1000)
+      mocks.getBootstrap.mockClear()
+      emit(event, { user: { id: 'user-1' } })
+      await settled()
+      return mocks.getBootstrap.mock.calls.length
+    }
+
+    it('asks for the profile at most once a minute, and leaves the page alone if nothing changed', async () => {
+      mocks.getBootstrap.mockImplementation(async () => answer(account('active')))
+      await open('/account')
+      const invalidate = vi.spyOn(router, 'invalidate')
+      expect(await seenAgain(59)).toBe(0)
+      expect(await seenAgain(61)).toBe(1)
+      expect(await seenAgain(120)).toBe(0)
+      // After a long time Supabase announces a new token instead.
+      expect(await seenAgain(4000, 'TOKEN_REFRESHED')).toBe(1)
+      expect(invalidate).not.toHaveBeenCalled()
+    })
+
+    it('does not ask while it is hidden, or for a guest', async () => {
+      mocks.getBootstrap.mockResolvedValue(answer(account('active')))
+      await open('/account')
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      expect(await seenAgain(61)).toBe(0)
+      visibility.mockReturnValue('visible')
+      expect(await seenAgain(62)).toBe(1)
+      mocks.getBootstrap.mockResolvedValue(answer(null))
+      emit('SIGNED_OUT', null)
+      await settled()
+      mocks.getBootstrap.mockClear()
+      now.mockReturnValue(START + 900_000)
+      emit('INITIAL_SESSION', null)
+      await settled()
+      expect(mocks.getBootstrap).not.toHaveBeenCalled()
+    })
+
+    it('leaves the page alone when it cannot ask', async () => {
+      mocks.getBootstrap.mockResolvedValue(answer(account('active')))
+      await open('/account')
+      const invalidate = vi.spyOn(router, 'invalidate')
+      mocks.getBootstrap.mockResolvedValue(answer(null, true))
+      expect(await seenAgain(61)).toBe(1)
+      expect(invalidate).not.toHaveBeenCalled()
+      expect(cached()).toMatchObject({ profile: { id: 'user-1' } })
+    })
+
+    it('moves a customer who was suspended meanwhile', async () => {
+      mocks.getBootstrap.mockResolvedValue(answer(account('active')))
+      await open('/account')
+      mocks.getBootstrap.mockResolvedValue(answer(account('suspended')))
+      await seenAgain(61)
+      await vi.waitFor(() => expect(href()).toBe('/suspended'))
+    })
   })
 
   it('never asks twice at once', async () => {

@@ -4,7 +4,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router'
 
 import type { Site } from '../site'
-import { type LoginSearch, planStepChange } from './login-page'
+import { isLoginPage, type LoginSearch, planStepChange } from './login-page'
 import { resetLogin, useLoginStore } from './login-store'
 import { createSessionActions, refreshSession, signOutThisDevice } from './session'
 
@@ -14,8 +14,8 @@ type Login = Pick<LoginFlowProps, 'actions' | 'onStepChange' | 'onVerified' | 'o
 export function createLogin(router: AnyRouter, queryClient: QueryClient, site: Site): Login {
   /** The sign-in page this visitor is on, or undefined if they left it. */
   function currentPage() {
-    const { pathname, search, state } = router.state.location
-    if (pathname !== '/login') return undefined
+    if (!isLoginPage(router)) return undefined
+    const { search, state } = router.state.location
     return { step: search.step ?? 'welcome', trail: state.loginTrail ?? [] }
   }
 
@@ -38,11 +38,10 @@ export function createLogin(router: AnyRouter, queryClient: QueryClient, site: S
     await router.navigate({ to: '/login', search: ({ redirect }: LoginSearch) => ({ redirect }), replace: true })
   }
 
-  async function loadProfile(): Promise<{ profile: SessionProfile; incomplete: boolean }> {
+  async function loadProfile(): Promise<{ profile: SessionProfile; profileKnown: boolean }> {
     const page = await refreshSession(queryClient)
-    if (page?.profile) return { profile: page.profile, incomplete: page.incomplete }
-    // A null profile means a guest only if everything loaded.
-    throw new AppError(!page || page.incomplete ? 'network' : 'not_authenticated')
+    if (page?.profile) return { profile: page.profile, profileKnown: page.profileKnown }
+    throw new AppError(page?.profileKnown ? 'not_authenticated' : 'network')
   }
 
   async function finish(profile: SessionProfile) {
@@ -89,9 +88,9 @@ export function createLogin(router: AnyRouter, queryClient: QueryClient, site: S
     },
 
     async onAuthenticated() {
-      const { profile, incomplete } = await loadProfile()
+      const { profile, profileKnown } = await loadProfile()
       // This is the profile from before the registration, which did not load again.
-      if (incomplete && profile.status === 'incomplete') throw new AppError('network')
+      if (!profileKnown && profile.status === 'incomplete') throw new AppError('network')
       await finish(profile)
     },
   }

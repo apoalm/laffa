@@ -25,7 +25,8 @@ const signedIn = {
   locale: 'ar',
   supportPhone: '19000',
   profile: { id: 'user-1' },
-  incomplete: false,
+  settingsKnown: true,
+  profileKnown: true,
 } as Bootstrap
 const signedOut: Bootstrap = { ...signedIn, profile: null }
 
@@ -92,7 +93,7 @@ describe('useSignOut', () => {
   })
 
   it('stops a running recovery, so its older answer cannot bring the profile back', async () => {
-    queryClient.setQueryData(bootstrapQuery.queryKey, { ...signedIn, incomplete: true })
+    queryClient.setQueryData(bootstrapQuery.queryKey, { ...signedIn, profileKnown: false })
     const answer = hold(mocks.getBootstrap)
     const recovery = recoverBootstrap(queryClient)
     await vi.waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledOnce())

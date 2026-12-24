@@ -9,9 +9,9 @@ import { createQueryClient } from './query-client'
 const getBootstrap = vi.fn<(options: { signal: AbortSignal }) => Promise<Bootstrap>>()
 
 const profile = { id: 'user-1', fullName: 'سارة' } as SessionProfile
-const complete: Bootstrap = { locale: 'ar', supportPhone: '19000', profile, incomplete: false }
+const complete: Bootstrap = { locale: 'ar', supportPhone: '19000', profile, settingsKnown: true, profileKnown: true }
 const guest: Bootstrap = { ...complete, profile: null }
-const failed: Bootstrap = { locale: 'ar', supportPhone: null, profile: null, incomplete: true }
+const failed: Bootstrap = { locale: 'ar', supportPhone: null, profile: null, settingsKnown: false, profileKnown: false }
 
 let queryClient: QueryClient
 const cached = () => queryClient.getQueryData(bootstrapQuery.queryKey)
@@ -49,11 +49,14 @@ describe('recoverBootstrap', () => {
     expect(getBootstrap).toHaveBeenCalledOnce()
   })
 
-  it('says that nothing changed for a visitor who really is a guest', async () => {
+  it('says so when a visitor turns out to be a guest, and not when only the settings came', async () => {
+    const settled = { ...failed, settingsKnown: true, profileKnown: true }
     start(failed)
-    getBootstrap.mockResolvedValue({ ...failed, incomplete: false })
+    getBootstrap.mockResolvedValue(settled)
+    await expect(recoverBootstrap(queryClient)).resolves.toBe(true)
+    start({ ...failed, profileKnown: true })
     await expect(recoverBootstrap(queryClient)).resolves.toBe(false)
-    expect(cached()?.incomplete).toBe(false)
+    expect(cached()).toEqual(settled)
   })
 
   it('asks once per call, and again later, while the outage lasts', async () => {
@@ -119,7 +122,7 @@ describe('refreshBootstrap', () => {
     prepare()
     for (const known of [guest, complete]) {
       start(known)
-      await expect(refreshBootstrap(queryClient)).resolves.toEqual({ ...known, incomplete: true })
+      await expect(refreshBootstrap(queryClient)).resolves.toEqual({ ...known, profileKnown: false })
     }
     getBootstrap.mockReset()
     getBootstrap.mockResolvedValue(complete)

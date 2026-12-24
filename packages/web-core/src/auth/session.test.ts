@@ -90,7 +90,7 @@ beforeEach(() => {
   client.current = newTab()
   queryClient = createQueryClient(site)
   actions = createSessionActions(queryClient, site)
-  stop = followSession({ invalidate: vi.fn(), state: { location: { pathname: '/login', search: {} } } } as never, queryClient, site)
+  stop = followSession({ invalidate: vi.fn(), state: { location: { pathname: '/login', search: {} } }, getMatchedRoutes: () => [[], {}, undefined] } as never, queryClient, site)
 })
 afterEach(() => {
   stop()

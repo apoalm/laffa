@@ -33,14 +33,14 @@ describe('loadBootstrap', () => {
       locale: 'en',
       supportPhone: '+201000000009',
       profile: null,
-      incomplete: false,
+      settingsKnown: true, profileKnown: true,
     })
     expect(log).not.toHaveBeenCalled()
   })
 
   it('uses the profile language when there is no cookie', async () => {
     const result = await loadBootstrap({ ...guest, getProfile: () => Promise.resolve(profile) })
-    expect(result).toEqual({ locale: 'en', supportPhone: '+201000000009', profile, incomplete: false })
+    expect(result).toEqual({ locale: 'en', supportPhone: '+201000000009', profile, settingsKnown: true, profileKnown: true })
   })
 
   it('puts the cookie before the profile, and ignores a cookie it does not know', async () => {
@@ -55,7 +55,8 @@ describe('loadBootstrap', () => {
       locale: 'ar',
       supportPhone: null,
       profile: null,
-      incomplete: true,
+      settingsKnown: false,
+      profileKnown: true,
     })
     expect(log).toHaveBeenCalledOnce()
     expect(log.mock.lastCall?.join(' ')).toMatch(/settings.*network/)
@@ -67,7 +68,8 @@ describe('loadBootstrap', () => {
       locale: 'ar',
       supportPhone: '+201000000009',
       profile: null,
-      incomplete: true,
+      settingsKnown: true,
+      profileKnown: false,
     })
     expect(log.mock.lastCall?.join(' ')).toMatch(/profile.*unknown/)
   })
@@ -93,7 +95,7 @@ describe('loadBootstrap', () => {
 
   it('stops waiting for each source at its own limit', async () => {
     const result = await loadBootstrap({ ...guest, getSettings: never, getProfile: never }, fast)
-    expect(result).toEqual({ locale: 'ar', supportPhone: null, profile: null, incomplete: true })
+    expect(result).toEqual({ locale: 'ar', supportPhone: null, profile: null, settingsKnown: false, profileKnown: false })
     expect(log).toHaveBeenCalledTimes(2)
     expect(log.mock.calls.flat().join(' ')).toContain('timeout')
   })
@@ -103,7 +105,7 @@ describe('loadBootstrap', () => {
       { ...guest, getSettings: never, getProfile: () => Promise.resolve(profile) },
       fast,
     )
-    expect(result).toEqual({ locale: 'en', supportPhone: null, profile, incomplete: true })
+    expect(result).toEqual({ locale: 'en', supportPhone: null, profile, settingsKnown: false, profileKnown: true })
   })
 
   it('cancels a source at its limit, and leaves one that answered alone', async () => {
@@ -168,24 +170,32 @@ describe('loadBootstrap', () => {
 })
 
 describe('mergeBootstrap', () => {
-  const failed: Bootstrap = { locale: 'ar', supportPhone: null, profile: null, incomplete: true }
-  const complete: Bootstrap = { locale: 'en', supportPhone: '+201000000009', profile, incomplete: false }
+  const failed: Bootstrap = { locale: 'ar', supportPhone: null, profile: null, settingsKnown: false, profileKnown: false }
+  const complete: Bootstrap = { locale: 'en', supportPhone: '+201000000009', profile, settingsKnown: true, profileKnown: true }
 
   it('takes a complete answer as it is', () => {
     expect(mergeBootstrap(failed, complete)).toEqual(complete)
     expect(mergeBootstrap({ ...failed, profile }, { ...complete, profile: null }).profile).toBeNull()
   })
 
+  const onlyProfile: Bootstrap = { ...failed, locale: 'en', profile, profileKnown: true }
+  const onlySettings: Bootstrap = { ...failed, supportPhone: '+201000000009', settingsKnown: true }
+
   it('adds what a partial answer brings, and never loses what was known', () => {
-    const onlyProfile: Bootstrap = { ...failed, profile }
-    const onlySettings: Bootstrap = { ...failed, supportPhone: '+201000000009' }
-    const both: Bootstrap = { ...failed, supportPhone: '+201000000009', profile }
-    expect(mergeBootstrap(onlyProfile, onlySettings)).toEqual(both)
-    expect(mergeBootstrap(onlySettings, onlyProfile)).toEqual(both)
-    expect(mergeBootstrap(both, failed)).toEqual(both)
+    expect(mergeBootstrap(onlyProfile, onlySettings)).toEqual(complete)
+    expect(mergeBootstrap(onlySettings, onlyProfile)).toEqual(complete)
+    expect(mergeBootstrap(complete, failed)).toEqual(complete)
   })
 
-  it('keeps the language until the answer is complete', () => {
+  it('believes that somebody is a guest although the settings failed', () => {
+    const guest = { ...failed, profileKnown: true }
+    expect(mergeBootstrap({ ...onlySettings, profile }, guest)).toMatchObject({ profile: null, profileKnown: true })
+  })
+
+  it('keeps the language until everything is known, and then puts the profile before the settings', () => {
     expect(mergeBootstrap({ ...failed, locale: 'en' }, failed).locale).toBe('en')
+    expect(mergeBootstrap(failed, onlyProfile).locale).toBe('ar')
+    const noChoice = { ...onlyProfile, locale: 'ar', profile: { ...profile, locale: null } } as const
+    expect(mergeBootstrap(noChoice, { ...onlySettings, locale: 'en' }).locale).toBe('en')
   })
 })

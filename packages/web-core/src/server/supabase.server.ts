@@ -2,7 +2,7 @@ import { type LaffaClient, toAppError } from '@laffa/api'
 import type { Database } from '@laffa/shared'
 import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
-import { getCookies, setCookie, setResponseHeader } from '@tanstack/react-start/server'
+import { deleteCookie, getCookies, setCookie, setResponseHeader } from '@tanstack/react-start/server'
 
 import { authCookie, type SupabaseConfig } from '../lib/supabase-config'
 
@@ -40,6 +40,13 @@ export function createRequestClient(config: SupabaseConfig, signal: AbortSignal)
       },
     },
   })
+}
+
+/** Without asking the server, which has already refused this session. A long one is stored in parts. */
+export function deleteSession({ cookieName }: SupabaseConfig) {
+  for (const name of Object.keys(getCookies())) {
+    if (name === cookieName || name.startsWith(`${cookieName}.`)) deleteCookie(name, { path: '/' })
+  }
 }
 
 /** The id from a verified token, or null for a guest. */

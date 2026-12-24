@@ -1,12 +1,12 @@
 import type { Locale } from '@laffa/shared'
 import { type QueryClient, queryOptions } from '@tanstack/react-query'
 
-import { type Bootstrap, mergeBootstrap } from './bootstrap'
+import { type Bootstrap, isAccountUnknown, mergeBootstrap } from './bootstrap'
 
 // The only module that writes the page data in the browser. Answers can arrive in any order, so:
 // - an answer asked for before a sign-in or sign-out is dropped;
 // - the language chosen during this visit wins over every answer, as its cookie does on the server;
-// - an incomplete answer only adds to what is known.
+// - an answer that failed in part only adds to what is known.
 
 const BOOTSTRAP_KEY = ['bootstrap']
 
@@ -64,17 +64,17 @@ async function ask(queryClient: QueryClient): Promise<Bootstrap | 'failed' | 'dr
 }
 
 /**
- * Call it after a sign-in. Never rejects, and returns the page data as it now stands. If that is
- * incomplete, a null profile means "not known yet", and the recovery goes on asking.
+ * Call it after a sign-in. Never rejects, and returns the page data as it now stands. If the account does
+ * not load, the profile is the last one known, and the recovery goes on asking.
  */
 export async function refreshBootstrap(queryClient: QueryClient): Promise<Bootstrap | undefined> {
   await dropBootstrapRequests(queryClient)
   const answer = await ask(queryClient)
   const current = read(queryClient)
-  if (answer === 'failed') {
-    if (current) write(queryClient, { ...current, incomplete: true })
-  } else if (answer !== 'dropped') {
-    write(queryClient, current ? mergeBootstrap(current, answer) : answer)
+  if (answer !== 'dropped') {
+    const old = current && { ...current, profileKnown: false }
+    const next = answer === 'failed' ? old : old ? mergeBootstrap(old, answer) : answer
+    if (next) write(queryClient, next)
   }
   return read(queryClient)
 }
@@ -86,7 +86,7 @@ export async function refreshBootstrap(queryClient: QueryClient): Promise<Bootst
 export function forgetProfile(queryClient: QueryClient, someoneElse = false) {
   void dropBootstrapRequests(queryClient)
   const current = read(queryClient)
-  if (current) write(queryClient, { ...current, profile: null, incomplete: someoneElse })
+  if (current) write(queryClient, { ...current, profile: null, profileKnown: !someoneElse })
 }
 
 /** Call it once the choice is saved. */
@@ -96,15 +96,21 @@ export function changeCachedLocale(queryClient: QueryClient, locale: Locale) {
   if (current) write(queryClient, current)
 }
 
-/** Asks once more for page data that came incomplete. Never rejects. True if the page must change. */
+const isComplete = (page: Bootstrap | undefined) => !page || (page.settingsKnown && page.profileKnown)
+
+/** Asks once more if a part of the page data is missing. Never rejects. True if the page must change. */
 export async function recoverBootstrap(queryClient: QueryClient): Promise<boolean> {
-  if (!read(queryClient)?.incomplete) return false
+  if (isComplete(read(queryClient))) return false
   const answer = await ask(queryClient)
   const current = read(queryClient)
-  if (typeof answer === 'string' || !current?.incomplete) return false
+  if (typeof answer === 'string' || !current || isComplete(current)) return false
 
-  write(queryClient, mergeBootstrap(current, answer))
+  const merged = mergeBootstrap(current, answer)
+  write(queryClient, merged)
   // Equal parts keep their identity in the cache, so a profile that did not change compares equal.
-  const merged = read(queryClient)
-  return (['locale', 'supportPhone', 'profile'] as const).some((part) => merged?.[part] !== current[part])
+  const written = read(queryClient)
+  return (
+    isAccountUnknown(current) !== isAccountUnknown(merged) ||
+    (['locale', 'supportPhone', 'profile'] as const).some((part) => written?.[part] !== current[part])
+  )
 }

@@ -6,11 +6,20 @@ type LoginState = LoginSession & {
   choosingPassword: boolean
   /** Another user signed in elsewhere, so this page has no form to show until their account loads. */
   takenOver: boolean
+  /** That account is on its way. */
+  loadingAccount: boolean
   /** Changes when the form starts over, so that nothing of the last visitor stays in it. */
   form: number
 }
 
-const EMPTY: LoginState = { phone: null, codesSentAt: {}, choosingPassword: false, takenOver: false, form: 0 }
+const EMPTY: LoginState = {
+  phone: null,
+  codesSentAt: {},
+  choosingPassword: false,
+  takenOver: false,
+  loadingAccount: false,
+  form: 0,
+}
 
 /**
  * In memory only: a phone number must not reach the URL or the storage. The server never writes to it,

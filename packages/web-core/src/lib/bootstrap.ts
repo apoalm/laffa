@@ -8,9 +8,14 @@ export type Bootstrap = {
   locale: Locale
   supportPhone: string | null
   profile: SessionProfile | null
-  /** A source failed or was too slow, so a null here may only mean "not known yet". */
-  incomplete: boolean
+  // False if the last answer failed or was too slow. What is above is then the last one known, if any.
+  settingsKnown: boolean
+  profileKnown: boolean
 }
+
+/** True if nobody can say yet who the visitor is. Nobody is taken for a guest until that is certain. */
+export const isAccountUnknown = ({ profile, profileKnown }: Pick<Bootstrap, 'profile' | 'profileKnown'>) =>
+  !profile && !profileKnown
 
 /** Never rejects: a slow or broken Supabase must not stop the site from opening. */
 export async function loadBootstrap(
@@ -33,20 +38,18 @@ export async function loadBootstrap(
     }),
     supportPhone: settings?.supportPhone ?? null,
     profile: profile ?? null,
-    incomplete: settings === undefined || profile === undefined,
+    settingsKnown: settings !== undefined,
+    profileKnown: profile !== undefined,
   }
 }
 
 /**
- * Combines incomplete page data with a later answer. A complete answer wins. Another incomplete one
- * only adds to what is known, and leaves the language alone, so the page never flips back and forth.
+ * Combines page data with a later answer, which wins where it knows something. The language changes only
+ * once everything is known, so the page never flips back and forth.
  */
 export function mergeBootstrap(current: Bootstrap, next: Bootstrap): Bootstrap {
-  if (!next.incomplete) return next
-  return {
-    locale: current.locale,
-    supportPhone: next.supportPhone ?? current.supportPhone,
-    profile: next.profile ?? current.profile,
-    incomplete: true,
-  }
+  const { supportPhone, settingsKnown, locale: defaultLocale } = next.settingsKnown ? next : current
+  const { profile, profileKnown, locale: ownLocale } = next.profileKnown ? next : current
+  const locale = settingsKnown && profileKnown ? (profile?.locale ? ownLocale : defaultLocale) : current.locale
+  return { locale, supportPhone, settingsKnown, profile, profileKnown }
 }

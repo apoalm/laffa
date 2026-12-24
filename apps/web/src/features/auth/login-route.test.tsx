@@ -38,7 +38,8 @@ const answer = (profile: SessionProfile | null, incomplete = false): Bootstrap =
   locale: 'en',
   supportPhone: null,
   profile,
-  incomplete,
+  settingsKnown: !incomplete,
+  profileKnown: !incomplete || profile !== null,
 })
 
 /** Answers of the server that the test never gives. They end with the test, or the next one would wait. */
@@ -100,6 +101,14 @@ describe('/login', () => {
     await title('Welcome to Laffa')
     await userEvent.click(screen.getByRole('button', { name: 'Browse as guest' }))
     await waitFor(() => expect(router.state.location.href).toBe('/'))
+  })
+
+  it.each(['/Login', '/login/'])('works the same at %s', async (path) => {
+    mocks.getBootstrap.mockResolvedValue(answer(null))
+    await open(path)
+    await title('Welcome to Laffa')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    await title('Your mobile number')
   })
 
   it.each([
@@ -171,6 +180,19 @@ describe('another user who signs in elsewhere', () => {
   })
 })
 
+it('keeps what was typed when the tab is seen again and nothing changed', async () => {
+  mocks.getBootstrap.mockImplementation(async () => answer(account('active')))
+  await open('/login?step=new-password')
+  await title('New password')
+  await userEvent.type(screen.getByLabelText('New password'), 'half-typ')
+  await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
+  await act(async () => mocks.auth.onAuthStateChange.mock.lastCall?.[0]('SIGNED_IN', { user: { id: 'user-1' } }))
+  await waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledTimes(2))
+  now.mockRestore()
+  expect(screen.getByLabelText<HTMLInputElement>('New password').value).toBe('half-typ')
+})
+
 describe('another user takes over the browser', () => {
   const HEADING = { 'new-password': 'New password', profile: 'One last step' } as const
   const other = (status: AccountStatus = 'active') => account(status, 'customer', 'user-2')
@@ -214,7 +236,8 @@ describe('another user takes over the browser', () => {
       let load!: (value: unknown) => void
       mocks.getBootstrap.mockReturnValue(new Promise((resolve) => (load = resolve)))
       await act(async () => takeOver())
-      await title('Something went wrong')
+      await screen.findByRole('status', { name: 'Loading' })
+      expect(screen.queryByRole('heading')).toBeNull()
       expect(router.state.location.href).toBe('/login?redirect=%2Faccount')
       await act(async () => load(answer(other())))
       await waitFor(() => expect(router.state.location.href).toBe('/account'))
@@ -227,7 +250,7 @@ describe('another user takes over the browser', () => {
       void refreshSession(router.options.context.queryClient)
       await waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledTimes(2))
       await act(async () => takeOver())
-      await title('Something went wrong')
+      await screen.findByRole('status', { name: 'Loading' })
       expect(router.state.location.href).toBe('/login?redirect=%2Faccount')
     })
 
@@ -251,7 +274,7 @@ describe('another user takes over the browser', () => {
         takeOver()
         fireEvent.submit(form)
       })
-      await title('Something went wrong')
+      await screen.findByRole('status', { name: 'Loading' })
       expectNothingSent()
     })
 

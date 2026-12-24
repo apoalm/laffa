@@ -1,6 +1,7 @@
 import { useFollowSession } from '@laffa/web-core/auth/use-follow-session'
 import { ConnectionProblem } from '@laffa/web-core/components/connection-problem'
 import { Document } from '@laffa/web-core/components/document'
+import { isAccountUnknown } from '@laffa/web-core/lib/bootstrap'
 import { bootstrapQuery } from '@laffa/web-core/lib/bootstrap-client'
 import { rootHead } from '@laffa/web-core/lib/head'
 import { useBootstrapRecovery } from '@laffa/web-core/lib/use-bootstrap-recovery'
@@ -8,7 +9,6 @@ import type { RouterContext } from '@laffa/web-core/site'
 import { createRootRouteWithContext, Outlet, useMatch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-import { isAccountUnknown } from '../lib/guard'
 import { createAppI18n } from '../lib/i18n'
 
 export const Route = createRootRouteWithContext<RouterContext>()({

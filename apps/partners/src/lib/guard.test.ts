@@ -20,15 +20,18 @@ describe('guardPath', () => {
   it.each([
     [null, '/merchant', '/login?redirect=%2Fmerchant'],
     [null, '/merchant/orders', '/login?redirect=%2Fmerchant%2Forders'],
+    [null, '/merchant?tab=1&q=a b', '/login?redirect=%2Fmerchant%3Ftab%3D1%26q%3Da%20b'],
     [null, '/login', null],
     // Nothing to come back to.
     [null, '/', '/login'],
     [null, '/pending', '/login'],
+    [null, '/pending?from=sms', '/login'],
     // What a customer is after this site has signed them out.
     [null, '/wrong-app', null],
     [account('merchant', 'active'), '/', '/merchant'],
     [account('merchant', 'active'), '/merchant', null],
     [account('merchant', 'active'), '/merchant/orders', null],
+    [account('merchant', 'active'), '/merchant?tab=1', null],
     [account('merchant', 'active'), '/admin', '/merchant'],
     [account('merchant', 'active'), '/merchantx', '/merchant'],
     [account('merchant', 'active'), '/login', '/merchant'],

@@ -1,8 +1,8 @@
 import { LOGIN_STEPS, type LoginStep, resolveLoginStep, safeRedirect } from '@laffa/shared'
-import { redirect } from '@tanstack/react-router'
+import { type AnyRouter, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
-import type { Bootstrap } from '../lib/bootstrap'
+import { type Bootstrap, isAccountUnknown } from '../lib/bootstrap'
 import type { Site } from '../site'
 
 declare module '@tanstack/react-router' {
@@ -19,15 +19,18 @@ export const loginSearchSchema = z.object({
 })
 export type LoginSearch = z.infer<typeof loginSearchSchema>
 
+/** Asks the routes, because they also take /Login and /login/. */
+export const isLoginPage = (router: Pick<AnyRouter, 'state' | 'getMatchedRoutes'>) =>
+  router.getMatchedRoutes(router.state.location.pathname)[2]?.id === '/login'
+
 /** True if somebody is signed in, or has to be for this step, and their profile did not load. */
 export const isProfileUnknown = ({ search, bootstrap, login }: Omit<LoginVisit, 'trail' | 'site'>) =>
-  bootstrap.incomplete &&
-  !bootstrap.profile &&
+  isAccountUnknown(bootstrap) &&
   (login.takenOver || search.step === 'profile' || search.step === 'new-password')
 
 type LoginVisit = {
   search: LoginSearch
-  bootstrap: Pick<Bootstrap, 'profile' | 'incomplete'>
+  bootstrap: Pick<Bootstrap, 'profile' | 'profileKnown'>
   login: { phone: string | null; choosingPassword: boolean; takenOver: boolean }
   trail: LoginStep[] | undefined
   site: Pick<Site, 'leaveLogin'>

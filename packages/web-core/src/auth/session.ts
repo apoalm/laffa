@@ -2,7 +2,7 @@ import { type AuthActions, createAuthActions } from '@laffa/api'
 import type { QueryClient } from '@tanstack/react-query'
 import type { AnyRouter } from '@tanstack/react-router'
 
-import type { Bootstrap } from '../lib/bootstrap'
+import { type Bootstrap, isAccountUnknown } from '../lib/bootstrap'
 import {
   bootstrapQuery,
   dropBootstrapRequests,
@@ -12,6 +12,7 @@ import {
 import { stopPasswordSaves } from '../lib/limited-fetch'
 import { getBrowserClient } from '../lib/supabase.browser'
 import type { Site } from '../site'
+import { isLoginPage } from './login-page'
 import { resetLogin, useLoginStore } from './login-store'
 
 // Browser only. The server must not use it, because this state is shared by the whole module.
@@ -25,8 +26,10 @@ export function refreshSession(queryClient: QueryClient): Promise<Bootstrap | un
   return refresh
 }
 
-/** How often the name step may ask whether another tab has finished the account. */
-const ASK_AGAIN_MS = 30_000
+/** How often a tab that is seen again may ask for the profile it has. */
+const ASK_AGAIN_MS = 60_000
+/** The same on the name step, where another tab may have finished the account. */
+const ASK_AGAIN_ON_NAME_STEP_MS = 30_000
 
 let ownChanges = 0
 /** Called when this tab's own sign-out has removed the session. */
@@ -74,29 +77,33 @@ export function createSessionActions(queryClient: QueryClient, site: Account): A
 }
 
 /**
- * Follows a sign-in or sign-out made in another tab. Returns a function that stops it.
- * Supabase also announces a sign-in whenever the tab is seen again, so the user decides, not the event.
+ * Follows a sign-in or sign-out made in another tab, and a change of the account made by the admin.
+ * Returns a function that stops it. Whenever the tab is seen again, Supabase announces a sign-in too, or
+ * a new token if the old one has run out. So the user decides what happened, not the event.
  */
 export function followSession(
-  router: Pick<AnyRouter, 'invalidate' | 'state'>,
+  router: Pick<AnyRouter, 'invalidate' | 'state' | 'getMatchedRoutes'>,
   queryClient: QueryClient,
   site: Account,
 ): () => void {
   /** The user of the stored session, or undefined until this tab has heard. Known before the profile loads. */
   let lastUserId: string | null | undefined
   let askedAt = -Infinity
+  const openedAt = Date.now()
   const profileOf = (page = queryClient.getQueryData(bootstrapQuery.queryKey)) => page?.profile
 
   /** Everything of the last user goes at once, before anything is asked about the next one. */
   async function takeOver(userId: string | null) {
     stopPasswordSaves()
     resetLogin()
-    useLoginStore.setState({ takenOver: userId !== null })
+    useLoginStore.setState({ takenOver: userId !== null, loadingAccount: userId !== null })
     forgetProfile(queryClient, userId !== null)
     await router.invalidate()
     if (!userId) return
     await refreshSession(queryClient)
     await router.invalidate()
+    // Unless yet another user has followed, whose account is still loading.
+    if (!lastUserId || lastUserId === userId) useLoginStore.setState({ loadingAccount: false })
   }
 
   /** The user is the same, but their profile may be missing or old. */
@@ -105,16 +112,19 @@ export function followSession(
     await lastRefresh
     const known = profileOf()
     if (known) {
-      // Another tab may have finished this account. The name step here would replace its password.
-      const { pathname, search } = router.state.location
-      const isNameStep = pathname === '/login' && search.step === 'profile'
-      if (known.status !== 'incomplete' || !isNameStep || Date.now() - askedAt < ASK_AGAIN_MS) return
+      // If another tab has finished this account, the name step here would replace its password.
+      const isNameStep = isLoginPage(router) && router.state.location.search.step === 'profile'
+      const wait = isNameStep
+        ? askedAt + ASK_AGAIN_ON_NAME_STEP_MS
+        : Math.max(askedAt, openedAt) + ASK_AGAIN_MS
+      if (Date.now() < wait || document.visibilityState !== 'visible') return
       askedAt = Date.now()
     }
     const page = await refreshSession(queryClient)
-    if (known && page?.profile?.status === 'incomplete') return
+    // An equal profile keeps its identity in the cache. Then the page stays as it is.
+    if (known && page?.profile === known) return
     await router.invalidate()
-    if (router.state.location.pathname !== '/login') resetLogin()
+    if (!isLoginPage(router)) resetLogin()
   }
 
   const { data } = clientOf(site).auth.onAuthStateChange((event, session) => {
@@ -122,10 +132,10 @@ export function followSession(
     const page = queryClient.getQueryData(bootstrapQuery.queryKey)
     // On a page load Supabase announces the stored session as SIGNED_IN, and only then as INITIAL_SESSION.
     // If the profile did not load, that first event is how this tab learns its own user.
-    const isFirstNews = lastUserId === undefined && page?.incomplete && !page.profile
+    const isFirstNews = lastUserId === undefined && page && isAccountUnknown(page)
     const isOther = !isFirstNews && userId !== (page?.profile?.id ?? lastUserId ?? null)
     if (event === 'INITIAL_SESSION') lastUserId = userId
-    if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return
+    if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'TOKEN_REFRESHED') return
     lastUserId = userId
     if (ownChanges > 0) {
       if (!userId) onSessionRemoved?.()

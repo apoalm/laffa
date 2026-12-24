@@ -24,7 +24,7 @@ export function ReviewPage({ status, supportPhone }: ReviewPageProps) {
       // If the account has changed, the guard moves on to its new page.
       await router.invalidate()
       if (page && page.profile?.status !== status) return
-      if (!page || page.incomplete) toast.error(t('errors.network'))
+      if (!page || !page.profileKnown) toast.error(t('errors.network'))
       else toast(t(`${status}.unchanged`))
     },
   })

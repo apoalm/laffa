@@ -45,6 +45,7 @@ describe('toAppError', () => {
     [authError('session_expired'), 'not_authenticated'],
     [authError('session_not_found', 403), 'not_authenticated'],
     [authError('bad_jwt', 403), 'not_authenticated'],
+    [authError('invalid_jwt', 400), 'not_authenticated'],
     [authError('no_authorization', 401), 'not_authenticated'],
     [authError('user_not_found', 403), 'not_authenticated'],
     [new TypeError('Failed to fetch'), 'network'],

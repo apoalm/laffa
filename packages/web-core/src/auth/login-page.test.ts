@@ -22,8 +22,8 @@ const withPhone = { ...nobody, phone: '+201012345678' }
 type Input = Parameters<typeof loginRedirect>[0]
 const target = (
   search: Input['search'],
-  { profile = null, incomplete = false, login = nobody }: Partial<Pick<Bootstrap, 'profile' | 'incomplete'>> & Partial<Pick<Input, 'login'>> = {},
-) => loginRedirect({ search, bootstrap: { profile, incomplete }, login, trail: [], site })?.options
+  { profile = null, profileKnown = true, login = nobody }: Partial<Pick<Bootstrap, 'profile' | 'profileKnown'>> & Partial<Pick<Input, 'login'>> = {},
+) => loginRedirect({ search, bootstrap: { profile, profileKnown }, login, trail: [], site })?.options
 
 describe('loginRedirect', () => {
   it('lets a guest see the steps that have what they need', () => {
@@ -69,9 +69,9 @@ describe('loginRedirect', () => {
   })
 
   it('does not take a profile that did not load for a guest', () => {
-    expect(target({ step: 'profile' }, { incomplete: true })).toBeUndefined()
-    expect(target({ step: 'new-password' }, { incomplete: true })).toBeUndefined()
-    expect(target({ step: 'code' }, { incomplete: true })).toMatchObject({ search: { step: 'phone' } })
+    expect(target({ step: 'profile' }, { profileKnown: false })).toBeUndefined()
+    expect(target({ step: 'new-password' }, { profileKnown: false })).toBeUndefined()
+    expect(target({ step: 'code' }, { profileKnown: false })).toMatchObject({ search: { step: 'phone' } })
   })
 })
 
@@ -79,12 +79,12 @@ describe('after another user signed in', () => {
   const login = { ...withPhone, takenOver: true }
 
   it('drops the step until their account loads', () => {
-    expect(target({ step: 'new-password', redirect: '/account' }, { incomplete: true, login })).toMatchObject({
+    expect(target({ step: 'new-password', redirect: '/account' }, { profileKnown: false, login })).toMatchObject({
       to: '/login',
       search: { redirect: '/account' },
       replace: true,
     })
-    expect(target({ redirect: '/account' }, { incomplete: true, login })).toBeUndefined()
+    expect(target({ redirect: '/account' }, { profileKnown: false, login })).toBeUndefined()
   })
 
   it('shows a guest the form, if they turn out to be signed out again', () => {
