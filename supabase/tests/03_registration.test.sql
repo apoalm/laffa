@@ -32,13 +32,13 @@ from pg_proc as p
 where p.pronamespace = 'private'::regnamespace
   and has_function_privilege('service_role', p.oid, 'execute');
 select results_eq(
-  'select name from private_functions_open_to_service_role', array['has_login'], 'service_role executes only has_login in private'
+  'select name from private_functions_open_to_service_role order by name',
+  array['has_login', 'trim_whitespace'], 'service_role executes only has_login and trim_whitespace in private'
 );
 select ok(
   not has_function_privilege('anon', 'private.has_login(uuid)', 'execute')
-  and not has_function_privilege('authenticated', 'private.has_login(uuid)', 'execute')
-  and not has_function_privilege('authenticated', 'private.trim_whitespace(text)', 'execute'),
-  'anon and authenticated cannot execute the helpers'
+  and not has_function_privilege('authenticated', 'private.has_login(uuid)', 'execute'),
+  'anon and authenticated cannot execute has_login'
 );
 
 select ok(

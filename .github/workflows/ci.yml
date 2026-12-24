@@ -61,6 +61,7 @@ jobs:
       - run: pnpm supabase db lint --schema public,private --fail-on error
       # Last on purpose, so stale types never hide the test results.
       - name: Compare database.types.ts with the migrations
+        id: types
         shell: bash
         run: |
           committed=packages/shared/src/database.types.ts
@@ -75,9 +76,16 @@ jobs:
           node tooling/db-types/print.js "$committed" > "$RUNNER_TEMP/committed.ts"
           node tooling/db-types/print.js "$generated" > "$RUNNER_TEMP/migrations.ts"
           if ! diff -u "$RUNNER_TEMP/committed.ts" "$RUNNER_TEMP/migrations.ts"; then
-            echo "::error file=$committed::Types do not match the migrations. Run pnpm db:types and commit the file."
+            echo "::error file=$committed::Types do not match the migrations. Commit the file of the database-types artifact."
             exit 1
           fi
+      # New migrations need their types before they reach the hosted project, where pnpm db:types reads.
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.types.conclusion == 'failure'
+        with:
+          name: database-types
+          path: ${{ runner.temp }}/database.types.ts
+          retention-days: 7
 
   e2e:
     runs-on: ubuntu-latest
