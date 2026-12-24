@@ -45,6 +45,7 @@ jobs:
       # Applies every migration. Auth, the data API and its gateway stay for the HTTP test, and profiles follow auth.users.
       # It ends by printing the local keys, so its output is shown only if it fails.
       - name: Start the local database
+        id: database
         shell: bash
         run: |
           pnpm supabase start --exclude \
@@ -59,9 +60,11 @@ jobs:
           node --env-file="$RUNNER_TEMP/stack.env" tooling/http-tests/phone-status.mjs
       # Only our schemas: a function shipped with the Supabase image fails its own lint.
       - run: pnpm supabase db lint --schema public,private --fail-on error
+        if: ${{ !cancelled() && steps.database.conclusion == 'success' }}
       # Last on purpose, so stale types never hide the test results.
       - name: Compare database.types.ts with the migrations
         id: types
+        if: ${{ !cancelled() && steps.database.conclusion == 'success' }}
         shell: bash
         run: |
           committed=packages/shared/src/database.types.ts
