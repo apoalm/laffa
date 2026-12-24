@@ -13,7 +13,7 @@ create table public.topup_requests (
   profile_id uuid not null references public.profiles (id),
   amount_cents integer not null check (amount_cents > 0),
   method public.topup_method not null,
-  receipt_path text not null references public.media (path),
+  receipt_path text not null unique references public.media (path),
   status public.review_status not null default 'pending',
   reviewed_by uuid references public.profiles (id),
   reviewed_at timestamptz,
@@ -25,7 +25,6 @@ create table public.topup_requests (
 
 create index topup_requests_profile_id_created_at_idx on public.topup_requests (profile_id, created_at desc);
 create index topup_requests_status_created_at_idx on public.topup_requests (status, created_at);
-create index topup_requests_receipt_path_idx on public.topup_requests (receipt_path);
 create index topup_requests_reviewed_by_idx on public.topup_requests (reviewed_by);
 
 create table public.commission_statements (
@@ -107,7 +106,8 @@ create table public.wallet_entries (
   statement_id bigint unique references public.commission_statements (id),
   reward_grant_id bigint unique references public.reward_grants (id),
   complaint_id uuid,
-  reason text check (char_length(reason) <= 500),
+  period_starts_on date,
+  reason text check (private.trim_whitespace(reason) <> '' and char_length(reason) <= 500),
   created_by uuid references public.profiles (id),
   created_at timestamptz not null default now(),
   constraint wallet_entries_sign_matches_type check (
@@ -129,7 +129,10 @@ create table public.wallet_entries (
       when type = 'topup' then topup_id is not null
       when type = 'commission' then statement_id is not null
       when type in ('order_reward', 'referral_reward') then reward_grant_id is not null
-      when type = 'adjustment' then reason is not null and private.trim_whitespace(reason) <> ''
+      when type = 'subscription' then period_starts_on is not null
+      when type = 'refund' then num_nonnulls(complaint_id, order_id, reason) > 0
+      when type = 'gift' then reason is not null
+      when type = 'adjustment' then reason is not null and created_by is not null
       else true
     end
   )
@@ -145,9 +148,13 @@ where type in (
   'order_fee', 'discount_compensation', 'failed_order_compensation', 'order_payment', 'order_payment_return'
 );
 
+create unique index wallet_entries_once_per_period_idx on public.wallet_entries (profile_id, period_starts_on)
+where type = 'subscription';
+
 comment on table public.wallet_entries is
   'the ledger. rows are never changed: a mistake is corrected with an adjustment. a function that takes money must lock the profiles row of the owner (for update) before it reads the balance, or two calls could spend the same money.';
 comment on column public.wallet_entries.amount_cents is 'positive goes into the wallet, negative comes out.';
+comment on column public.wallet_entries.period_starts_on is 'first day of the month that a subscription pays for. a craftsman pays it once.';
 comment on column public.wallet_entries.created_by is 'the admin of a manual entry. null for automatic ones.';
 
 create view public.wallet_balances with (security_invoker = true) as

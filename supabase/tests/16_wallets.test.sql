@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(39);
 
 -- 1 is a customer, 2 a driver, 3 owns store 3, 4 an admin, 5 a suspended driver. 6, 7, 8 are another customer, driver and merchant.
 insert into auth.users (id, phone)
@@ -115,7 +115,6 @@ select throws_ok(
 select throws_ok(
   $$update public.wallet_entries set reason = 'deleted', amount_cents = amount_cents + 1$$, 'P0001', 'row_is_final', 'clearing a reason moves no money'
 );
-select lives_ok($$update public.wallet_entries set reason = 'deleted' where reason is not null$$, 'the reason of an entry can be cleared');
 
 -- rewards, commissions and coupons
 
@@ -150,6 +149,10 @@ insert into public.wallet_entries (profile_id, type, amount_cents, reason, creat
   ('00000000-0000-4000-8000-000000000001', 'adjustment', 700, 'test', '00000000-0000-4000-8000-000000000004'),
   ('00000000-0000-4000-8000-000000000003', 'adjustment', -900, 'test', '00000000-0000-4000-8000-000000000004'),
   ('00000000-0000-4000-8000-000000000005', 'adjustment', 100, 'test', '00000000-0000-4000-8000-000000000004');
+select lives_ok($$update public.wallet_entries set reason = 'deleted' where reason is not null$$, 'the reason of an entry can be cleared');
+select is(
+  (select count(*) from public.wallet_entries where reason = 'deleted'), 3::bigint, 'on every entry that has one'
+);
 
 -- who reads what: entries, balance, top-ups, statements, redemptions, grants, rules.
 

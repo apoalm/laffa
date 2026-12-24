@@ -16,11 +16,12 @@ create table public.orders (
   customer_id uuid not null references public.profiles (id),
   store_id uuid not null references public.stores (id),
   center_id bigint not null references public.centers (id),
-  zone_id bigint not null references public.zones (id),
+  zone_id bigint not null,
   driver_id uuid references public.profiles (id),
   status public.order_status not null default 'pending',
   customer_name text not null,
   store_name text not null,
+  store_name_en text,
   store_phone text not null,
   store_address text not null,
   zone_name_ar text not null,
@@ -44,6 +45,7 @@ create table public.orders (
   returned_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  foreign key (zone_id, center_id) references public.zones (id, center_id),
   constraint orders_total_adds_up check (
     items_total_cents = items_original_cents - items_discount_cents - offer_discount_cents
   ),
@@ -57,14 +59,19 @@ create table public.orders (
   constraint orders_accepted_has_prep_time check (
     status in ('pending', 'rejected', 'cancelled') or prep_minutes is not null
   ),
-  constraint orders_failed_has_a_failure check ((status = 'failed') = (failure is not null))
+  constraint orders_failed_has_a_failure check ((status = 'failed') = (failure is not null)),
+  constraint orders_delivered_has_its_time check ((status = 'delivered') = (delivered_at is not null)),
+  constraint orders_only_failed_ones_return check (returned_at is null or (status = 'failed' and is_returnable)),
+  constraint orders_driver_details_need_a_driver check (
+    driver_id is not null or num_nonnulls(driver_name, driver_phone) = 0
+  )
 );
 
 create index orders_customer_id_created_at_idx on public.orders (customer_id, created_at desc);
 create index orders_store_id_status_created_at_idx on public.orders (store_id, status, created_at desc);
 create index orders_center_id_status_idx on public.orders (center_id, status);
 create index orders_driver_id_status_idx on public.orders (driver_id, status);
-create index orders_zone_id_idx on public.orders (zone_id);
+create index orders_zone_id_center_id_idx on public.orders (zone_id, center_id);
 create index orders_offer_id_idx on public.orders (offer_id);
 
 comment on table public.orders is
@@ -72,11 +79,12 @@ comment on table public.orders is
 comment on column public.orders.items_total_cents is
   'what the customer pays for items after the offers of the store. the driver pays it to the store, and the commission counts it.';
 comment on column public.orders.offer_id is 'the offer on the whole order. offers on items are in order_items.';
+comment on column public.orders.delivered_at is 'commissions, rewards, complaints and reviews count from it.';
 comment on column public.orders.returned_at is 'after a failed delivery, the store confirmed that it has the items back.';
 
 create table public.order_payments (
   order_id uuid primary key references public.orders (id),
-  gross_cents integer not null check (gross_cents > 0),
+  gross_cents integer not null check (gross_cents >= 0),
   coupon_id bigint references public.coupons (id),
   coupon_discount_cents integer not null default 0 check (coupon_discount_cents >= 0),
   wallet_cents integer not null default 0 check (wallet_cents >= 0),
@@ -144,6 +152,7 @@ create table public.order_status_history (
   order_id uuid not null references public.orders (id),
   from_status public.order_status,
   to_status public.order_status not null,
+  driver_id uuid references public.profiles (id),
   actor_id uuid references public.profiles (id),
   reason text,
   created_at timestamptz not null default now()
@@ -151,8 +160,11 @@ create table public.order_status_history (
 
 create index order_status_history_order_id_id_idx on public.order_status_history (order_id, id);
 create index order_status_history_actor_id_idx on public.order_status_history (actor_id);
+create index order_status_history_driver_id_idx on public.order_status_history (driver_id);
 
 comment on column public.order_status_history.actor_id is 'null when a scheduled job made the change.';
+comment on column public.order_status_history.driver_id is
+  'the driver of the order at that step. when an admin releases the order, the driver who had it.';
 
 alter table public.orders enable row level security;
 alter table public.order_payments enable row level security;
@@ -206,8 +218,10 @@ begin
     insert into public.order_status_history (order_id, to_status, actor_id, reason)
     values (new.id, new.status, (select auth.uid()), new.status_reason);
   elsif new.status <> old.status then
-    insert into public.order_status_history (order_id, from_status, to_status, actor_id, reason)
-    values (new.id, old.status, new.status, (select auth.uid()), new.status_reason);
+    insert into public.order_status_history (order_id, from_status, to_status, driver_id, actor_id, reason)
+    values (
+      new.id, old.status, new.status, coalesce(new.driver_id, old.driver_id), (select auth.uid()), new.status_reason
+    );
   end if;
   return null;
 end;
@@ -219,12 +233,20 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  -- a reason is free text and may name somebody whose account is deleted, so it alone can be cleared.
+  if tg_op = 'UPDATE' then
+    if (new.reason is null or new.reason = 'deleted')
+      and to_jsonb(new) - 'reason' = to_jsonb(old) - 'reason' then
+      return new;
+    end if;
+  end if;
+
   raise exception 'row_is_final' using errcode = 'P0001';
 end;
 $$;
 
 comment on function private.forbid_change() is
-  'for tables that only grow. it stops every role, so a mistake is corrected with a new row.';
+  'for tables that only grow and have a reason column. it stops every role, so a mistake is corrected with a new row. only the reason can be cleared, to null or to deleted.';
 
 create trigger set_updated_at before update on public.orders
 for each row execute function private.set_updated_at();

@@ -20,6 +20,10 @@ comment on constraint profiles_registered_has_name on public.profiles is
   'a registered account must have a name, until it is deleted.';
 
 -- the session of a deleted account lives on until its token expires.
+alter policy "update own profile" on public.profiles
+using ((select auth.uid()) = id and deleted_at is null)
+with check ((select auth.uid()) = id);
+
 create or replace function private.has_role(required public.app_role)
 returns boolean
 language sql

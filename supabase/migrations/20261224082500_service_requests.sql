@@ -11,13 +11,15 @@ create table public.service_requests (
   number bigint not null unique default nextval('public.request_number_seq'),
   customer_id uuid not null references public.profiles (id),
   center_id bigint not null references public.centers (id),
-  zone_id bigint not null references public.zones (id),
+  zone_id bigint not null,
   trade_id bigint not null references public.trades (id),
   craftsman_id uuid references public.craftsmen (profile_id),
   status public.service_status not null default 'pending',
   customer_name text not null,
   zone_name_ar text not null,
   zone_name_en text not null,
+  trade_name_ar text not null,
+  trade_name_en text not null,
   craftsman_name text,
   craftsman_phone text,
   description text not null check (private.trim_whitespace(description) <> '' and char_length(description) <= 1000),
@@ -31,6 +33,7 @@ create table public.service_requests (
   completed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  foreign key (zone_id, center_id) references public.zones (id, center_id),
   constraint service_requests_schedule_matches_timing check (
     (timing = 'scheduled') = (scheduled_on is not null) and (timing = 'scheduled') = (scheduled_period is not null)
   ),
@@ -47,13 +50,17 @@ create table public.service_requests (
       when status = 'cancelled' then true
       else quote_cents is not null
     end
+  ),
+  constraint service_requests_completed_has_its_time check ((status = 'completed') = (completed_at is not null)),
+  constraint service_requests_craftsman_details_need_a_craftsman check (
+    craftsman_id is not null or num_nonnulls(craftsman_name, craftsman_phone) = 0
   )
 );
 
 create index service_requests_customer_id_created_at_idx on public.service_requests (customer_id, created_at desc);
 create index service_requests_craftsman_id_status_idx on public.service_requests (craftsman_id, status);
 create index service_requests_center_id_status_idx on public.service_requests (center_id, status);
-create index service_requests_zone_id_idx on public.service_requests (zone_id);
+create index service_requests_zone_id_center_id_idx on public.service_requests (zone_id, center_id);
 create index service_requests_trade_id_idx on public.service_requests (trade_id);
 create unique index service_requests_one_per_period_idx
 on public.service_requests (craftsman_id, scheduled_on, scheduled_period)
@@ -88,6 +95,7 @@ create table public.service_request_status_history (
   request_id uuid not null references public.service_requests (id),
   from_status public.service_status,
   to_status public.service_status not null,
+  craftsman_id uuid references public.profiles (id),
   actor_id uuid references public.profiles (id),
   reason text,
   created_at timestamptz not null default now()
@@ -95,6 +103,10 @@ create table public.service_request_status_history (
 
 create index service_request_status_history_request_id_id_idx on public.service_request_status_history (request_id, id);
 create index service_request_status_history_actor_id_idx on public.service_request_status_history (actor_id);
+create index service_request_status_history_craftsman_id_idx on public.service_request_status_history (craftsman_id);
+
+comment on column public.service_request_status_history.craftsman_id is
+  'the craftsman of the request at that step. when an admin releases the request, the craftsman who had it.';
 
 alter table public.service_requests enable row level security;
 alter table public.service_request_contacts enable row level security;
@@ -155,8 +167,10 @@ begin
     insert into public.service_request_status_history (request_id, to_status, actor_id, reason)
     values (new.id, new.status, (select auth.uid()), new.status_reason);
   elsif new.status <> old.status then
-    insert into public.service_request_status_history (request_id, from_status, to_status, actor_id, reason)
-    values (new.id, old.status, new.status, (select auth.uid()), new.status_reason);
+    insert into public.service_request_status_history (request_id, from_status, to_status, craftsman_id, actor_id, reason)
+    values (
+      new.id, old.status, new.status, coalesce(new.craftsman_id, old.craftsman_id), (select auth.uid()), new.status_reason
+    );
   end if;
   return null;
 end;

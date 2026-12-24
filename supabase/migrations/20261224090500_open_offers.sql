@@ -5,6 +5,7 @@ create table public.order_offers (
   order_id uuid primary key references public.orders (id) on delete cascade,
   center_id bigint not null references public.centers (id),
   store_name text not null,
+  store_name_en text,
   store_zone_ar text not null,
   store_zone_en text not null,
   zone_ar text not null,
@@ -55,11 +56,11 @@ as $$
 begin
   if new.status = 'accepted' and old.status <> 'accepted' then
     insert into public.order_offers (
-      order_id, center_id, store_name, store_zone_ar, store_zone_en, zone_ar, zone_en,
+      order_id, center_id, store_name, store_name_en, store_zone_ar, store_zone_en, zone_ar, zone_en,
       pay_store_cents, collect_cents, earn_cents, prep_minutes
     )
     values (
-      new.id, new.center_id, new.store_name,
+      new.id, new.center_id, new.store_name, new.store_name_en,
       (select z.name_ar from public.stores as s join public.zones as z on z.id = s.zone_id where s.id = new.store_id),
       (select z.name_en from public.stores as s join public.zones as z on z.id = s.zone_id where s.id = new.store_id),
       new.zone_name_ar, new.zone_name_en, new.items_total_cents,
