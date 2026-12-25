@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TownRouteRouteImport } from './routes/_town/route'
-import { Route as AccountRouteImport } from './routes/account'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrdersRouteImport } from './routes/orders'
@@ -19,18 +18,16 @@ import { Route as TownRouteImport } from './routes/town'
 import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as TownIndexRouteImport } from './routes/_town/index'
 import { Route as TownSearchRouteImport } from './routes/_town/search'
+import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
 import { Route as TownSectionsSlugRouteImport } from './routes/_town/sections.$slug'
+import { Route as AccountAddressesIndexRouteImport } from './routes/account.addresses.index'
+import { Route as AccountAddressesAddressIdRouteImport } from './routes/account.addresses.$addressId'
 import { Route as StoresStoreIdIndexRouteImport } from './routes/stores.$storeId.index'
 import { Route as StoresStoreIdReviewsRouteImport } from './routes/stores.$storeId.reviews'
 
 const TownRouteRoute = TownRouteRouteImport.update({
   id: '/_town',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AccountRoute = AccountRouteImport.update({
-  id: '/account',
-  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CartRoute = CartRouteImport.update({
@@ -73,6 +70,11 @@ const TownSearchRoute = TownSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => TownRouteRoute,
 } as any)
+const AccountIndexRoute = AccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevUiRoute = DevUiRouteImport.update({
   id: '/dev/ui',
   path: '/dev/ui',
@@ -83,6 +85,17 @@ const TownSectionsSlugRoute = TownSectionsSlugRouteImport.update({
   path: '/sections/$slug',
   getParentRoute: () => TownRouteRoute,
 } as any)
+const AccountAddressesIndexRoute = AccountAddressesIndexRouteImport.update({
+  id: '/account/addresses/',
+  path: '/account/addresses/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountAddressesAddressIdRoute =
+  AccountAddressesAddressIdRouteImport.update({
+    id: '/account/addresses/$addressId',
+    path: '/account/addresses/$addressId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const StoresStoreIdIndexRoute = StoresStoreIdIndexRouteImport.update({
   id: '/stores/$storeId/',
   path: '/stores/$storeId/',
@@ -96,7 +109,6 @@ const StoresStoreIdReviewsRoute = StoresStoreIdReviewsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof TownIndexRoute
-  '/account': typeof AccountRoute
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
   '/orders': typeof OrdersRoute
@@ -105,12 +117,14 @@ export interface FileRoutesByFullPath {
   '/wrong-app': typeof WrongAppRoute
   '/search': typeof TownSearchRoute
   '/dev/ui': typeof DevUiRoute
+  '/account/': typeof AccountIndexRoute
   '/sections/$slug': typeof TownSectionsSlugRoute
+  '/account/addresses/$addressId': typeof AccountAddressesAddressIdRoute
   '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
+  '/account/addresses/': typeof AccountAddressesIndexRoute
   '/stores/$storeId/': typeof StoresStoreIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/account': typeof AccountRoute
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
   '/orders': typeof OrdersRoute
@@ -120,14 +134,16 @@ export interface FileRoutesByTo {
   '/search': typeof TownSearchRoute
   '/dev/ui': typeof DevUiRoute
   '/': typeof TownIndexRoute
+  '/account': typeof AccountIndexRoute
   '/sections/$slug': typeof TownSectionsSlugRoute
+  '/account/addresses/$addressId': typeof AccountAddressesAddressIdRoute
   '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
+  '/account/addresses': typeof AccountAddressesIndexRoute
   '/stores/$storeId': typeof StoresStoreIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_town': typeof TownRouteRouteWithChildren
-  '/account': typeof AccountRoute
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
   '/orders': typeof OrdersRoute
@@ -137,15 +153,17 @@ export interface FileRoutesById {
   '/_town/search': typeof TownSearchRoute
   '/dev/ui': typeof DevUiRoute
   '/_town/': typeof TownIndexRoute
+  '/account/': typeof AccountIndexRoute
   '/_town/sections/$slug': typeof TownSectionsSlugRoute
+  '/account/addresses/$addressId': typeof AccountAddressesAddressIdRoute
   '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
+  '/account/addresses/': typeof AccountAddressesIndexRoute
   '/stores/$storeId/': typeof StoresStoreIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/account'
     | '/cart'
     | '/login'
     | '/orders'
@@ -154,12 +172,14 @@ export interface FileRouteTypes {
     | '/wrong-app'
     | '/search'
     | '/dev/ui'
+    | '/account/'
     | '/sections/$slug'
+    | '/account/addresses/$addressId'
     | '/stores/$storeId/reviews'
+    | '/account/addresses/'
     | '/stores/$storeId/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/account'
     | '/cart'
     | '/login'
     | '/orders'
@@ -169,13 +189,15 @@ export interface FileRouteTypes {
     | '/search'
     | '/dev/ui'
     | '/'
+    | '/account'
     | '/sections/$slug'
+    | '/account/addresses/$addressId'
     | '/stores/$storeId/reviews'
+    | '/account/addresses'
     | '/stores/$storeId'
   id:
     | '__root__'
     | '/_town'
-    | '/account'
     | '/cart'
     | '/login'
     | '/orders'
@@ -185,14 +207,16 @@ export interface FileRouteTypes {
     | '/_town/search'
     | '/dev/ui'
     | '/_town/'
+    | '/account/'
     | '/_town/sections/$slug'
+    | '/account/addresses/$addressId'
     | '/stores/$storeId/reviews'
+    | '/account/addresses/'
     | '/stores/$storeId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   TownRouteRoute: typeof TownRouteRouteWithChildren
-  AccountRoute: typeof AccountRoute
   CartRoute: typeof CartRoute
   LoginRoute: typeof LoginRoute
   OrdersRoute: typeof OrdersRoute
@@ -200,7 +224,10 @@ export interface RootRouteChildren {
   TownRoute: typeof TownRoute
   WrongAppRoute: typeof WrongAppRoute
   DevUiRoute: typeof DevUiRoute
+  AccountIndexRoute: typeof AccountIndexRoute
+  AccountAddressesAddressIdRoute: typeof AccountAddressesAddressIdRoute
   StoresStoreIdReviewsRoute: typeof StoresStoreIdReviewsRoute
+  AccountAddressesIndexRoute: typeof AccountAddressesIndexRoute
   StoresStoreIdIndexRoute: typeof StoresStoreIdIndexRoute
 }
 
@@ -211,13 +238,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof TownRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/account': {
-      id: '/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cart': {
@@ -276,6 +296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TownSearchRouteImport
       parentRoute: typeof TownRouteRoute
     }
+    '/account/': {
+      id: '/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AccountIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dev/ui': {
       id: '/dev/ui'
       path: '/dev/ui'
@@ -289,6 +316,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/sections/$slug'
       preLoaderRoute: typeof TownSectionsSlugRouteImport
       parentRoute: typeof TownRouteRoute
+    }
+    '/account/addresses/': {
+      id: '/account/addresses/'
+      path: '/account/addresses'
+      fullPath: '/account/addresses/'
+      preLoaderRoute: typeof AccountAddressesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/addresses/$addressId': {
+      id: '/account/addresses/$addressId'
+      path: '/account/addresses/$addressId'
+      fullPath: '/account/addresses/$addressId'
+      preLoaderRoute: typeof AccountAddressesAddressIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/stores/$storeId/': {
       id: '/stores/$storeId/'
@@ -325,7 +366,6 @@ const TownRouteRouteWithChildren = TownRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   TownRouteRoute: TownRouteRouteWithChildren,
-  AccountRoute: AccountRoute,
   CartRoute: CartRoute,
   LoginRoute: LoginRoute,
   OrdersRoute: OrdersRoute,
@@ -333,7 +373,10 @@ const rootRouteChildren: RootRouteChildren = {
   TownRoute: TownRoute,
   WrongAppRoute: WrongAppRoute,
   DevUiRoute: DevUiRoute,
+  AccountIndexRoute: AccountIndexRoute,
+  AccountAddressesAddressIdRoute: AccountAddressesAddressIdRoute,
   StoresStoreIdReviewsRoute: StoresStoreIdReviewsRoute,
+  AccountAddressesIndexRoute: AccountAddressesIndexRoute,
   StoresStoreIdIndexRoute: StoresStoreIdIndexRoute,
 }
 export const routeTree = rootRouteImport

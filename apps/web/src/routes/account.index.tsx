@@ -11,11 +11,12 @@ import { accountRedirect } from '../features/account/account-access'
 import { CustomerCard } from '../features/account/customer-card'
 import { GuestCard } from '../features/account/guest-card'
 import { LanguageRow } from '../features/account/language-row'
+import { AddressesRow, AddressesSection } from '../features/account/my-addresses'
 import { TownRow } from '../features/account/town-row'
 import { ShopShell, TitleBar } from '../features/shell/shop-shell'
 import { pageTitle } from '../lib/head'
 
-export const Route = createFileRoute('/account')({
+export const Route = createFileRoute('/account/')({
   beforeLoad: ({ context }) => {
     const target = accountRedirect(context.bootstrap.profile)
     if (target) throw target
@@ -31,17 +32,21 @@ function AccountPage() {
   if (isAccountUnknown(bootstrap)) return <ConnectionProblem />
   const { profile } = bootstrap
   return (
-    <ShopShell header={<TitleBar title={t('account.title')} end={<span className="lg:hidden"><LanguageButton /></span>} />} className="flex flex-col gap-3 lg:mx-0 lg:max-w-120">
-      {profile ? <CustomerCard profile={profile} /> : <GuestCard />}
-      <Card className="divide-y divide-sand-200 p-0">
-        <TownRow />
-        <LanguageRow />
-      </Card>
-      {profile && (
-        <Button variant="secondary" block loading={signOut.isPending} onClick={() => signOut.mutate()}>
-          {t('account.signOut')}
-        </Button>
-      )}
+    <ShopShell header={<TitleBar title={t('account.title')} end={<span className="lg:hidden"><LanguageButton /></span>} />} className="grid grid-cols-1 content-start gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-3">
+        {profile ? <CustomerCard profile={profile} /> : <GuestCard />}
+        <Card className="divide-y divide-sand-200 p-0">
+          {profile && <AddressesRow userId={profile.id} className="lg:hidden" />}
+          <TownRow />
+          <LanguageRow />
+        </Card>
+        {profile && (
+          <Button variant="secondary" block loading={signOut.isPending} onClick={() => signOut.mutate()}>
+            {t('account.signOut')}
+          </Button>
+        )}
+      </div>
+      {profile && <AddressesSection userId={profile.id} className="max-lg:hidden" />}
     </ShopShell>
   )
 }
