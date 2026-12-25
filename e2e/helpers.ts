@@ -51,7 +51,7 @@ export async function freePhone(phone: string) {
   for (const { id } of profiles) await callAsAdmin('DELETE', `/auth/v1/admin/users/${id}`)
 }
 
-type AccountChange = { role?: AppRole; status?: AccountStatus; full_name?: string }
+type AccountChange = { role?: AppRole; status?: AccountStatus; full_name?: string; locale?: 'ar' | 'en' }
 
 /** What an admin does in the dashboard later, such as approving a partner. */
 export async function changeAccount(phone: string, change: AccountChange) {
@@ -108,6 +108,16 @@ export async function seedMerchant({ phone, name, section = 'restaurants' }: { p
   })
   await changeAccount(phone, { status: 'active' })
   return call
+}
+
+/** An order out of the items of the store. Customers cannot order yet, so the functions of test-orders.sql do it. */
+export async function createTestOrder(merchant: string, customer: string) {
+  return (await callAsAdmin('POST', '/rest/v1/rpc/create_test_order', { p_merchant_phone: merchant, p_customer_phone: customer })) as number
+}
+
+/** What a driver, the customer or an admin will do with an order. The driver is needed for the first of their steps. */
+export async function moveTestOrder(number: number, status: string, driver?: string) {
+  await callAsAdmin('POST', '/rest/v1/rpc/move_test_order', { p_number: number, p_status: status, p_driver_phone: driver })
 }
 
 /** Runs the real script. Rejects if it fails. */

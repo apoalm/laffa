@@ -39,3 +39,4 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+e2e/screens/
