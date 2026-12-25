@@ -3,7 +3,7 @@ import type { SessionProfile } from '@laffa/shared'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, Settings, ShieldCheck, UserCheck } from 'lucide-react'
+import { BadgePercent, Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, Settings, ShieldCheck, UserCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -30,10 +30,11 @@ function AdminFrame({ profile, waiting, children }: AdminFrameProps) {
       shortLabel: t('admin.nav.sectionsShort'),
       icon: LayoutGrid,
     },
+    { to: '/admin/offers', label: t('admin.nav.offers'), icon: BadgePercent, only: 'wide' },
     { to: '/admin/banners', label: t('admin.nav.banners'), icon: GalleryHorizontalEnd, only: 'wide' },
     { to: '/admin/settings', label: t('admin.nav.settings'), icon: Settings, only: 'wide' },
     // What has no room in the bar of a phone.
-    { to: '/admin/more', also: ['/admin/banners', '/admin/settings'], label: t('admin.nav.more'), icon: Ellipsis, only: 'phone' },
+    { to: '/admin/more', also: ['/admin/offers', '/admin/banners', '/admin/settings'], label: t('admin.nav.more'), icon: Ellipsis, only: 'phone' },
   ]
   return (
     <DashboardFrame

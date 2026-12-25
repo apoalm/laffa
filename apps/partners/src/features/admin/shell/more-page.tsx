@@ -3,12 +3,13 @@ import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
 import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, GalleryHorizontalEnd, Settings, ShieldCheck } from 'lucide-react'
+import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Settings, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardPage } from '../../dashboard/page'
 
 const LINKS = [
+  { to: '/admin/offers', name: 'offers', icon: BadgePercent },
   { to: '/admin/banners', name: 'banners', icon: GalleryHorizontalEnd },
   { to: '/admin/settings', name: 'settings', icon: Settings },
 ] as const
