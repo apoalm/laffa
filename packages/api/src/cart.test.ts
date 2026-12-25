@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { quoteQuery } from './cart'
+import { findOrderByRequest, placeOrder, quoteQuery } from './cart'
 import { createStubClient } from './stub-client'
 
 const answer = {
@@ -36,4 +36,40 @@ it('fails on an answer without a total, instead of showing one that is none', as
 it('passes on why there is no price', async () => {
   const { client } = createStubClient({ status: 400, body: { code: 'P0001', message: 'store_not_available' } })
   await expect(new QueryClient().fetchQuery(quoteQuery(client, cart))).rejects.toMatchObject({ code: 'store_not_available' })
+})
+
+describe('placing an order', () => {
+  const order = { ...cart, userId: 'user-1', requestId: 'r', addressId: 'a', note: 'بسرعة', totalCents: 4000 }
+
+  it('sends the total that the customer saw, and no other price', async () => {
+    const { client, calls } = createStubClient({ body: 'order-1' })
+    await expect(placeOrder(client, order)).resolves.toBe('order-1')
+    expect(calls).toEqual([
+      expect.objectContaining({
+        path: 'rpc/place_order',
+        body: {
+          p_request_id: 'r', p_store_id: 's', p_address_id: 'a', p_note: 'بسرعة', p_total_cents: 4000,
+          p_items: [{ product_id: 'p', option_ids: ['o'], pieces: 2 }, { product_id: 'q', option_ids: [], grams: 250 }],
+        },
+      }),
+    ])
+  })
+
+  it('never orders for the next person at this device', async () => {
+    const { client, calls } = createStubClient({ body: 'order-1' }, 'user-2')
+    await expect(placeOrder(client, order)).rejects.toMatchObject({ code: 'not_authenticated' })
+    expect(calls).toEqual([])
+  })
+
+  it('passes on why it was refused', async () => {
+    const { client } = createStubClient({ status: 400, body: { code: 'P0001', message: 'price_changed' } })
+    await expect(placeOrder(client, order)).rejects.toMatchObject({ code: 'price_changed' })
+  })
+
+  it('finds an order whose answer got lost, or says that there is none', async () => {
+    const found = createStubClient({ body: [{ id: 'order-1' }] })
+    await expect(findOrderByRequest(found.client, 'user-1', 'r')).resolves.toBe('order-1')
+    expect(found.calls[0]).toMatchObject({ path: 'orders', query: { request_id: 'eq.r', customer_id: 'eq.user-1' } })
+    await expect(findOrderByRequest(createStubClient({ body: [] }).client, 'user-1', 'r')).resolves.toBeNull()
+  })
 })

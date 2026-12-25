@@ -20,6 +20,7 @@ describe('package entry', () => {
       'WEEK',
       'accountSchema',
       'addLine',
+      'addressSchema',
       'afterSettingsSchema',
       'amountOf',
       'applicationSchema',
