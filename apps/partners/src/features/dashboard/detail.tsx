@@ -1,11 +1,10 @@
 import { Card } from '@laffa/ui/components/card'
 import { PageHeader } from '@laffa/ui/components/page-header'
 import { cn } from '@laffa/ui/lib/utils'
-import { Page } from '@laffa/web-core/components/page'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsWide } from '../../../lib/use-is-wide'
+import { useIsWide } from '../../lib/use-is-wide'
 
 type DetailProps = {
   /** Missing while the data loads. */
@@ -25,23 +24,28 @@ type DetailProps = {
   children: ReactNode
 }
 
-/** What is open in a list: a panel beside it, or a page of its own on a phone. */
+/**
+ * What is open in a list: a panel beside it, or a page of its own on a phone. It belongs in a Split.
+ *
+ * Both widths render the same elements around the children, so a form keeps what is typed when the width changes.
+ */
 export function Detail({ title, hideTitle, subtitle, icon, badge, action, footer, onClose, children }: DetailProps) {
   const { t } = useTranslation()
-  if (!useIsWide()) {
-    return (
-      <Page className={cn('gap-3', footer && 'pb-0')}>
-        <PageHeader title={title} onBack={onClose} backLabel={t('common.back')} end={badge} />
-        {children}
-        {footer && <div className="sticky bottom-0 -mx-5 mt-auto border-t bg-card px-5 py-3">{footer}</div>}
-      </Page>
-    )
-  }
+  const isWide = useIsWide()
   return (
-    <section className="flex min-h-0 flex-col self-stretch overflow-hidden rounded-xl bg-card shadow-sm">
-      <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
-        {hideTitle && <h2 className="sr-only">{title}</h2>}
-        {title && !hideTitle && (
+    <section
+      className={
+        isWide
+          ? 'flex min-h-0 flex-col self-stretch overflow-hidden rounded-xl bg-card shadow-sm'
+          : cn('flex flex-1 flex-col gap-3', footer && '-mb-6')
+      }
+    >
+      <div className={isWide ? 'relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5' : 'contents'}>
+        {!isWide ? (
+          <PageHeader title={title} onBack={onClose} backLabel={t('common.back')} end={badge} />
+        ) : hideTitle ? (
+          <h2 className="sr-only">{title}</h2>
+        ) : title ? (
           <header className="flex flex-wrap items-center gap-3">
             {/* The action goes to the next line before the title gets too narrow. */}
             <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
@@ -54,17 +58,19 @@ export function Detail({ title, hideTitle, subtitle, icon, badge, action, footer
             </div>
             {action}
           </header>
-        )}
-        {children}
+        ) : null}
+        <Fragment key="content">{children}</Fragment>
       </div>
-      {footer && <div className="border-t px-5 py-4">{footer}</div>}
+      {footer && (
+        <div className={isWide ? 'border-t px-5 py-4' : 'sticky bottom-0 z-10 -mx-5 mt-auto border-t bg-card px-5 py-3'}>{footer}</div>
+      )}
     </section>
   )
 }
 
 /** A part of a detail. The panel is one card already. */
 export function DetailPart({ children }: { children: ReactNode }) {
-  return useIsWide() ? <div>{children}</div> : <Card>{children}</Card>
+  return <Card className={cn(useIsWide() && 'rounded-none bg-transparent p-0 shadow-none')}>{children}</Card>
 }
 
 /** A part with names and their values. Those without a value are left out. */

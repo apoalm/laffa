@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '../../../components/load-failed'
 import { Loading } from '../../../components/loading'
-import { useChange } from '../use-change'
+import { useChange } from '../../dashboard/use-change'
 
 function SectionRow({ center, section }: { center: Center; section: Section }) {
   const { t } = useTranslation()

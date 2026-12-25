@@ -12,7 +12,7 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
-import { useChange } from '../use-change'
+import { useChange } from '../../dashboard/use-change'
 
 type Limits = z.output<typeof centerLimitsSchema>
 

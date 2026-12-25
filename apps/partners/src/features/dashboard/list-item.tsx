@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { LoadFailed } from '../../components/load-failed'
 import { Loading } from '../../components/loading'
-import { Detail } from './shell/detail'
+import { Detail } from './detail'
 
 type ListItemProps<T, Key extends readonly unknown[]> = {
   /** From the address: a number, or "new". */
@@ -18,7 +18,7 @@ type ListItemProps<T, Key extends readonly unknown[]> = {
 }
 
 /** Finds what is open in a list that is loaded as a whole. */
-export function ListItem<T extends { id: number }, Key extends readonly unknown[]>({
+export function ListItem<T extends { id: number | string }, Key extends readonly unknown[]>({
   id,
   query,
   pick,

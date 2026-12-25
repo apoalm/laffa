@@ -7,7 +7,7 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useChange } from '../use-change'
+import { useChange } from '../../dashboard/use-change'
 
 const STATUSES: readonly CenterStatus[] = ['hidden', 'coming_soon', 'active']
 

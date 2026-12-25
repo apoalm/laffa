@@ -5,9 +5,9 @@ import { toast } from '@laffa/ui/components/toaster'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
-import { FormSheet } from '../form-sheet'
-import { NameFields } from '../name-fields'
-import { useChange } from '../use-change'
+import { FormSheet } from '../../dashboard/form-sheet'
+import { NameFields } from '../../dashboard/name-fields'
+import { useChange } from '../../dashboard/use-change'
 
 type NameSheetProps<T> = {
   title: string

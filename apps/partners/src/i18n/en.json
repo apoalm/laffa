@@ -308,5 +308,11 @@
         "order": "orders"
       }
     }
+  },
+  "dashboard": {
+    "unsavedTitle": "Leave without saving?",
+    "unsavedBody": "What you changed here will be lost.",
+    "leave": "Leave without saving",
+    "stay": "Keep editing"
   }
 }

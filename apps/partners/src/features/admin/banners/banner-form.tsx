@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type Banner, BANNERS_KEY, bannersQuery, bannerStoresQuery, placesQuery, saveBanner, sectionsQuery } from '@laffa/api'
+import { type Banner, BANNERS_KEY, bannersQuery, bannerStoresQuery, placesQuery, reorder, saveBanner, sectionsQuery } from '@laffa/api'
 import {
   BANNER_COLORS,
   bannerSchema,
@@ -39,13 +39,13 @@ import { usePhotoUpload } from '../../../components/use-photo-upload'
 import { imageUrl } from '../../../env'
 import { showFirstError } from '../../../lib/show-first-error'
 import { useIsWide } from '../../../lib/use-is-wide'
-import { Labelled, SwitchRow } from '../form-parts'
-import { ListItem } from '../list-item'
-import { OrderButtons } from '../order-buttons'
-import { nextPosition } from '../position'
-import { Detail, DetailPart } from '../shell/detail'
-import { useChange } from '../use-change'
-import { useReorder } from '../use-reorder'
+import { Labelled, SwitchRow } from '../../dashboard/form-parts'
+import { ListItem } from '../../dashboard/list-item'
+import { OrderButtons } from '../../dashboard/order-buttons'
+import { nextPosition } from '../../dashboard/position'
+import { Detail, DetailPart } from '../../dashboard/detail'
+import { useChange } from '../../dashboard/use-change'
+import { useReorder } from '../../dashboard/use-reorder'
 import { DeleteBanner } from './delete-banner'
 
 type Fields = z.input<typeof bannerSchema>
@@ -101,7 +101,7 @@ function BannerForm({ banner, banners, onClose }: { banner?: Banner; banners: Ba
   const client = useSupabase()
   const navigate = useNavigate()
   const formId = useId()
-  const move = useReorder('banners', BANNERS_KEY)
+  const move = useReorder<number>('banners', BANNERS_KEY, (ids) => reorder(client, 'banners', ids))
   const [tab, setTab] = useState<Locale>('ar')
   const [isWaiting, setIsWaiting] = useState(false)
   const { data: stores } = useQuery(bannerStoresQuery(client))

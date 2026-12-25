@@ -11,8 +11,8 @@ import { useController, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
-import { Labelled } from '../form-parts'
-import { useChange } from '../use-change'
+import { Labelled } from '../../dashboard/form-parts'
+import { useChange } from '../../dashboard/use-change'
 import { SettingsCard } from './settings-card'
 
 type Columns = z.output<typeof generalSettingsSchema>

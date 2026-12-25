@@ -3,7 +3,7 @@ import { toast } from '@laffa/ui/components/toaster'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useTranslation } from 'react-i18next'
 
-import { useChange } from '../use-change'
+import { useChange } from '../../dashboard/use-change'
 
 /** Saves the columns of one card. */
 export function useSaveCard() {

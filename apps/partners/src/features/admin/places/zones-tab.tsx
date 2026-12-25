@@ -9,8 +9,8 @@ import { MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useIsWide } from '../../../lib/use-is-wide'
-import { EditButton } from '../edit-button'
-import { useChange } from '../use-change'
+import { EditButton } from '../../dashboard/edit-button'
+import { useChange } from '../../dashboard/use-change'
 
 function ZoneRow({ zone, onEdit }: { zone: Zone; onEdit(): void }) {
   const { t } = useTranslation()
