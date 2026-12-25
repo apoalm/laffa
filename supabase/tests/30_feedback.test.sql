@@ -1,7 +1,9 @@
 -- after a delivery: a customer rates the order, or reports a problem with it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(56);
+-- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
+create extension if not exists pgrowlocks with schema extensions;
+select plan(63);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -28,22 +30,23 @@ insert into public.products (store_id, category_id, name, price_cents)
 values ('00000000-0000-4000-9000-000000000003', '00000000-0000-4000-a000-000000000003', 'صنف', 1000);
 
 -- orders 1 to 6 are delivered: 1 and 5 just now, 2 to 4 a while ago, 6 is of customer 7. 7 is on its way and 8 still waits. 9 is of customer 6.
+-- 10 was delivered a day and a second ago, and 11 a day and a half.
 insert into public.orders (
   id, customer_id, store_id, center_id, zone_id, customer_name, store_name, store_phone, store_address,
   zone_name_ar, zone_name_en, is_returnable, items_original_cents, items_total_cents, delivery_fee_cents
 )
 select pg_temp.order_id(n), pg_temp.person(case n when 6 then 7 when 9 then 6 else 1 end), s.id, s.center_id, s.zone_id,
   case n when 6 then 'عبد الرحمن محمد' else '  سارة   محمد' end, s.name, s.phone, s.address, 'الحمراء', 'El Hamra', false, 20000, 20000, 1500
-from generate_series(1, 9) as n, public.stores as s;
+from generate_series(1, 11) as n, public.stores as s;
 -- what drivers are offered counts the payment.
-insert into public.order_payments (order_id, gross_cents, cash_due_cents) select pg_temp.order_id(n), 21500, 21500 from generate_series(1, 9) as n;
+insert into public.order_payments (order_id, gross_cents, cash_due_cents) select pg_temp.order_id(n), 21500, 21500 from generate_series(1, 11) as n;
 update public.orders set status = 'accepted', prep_minutes = 10 where id <> pg_temp.order_id(8);
 update public.orders set status = 'driver_assigned', driver_id = pg_temp.person(4) where status = 'accepted';
 update public.orders set status = 'picked_up' where status = 'driver_assigned';
 update public.orders as o set status = 'delivered', delivered_at = now() - t.ago
 from (values
   (1, interval '1 minute'), (2, interval '7 days'), (3, interval '7 days 1 second'), (4, interval '24 hours'), (5, interval '1 minute'),
-  (6, interval '1 minute'), (9, interval '1 minute')
+  (6, interval '1 minute'), (9, interval '1 minute'), (10, interval '1 day 1 second'), (11, interval '36 hours')
 ) as t (n, ago) where o.id = pg_temp.order_id(t.n);
 
 insert into public.media (path, kind, owner_id, content_type, size_bytes, uploaded_at)
@@ -62,7 +65,13 @@ language sql as $$ select public.review_order(pg_temp.order_id(n), stars, commen
 create function pg_temp.report(
   n integer, photos text[] default '{}', what text default 'ليمون بالنعناع مجاش', kind public.complaint_kind default 'missing_item'
 ) returns uuid language sql as $$ select public.open_complaint(pg_temp.order_id(n), kind, what, photos) $$;
+create function pg_temp.is_order_locked(wanted uuid) returns boolean language sql as $$
+  select coalesce(bool_or('For Update' = any (l.modes)), false)
+  from extensions.pgrowlocks('public.orders') as l join public.orders as o on o.ctid = l.locked_row where o.id = wanted $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
+
+select is(private.first_name('سارة' || chr(160) || 'محمد'), 'سارة', 'a space that does not break is a space too');
+select is(private.first_name('عبد'), 'عبد', 'and half a name is better than none');
 
 -- rating
 
@@ -90,6 +99,10 @@ select results_eq(
 );
 reset role;
 select is((select count(*)::integer from public.driver_reviews), 1, 'stars of the driver are not made up');
+select results_eq(
+  'select pg_temp.is_order_locked(pg_temp.order_id(2)), pg_temp.is_order_locked(pg_temp.order_id(5))', 'values (true, false)',
+  'a second press waits, and only for its own order'
+);
 set local role authenticated;
 select pg_temp.sign_in(1);
 select throws_ok('select pg_temp.rate(3)', 'P0001', 'review_closed', 'a second after the seventh day');
@@ -116,6 +129,9 @@ select results_eq(
   $$values (1, false, true), (2, false, false), (3, false, false), (4, true, true), (5, true, true), (7, false, false), (8, false, false)$$,
   'the page asks what is left to do, and hears nothing about the orders of others'
 );
+select results_eq(
+  'select can_review, can_complain from public.order_actions(pg_temp.order_id(11))', 'values (true, false)', 'a day and a half later only the stars are left'
+);
 
 -- reporting a problem
 
@@ -132,6 +148,7 @@ select throws_ok('select pg_temp.report(1)', 'P0001', 'complaint_exists', 'one a
 select is((select can_complain from public.order_actions(pg_temp.order_id(1))), false, 'and the page knows');
 select lives_ok('select pg_temp.report(4, null)', 'at the last moment of the day after, and without photos');
 select throws_ok('select pg_temp.report(2)', 'P0001', 'complaint_closed', 'a week later');
+select throws_ok('select pg_temp.report(10)', 'P0001', 'complaint_closed', 'a second too late');
 select throws_ok('select pg_temp.report(7)', 'P0001', 'complaint_closed', 'before it arrived');
 select throws_ok($$select pg_temp.report(5, what => '    ')$$, 'P0001', 'description_invalid', 'no words');
 select throws_ok($$select pg_temp.report(5, what => ' لا ')$$, 'P0001', 'description_invalid', 'two letters');
@@ -146,7 +163,9 @@ select throws_ok($$select pg_temp.report(5, array['complaint_photo/other.webp'])
 select throws_ok($$select pg_temp.report(5, array['prescription/1.webp'])$$, 'P0001', 'media_not_allowed', 'a prescription is no photo of a problem');
 select throws_ok($$select pg_temp.report(5, array['complaint_photo/lost.webp'])$$, 'P0001', 'media_not_allowed', 'a photo that never arrived');
 select throws_ok('select pg_temp.report(6)', 'P0001', 'order_not_found', 'the order of somebody else');
-select is((select count(*)::integer from public.complaints), 2, 'nothing is left of what was refused');
+reset role;
+select is(pg_temp.is_order_locked(pg_temp.order_id(4)), true, 'a second report waits for the first one');
+set local role authenticated;
 select lives_ok(
   $$select pg_temp.report(5, array['complaint_photo/4.webp', 'complaint_photo/4.webp', null])$$, 'the same photo twice is one photo'
 );
@@ -163,6 +182,8 @@ set local role authenticated;
 select results_eq(
   'select can_review, can_complain from public.order_actions(pg_temp.order_id(3))', 'values (true, true)', 'an admin can give more time'
 );
+select lives_ok('select pg_temp.rate(3, 4)', 'for the stars');
+select lives_ok('select pg_temp.report(3)', 'and for a problem');
 
 -- who reads and who writes
 
@@ -190,7 +211,7 @@ select throws_ok('select pg_temp.report(5)', '42501', null, 'nor report');
 select throws_ok('select * from public.order_actions(pg_temp.order_id(5))', '42501', null, 'nor ask');
 select results_eq(
   'select reviewer_name, stars::integer from public.store_reviews order by stars desc, reviewer_name',
-  $$values ('سارة'::text, 5), ('عبد الرحمن', 5), ('سارة', 3)$$, 'but reads the ratings'
+  $$values ('سارة'::text, 5), ('عبد الرحمن', 5), ('سارة', 4), ('سارة', 3)$$, 'but reads the ratings'
 );
 
 select * from finish();

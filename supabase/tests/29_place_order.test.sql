@@ -1,7 +1,9 @@
 -- a customer places an order and cancels it. 28_cart_prices has the prices themselves.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(65);
+-- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
+create extension if not exists pgrowlocks with schema extensions;
+select plan(70);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -89,14 +91,30 @@ exception when others then
   return sqlerrm;
 end;
 $$;
+create function pg_temp.is_profile_locked(n integer) returns boolean language sql as $$
+  select coalesce(bool_or('For Update' = any (l.modes)), false)
+  from extensions.pgrowlocks('public.profiles') as l join public.profiles as p on p.ctid = l.locked_row where p.id = pg_temp.person(n) $$;
+create function pg_temp.is_order_locked(wanted uuid) returns boolean language sql as $$
+  select coalesce(bool_or('For Update' = any (l.modes)), false)
+  from extensions.pgrowlocks('public.orders') as l join public.orders as o on o.ctid = l.locked_row where o.id = wanted $$;
+-- the merchant deletes something at the worst moment: after the price was worked out, and before the lines are written.
+create function pg_temp.delete_kofta() returns trigger language plpgsql as $$
+begin
+  delete from public.products where id = '00000000-0000-4000-b000-000000000001';
+  return null;
+end;
+$$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 -- what is written
+
+select is(pg_temp.is_profile_locked(1), false, 'nobody waits yet');
 
 set local role authenticated;
 select pg_temp.sign_in(1);
 select lives_ok($$select pg_temp.place(note => '  من غير شطة  ')$$, 'a customer places an order');
 reset role;
+select is(pg_temp.is_profile_locked(1), true, 'a second press, or a second device, waits for the first one');
 select results_eq(
   $$select customer_id, store_id, zone_id, status::text, customer_name, store_name, store_name_en, store_phone, store_address, zone_name_ar, zone_name_en,
       is_returnable, delivery_minutes::integer, note
@@ -153,6 +171,16 @@ select results_eq(
   'select (select count(*) from public.orders), (select count(*) from public.order_items), (select count(*) from public.order_contacts),
     (select count(*) from public.order_payments)',
   'values (1::bigint, 3::bigint, 1::bigint, 1::bigint)', 'nothing is written twice'
+);
+select throws_ok(
+  $$insert into public.orders (
+      customer_id, request_id, store_id, center_id, zone_id, customer_name, store_name, store_phone, store_address, zone_name_ar, zone_name_en,
+      is_returnable, items_original_cents, items_total_cents, delivery_fee_cents
+    )
+    select customer_id, request_id, store_id, center_id, zone_id, customer_name, store_name, store_phone, store_address, zone_name_ar, zone_name_en,
+      is_returnable, 100, 100, 0
+    from public.orders$$,
+  '23505', null, 'the table itself refuses a request that is there'
 );
 set local role authenticated;
 select pg_temp.sign_in(2);
@@ -222,6 +250,10 @@ select pg_temp.refused(
   format('update public.offers set ends_at = now() - interval ''1 minute'' where id = %L', pg_temp.offer_id(2))
 );
 select pg_temp.refused('price_changed', 'select pg_temp.place(9)', 'a delivery fee that went up', 'update public.zones set delivery_fee_cents = 2000');
+select pg_temp.refused(
+  'cart_changed', 'select pg_temp.place(9)', 'an item that is deleted while the order is written',
+  'create trigger too_late after insert on public.orders for each row execute function pg_temp.delete_kofta()'
+);
 select pg_temp.refused('text_too_long', $$select pg_temp.place(9, note => repeat('ا', 501))$$, 'a note that is too long');
 select pg_temp.refused('placed', $$select pg_temp.place(9, note => repeat('ا', 500) || '  ')$$, 'spaces around it do not count');
 select is((select count(*)::integer from public.orders where request_id = pg_temp.request(9)), 0, 'and no trace of any of them');
@@ -291,6 +323,7 @@ select lives_ok('select public.cancel_order(pg_temp.order_of(2))', 'pressing aga
 select throws_ok('select public.cancel_order(pg_temp.order_of(1))', 'P0001', 'order_changed', 'an accepted order goes on');
 select throws_ok('select public.cancel_order(gen_random_uuid())', 'P0001', 'order_not_found', 'an order that does not exist');
 reset role;
+select is(pg_temp.is_order_locked(pg_temp.order_of(2)), true, 'a store that accepts at the same moment waits');
 select is(
   pg_temp.answer(format('select public.cancel_order(%L)', pg_temp.order_of(3)), who => 2), 'order_not_found', 'nor one of somebody else'
 );
