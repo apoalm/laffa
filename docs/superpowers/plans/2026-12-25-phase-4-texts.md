@@ -241,8 +241,8 @@
 | `sometimes` | في أيام وساعات معينة | Only on some days and hours |
 | `sometimesHint` | زي من 3 لـ 6 العصر | Such as 3 to 6 PM |
 | `days` | الأيام | Days |
-| `fromTime` | من الساعة | From |
-| `toTime` | لحد الساعة | To |
+| `fromTime` | من الساعة | Starting at |
+| `toTime` | لحد الساعة | Ending at |
 | `active` | العرض شغال | The offer is on |
 | `preview` | العميل هيشوف كده | What customers will see |
 | `previewCart` | العميل هيشوف في السلة | What customers will see in the cart |

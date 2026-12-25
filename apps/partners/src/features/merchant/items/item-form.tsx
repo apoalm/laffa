@@ -16,6 +16,7 @@ import { toast } from '@laffa/ui/components/toaster'
 import { UnitInput } from '@laffa/ui/components/unit-input'
 import { useFieldError } from '@laffa/ui/lib/use-field-error'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
+import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ImagePlus, Plus } from 'lucide-react'
@@ -37,10 +38,11 @@ import { OrderButtons } from '../../dashboard/order-buttons'
 import { useChange } from '../../dashboard/use-change'
 import { useReorder } from '../../dashboard/use-reorder'
 import { useUnsaved } from '../../dashboard/use-unsaved'
+import { discountText } from '../../offers/offer-text'
 import { useMyStore } from '../shell/my-store'
 import { DeleteItem } from './delete-item'
 import { GroupSheet } from './group-sheet'
-import { offerOn, useDiscountText } from './item-parts'
+import { offerOn } from './item-parts'
 import { hasSameForm, type ItemFields, newGroup, valuesOf } from './item-values'
 import { AvailableSwitch, type ItemFilter } from './items-page'
 import { OptionGroup } from './option-group'
@@ -57,7 +59,7 @@ function ItemForm({ product, categories, filter, onClose }: ItemFormProps) {
   const formId = useId()
   const store = useMyStore()
   const now = useNow()
-  const discountText = useDiscountText()
+  const locale = useLocale()
   const { data: products = [] } = useQuery(productsQuery(client, store.id))
   const { data: offers = [] } = useQuery(offersQuery(client, store.id))
   const [isWaiting, setIsWaiting] = useState(false)
@@ -237,7 +239,7 @@ function ItemForm({ product, categories, filter, onClose }: ItemFormProps) {
             </div>
             {best && (
               <div>
-                <Badge variant="new">{t('merchant.offers.off', { value: discountText(best.offer) })}</Badge>
+                <Badge variant="new">{t('merchant.offers.off', { value: discountText(locale, best.offer) })}</Badge>
               </div>
             )}
             {canNeedPrescription && (

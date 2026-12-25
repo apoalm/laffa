@@ -39,6 +39,7 @@ import { Route as AppAdminPlacesCenterIdRouteImport } from './routes/_app/admin/
 import { Route as AppAdminSectionsSectionIdRouteImport } from './routes/_app/admin/sections.$sectionId'
 import { Route as AppAdminTradesTradeIdRouteImport } from './routes/_app/admin/trades.$tradeId'
 import { Route as AppMerchantItemsProductIdRouteImport } from './routes/_app/merchant/items.$productId'
+import { Route as AppMerchantOffersOfferIdRouteImport } from './routes/_app/merchant/offers.$offerId'
 import { Route as AppMerchantStoreIndexRouteImport } from './routes/_app/merchant/store.index'
 import { Route as AppMerchantStoreAccountRouteImport } from './routes/_app/merchant/store.account'
 import { Route as AppMerchantStoreDetailsRouteImport } from './routes/_app/merchant/store.details'
@@ -196,6 +197,12 @@ const AppMerchantItemsProductIdRoute =
     path: '/$productId',
     getParentRoute: () => AppMerchantItemsRoute,
   } as any)
+const AppMerchantOffersOfferIdRoute =
+  AppMerchantOffersOfferIdRouteImport.update({
+    id: '/$offerId',
+    path: '/$offerId',
+    getParentRoute: () => AppMerchantOffersRoute,
+  } as any)
 const AppMerchantStoreIndexRoute = AppMerchantStoreIndexRouteImport.update({
   id: '/store/',
   path: '/store/',
@@ -237,7 +244,7 @@ export interface FileRoutesByFullPath {
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/merchant/categories': typeof AppMerchantCategoriesRoute
   '/merchant/items': typeof AppMerchantItemsRouteWithChildren
-  '/merchant/offers': typeof AppMerchantOffersRoute
+  '/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/merchant/orders': typeof AppMerchantOrdersRoute
   '/admin/': typeof AppAdminIndexRoute
   '/merchant/': typeof AppMerchantIndexRoute
@@ -247,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
   '/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
+  '/merchant/offers/$offerId': typeof AppMerchantOffersOfferIdRoute
   '/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
@@ -270,7 +278,7 @@ export interface FileRoutesByTo {
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/merchant/categories': typeof AppMerchantCategoriesRoute
   '/merchant/items': typeof AppMerchantItemsRouteWithChildren
-  '/merchant/offers': typeof AppMerchantOffersRoute
+  '/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/merchant/orders': typeof AppMerchantOrdersRoute
   '/admin': typeof AppAdminIndexRoute
   '/merchant': typeof AppMerchantIndexRoute
@@ -280,6 +288,7 @@ export interface FileRoutesByTo {
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
   '/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
+  '/merchant/offers/$offerId': typeof AppMerchantOffersOfferIdRoute
   '/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
@@ -307,7 +316,7 @@ export interface FileRoutesById {
   '/_app/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/_app/merchant/categories': typeof AppMerchantCategoriesRoute
   '/_app/merchant/items': typeof AppMerchantItemsRouteWithChildren
-  '/_app/merchant/offers': typeof AppMerchantOffersRoute
+  '/_app/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/_app/merchant/orders': typeof AppMerchantOrdersRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/merchant/': typeof AppMerchantIndexRoute
@@ -317,6 +326,7 @@ export interface FileRoutesById {
   '/_app/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/_app/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
   '/_app/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
+  '/_app/merchant/offers/$offerId': typeof AppMerchantOffersOfferIdRoute
   '/_app/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/_app/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/_app/merchant/store/hours': typeof AppMerchantStoreHoursRoute
@@ -354,6 +364,7 @@ export interface FileRouteTypes {
     | '/admin/sections/$sectionId'
     | '/admin/trades/$tradeId'
     | '/merchant/items/$productId'
+    | '/merchant/offers/$offerId'
     | '/merchant/store/account'
     | '/merchant/store/details'
     | '/merchant/store/hours'
@@ -387,6 +398,7 @@ export interface FileRouteTypes {
     | '/admin/sections/$sectionId'
     | '/admin/trades/$tradeId'
     | '/merchant/items/$productId'
+    | '/merchant/offers/$offerId'
     | '/merchant/store/account'
     | '/merchant/store/details'
     | '/merchant/store/hours'
@@ -423,6 +435,7 @@ export interface FileRouteTypes {
     | '/_app/admin/sections/$sectionId'
     | '/_app/admin/trades/$tradeId'
     | '/_app/merchant/items/$productId'
+    | '/_app/merchant/offers/$offerId'
     | '/_app/merchant/store/account'
     | '/_app/merchant/store/details'
     | '/_app/merchant/store/hours'
@@ -651,6 +664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMerchantItemsProductIdRouteImport
       parentRoute: typeof AppMerchantItemsRoute
     }
+    '/_app/merchant/offers/$offerId': {
+      id: '/_app/merchant/offers/$offerId'
+      path: '/$offerId'
+      fullPath: '/merchant/offers/$offerId'
+      preLoaderRoute: typeof AppMerchantOffersOfferIdRouteImport
+      parentRoute: typeof AppMerchantOffersRoute
+    }
     '/_app/merchant/store/': {
       id: '/_app/merchant/store/'
       path: '/store'
@@ -777,10 +797,21 @@ const AppMerchantItemsRouteChildren: AppMerchantItemsRouteChildren = {
 const AppMerchantItemsRouteWithChildren =
   AppMerchantItemsRoute._addFileChildren(AppMerchantItemsRouteChildren)
 
+interface AppMerchantOffersRouteChildren {
+  AppMerchantOffersOfferIdRoute: typeof AppMerchantOffersOfferIdRoute
+}
+
+const AppMerchantOffersRouteChildren: AppMerchantOffersRouteChildren = {
+  AppMerchantOffersOfferIdRoute: AppMerchantOffersOfferIdRoute,
+}
+
+const AppMerchantOffersRouteWithChildren =
+  AppMerchantOffersRoute._addFileChildren(AppMerchantOffersRouteChildren)
+
 interface AppMerchantRouteRouteChildren {
   AppMerchantCategoriesRoute: typeof AppMerchantCategoriesRoute
   AppMerchantItemsRoute: typeof AppMerchantItemsRouteWithChildren
-  AppMerchantOffersRoute: typeof AppMerchantOffersRoute
+  AppMerchantOffersRoute: typeof AppMerchantOffersRouteWithChildren
   AppMerchantOrdersRoute: typeof AppMerchantOrdersRoute
   AppMerchantIndexRoute: typeof AppMerchantIndexRoute
   AppMerchantStoreAccountRoute: typeof AppMerchantStoreAccountRoute
@@ -792,7 +823,7 @@ interface AppMerchantRouteRouteChildren {
 const AppMerchantRouteRouteChildren: AppMerchantRouteRouteChildren = {
   AppMerchantCategoriesRoute: AppMerchantCategoriesRoute,
   AppMerchantItemsRoute: AppMerchantItemsRouteWithChildren,
-  AppMerchantOffersRoute: AppMerchantOffersRoute,
+  AppMerchantOffersRoute: AppMerchantOffersRouteWithChildren,
   AppMerchantOrdersRoute: AppMerchantOrdersRoute,
   AppMerchantIndexRoute: AppMerchantIndexRoute,
   AppMerchantStoreAccountRoute: AppMerchantStoreAccountRoute,

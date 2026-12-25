@@ -1,5 +1,5 @@
 import type { Offer, ProductSummary } from '@laffa/api'
-import { bestOffer, formatNumber, formatPrice } from '@laffa/shared'
+import { bestOffer, formatPrice } from '@laffa/shared'
 import { BrandIcon } from '@laffa/ui/components/brand-icon'
 import { brandColors } from '@laffa/ui/lib/brand-colors'
 import { cn } from '@laffa/ui/lib/utils'
@@ -33,13 +33,6 @@ export function ItemThumb({ imagePath, isDim, className }: { imagePath: string |
 /** The offer that customers get on an item now, if any. */
 export const offerOn = (product: Pick<ProductSummary, 'id' | 'categoryId' | 'priceCents'>, offers: readonly Offer[], now: number) =>
   bestOffer({ id: product.id, category_id: product.categoryId, price_cents: product.priceCents }, offers, now)
-
-/** "20%" or "EGP 15". */
-export function useDiscountText() {
-  const locale = useLocale()
-  return (offer: Pick<Offer, 'percent' | 'amount_cents'>) =>
-    offer.percent === null ? formatPrice(offer.amount_cents ?? 0, locale) : `${formatNumber(offer.percent, locale)}%`
-}
 
 type PriceProps = { cents: number; unit: ProductSummary['unit']; /** After an offer. */ offerCents?: number }
 
