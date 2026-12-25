@@ -19,12 +19,12 @@ import type { z } from 'zod'
 
 import { showFirstError } from '../../../lib/show-first-error'
 import { useIsWide } from '../../../lib/use-is-wide'
-import { Labelled, SwitchRow } from '../form-parts'
-import { ListItem } from '../list-item'
-import { NameFields } from '../name-fields'
-import { nextPosition } from '../position'
-import { Detail, DetailPart } from '../shell/detail'
-import { useChange } from '../use-change'
+import { Labelled, SwitchRow } from '../../dashboard/form-parts'
+import { ListItem } from '../../dashboard/list-item'
+import { NameFields } from '../../dashboard/name-fields'
+import { nextPosition } from '../../dashboard/position'
+import { Detail, DetailPart } from '../../dashboard/detail'
+import { useChange } from '../../dashboard/use-change'
 
 type Values = z.output<typeof sectionSchema>
 type Fields = z.input<typeof sectionSchema>
@@ -52,19 +52,22 @@ function SectionForm({ section, sections, onClose }: SectionFormProps) {
       // One that is no longer offered has to be chosen again.
       icon: section?.icon as Fields['icon'] | undefined,
       isReturnable: section?.isReturnable ?? true,
+      allowsPrescription: section?.allowsPrescription ?? false,
       isActive: section?.isActive ?? true,
     },
   })
   const { errors } = formState
-  const { nameAr = '', nameEn = '', kind = 'products', color = 'yellow', icon, isReturnable = true, isActive = true } = useWatch({ control })
+  const values = useWatch({ control })
+  const { nameAr = '', nameEn = '', kind = 'products', color = 'yellow', icon } = values
+  const { isReturnable = true, allowsPrescription = false, isActive = true } = values
   const set = <Name extends keyof Fields>(name: Name, value: Fields[Name]) =>
     setValue(name, value as never, { shouldValidate: formState.isSubmitted })
 
-  const save = useChange(SECTIONS_KEY, (values: Values) =>
-    saveSection(client, { ...values, id: section?.id, position: section?.position ?? nextPosition(sections) }),
+  const save = useChange(SECTIONS_KEY, (next: Values) =>
+    saveSection(client, { ...next, id: section?.id, position: section?.position ?? nextPosition(sections) }),
   )
-  const submit = handleSubmit((values) => {
-    save.mutate(values, {
+  const submit = handleSubmit((next) => {
+    save.mutate(next, {
       onSuccess(id) {
         toast.success(t('common.saved'))
         if (section) return
@@ -123,12 +126,20 @@ function SectionForm({ section, sections, onClose }: SectionFormProps) {
           </Labelled>
           <div>
             {kind === 'products' && (
-              <SwitchRow
-                label={t('admin.sections.returnable')}
-                hint={t('admin.sections.returnableHint')}
-                checked={isReturnable}
-                onChange={(next) => set('isReturnable', next)}
-              />
+              <>
+                <SwitchRow
+                  label={t('admin.sections.returnable')}
+                  hint={t('admin.sections.returnableHint')}
+                  checked={isReturnable}
+                  onChange={(next) => set('isReturnable', next)}
+                />
+                <SwitchRow
+                  label={t('admin.sections.prescription')}
+                  hint={t('admin.sections.prescriptionHint')}
+                  checked={allowsPrescription}
+                  onChange={(next) => set('allowsPrescription', next)}
+                />
+              </>
             )}
             <SwitchRow
               label={t('admin.sections.visible')}

@@ -16,7 +16,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test -c e2e",
     "db:types": "pnpm supabase gen types --remote --schema public > packages/shared/src/database.types.ts",
-    "admin:grant": "node --env-file=.env.admin scripts/grant-admin.mjs"
+    "admin:grant": "node --env-file=.env.admin scripts/grant-admin.mjs",
+    "order:test": "node --env-file=.env.admin scripts/test-order.mjs",
+    "media:setup": "node --env-file=.env.admin --env-file=supabase/functions/.env scripts/setup-media-cleanup.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

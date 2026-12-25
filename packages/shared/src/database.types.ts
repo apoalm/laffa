@@ -2076,6 +2076,7 @@ export type Database = {
       }
       sections: {
         Row: {
+          allows_prescription: boolean
           color: Database["public"]["Enums"]["brand_color"]
           created_at: string
           icon: string
@@ -2092,6 +2093,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allows_prescription?: boolean
           color: Database["public"]["Enums"]["brand_color"]
           created_at?: string
           icon: string
@@ -2107,6 +2109,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allows_prescription?: boolean
           color?: Database["public"]["Enums"]["brand_color"]
           created_at?: string
           icon?: string
@@ -3018,6 +3021,10 @@ export type Database = {
       }
     }
     Functions: {
+      accept_order: {
+        Args: { p_order_id: string; p_prep_minutes: number }
+        Returns: undefined
+      }
       can_read_media: { Args: { p_path: string }; Returns: boolean }
       change_partner_role: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] }
@@ -3050,7 +3057,12 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      configure_media_cleanup: {
+        Args: { p_secret: string; p_url: string }
+        Returns: undefined
+      }
       confirm_media: { Args: { p_path: string }; Returns: undefined }
+      confirm_return: { Args: { p_order_id: string }; Returns: undefined }
       create_media: {
         Args: {
           p_content_type: string
@@ -3074,7 +3086,23 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_test_order: {
+        Args: { p_customer_phone: string; p_merchant_phone: string }
+        Returns: number
+      }
+      finish_media_deletions: {
+        Args: { p_paths: string[] }
+        Returns: undefined
+      }
       grant_admin: { Args: { p_phone: string }; Returns: undefined }
+      move_test_order: {
+        Args: {
+          p_driver_phone?: string
+          p_number: number
+          p_status: Database["public"]["Enums"]["order_status"]
+        }
+        Returns: undefined
+      }
       my_partner_application: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3095,10 +3123,21 @@ export type Database = {
         }[]
       }
       phone_status: { Args: { p_phone: string }; Returns: undefined }
+      reject_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
       reorder: {
         Args: {
           p_ids: number[]
           p_list: Database["public"]["Enums"]["ordered_list"]
+        }
+        Returns: undefined
+      }
+      reorder_menu: {
+        Args: {
+          p_ids: string[]
+          p_list: Database["public"]["Enums"]["menu_list"]
         }
         Returns: undefined
       }
@@ -3111,6 +3150,24 @@ export type Database = {
         }
         Returns: undefined
       }
+      save_product: {
+        Args: {
+          p_category_id: string
+          p_description: string
+          p_groups: Json
+          p_id: string
+          p_image_path: string
+          p_is_available: boolean
+          p_name: string
+          p_name_en: string
+          p_price_cents: number
+          p_requires_prescription: boolean
+          p_sale_unit: Database["public"]["Enums"]["sale_unit"]
+          p_updated_at: string
+        }
+        Returns: string
+      }
+      save_store_hours: { Args: { p_hours: Json }; Returns: undefined }
       set_account_status: {
         Args: {
           p_profile_id: string
@@ -3128,6 +3185,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      stop_offer: {
+        Args: { p_offer_id: string; p_stopped: boolean }
+        Returns: undefined
+      }
       submit_partner_application: {
         Args: {
           p_center_id: number
@@ -3143,6 +3204,13 @@ export type Database = {
           p_zone_id?: number
         }
         Returns: undefined
+      }
+      take_unused_media: {
+        Args: { p_limit?: number }
+        Returns: {
+          is_private: boolean
+          path: string
+        }[]
       }
     }
     Enums: {
@@ -3182,6 +3250,7 @@ export type Database = {
         | "topup_receipt"
         | "complaint_photo"
         | "service_photo"
+      menu_list: "categories" | "products"
       offer_target: "product" | "category" | "store" | "order"
       order_status:
         | "pending"
@@ -3395,6 +3464,7 @@ export const Constants = {
         "complaint_photo",
         "service_photo",
       ],
+      menu_list: ["categories", "products"],
       offer_target: ["product", "category", "store", "order"],
       order_status: [
         "pending",

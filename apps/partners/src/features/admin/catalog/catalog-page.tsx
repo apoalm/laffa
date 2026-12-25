@@ -1,4 +1,4 @@
-import { type Section, SECTIONS_KEY, sectionsQuery, type Trade, TRADES_KEY, tradesQuery } from '@laffa/api'
+import { reorder, type Section, SECTIONS_KEY, sectionsQuery, type Trade, TRADES_KEY, tradesQuery } from '@laffa/api'
 import { nameIn } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
@@ -15,9 +15,9 @@ import { useTranslation } from 'react-i18next'
 import { LoadFailed } from '../../../components/load-failed'
 import { Loading } from '../../../components/loading'
 import { useIsWide } from '../../../lib/use-is-wide'
-import { OrderButtons } from '../order-buttons'
-import { Split } from '../shell/split'
-import { useReorder } from '../use-reorder'
+import { OrderButtons } from '../../dashboard/order-buttons'
+import { Split } from '../../dashboard/split'
+import { useReorder } from '../../dashboard/use-reorder'
 import { TradeTile } from './trade-tile'
 
 type ListName = 'sections' | 'trades'
@@ -30,7 +30,8 @@ const linkTo = (list: ListName, id: string) =>
 function CatalogList({ list, items }: { list: ListName; items: readonly (Section | Trade)[] }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const move = useReorder(list, list === 'sections' ? SECTIONS_KEY : TRADES_KEY)
+  const client = useSupabase()
+  const move = useReorder<number>(list, list === 'sections' ? SECTIONS_KEY : TRADES_KEY, (ids) => reorder(client, list, ids))
   return (
     <ul className="flex flex-col gap-3">
       {items.map((item, index) => {

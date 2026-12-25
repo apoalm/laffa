@@ -1,14 +1,14 @@
 import type { SessionProfile } from '@laffa/shared'
-import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
-import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, GalleryHorizontalEnd, Settings, ShieldCheck } from 'lucide-react'
+import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Settings, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { AdminPage } from './admin-page'
+import { DashboardPage } from '../../dashboard/page'
+import { SignOutButton } from '../../dashboard/sign-out-button'
 
 const LINKS = [
+  { to: '/admin/offers', name: 'offers', icon: BadgePercent },
   { to: '/admin/banners', name: 'banners', icon: GalleryHorizontalEnd },
   { to: '/admin/settings', name: 'settings', icon: Settings },
 ] as const
@@ -16,9 +16,8 @@ const LINKS = [
 /** What has no room in the bar of a phone. */
 export function MorePage({ profile }: { profile: SessionProfile | null }) {
   const { t } = useTranslation()
-  const signOut = useSignOut({ goHome: true })
   return (
-    <AdminPage title={t('admin.nav.more')}>
+    <DashboardPage title={t('admin.nav.more')}>
       <Card className="flex items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy-50 text-navy-600">
           <ShieldCheck aria-hidden className="size-5" />
@@ -43,9 +42,7 @@ export function MorePage({ profile }: { profile: SessionProfile | null }) {
           ))}
         </ul>
       </Card>
-      <Button variant="secondary" block loading={signOut.isPending} onClick={() => signOut.mutate()}>
-        {t('account.signOut')}
-      </Button>
-    </AdminPage>
+      <SignOutButton variant="secondary" />
+    </DashboardPage>
   )
 }

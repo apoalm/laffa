@@ -51,7 +51,7 @@ export async function freePhone(phone: string) {
   for (const { id } of profiles) await callAsAdmin('DELETE', `/auth/v1/admin/users/${id}`)
 }
 
-type AccountChange = { role?: AppRole; status?: AccountStatus; full_name?: string }
+type AccountChange = { role?: AppRole; status?: AccountStatus; full_name?: string; locale?: 'ar' | 'en' }
 
 /** What an admin does in the dashboard later, such as approving a partner. */
 export async function changeAccount(phone: string, change: AccountChange) {
@@ -74,6 +74,50 @@ export async function seedAccount({ phone, name, role = 'customer', status = 'ac
 export async function seedUnfinishedAccount(phone: string) {
   await freePhone(phone)
   await callAsAdmin('POST', '/auth/v1/admin/users', { phone, phone_confirm: true })
+}
+
+/** Calls the data API as the owner of an account, so the rules of the database apply. */
+async function callAs(phone: string) {
+  const headers = { apikey: stack.publishableKey, 'Content-Type': 'application/json' }
+  const signIn = await fetch(new URL('/auth/v1/token?grant_type=password', stack.apiUrl), {
+    method: 'POST', headers, body: JSON.stringify({ phone, password: PASSWORD }),
+  })
+  const { access_token } = (await signIn.json()) as { access_token?: string }
+  if (!access_token) throw new Error(`${phone} cannot sign in: HTTP ${signIn.status}`)
+  return async (method: string, path: string, body?: object): Promise<unknown> => {
+    const response = await fetch(new URL(`/rest/v1/${path}`, stack.apiUrl), {
+      method, headers: { ...headers, Authorization: `Bearer ${access_token}`, Prefer: 'return=representation' }, body: body && JSON.stringify(body),
+    })
+    const text = await response.text()
+    if (!response.ok) throw new Error(`${method} ${path}: HTTP ${response.status} ${text}`)
+    return text ? JSON.parse(text) : null
+  }
+}
+
+/** A merchant who was approved, with a store in El Qusiya that is still empty. Returns how to call the data API as them. */
+export async function seedMerchant({ phone, name, section = 'restaurants' }: { phone: string; name: string; section?: string }) {
+  await seedAccount({ phone, name, role: 'merchant', status: 'pending' })
+  const call = await callAs(phone)
+  const idOf = async (path: string) => ((await call('GET', `${path}&select=id&limit=1`)) as { id: number }[])[0]?.id
+  const center = await idOf('centers?slug=eq.el-qusiya')
+  await call('POST', 'rpc/submit_partner_application', {
+    p_center_id: center,
+    p_section_id: await idOf(`sections?slug=eq.${section}`),
+    p_zone_id: await idOf(`zones?center_id=eq.${center}&is_active=eq.true&order=position`),
+    p_store_name: name, p_store_phone: '0882345678', p_store_address: 'شارع الجيش',
+  })
+  await changeAccount(phone, { status: 'active' })
+  return call
+}
+
+/** An order out of the items of the store. Customers cannot order yet, so the functions of test-orders.sql do it. */
+export async function createTestOrder(merchant: string, customer: string) {
+  return (await callAsAdmin('POST', '/rest/v1/rpc/create_test_order', { p_merchant_phone: merchant, p_customer_phone: customer })) as number
+}
+
+/** What a driver, the customer or an admin will do with an order. The driver is needed for the first of their steps. */
+export async function moveTestOrder(number: number, status: string, driver?: string) {
+  await callAsAdmin('POST', '/rest/v1/rpc/move_test_order', { p_number: number, p_status: status, p_driver_phone: driver })
 }
 
 /** Runs the real script. Rejects if it fails. */

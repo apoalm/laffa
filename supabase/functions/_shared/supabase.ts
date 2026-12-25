@@ -27,6 +27,6 @@ export async function userClient(request: Request) {
   return hasSession(await client.auth.getClaims(token)) ? client : null
 }
 
-/** Bypasses RLS. Only for confirm_media. */
+/** Bypasses RLS. Only for the functions that service_role alone may call. */
 export const adminClient = () =>
   createClient<Database>(env('SUPABASE_URL'), defaultKey('SUPABASE_SECRET_KEYS'), options)

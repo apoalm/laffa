@@ -58,7 +58,7 @@ select throws_ok(
 select throws_ok(
   $$insert into public.offers (store_id, target, discount_type, percent, starts_at, ends_at) values
     ('00000000-0000-4000-9000-000000000001', 'store', 'percent', 101, now(), now() + interval '1 day')$$,
-  '23514', null, 'a discount is at most 100 percent'
+  'P0001', 'discount_invalid', 'a discount is less than 100 percent'
 );
 select throws_ok(
   $$insert into public.offers (store_id, target, product_id, discount_type, percent, amount_cents, starts_at, ends_at) values

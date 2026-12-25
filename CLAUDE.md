@@ -22,6 +22,7 @@
 - **ممنوع تخترع ألوان أو أحجام أو مسافات** من بره الـ Design System. لو محتاج حاجة مش موجودة، اسأل.
 - الشاشات اللي ليها تصميم تتبني **مطابقة له**. والشاشات اللي ملهاش تصميم تتبني بنفس الستايل ومن نفس الـ components.
 - التصميم معمول RTL. ولازم كمان يشتغل صح في الإنجليزي (LTR).
+- **اللابتوب والموبايل بنفس الأهمية** في موقع الشركاء: كل شاشة تتبني وتتجرب على 360 و390 و1280 من الأول، وكل زرار ومعلومة موجودين على الاتنين. وتغيير عرض الشاشة ميمسحش اللي اتكتب في فورم.
 
 ## الأدوار والواجهات
 
@@ -145,7 +146,8 @@ pnpm supabase migration new <name>
 pnpm supabase db push --remote                # يطبّق الـ migrations على laffa-dev
 pnpm db:types                                 # يحدّث packages/shared/src/database.types.ts من laffa-dev
 pnpm admin:grant +201XXXXXXXXX                # يخلي حساب متسجل أدمن. المفتاح في .env.admin
-pnpm supabase db push --remote --include-seed # ومعاه البيانات التجريبية. laffa-dev بس
+pnpm supabase db push --remote --include-seed # ومعاه البيانات التجريبية. laffa-dev بس. كل ملف seed بيتنفذ مرة واحدة
+pnpm order:test new <تاجر> <عميل>             # أوردر وهمي على laffa-dev، لحد ما place_order تتعمل
 pnpm supabase functions deploy <name> --use-api    # من غير Docker
 pnpm lint && pnpm typecheck && pnpm test
 ```

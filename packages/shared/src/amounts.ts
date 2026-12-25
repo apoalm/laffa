@@ -34,3 +34,12 @@ export function parseCount(text: string): number | null {
   const count = Number(plain)
   return count <= 32_767 ? count : null
 }
+
+const QUARTERS = ['', '¼', '½', '¾']
+
+/** A weight in kilos, as it is written in the shop. Items are sold in quarters of a kilo. */
+export function kilosText(grams: number): string {
+  const whole = Math.floor(grams / 1000)
+  const quarter = QUARTERS[Math.round((grams % 1000) / 250)] ?? ''
+  return whole === 0 ? quarter : `${whole}${quarter}`
+}

@@ -28,10 +28,15 @@ export const sectionSchema = namesSchema
     color: z.enum(SECTION_COLORS, code('choice_required')),
     icon,
     isReturnable: z.boolean(),
+    allowsPrescription: z.boolean(),
     isActive: z.boolean(),
   })
-  // Nothing of a service can be returned.
-  .transform((section) => ({ ...section, isReturnable: section.kind === 'service' ? null : section.isReturnable }))
+  // A service has no items.
+  .transform((section) => ({
+    ...section,
+    isReturnable: section.kind === 'service' ? null : section.isReturnable,
+    allowsPrescription: section.kind === 'products' && section.allowsPrescription,
+  }))
 
 export const tradeSchema = namesSchema.extend({ icon, isActive: z.boolean() })
 

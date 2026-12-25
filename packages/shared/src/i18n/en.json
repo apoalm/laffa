@@ -128,7 +128,24 @@
     "choice_required": "Choose from the list.",
     "both_languages": "Fill in both languages, or leave both empty.",
     "network": "We couldn’t connect. Check your connection and try again.",
-    "unknown": "Something went wrong. Try again in a moment."
+    "unknown": "Something went wrong. Try again in a moment.",
+    "order_not_found": "This order doesn’t exist.",
+    "order_changed": "This order has changed. Check its new status.",
+    "prep_time_invalid": "Enter a time from 5 to 180 minutes.",
+    "item_name_invalid": "Enter the item name, up to 100 letters.",
+    "item_changed": "This item was changed somewhere else. Open it again.",
+    "label_invalid": "Enter a name, up to 60 letters.",
+    "text_too_long": "This text is too long.",
+    "options_missing": "Add at least one choice.",
+    "options_limit_invalid": "The limit must be from 1 to the number of choices.",
+    "too_many_options": "The limit is 10 groups, with 30 choices each.",
+    "category_not_empty": "This category has items. Move them first, or hide the category.",
+    "prescription_not_allowed": "This section has no prescription items.",
+    "hours_invalid": "Enter the opening and closing times.",
+    "discount_invalid": "Enter a percentage from 1 to 99.",
+    "discount_too_big": "The discount must be less than the price.",
+    "offer_not_found": "This offer doesn’t exist.",
+    "offer_stopped": "Laffa stopped this offer, so it can’t be changed."
   },
   "account": {
     "title": "Account",
@@ -177,5 +194,23 @@
     "hours_other": "{{count}} hours ago",
     "days_one": "Yesterday",
     "days_other": "{{count}} days ago"
+  },
+  "days": {
+    "0": "Sunday",
+    "1": "Monday",
+    "2": "Tuesday",
+    "3": "Wednesday",
+    "4": "Thursday",
+    "5": "Friday",
+    "6": "Saturday"
+  },
+  "daysShort": {
+    "0": "Sun",
+    "1": "Mon",
+    "2": "Tue",
+    "3": "Wed",
+    "4": "Thu",
+    "5": "Fri",
+    "6": "Sat"
   }
 }

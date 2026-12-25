@@ -15,12 +15,12 @@ import type { z } from 'zod'
 
 import { showFirstError } from '../../../lib/show-first-error'
 import { useIsWide } from '../../../lib/use-is-wide'
-import { Labelled, SwitchRow } from '../form-parts'
-import { ListItem } from '../list-item'
-import { NameFields } from '../name-fields'
-import { nextPosition } from '../position'
-import { Detail, DetailPart } from '../shell/detail'
-import { useChange } from '../use-change'
+import { Labelled, SwitchRow } from '../../dashboard/form-parts'
+import { ListItem } from '../../dashboard/list-item'
+import { NameFields } from '../../dashboard/name-fields'
+import { nextPosition } from '../../dashboard/position'
+import { Detail, DetailPart } from '../../dashboard/detail'
+import { useChange } from '../../dashboard/use-change'
 import { TradeTile } from './trade-tile'
 
 type Values = z.output<typeof tradeSchema>

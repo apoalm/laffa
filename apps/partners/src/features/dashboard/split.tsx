@@ -1,7 +1,8 @@
+import { cn } from '@laffa/ui/lib/utils'
 import type { ReactNode } from 'react'
 
-import { useIsWide } from '../../../lib/use-is-wide'
-import { AdminPage } from './admin-page'
+import { useIsWide } from '../../lib/use-is-wide'
+import { DashboardPage } from './page'
 
 type SplitProps = {
   title: string
@@ -23,23 +24,21 @@ type SplitProps = {
 /** A list with what is open in it beside it. A phone shows one of the two. */
 export function Split({ title, action, headerAction, onBack, toolbar, list, detail, empty }: SplitProps) {
   const isWide = useIsWide()
-  if (!isWide && detail) return detail
-  if (!isWide) {
-    return (
-      <AdminPage title={title} action={action} headerAction={headerAction} onBack={onBack}>
-        {toolbar}
-        {list}
-      </AdminPage>
-    )
-  }
+  const isAlone = !isWide && Boolean(detail)
   return (
-    <AdminPage title={title} action={action}>
-      {toolbar}
-      <div className="grid min-h-0 max-w-6xl flex-1 grid-cols-[18rem_minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
+    <DashboardPage title={title} action={action} headerAction={headerAction} onBack={onBack} bare={isAlone}>
+      {!isAlone && toolbar}
+      <div
+        key="parts"
+        className={cn(
+          'contents',
+          isWide && 'grid min-h-0 max-w-6xl flex-1 grid-cols-[18rem_minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]',
+        )}
+      >
         {/* The margin leaves room for the shadows and the focus rings. */}
-        <div className="relative -m-1 min-h-0 overflow-y-auto p-1">{list}</div>
-        {detail ?? (empty && <p className="py-8 text-center text-muted-foreground">{empty}</p>)}
+        {!isAlone && <div className={cn('contents', isWide && 'relative -m-1 block min-h-0 overflow-y-auto p-1')}>{list}</div>}
+        {detail || (isWide && empty && <p className="py-8 text-center text-muted-foreground">{empty}</p>)}
       </div>
-    </AdminPage>
+    </DashboardPage>
   )
 }

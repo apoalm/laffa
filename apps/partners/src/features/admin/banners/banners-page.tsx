@@ -16,7 +16,7 @@ import { LoadFailed } from '../../../components/load-failed'
 import { Loading } from '../../../components/loading'
 import { imageUrl } from '../../../env'
 import { useIsWide } from '../../../lib/use-is-wide'
-import { Split } from '../shell/split'
+import { Split } from '../../dashboard/split'
 
 const STATE_LOOKS = { running: 'open', scheduled: 'rx', ended: 'closed', off: 'closed' } as const
 

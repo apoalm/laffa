@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '../../../components/load-failed'
 import { Loading } from '../../../components/loading'
-import { AdminPage } from '../shell/admin-page'
+import { DashboardPage } from '../../dashboard/page'
 import { AfterCard } from './after-card'
 import { GeneralCard } from './general-card'
 import { LimitsCard } from './limits-card'
@@ -21,7 +21,7 @@ export function SettingsPage() {
   const [general, platform] = queries
   const failed = queries.find((query) => query.isError && !query.data)
   return (
-    <AdminPage title={t('admin.nav.settings')} onBack={() => void navigate({ to: '/admin/more' })}>
+    <DashboardPage title={t('admin.nav.settings')} onBack={() => void navigate({ to: '/admin/more' })}>
       {general.data && platform.data ? (
         <div className="grid max-w-6xl items-start gap-3 lg:grid-cols-2 lg:gap-5">
           <div className="flex flex-col gap-3 lg:gap-5">
@@ -42,6 +42,6 @@ export function SettingsPage() {
       ) : (
         <Loading />
       )}
-    </AdminPage>
+    </DashboardPage>
   )
 }

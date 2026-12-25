@@ -1,7 +1,7 @@
 -- rules for every table and function, in every phase. a failure lists the offending names.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 -- catalog names use collation "C", which pgtap cannot compare with plain text.
 create temp view app_relations as
@@ -162,6 +162,15 @@ where c.contype = 'f'
       and t.tgtype & 23 = 23
   );
 
+-- take_unused_media looks at the first column of a key, and relies on the key to refuse the deletion.
+create temp view media_keys_the_cleanup_misses as
+select format('%s.%s', c.conrelid::regclass, c.conname) collate "default" as name
+from pg_constraint as c
+where c.contype = 'f'
+  and c.confrelid = 'public.media'::regclass
+  and (cardinality(c.conkey) > 1 or c.confdeltype not in ('a', 'r'));
+
+select is_empty('select * from media_keys_the_cleanup_misses', 'no file that is in use can be deleted');
 select is_empty('select * from media_columns_without_check', 'every column with a file checks it');
 select is_empty('select * from foreign_keys_without_index', 'every foreign key has an index');
 select is_empty('select * from cents_columns_of_wrong_type', 'every amount is an integer or a bigint');
@@ -254,6 +263,11 @@ select results_eq(
 );
 select results_eq(
   'select * from media_columns_without_check', array['guard_child.image_path'], 'guard catches a file nobody checks'
+);
+alter table public.guard_indexed_child add column photo_path text references public.media (path) on delete set null;
+select results_eq(
+  'select * from media_keys_the_cleanup_misses',
+  array['guard_indexed_child.guard_indexed_child_photo_path_fkey'], 'guard catches a key that lets a file go'
 );
 select results_eq(
   'select * from cents_columns_of_wrong_type',

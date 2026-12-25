@@ -74,7 +74,7 @@ describe('useSignOut', () => {
 
   it('can leave for the home page', async () => {
     await signOut({ goHome: true })
-    expect(mocks.router.navigate).toHaveBeenCalledExactlyOnceWith({ to: '/start' })
+    expect(mocks.router.navigate).toHaveBeenCalledExactlyOnceWith({ to: '/start', ignoreBlocker: true })
   })
 
   it.each(['before', 'after'])('stays signed out if the language changes just %s it settles', async (moment) => {

@@ -8,7 +8,7 @@ import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Split } from '../shell/split'
+import { Split } from '../../dashboard/split'
 import { PartnerList } from './partner-list'
 
 /** Everybody who asked to work with Laffa. `detail` is the one that is open, if any. */

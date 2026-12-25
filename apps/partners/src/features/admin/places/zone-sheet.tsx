@@ -10,10 +10,10 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
-import { FormSheet } from '../form-sheet'
-import { NameFields } from '../name-fields'
-import { nextPosition } from '../position'
-import { useChange } from '../use-change'
+import { FormSheet } from '../../dashboard/form-sheet'
+import { NameFields } from '../../dashboard/name-fields'
+import { nextPosition } from '../../dashboard/position'
+import { useChange } from '../../dashboard/use-change'
 
 type ZoneValues = z.input<typeof zoneSchema>
 type ZoneOutput = z.output<typeof zoneSchema>

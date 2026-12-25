@@ -16,7 +16,8 @@ export function useSignOut({ goHome = false } = {}) {
   return useMutation({
     async mutationFn() {
       await signOutThisDevice(queryClient, site)
-      await (goHome ? router.navigate({ to: site.home }) : router.invalidate())
+      // Whoever wants to keep something has to be asked before: there is no session to save it with any more.
+      await (goHome ? router.navigate({ to: site.home, ignoreBlocker: true }) : router.invalidate())
     },
   })
 }

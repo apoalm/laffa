@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { adminBootstrap, findRow, heading, openPage, press, refuse, type Reply, row, screenSize, stubBrowser } from '../test-kit'
+import { adminBootstrap, findRow, heading, openPage, press, refuse, type Reply, row, screenSize, stubBrowser } from '../../dashboard/test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -151,7 +151,7 @@ describe('the dashboard', () => {
     await open('/admin/more')
     await heading('More', 1)
     const main = within(screen.getByRole('main'))
-    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/banners', '/admin/settings'])
+    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/offers', '/admin/banners', '/admin/settings'])
     expect(main.getByRole('button', { name: 'العربية' })).toBeTruthy()
     expect(main.getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })

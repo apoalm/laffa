@@ -5,7 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 
 import { LoadFailed } from '../../../components/load-failed'
 import { Loading } from '../../../components/loading'
-import { Detail } from '../shell/detail'
+import { Detail } from '../../dashboard/detail'
 import { isApproved } from './partner-detail'
 import { PartnerReview } from './partner-review'
 import { PartnerTermsPanel } from './partner-terms'

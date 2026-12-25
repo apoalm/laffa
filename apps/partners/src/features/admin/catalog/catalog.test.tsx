@@ -5,7 +5,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { adminBootstrap, findRow, heading, openPage, press, type Reply, screenSize, stubBrowser } from '../test-kit'
+import { adminBootstrap, findRow, heading, openPage, press, type Reply, screenSize, stubBrowser } from '../../dashboard/test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -13,7 +13,7 @@ vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () =>
 
 type Row = { id: number; name_ar: string; name_en: string; icon: string; is_active: boolean; position: number; [column: string]: unknown }
 const section = (id: number, en: string, more: object = {}): Row => ({
-  id, name_ar: `${en} ar`, name_en: en, kind: 'products', color: 'teal', icon: 'pill', is_returnable: true, is_active: true, position: id, ...more,
+  id, name_ar: `${en} ar`, name_en: en, kind: 'products', color: 'teal', icon: 'pill', is_returnable: true, allows_prescription: false, is_active: true, position: id, ...more,
 })
 const trade = (id: number, en: string, more: object = {}): Row => ({ id, name_ar: `${en} ar`, name_en: en, icon: 'droplet', is_active: true, position: id, ...more })
 
@@ -65,6 +65,7 @@ const order = () => main().getAllByRole('link').map((link) => link.textContent?.
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
 const radio = (name: string) => screen.getByRole('radio', { name })
 const toggle = (name: string) => screen.getByRole('switch', { name })
+const PRESCRIPTION = 'Has items that need a prescription'
 const RETURNS = 'Items go back to the store if delivery fails'
 
 describe('the list', () => {
@@ -160,13 +161,14 @@ describe('a section', () => {
     expect(screen.queryByRole('radio', { name: 'Service' })).toBeNull()
     await userEvent.click(radio('Orange'))
     await userEvent.click(toggle(RETURNS))
+    await userEvent.click(toggle(PRESCRIPTION))
     await userEvent.click(toggle('Section is visible'))
     await press('Save')
     await screen.findByText('Saved.')
     expect((await findRow('Pharmacies')).textContent).toContain('Hidden')
     expect(writes()).toMatchObject([{ method: 'PATCH', path: 'sections', query: { id: 'eq.2' } }])
     expect(writes()[0]?.body).toEqual({
-      name_ar: 'Pharmacies ar', name_en: 'Pharmacies', color: 'orange', icon: 'pill', is_returnable: false, is_active: false,
+      name_ar: 'Pharmacies ar', name_en: 'Pharmacies', color: 'orange', icon: 'pill', is_returnable: false, allows_prescription: true, is_active: false,
     })
   })
 
@@ -196,6 +198,7 @@ describe('a section', () => {
     expect(toggle(RETURNS)).toBeTruthy()
     await userEvent.click(radio('Service'))
     expect(screen.queryByRole('switch', { name: RETURNS })).toBeNull()
+    expect(screen.queryByRole('switch', { name: PRESCRIPTION })).toBeNull()
     await userEvent.click(radio('Products'))
     await heading('Books', 2)
     await press('Save')
@@ -203,7 +206,7 @@ describe('a section', () => {
     await waitFor(() => expect(page.path()).toBe('/admin/sections/9'))
     expect(order()).toEqual(['Restaurants', 'Pharmacies', 'Home services', 'Books'])
     expect(writes()[0]?.body).toEqual({
-      name_ar: 'كتب', name_en: 'Books', kind: 'products', color: 'yellow', icon: 'book-open', is_returnable: true, is_active: true, position: 4,
+      name_ar: 'كتب', name_en: 'Books', kind: 'products', color: 'yellow', icon: 'book-open', is_returnable: true, allows_prescription: false, is_active: true, position: 4,
     })
   })
 
