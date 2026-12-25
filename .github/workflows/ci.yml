@@ -111,7 +111,7 @@ jobs:
         shell: bash
         run: |
           pnpm supabase start --exclude \
-            realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
+            storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
             > "$RUNNER_TEMP/start.log" 2>&1 || { cat "$RUNNER_TEMP/start.log"; exit 1; }
       # Playwright builds both sites for this stack and serves them. The keys stay inside this step.
       - name: Test the sites in a browser
