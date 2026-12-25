@@ -99,14 +99,14 @@ select results_eq(
   'a guest reads the items of shown categories, sold out ones too'
 );
 select results_eq(
-  'select product_id from public.product_option_groups', $values ('00000000-0000-4000-b000-000000000001'::uuid)$,
+  'select product_id from public.product_option_groups', $$values ('00000000-0000-4000-b000-000000000001'::uuid)$$,
   'and their choices only'
 );
 select results_eq(
-  'select group_id from public.product_options', $values ('00000000-0000-4000-c000-000000000001'::uuid)$, 'with what is in them'
+  'select group_id from public.product_options', $$values ('00000000-0000-4000-c000-000000000001'::uuid)$$, 'with what is in them'
 );
 select results_eq(
-  $select right(id::text, 1) from public.offers order by id$, array['1', '3', '5'], 'and no offer on something hidden'
+  $$select right(id::text, 1) from public.offers order by id$$, array['1', '3', '5'], 'and no offer on something hidden'
 );
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000001", "role": "authenticated"}';
@@ -115,8 +115,8 @@ select is(
   'the merchant reads the items of a hidden category as well'
 );
 select results_eq(
-  $select (select count(*) from public.product_option_groups), (select count(*) from public.product_options),
-    (select count(*) from public.offers)$,
+  $$select (select count(*) from public.product_option_groups), (select count(*) from public.product_options),
+    (select count(*) from public.offers)$$,
   'values (2::bigint, 2::bigint, 5::bigint)', 'with their choices and offers'
 );
 
