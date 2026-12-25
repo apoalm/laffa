@@ -225,6 +225,48 @@
       "tradeVisible": "Trade is visible",
       "hidden": "Hidden",
       "pick": "Choose from the list to edit."
+    },
+    "banners": {
+      "add": "Add banner",
+      "new": "New banner",
+      "one": "Banner",
+      "empty": "No banners yet",
+      "emptyBody": "Customers don’t see the slider until you add the first banner.",
+      "state": {
+        "running": "Running",
+        "scheduled": "Starts {{date}}",
+        "ended": "Ended",
+        "off": "Off"
+      },
+      "until": "Until {{date}}",
+      "everywhere": "Every center",
+      "active": "On",
+      "activeHint": "Shows during its dates",
+      "order": "Order",
+      "arabic": "Arabic text",
+      "english": "English text",
+      "titleField": "Title",
+      "subtitle": "Line under it",
+      "badge": "Badge",
+      "button": "Button",
+      "inside": "Inside the circle",
+      "insideIcon": "Icon",
+      "insideImage": "Photo",
+      "image": "Banner photo",
+      "opens": "Opens",
+      "opensStore": "A store",
+      "opensSection": "A section",
+      "store": "Store",
+      "section": "Section",
+      "noStores": "No approved stores yet.",
+      "where": "Shows in",
+      "from": "From",
+      "to": "Until",
+      "delete": "Delete banner",
+      "deleteTitle": "Delete this banner?",
+      "deleteBody": "You can’t undo this. To only pause it, turn it off.",
+      "deleted": "Banner deleted.",
+      "pick": "Choose a banner from the list."
     }
   }
 }

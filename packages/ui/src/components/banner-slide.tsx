@@ -11,11 +11,26 @@ export type BannerSlideProps = {
   icon: string | null
   /** In the place of the icon. */
   imageUrl?: string | null
+  /** The small one, for a list, has only the title and the picture. */
+  size?: 'sm' | 'default'
 }
 
 /** One slide of the home page. It is only a picture: whoever shows it makes it a link. */
-export function BannerSlide({ color, title, subtitle, badge, button, icon, imageUrl }: BannerSlideProps) {
+export function BannerSlide({ color, title, subtitle, badge, button, icon, imageUrl, size }: BannerSlideProps) {
   const look = brandColors[color]
+  const picture = (
+    <span className="flex aspect-square w-[36%] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/40">
+      {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <BrandIcon name={icon} className="size-1/2" />}
+    </span>
+  )
+  if (size === 'sm') {
+    return (
+      <span className={cn('flex aspect-2/1 items-center justify-between gap-1 overflow-hidden rounded-lg px-2.5', look.solid, look.ink)}>
+        <span className="line-clamp-2 min-w-0 text-hint font-extrabold wrap-anywhere">{title}</span>
+        {picture}
+      </span>
+    )
+  }
   return (
     <div className={cn('flex aspect-2/1 items-center justify-between gap-3 overflow-hidden rounded-2xl p-5', look.solid, look.ink)}>
       <div className="flex min-w-0 flex-col items-start gap-1">
@@ -26,9 +41,7 @@ export function BannerSlide({ color, title, subtitle, badge, button, icon, image
           <span className="mt-1 max-w-full truncate rounded-full bg-white px-4 py-1 text-small font-extrabold text-navy-800">{button}</span>
         )}
       </div>
-      <span className="flex aspect-square w-[36%] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/40">
-        {imageUrl ? <img src={imageUrl} alt="" className="size-full object-cover" /> : <BrandIcon name={icon} className="size-1/2" />}
-      </span>
+      {picture}
     </div>
   )
 }

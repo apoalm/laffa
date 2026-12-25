@@ -28,9 +28,9 @@ import { useController, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { FormCard } from '../../components/form-card'
+import { usePhotoUpload } from '../../components/use-photo-upload'
 import { type ApplicationValues, clearDraft, readDraft, saveDraft } from './application-draft'
 import { PhotoField } from './photo-field'
-import { usePhotoUpload } from './use-photo-upload'
 
 export type ApplicationChoices = { places: Governorate[]; sections: Section[]; trades: Trade[] }
 

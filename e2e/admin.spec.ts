@@ -187,6 +187,40 @@ test('an admin adds a trade, and moves it up', async ({ browser }) => {
   await expect(trades.nth(-2)).toContainText(name)
 })
 
+test('an admin adds a banner with a photo, and deletes it', async ({ browser }) => {
+  const { banners, sections } = admin
+  const name = `بانر ${Date.now().toString(36)}`
+  const boss = await signIn(browser, { phone: '+201100000019', name: 'أدمن البانرات', role: 'admin' })
+  await expect(title(boss, admin.nav.partners)).toBeVisible()
+  await follow(boss, admin.nav.more)
+  await boss.getByRole('main').getByRole('link', { name: admin.nav.banners, exact: true }).click()
+  await expect(title(boss, admin.nav.banners)).toBeVisible()
+  await press(boss, banners.add)
+  await expect(title(boss, banners.new)).toBeVisible()
+
+  await field(boss, banners.titleField).fill(name)
+  await boss.getByRole('radio', { name: sections.colors.navy, exact: true }).click()
+  await boss.getByRole('radio', { name: banners.insideImage, exact: true }).click()
+  await boss.getByLabel(new RegExp(`^${banners.image}`)).setInputFiles(await makePhoto(boss))
+  await expect(boss.getByText(ar.shared.upload.done, { exact: true })).toBeVisible()
+  await boss.getByRole('radio', { name: banners.opensSection, exact: true }).click()
+  await chooseFrom(boss, banners.section, 'صيدليات')
+  await press(boss, ar.shared.common.save)
+  // The English title is missing, so its tab opens.
+  await expect(boss.getByRole('tab', { name: banners.english, exact: true })).toHaveAttribute('aria-selected', 'true')
+  await field(boss, banners.titleField).fill('A new banner')
+  await press(boss, ar.shared.common.save)
+  await expect(title(boss, admin.nav.banners)).toBeVisible()
+  await expect(row(boss, name)).toContainText(banners.state.running)
+  await expect(row(boss, name)).toContainText(banners.everywhere)
+
+  await row(boss, name).click()
+  await press(boss, banners.delete)
+  await boss.getByRole('dialog').getByRole('button', { name: banners.delete, exact: true }).click()
+  await expect(boss.getByText(banners.deleted, { exact: true })).toBeVisible()
+  await expect(row(boss, name)).toHaveCount(0)
+})
+
 test('the bar at the bottom of a phone is a column on a wide screen, in both directions', async ({ browser }) => {
   const page = await signIn(browser, { phone: '+201100000015', name: 'أدمن الشاشات', role: 'admin' })
   await expect(title(page, admin.nav.partners)).toBeVisible()

@@ -65,6 +65,7 @@ describe('partnerQuery', () => {
       id: 'p-1', role: 'craftsman', status: 'active', name: 'علي', phone: '+201000000003', submittedAt: SENT, rejectionReason: null,
       center: { id: 1, nameAr: 'القوصية', nameEn: 'El Qusiya' }, governorate: { nameAr: 'أسيوط', nameEn: 'Assiut' }, store: null, trades: [{ id: 4, nameAr: 'سباك', nameEn: 'Plumber' }],
       freeUntil: '2027-02-24T22:00:00+00:00', photos: { front: 'id_card/1.webp', back: 'id_card/2.webp', selfie: 'selfie/1.webp' },
+      publicPhoto: 'craftsman_photo/1.webp',
     })
     expect(calls).toMatchObject([{ path: 'profiles', query: { id: 'eq.p-1' } }])
   })

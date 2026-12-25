@@ -24,6 +24,7 @@ describe.each([
     // These win over a local .env file.
     for (const name of ['VITE_SUPABASE_URL', 'VITE_WEB_URL', 'VITE_PARTNERS_URL']) vi.stubEnv(name, 'https://laffa.test')
     vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'key')
+    vi.stubEnv('VITE_MEDIA_HOST', 'cdn.laffa.test')
     // Guests only need the settings.
     vi.stubGlobal('fetch', async () => Response.json({ default_locale: 'ar', support_phone: null }))
     vite = await createServer({

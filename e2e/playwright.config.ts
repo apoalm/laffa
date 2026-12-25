@@ -19,6 +19,8 @@ const site = (name: 'web' | 'partners', url: string) => ({
     VITE_SUPABASE_PUBLISHABLE_KEY: stack.publishableKey,
     VITE_WEB_URL: WEB,
     VITE_PARTNERS_URL: PARTNERS,
+    // CI has no bunny.net, so public photos lead nowhere.
+    VITE_MEDIA_HOST: 'media.laffa.test',
   },
 })
 

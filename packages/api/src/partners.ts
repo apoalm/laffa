@@ -81,6 +81,8 @@ export type Partner = Omit<PartnerSummary, 'storeName'> & {
   freeUntil: string | null
   /** Paths of private photos. A merchant sends none. */
   photos: { front: string; back: string; selfie: string } | null
+  /** Path of the photo of a craftsman that customers will see. */
+  publicPhoto: string | null
 }
 
 const PLACE = `center:centers(${CHOICE}, governorate:governorates(name_ar, name_en))` as const
@@ -96,7 +98,7 @@ async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
          store:stores(name, phone, address, ${PLACE}, section:sections(${CHOICE}), zone:zones(${CHOICE}),
            terms:store_terms(commission_bps)),
          driver:drivers(free_until, ${PLACE}),
-         craftsman:craftsmen(${PLACE}, trades:craftsman_trades(trade:trades(${CHOICE})),
+         craftsman:craftsmen(photo_path, ${PLACE}, trades:craftsman_trades(trade:trades(${CHOICE})),
            subscription:craftsman_subscriptions(ends_at))`,
       )
       .eq('id', id)
@@ -129,6 +131,7 @@ async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
     trades: craftsman?.trades.map(({ trade }) => toChoice(trade)) ?? [],
     freeUntil: driver?.free_until ?? craftsman?.subscription?.ends_at ?? null,
     photos: front && back && selfie ? { front, back, selfie } : null,
+    publicPhoto: craftsman?.photo_path ?? null,
   }
 }
 

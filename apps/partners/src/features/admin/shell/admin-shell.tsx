@@ -16,8 +16,8 @@ import { Loading } from '../../../components/loading'
 
 type Item = {
   to: LinkProps['to']
-  /** Another path of the same page. */
-  also?: string
+  /** Other paths that belong to it. */
+  also?: readonly string[]
   name: 'partners' | 'places' | 'sections' | 'banners' | 'settings' | 'more'
   icon: LucideIcon
   /** A phone has room for four, and the rest is under "more". */
@@ -26,16 +26,16 @@ type Item = {
 const ITEMS: Item[] = [
   { to: '/admin/partners', name: 'partners', icon: UserCheck },
   { to: '/admin/places', name: 'places', icon: MapPin },
-  { to: '/admin/sections', also: '/admin/trades', name: 'sections', icon: LayoutGrid },
+  { to: '/admin/sections', also: ['/admin/trades'], name: 'sections', icon: LayoutGrid },
   { to: '/admin/banners', name: 'banners', icon: GalleryHorizontalEnd, only: 'wide' },
   { to: '/admin/settings', name: 'settings', icon: Settings, only: 'wide' },
-  { to: '/admin/more', name: 'more', icon: Ellipsis, only: 'phone' },
+  { to: '/admin/more', also: ['/admin/banners', '/admin/settings'], name: 'more', icon: Ellipsis, only: 'phone' },
 ]
 
-function NavItem({ to, also, name, icon: Icon, only, waiting }: Item & { waiting: number }) {
+function NavItem({ to, also = [], name, icon: Icon, only, waiting }: Item & { waiting: number }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const isAlso = useLocation({ select: ({ pathname }) => also !== undefined && pathname.startsWith(also) })
+  const isAlso = useLocation({ select: ({ pathname }) => also.some((path) => pathname.startsWith(path)) })
   return (
     <li className={cn(only === 'phone' && 'lg:hidden', only === 'wide' && 'max-lg:hidden')}>
       <Link

@@ -1,7 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { createFileRoute, Outlet, useChildMatches } from '@tanstack/react-router'
 
-import { AdminPage } from '../../../features/admin/shell/admin-page'
+import { BannersPage } from '../../../features/admin/banners/banners-page'
 import { pageTitle } from '../../../lib/head'
 
 export const Route = createFileRoute('/_app/admin/banners')({
@@ -10,6 +9,6 @@ export const Route = createFileRoute('/_app/admin/banners')({
 })
 
 function Banners() {
-  const { t } = useTranslation()
-  return <AdminPage title={t('admin.nav.banners')}>{null}</AdminPage>
+  const isOpen = useChildMatches().length > 0
+  return <BannersPage detail={isOpen ? <Outlet /> : null} />
 }

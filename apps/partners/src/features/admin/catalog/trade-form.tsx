@@ -14,12 +14,12 @@ import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
 import { useIsWide } from '../../../lib/use-is-wide'
+import { Labelled, SwitchRow } from '../form-parts'
+import { ListItem } from '../list-item'
 import { NameFields } from '../name-fields'
 import { nextPosition } from '../position'
 import { Detail, DetailPart } from '../shell/detail'
 import { useChange } from '../use-change'
-import { CatalogItem } from './catalog-item'
-import { Labelled, SwitchRow } from './form-parts'
 import { TradeTile } from './trade-tile'
 
 type Values = z.output<typeof tradeSchema>
@@ -97,11 +97,12 @@ function TradeForm({ trade, trades, onClose }: { trade?: Trade; trades: Trade[];
 
 /** The trade that is open in the list, or an empty form for "new". */
 export function TradeDetail({ id }: { id: string }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const close = () => void navigate({ to: '/admin/trades' })
   return (
-    <CatalogItem id={id} query={tradesQuery(useSupabase())} onClose={close}>
+    <ListItem id={id} query={tradesQuery(useSupabase())} pick={t('admin.sections.pick')} onClose={close}>
       {(trade, trades) => <TradeForm trade={trade} trades={trades} onClose={close} />}
-    </CatalogItem>
+    </ListItem>
   )
 }

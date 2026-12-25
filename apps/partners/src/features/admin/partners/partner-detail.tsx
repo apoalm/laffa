@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useIsWide } from '../../../lib/use-is-wide'
 import { Detail, DetailPart, Facts } from '../shell/detail'
-import { PrivatePhoto } from './private-photo'
+import { PrivatePhoto, PublicPhoto } from './photo'
 import { RoleBadge, RoleIcon } from './role'
 
 /** Customers and admins know a store by its name. */
@@ -55,7 +55,7 @@ const CARD = 'h-26 lg:h-36'
 const FACE = 'h-40 object-contain lg:h-36'
 
 /** A merchant has none. */
-export function PartnerPhotos({ partner: { role, photos } }: { partner: Partner }) {
+export function PartnerPhotos({ partner: { photos, publicPhoto } }: { partner: Partner }) {
   const { t } = useTranslation()
   if (!photos) return null
   return (
@@ -63,12 +63,17 @@ export function PartnerPhotos({ partner: { role, photos } }: { partner: Partner 
       <div className="grid grid-cols-2 gap-3 max-lg:[&>:last-child]:col-span-2 lg:grid-cols-[1.6fr_1.6fr_1fr]">
         <PrivatePhoto path={photos.front} label={t('admin.partners.photoFront')} className={CARD} />
         <PrivatePhoto path={photos.back} label={t('admin.partners.photoBack')} className={CARD} />
-        <PrivatePhoto
-          path={photos.selfie}
-          label={t('admin.partners.photoSelfie')}
-          note={role === 'craftsman' ? t('admin.partners.selfiePublic') : undefined}
-          className={FACE}
-        />
+        {/* The two copies of a craftsman could differ, and this is the one that customers will see. */}
+        {publicPhoto ? (
+          <PublicPhoto
+            path={publicPhoto}
+            label={t('admin.partners.photoSelfie')}
+            note={t('admin.partners.selfiePublic')}
+            className={FACE}
+          />
+        ) : (
+          <PrivatePhoto path={photos.selfie} label={t('admin.partners.photoSelfie')} className={FACE} />
+        )}
       </div>
     </DetailPart>
   )

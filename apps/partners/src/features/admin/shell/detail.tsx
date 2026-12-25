@@ -10,6 +10,8 @@ import { useIsWide } from '../../../lib/use-is-wide'
 type DetailProps = {
   /** Missing while the data loads. */
   title?: ReactNode
+  /** Leaves the title of a panel to screen readers, if the content shows what it is. */
+  hideTitle?: boolean
   /** Under the title. Only on a wide screen, like the icon. */
   subtitle?: string
   icon?: ReactNode
@@ -24,7 +26,7 @@ type DetailProps = {
 }
 
 /** What is open in a list: a panel beside it, or a page of its own on a phone. */
-export function Detail({ title, subtitle, icon, badge, action, footer, onClose, children }: DetailProps) {
+export function Detail({ title, hideTitle, subtitle, icon, badge, action, footer, onClose, children }: DetailProps) {
   const { t } = useTranslation()
   if (!useIsWide()) {
     return (
@@ -38,7 +40,8 @@ export function Detail({ title, subtitle, icon, badge, action, footer, onClose, 
   return (
     <section className="flex min-h-0 flex-col self-stretch overflow-hidden rounded-xl bg-card shadow-sm">
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
-        {title && (
+        {hideTitle && <h2 className="sr-only">{title}</h2>}
+        {title && !hideTitle && (
           <header className="flex flex-wrap items-center gap-3">
             {/* The action goes to the next line before the title gets too narrow. */}
             <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">

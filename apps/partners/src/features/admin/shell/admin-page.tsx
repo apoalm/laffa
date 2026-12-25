@@ -12,16 +12,18 @@ type AdminPageProps = {
   action?: ReactNode
   /** In the header of a phone, for a small button. */
   headerAction?: ReactNode
+  /** Back to the page it belongs to, on a phone. */
+  onBack?(): void
   children: ReactNode
 }
 
 /** A page of the dashboard, with its title. On a wide screen it scrolls next to the navigation. */
-export function AdminPage({ title, action, headerAction, children }: AdminPageProps) {
+export function AdminPage({ title, action, headerAction, onBack, children }: AdminPageProps) {
   const { t } = useTranslation()
   if (!useIsWide()) {
     return (
       <Page className="min-h-0 gap-3">
-        <PageHeader title={title} backLabel={t('common.back')} end={<>{headerAction}<LanguageButton /></>} />
+        <PageHeader title={title} onBack={onBack} backLabel={t('common.back')} end={<>{headerAction}<LanguageButton /></>} />
         {children}
         {action}
       </Page>

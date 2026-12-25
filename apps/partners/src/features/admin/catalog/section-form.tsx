@@ -18,12 +18,12 @@ import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
 import { useIsWide } from '../../../lib/use-is-wide'
+import { Labelled, SwitchRow } from '../form-parts'
+import { ListItem } from '../list-item'
 import { NameFields } from '../name-fields'
 import { nextPosition } from '../position'
 import { Detail, DetailPart } from '../shell/detail'
 import { useChange } from '../use-change'
-import { CatalogItem } from './catalog-item'
-import { Labelled, SwitchRow } from './form-parts'
 
 type Values = z.output<typeof sectionSchema>
 type Fields = z.input<typeof sectionSchema>
@@ -143,11 +143,12 @@ function SectionForm({ section, sections, onClose }: SectionFormProps) {
 
 /** The section that is open in the list, or an empty form for "new". */
 export function SectionDetail({ id }: { id: string }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const close = () => void navigate({ to: '/admin/sections' })
   return (
-    <CatalogItem id={id} query={sectionsQuery(useSupabase())} onClose={close}>
+    <ListItem id={id} query={sectionsQuery(useSupabase())} pick={t('admin.sections.pick')} onClose={close}>
       {(section, sections) => <SectionForm section={section} sections={sections} onClose={close} />}
-    </CatalogItem>
+    </ListItem>
   )
 }

@@ -31,7 +31,7 @@ const work = ({ role, zoneId = 11, commission, freeUntil }: Person) => ({
       }
     : null,
   driver: role === 'driver' ? { free_until: freeUntil ?? null, center } : null,
-  craftsman: role === 'craftsman' ? { center, trades: [{ trade: names(4, 'Plumber') }, { trade: names(5, 'AC repair') }], subscription: freeUntil ? { ends_at: freeUntil } : null } : null,
+  craftsman: role === 'craftsman' ? { center, photo_path: 'craftsman_photo/ali.webp', trades: [{ trade: names(4, 'Plumber') }, { trade: names(5, 'AC repair') }], subscription: freeUntil ? { ends_at: freeUntil } : null } : null,
 })
 const profile = (one: Person) => ({ id: one.id, role: one.role, status: one.status, full_name: one.name, phone: '+201000000003', ...work(one) })
 const photos = ({ id, role }: Person) => role === 'merchant'
@@ -252,7 +252,13 @@ describe('one registration', () => {
     }
     expect(screen.getByText(/Customers see it after approval/)).toBeTruthy()
     const asked = calls.filter((call) => call.path.endsWith('signed-media-url')).map((call) => (call.body as { path: string }).path)
-    expect(asked.sort()).toEqual(['id_card/p-3-back.webp', 'id_card/p-3-front.webp', 'selfie/p-3.webp'])
+    // The third one is what customers will see, and not the private copy.
+    expect(asked.sort()).toEqual(['id_card/p-3-back.webp', 'id_card/p-3-front.webp'])
+    const shown = screen.getByRole('button', { name: 'Enlarge Personal photo' }).querySelector('img')!
+    expect(shown.src).toBe('https://cdn.laffa.test/craftsman_photo/ali.webp')
+    fireEvent.error(shown)
+    await press('The photo didn’t open. Try again')
+    expect(await screen.findByRole('button', { name: 'Enlarge Personal photo' })).toBeTruthy()
   })
 
   it('of a driver says until when they are free', async () => {

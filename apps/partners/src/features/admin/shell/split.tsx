@@ -11,6 +11,8 @@ type SplitProps = {
   headerAction?: ReactNode
   /** What stands above both parts, such as tabs. */
   toolbar?: ReactNode
+  /** Back to the page it belongs to, on a phone. */
+  onBack?(): void
   list: ReactNode
   /** What is open in the list, usually an Outlet with a Detail in it. Null if nothing is. */
   detail: ReactNode
@@ -19,12 +21,12 @@ type SplitProps = {
 }
 
 /** A list with what is open in it beside it. A phone shows one of the two. */
-export function Split({ title, action, headerAction, toolbar, list, detail, empty }: SplitProps) {
+export function Split({ title, action, headerAction, onBack, toolbar, list, detail, empty }: SplitProps) {
   const isWide = useIsWide()
   if (!isWide && detail) return detail
   if (!isWide) {
     return (
-      <AdminPage title={title} action={action} headerAction={headerAction}>
+      <AdminPage title={title} action={action} headerAction={headerAction} onBack={onBack}>
         {toolbar}
         {list}
       </AdminPage>
