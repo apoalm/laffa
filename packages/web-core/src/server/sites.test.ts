@@ -12,7 +12,7 @@ type Handler = { default: { fetch(request: Request): Promise<Response> } }
 const ENGLISH = '{"t":{"t":10,"i":0,"p":{"k":["data"],"v":[{"t":1,"s":"en"}]},"o":0},"f":63,"m":[]}'
 
 describe.each([
-  { site: 'web', robots: null, pages: { '/': 200, '/account': 200, '/nothing-here': 404 } },
+  { site: 'web', robots: null, pages: { '/': 307, '/town': 200, '/account': 200, '/nothing-here': 404 } },
   { site: 'partners', robots: 'noindex, nofollow', pages: { '/': 307, '/login': 200, '/nothing-here': 404 } },
 ])('the server of $site', ({ site, robots, pages }) => {
   const origin = 'http://localhost:3000'
@@ -38,6 +38,8 @@ describe.each([
     const { setLocale } = await ssr.runner.import<{ setLocale: { url: string } }>('/src/lib/locale.functions.ts')
     setLocaleUrl = setLocale.url
     send = (path, init) => handler.fetch(new Request(origin + path, init))
+    // The first page loads the code of the site, which takes longer than a test may.
+    await send('/nothing-here')
   }, 60_000)
   afterAll(async () => {
     await vite.close()

@@ -145,7 +145,26 @@
     "discount_invalid": "اكتب نسبة من 1 لـ 99.",
     "discount_too_big": "الخصم لازم يبقى أقل من السعر.",
     "offer_not_found": "العرض ده مش موجود.",
-    "offer_stopped": "لفه وقفت العرض ده، ومينفعش يتعدّل."
+    "offer_stopped": "لفه وقفت العرض ده، ومينفعش يتعدّل.",
+    "store_not_available": "المحل ده مش متاح دلوقتي.",
+    "store_closed": "المحل قفل دلوقتي.",
+    "cart_empty": "سلتك فاضية.",
+    "cart_invalid": "فيه حاجة غلط في السلة. افتحها تاني.",
+    "cart_changed": "فيه صنف في سلتك اتغيّر. راجع السلة.",
+    "price_changed": "السعر اتغيّر. راجع الإجمالي.",
+    "order_too_small": "الطلب أقل من الحد الأدنى للمحل.",
+    "order_too_big": "الطلب أكبر من المسموح. قسّمه على طلبين.",
+    "too_many_pending_orders": "عندك 3 طلبات لسه المحلات مردتش عليها.",
+    "address_not_found": "العنوان ده مش موجود. اختار عنوان تاني.",
+    "address_label_invalid": "اكتب اسم للعنوان، لحد 40 حرف.",
+    "street_invalid": "اكتب الشارع ورقم البيت، لحد 200 حرف.",
+    "stars_required": "اختار عدد النجوم.",
+    "already_reviewed": "قيّمت الطلب ده قبل كده.",
+    "review_closed": "وقت تقييم الطلب ده خلص.",
+    "complaint_closed": "وقت التبليغ عن الطلب ده خلص. كلّم خدمة العملاء.",
+    "complaint_exists": "مشكلتك وصلتنا وبنراجعها.",
+    "description_invalid": "احكيلنا اللي حصل، من 3 لـ 1000 حرف.",
+    "too_many_photos": "أقصى حد 3 صور."
   },
   "account": {
     "title": "حسابي",
@@ -224,5 +243,15 @@
     "4": "الخميس",
     "5": "الجمعة",
     "6": "السبت"
+  },
+  "time": {
+    "night": "{{time}} بالليل",
+    "dawn": "{{time}} الفجر",
+    "morning": "{{time}} الصبح",
+    "noon": "{{time}} الضهر",
+    "afternoon": "{{time}} العصر",
+    "midnight": "12 بالليل",
+    "tomorrow": "بكرة {{time}}",
+    "onDay": "{{day}} {{time}}"
   }
 }

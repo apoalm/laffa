@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { readEnv, supabaseConfig } from './env'
+import { imageUrl, readEnv, supabaseConfig } from './env'
 
 const valid = {
   VITE_SUPABASE_URL: 'https://project.supabase.co',
   VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_key',
   VITE_PARTNERS_URL: 'http://localhost:3001',
+  VITE_MEDIA_HOST: 'laffa-public.b-cdn.net',
 }
 
 describe('readEnv', () => {
@@ -22,6 +23,10 @@ describe('readEnv', () => {
     expect(read).toThrow(/VITE_SUPABASE_URL, VITE_PARTNERS_URL.*\.env\.example/)
     expect(() => readEnv({ ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: '' })).toThrow(/VITE_SUPABASE_PUBLISHABLE_KEY/)
   })
+
+  it.each(['', 'https://laffa-public.b-cdn.net', 'laffa-public.b-cdn.net/', 'laffa'])('wants the name of the media host only, not "%s"', (host) => {
+    expect(() => readEnv({ ...valid, VITE_MEDIA_HOST: host })).toThrow(/VITE_MEDIA_HOST/)
+  })
 })
 
 describe('supabaseConfig', () => {
@@ -34,6 +39,11 @@ describe('supabaseConfig', () => {
       publishableKey: 'sb_publishable_key',
       cookieName: 'laffa-web-auth',
     })
+  })
+
+  it('makes the link of a photo from its path', () => {
+    for (const [name, value] of Object.entries(valid)) vi.stubEnv(name, value)
+    expect(imageUrl('stores/a.webp')).toBe('https://laffa-public.b-cdn.net/stores/a.webp')
   })
 
   it('fails if any value is missing', () => {

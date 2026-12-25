@@ -104,8 +104,10 @@ select results_eq(
 );
 reset role;
 
--- guest
+-- guest. without this item the store would have nothing to sell, and would not show at all.
 
+insert into public.products (store_id, category_id, name, price_cents) values
+  ('00000000-0000-4000-9000-000000000001', '00000000-0000-4000-a000-000000000001', 'حواوشي', 4500);
 set local role anon;
 set local request.jwt.claims = '{"role": "anon"}';
 select results_eq(

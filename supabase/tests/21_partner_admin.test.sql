@@ -38,6 +38,9 @@ $$;
 insert into public.stores (merchant_id, section_id, center_id, zone_id, name, phone, address)
 select pg_temp.person(t.n), s.id, pg_temp.id('center:el-qusiya'), pg_temp.id('zone:test-one'), 'محل', '0882345678', 'شارع الجيش'
 from (values (1, 'restaurants'), (5, 'supermarket')) as t (n, section) join public.sections as s on s.slug = t.section;
+insert into public.store_categories (store_id, name) select s.id, 'فئة' from public.stores as s where s.name = 'محل';
+insert into public.products (store_id, category_id, name, price_cents)
+select c.store_id, c.id, 'صنف', 1000 from public.store_categories as c where c.name = 'فئة';
 insert into public.drivers (profile_id, center_id)
 select pg_temp.person(n), pg_temp.id('center:el-qusiya') from unnest(array[2, 3]) as n;
 insert into public.craftsmen (profile_id, center_id)

@@ -110,6 +110,36 @@ export async function seedMerchant({ phone, name, section = 'restaurants' }: { p
   return call
 }
 
+const everyDay = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens_at: '00:00', closes_at: '00:00' }))
+
+export type Call = Awaited<ReturnType<typeof seedMerchant>>
+
+export async function addItem(call: Call, categoryId: string, name: string, cents: number, more: object = {}) {
+  return (await call('POST', 'rpc/save_product', {
+    p_id: null, p_updated_at: null, p_category_id: categoryId, p_name: name, p_name_en: null, p_description: null, p_image_path: null,
+    p_sale_unit: 'piece', p_price_cents: cents, p_is_available: true, p_requires_prescription: false, p_groups: [], ...more,
+  })) as string
+}
+
+/** What a merchant who has worked for a while has: hours, two categories and three items. */
+export async function openStore(phone: string, name: string, section?: string) {
+  const call = await seedMerchant({ phone, name, section })
+  await call('POST', 'rpc/save_store_hours', { p_hours: everyDay })
+  const [store] = (await call('GET', `stores?select=id&name=eq.${encodeURIComponent(name)}&order=created_at.desc&limit=1`)) as { id: string }[]
+  const [grills, drinks] = (await call('POST', 'store_categories', [
+    { store_id: store!.id, name: 'مشويات', position: 1 }, { store_id: store!.id, name: 'مشروبات', position: 2 },
+  ])) as { id: string }[]
+  const size = {
+    name: 'الحجم', min_select: 1, max_select: 1,
+    options: [{ name: 'صغير', price_cents: 0, is_available: true }, { name: 'كبير', price_cents: 2000, is_available: true }],
+  }
+  const extras = { name: 'إضافات', min_select: 0, max_select: 2, options: [{ name: 'طحينة', price_cents: 500, is_available: true }, { name: 'سلطة', price_cents: 1000, is_available: false }] }
+  const kofta = await addItem(call, grills!.id, 'كفتة مشوية', 12000, { p_groups: [size, extras], p_description: 'كفتة بلدي على الفحم، ومعاها عيش وطحينة وسلطة.' })
+  await addItem(call, grills!.id, 'كباب', 48000, { p_sale_unit: 'kg' })
+  await addItem(call, drinks!.id, 'ليمون بالنعناع', 2500, { p_is_available: false })
+  return { call, storeId: store!.id, grills: grills!.id, kofta }
+}
+
 /** An order out of the items of the store. Customers cannot order yet, so the functions of test-orders.sql do it. */
 export async function createTestOrder(merchant: string, customer: string) {
   return (await callAsAdmin('POST', '/rest/v1/rpc/create_test_order', { p_merchant_phone: merchant, p_customer_phone: customer })) as number

@@ -3123,6 +3123,10 @@ export type Database = {
         }[]
       }
       phone_status: { Args: { p_phone: string }; Returns: undefined }
+      quote_cart: {
+        Args: { p_items: Json; p_store_id: string; p_zone_id?: number }
+        Returns: Json
+      }
       reject_order: {
         Args: { p_order_id: string; p_reason: string }
         Returns: undefined
@@ -3168,6 +3172,32 @@ export type Database = {
         Returns: string
       }
       save_store_hours: { Args: { p_hours: Json }; Returns: undefined }
+      search_products: {
+        Args: { p_center_id: number; p_query: string }
+        Returns: {
+          category_id: string
+          created_at: string
+          description: string | null
+          id: string
+          image_path: string | null
+          is_available: boolean
+          name: string
+          name_en: string | null
+          position: number
+          price_cents: number
+          requires_prescription: boolean
+          sale_unit: Database["public"]["Enums"]["sale_unit"]
+          search_text: string
+          store_id: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "products"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       set_account_status: {
         Args: {
           p_profile_id: string

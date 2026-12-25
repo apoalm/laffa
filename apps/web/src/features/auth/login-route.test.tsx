@@ -67,6 +67,7 @@ beforeAll(() => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co')
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'key')
   vi.stubEnv('VITE_PARTNERS_URL', 'https://partners.laffa.test')
+  vi.stubEnv('VITE_MEDIA_HOST', 'media.laffa.test')
 })
 beforeEach(() => {
   vi.resetAllMocks()
@@ -100,7 +101,8 @@ describe('/login', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Back' }))
     await title('Welcome to Laffa')
     await userEvent.click(screen.getByRole('button', { name: 'Browse as guest' }))
-    await waitFor(() => expect(router.state.location.href).toBe('/'))
+    // Somebody new chooses a town first.
+    await waitFor(() => expect(router.state.location.href).toBe('/town'))
   })
 
   it.each(['/Login', '/login/'])('works the same at %s', async (path) => {

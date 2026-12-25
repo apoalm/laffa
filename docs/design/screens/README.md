@@ -30,3 +30,8 @@ merchant-items.png                  ← التاجر · الأصناف والف�
 merchant-offers.png                 ← التاجر · العروض
 merchant-store.png                  ← التاجر · المحل والمواعيد والحساب
 admin-offers.png                    ← الأدمن · العروض
+customer-offers.png                 ← العميل · العروض (اتوافق عليه 25 ديسمبر 2026)
+customer-reviews-complaints.png     ← العميل · التقييم والشكوى (اتوافق عليه 25 ديسمبر 2026)
+customer-account-checks.png         ← العميل · الحساب والعناوين، واللي بيوقف الطلب (اتوافق عليه 25 ديسمبر 2026)
+customer-laptop-shop.png            ← العميل · لابتوب · التصفح (اتوافق عليه 25 ديسمبر 2026)
+customer-laptop-order.png           ← العميل · لابتوب · الطلب والحساب (اتوافق عليه 25 ديسمبر 2026)

@@ -62,6 +62,7 @@ beforeAll(() => {
   vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co')
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'key')
   vi.stubEnv('VITE_PARTNERS_URL', 'https://partners.laffa.test')
+  vi.stubEnv('VITE_MEDIA_HOST', 'media.laffa.test')
 })
 beforeEach(() => {
   vi.resetAllMocks()

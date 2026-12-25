@@ -7,8 +7,8 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { LoadFailed } from '../../../components/load-failed'
-import { Loading } from '../../../components/loading'
+import { LoadFailed } from '@laffa/web-core/components/load-failed'
+import { Loading } from '@laffa/web-core/components/loading'
 import { useChange } from '../../dashboard/use-change'
 
 function SectionRow({ center, section }: { center: Center; section: Section }) {

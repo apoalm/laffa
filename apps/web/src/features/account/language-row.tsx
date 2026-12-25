@@ -1,4 +1,3 @@
-import { Card } from '@laffa/ui/components/card'
 import { useChangeLocale } from '@laffa/web-core/locale/use-change-locale'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { ChevronRight, Globe, LoaderCircle } from 'lucide-react'
@@ -12,23 +11,21 @@ export function LanguageRow() {
   const next = useLocale() === 'ar' ? 'en' : 'ar'
   const { changeLocale, pending } = useChangeLocale()
   return (
-    <Card className="p-0">
-      <button
-        type="button"
-        aria-busy={pending || undefined}
-        aria-disabled={pending || undefined}
-        onClick={() => !pending && changeLocale(next)}
-        className="w-full cursor-pointer rounded-xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default"
-      >
-        <SettingsRow icon={Globe} label={t('common.language')}>
-          <span className="text-small text-muted-foreground">{t('common.languageName')}</span>
-          {pending ? (
-            <LoaderCircle aria-hidden className="size-4 animate-spin" />
-          ) : (
-            <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
-          )}
-        </SettingsRow>
-      </button>
-    </Card>
+    <button
+      type="button"
+      aria-busy={pending || undefined}
+      aria-disabled={pending || undefined}
+      onClick={() => !pending && changeLocale(next)}
+      className="w-full cursor-pointer rounded-xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default"
+    >
+      <SettingsRow icon={Globe} label={t('common.language')}>
+        <span className="text-small text-muted-foreground">{t('common.languageName')}</span>
+        {pending ? (
+          <LoaderCircle aria-hidden className="size-4 animate-spin" />
+        ) : (
+          <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+        )}
+      </SettingsRow>
+    </button>
   )
 }

@@ -88,7 +88,7 @@ test.describe('on a phone 390 wide, nothing scrolls sideways', () => {
   test('on the pages of a guest', async ({ page }) => {
     const { account, auth, notFound } = ar.shared
     const pages = [
-      [`${WEB}/`, ar.shared.common.wordmark],
+      [`${WEB}/`, auth.welcome.title],
       [`${WEB}/account`, account.title],
       [`${WEB}/login`, auth.welcome.title],
       [`${WEB}/wrong-app`, ar.web.wrongApp.title],

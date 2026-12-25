@@ -65,7 +65,7 @@ test('somebody who closed the page after the code goes on from the name', async 
   await page.close()
 
   const later = await context.newPage()
-  await open(later, `${WEB}/`)
+  await open(later, `${WEB}/orders`)
   await follow(later, account.title)
   await expect(title(later, auth.profile.title)).toBeVisible()
   await enterProfile(later, name)

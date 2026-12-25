@@ -31,6 +31,13 @@ insert into public.media (path, kind, owner_id, content_type, size_bytes, upload
   ('store_logo/2.webp', 'store_logo', '00000000-0000-4000-8000-000000000002', 'image/webp', 1, now()),
   ('product_image/1.webp', 'product_image', '00000000-0000-4000-8000-000000000001', 'image/webp', 1, now());
 
+-- guests see a store that has something to sell.
+insert into public.store_categories (id, store_id, name)
+select format('00000000-0000-4000-a000-00000000000%s', n)::uuid, format('00000000-0000-4000-9000-00000000000%s', n)::uuid, 'فئة'
+from unnest(array[1, 3]) as n;
+insert into public.products (store_id, category_id, name, price_cents)
+select c.store_id, c.id, 'صنف', 1000 from public.store_categories as c;
+
 -- tells whether a guest sees store 1 after a change, then undoes the change.
 create function pg_temp.guest_sees_after(change text) returns boolean language plpgsql as $$
 begin
