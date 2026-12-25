@@ -18,23 +18,45 @@ const center = { ...names(1, 'El Qusiya'), governorate: { name_ar: 'أسيوط',
 type Role = 'merchant' | 'driver' | 'craftsman'
 type Status = 'pending' | 'active' | 'rejected' | 'suspended'
 /** One partner, as the database keeps them. */
-type Person = { id: string; role: Role; status: Status; name: string; sentAt: string; reason: string | null }
+type Person = {
+  id: string; role: Role; status: Status; name: string; sentAt: string; reason: string | null
+  zoneId?: number; commission?: number; freeUntil?: string
+}
 const person = (id: string, role: Role, name: string, status: Status = 'pending'): Person => ({
   id, role, status, name, sentAt: `2026-12-24T10:00:0${id.at(-1)}.123456+00:00`, reason: null,
 })
-const work = ({ role }: Person) => ({
+const work = ({ role, zoneId = 11, commission, freeUntil }: Person) => ({
   store: role === 'merchant'
     ? {
-        name: 'Grill House', phone: '0882345678', address: 'شارع الجيش', center, section: names(1, 'Restaurants'), zone: names(11, 'El Hamra'), terms: null,
+        name: 'Grill House', phone: '0882345678', address: 'شارع الجيش', center, section: names(1, 'Restaurants'), zone: names(zoneId, 'El Hamra'),
+        terms: commission === undefined ? null : { commission_bps: commission },
       }
     : null,
-  driver: role === 'driver' ? { free_until: null, center } : null,
-  craftsman: role === 'craftsman' ? { center, trades: [{ trade: names(4, 'Plumber') }, { trade: names(5, 'AC repair') }], subscription: null } : null,
+  driver: role === 'driver' ? { free_until: freeUntil ?? null, center } : null,
+  craftsman: role === 'craftsman' ? { center, trades: [{ trade: names(4, 'Plumber') }, { trade: names(5, 'AC repair') }], subscription: freeUntil ? { ends_at: freeUntil } : null } : null,
 })
 const profile = (one: Person) => ({ id: one.id, role: one.role, status: one.status, full_name: one.name, phone: '+201000000003', ...work(one) })
 const photos = ({ id, role }: Person) => role === 'merchant'
   ? { id_card_front_path: null, id_card_back_path: null, selfie_path: null }
   : { id_card_front_path: `id_card/${id}-front.webp`, id_card_back_path: `id_card/${id}-back.webp`, selfie_path: `selfie/${id}.webp` }
+
+const zone = (id: number, en: string, is_active = true) => ({ ...names(id, en), delivery_fee_cents: 1500, delivery_minutes: null, is_active, position: id })
+const place = (id: number, en: string, zones: object[], sections = [1]) => ({
+  ...names(id, en), governorate_id: 1, status: 'active', position: id, max_order_cents: 1, max_open_orders_per_driver: 1, max_open_now_jobs: 1, zones,
+  center_sections: sections.map((section_id) => ({ section_id })),
+})
+const PLACES = [
+  {
+    id: 1, name_ar: 'أسيوط', name_en: 'Assiut', position: 1,
+    centers: [
+      place(1, 'El Qusiya', [zone(11, 'El Hamra'), zone(12, 'El Mahatta'), zone(13, 'El Souq', false)]),
+      place(2, 'Manfalut', [zone(21, 'El Balad')]),
+      // Without an area, and without the section of the store.
+      place(3, 'Dairut', []),
+      place(4, 'Abnub', [zone(41, 'El Gharbeya')], [2]),
+    ],
+  },
+]
 
 type Reply = { status?: number; body?: unknown }
 const refuse = (message: string): Reply => ({ status: 400, body: { code: 'P0001', message } })
@@ -46,6 +68,9 @@ const server = {
   review: null as null | ((body: { p_profile_id: string }) => Reply | Promise<Reply>),
   signed: (): Reply => ({ body: { url: 'https://cdn.test/signed' } }),
   list: null as null | (() => Reply),
+  places: (): Reply => ({ body: PLACES }),
+  terms: (): Reply => ({ status: 204 }),
+  status: null as null | (() => Reply),
 }
 let calls: ReturnType<typeof createStubClient>['calls']
 let isWide = true
@@ -88,7 +113,7 @@ beforeAll(() => {
 beforeEach(() => {
   isWide = true
   Object.assign(server, {
-    people: [MOHAMED, MONA, ALI].map((one) => ({ ...one })), freeMonths: 2, review: null, list: null, signed: () => ({ body: { url: 'https://cdn.test/signed' } }),
+    people: [MOHAMED, MONA, ALI].map((one) => ({ ...one })), freeMonths: 2, review: null, list: null, status: null, places: () => ({ body: PLACES }), terms: () => ({ status: 204 }), signed: () => ({ body: { url: 'https://cdn.test/signed' } }),
   })
   const json = { 'content-type': 'application/json' }
   const stub = createStubClient(({ method, path, query, body }) => {
@@ -103,7 +128,15 @@ beforeEach(() => {
       if (!one) return { status: 406, body: { code: 'PGRST116', message: 'no rows' } }
       return { body: { ...profile(one), application: { submitted_at: one.sentAt, rejection_reason: one.reason, ...photos(one) } } }
     }
-    if (path === 'platform_settings') return { body: { free_months: server.freeMonths } }
+    if (path === 'platform_settings') return { body: { free_months: server.freeMonths, default_commission_bps: 1000 } }
+    if (path === 'governorates') return server.places()
+    if (path === 'rpc/set_partner_terms') return server.terms()
+    if (path === 'rpc/set_account_status') {
+      const change = body as { p_profile_id: string; p_status: Status }
+      const answer = server.status?.()
+      if (answer) return answer
+      server.people.find(({ id }) => id === change.p_profile_id)!.status = change.p_status
+    }
     if (path === '/functions/v1/signed-media-url') return { ...server.signed(), headers: json }
     if (path === 'rpc/review_partner') {
       const decision = body as { p_profile_id: string; p_approve: boolean; p_reason?: string }
@@ -272,7 +305,7 @@ describe('one registration', () => {
     await heading('Mohamed', 2)
     expect(screen.getByText('Rejected because')).toBeTruthy()
     expect(screen.getByText('الصورة مش واضحة').tagName).toBe('BDI')
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+    for (const name of ['Approve', 'Reject', 'Save', 'Suspend account', 'Bring back account']) expect(screen.queryByRole('button', { name })).toBeNull()
   })
 
   it('that is not there says so', async () => {
@@ -471,5 +504,188 @@ describe('rejecting', () => {
     await press('Approve')
     await screen.findByText('You approved Mohamed.')
     expect(reviews().at(-1)).toMatchObject({ p_submitted_at: '2026-12-24T11:00:00.000001+00:00' })
+  })
+})
+
+const sent = (name: string) => calls.filter((call) => call.path === `rpc/${name}`).map((call) => call.body)
+
+describe('the terms of a partner', () => {
+  const value = (label: string) => {
+    const field = screen.getByRole('button', { name: label })
+    return document.getElementById(field.getAttribute('aria-describedby')!.split(' ')[0]!)?.textContent
+  }
+  const options = () => within(screen.getByRole('dialog')).getAllByRole('radio').map((radio) => radio.closest('label')?.textContent)
+  async function choose(label: string, option: string) {
+    await press(label)
+    await userEvent.click(within(await screen.findByRole('dialog')).getByText(option))
+  }
+  const freeUntil = () => screen.findByLabelText<HTMLInputElement>('Free until')
+  async function openOne(one: Partial<Person>, name: string) {
+    server.people = [{ ...(one.role === 'merchant' ? MONA : one.role === 'craftsman' ? ALI : MOHAMED), status: 'active', ...one }]
+    await open(`/admin/partners/${server.people[0]!.id}?tab=active`)
+    await heading(name, 2)
+    await screen.findByRole('button', { name: 'Center' })
+  }
+  const openStore = (one: Partial<Person> = {}) => openOne({ role: 'merchant', ...one }, 'Grill House')
+
+  it('of a store are the center, the area and the commission', async () => {
+    await openStore()
+    expect([value('Center'), value('Area')]).toEqual(['El Qusiya, Assiut', 'El Hamra'])
+    expect(facts()).toMatchObject({ 'Store owner': 'Mona', Section: 'Restaurants', Address: 'شارع الجيش' })
+    expect(facts()).not.toHaveProperty('Center')
+    expect(screen.getByRole('radio', { name: 'Default, 10%' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByLabelText('Rate')).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: 'A rate for this store' }))
+    await userEvent.type(screen.getByLabelText('Rate'), '12.5')
+    await choose('Area', 'El Mahatta')
+    await press('Save')
+    await screen.findByText('Saved.')
+    expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-2', p_center_id: 1, p_zone_id: 12, p_commission_bps: 1250 }])
+  })
+
+  it('go back to the default commission', async () => {
+    await openStore({ commission: 1250 })
+    expect(screen.getByLabelText<HTMLInputElement>('Rate').value).toBe('12.5')
+    await userEvent.click(screen.getByRole('radio', { name: 'Default, 10%' }))
+    await press('Save')
+    await screen.findByText('Saved.')
+    // Nothing about the commission is the default one.
+    expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-2', p_center_id: 1, p_zone_id: 11 }])
+  })
+
+  it('need a commission up to 100', async () => {
+    await openStore({ commission: 1250 })
+    await userEvent.type(screen.getByLabelText('Rate'), '{Control>}a{/Control}150')
+    await press('Save')
+    await screen.findByText('Enter a percentage from 0 to 100.')
+    expect(sent('set_partner_terms')).toEqual([])
+  })
+
+  it('move a store only to a center that can take it, and to an area there', async () => {
+    await openStore()
+    await press('Center')
+    expect(options()).toEqual(['El Qusiya, Assiut', 'Manfalut, Assiut'])
+    await userEvent.click(screen.getByText('Manfalut, Assiut'))
+    expect(value('Area')).not.toBe('El Hamra')
+    await press('Save')
+    await screen.findByText('Choose an area from the list.')
+    expect(sent('set_partner_terms')).toEqual([])
+    await choose('Area', 'El Balad')
+    await press('Save')
+    await screen.findByText('Saved.')
+    expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-2', p_center_id: 2, p_zone_id: 21 }])
+  })
+
+  it('keep the area of a store that has closed since', async () => {
+    await openStore({ zoneId: 13 })
+    expect(value('Area')).toBe('El Souq')
+    await press('Area')
+    expect(options()).toEqual(['El Hamra', 'El Mahatta', 'El Souq'])
+  })
+
+  it('of a driver are any center, and the last free day', async () => {
+    await openOne({ role: 'driver' }, 'Mohamed')
+    expect((await freeUntil()).value).toBe('')
+    fireEvent.change(await freeUntil(), { target: { value: '2027-02-24' } })
+    await choose('Center', 'Dairut, Assiut')
+    await press('Save')
+    await screen.findByText('Saved.')
+    expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-1', p_center_id: 3, p_free_until: '2027-02-24T22:00:00.000Z' }])
+  })
+
+  it('leave a date alone that was not changed', async () => {
+    // Not at the end of a day.
+    await openOne({ role: 'driver', freeUntil: '2027-03-10T15:30:00.123456+00:00' }, 'Mohamed')
+    expect((await freeUntil()).value).toBe('2027-03-10')
+    await press('Save')
+    await screen.findByText('Saved.')
+    expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-1', p_center_id: 1, p_free_until: '2027-03-10T15:30:00.123456+00:00' }])
+  })
+
+  it('end the free period of a driver, but never of a craftsman', async () => {
+    await openOne({ role: 'driver', freeUntil: '2027-02-24T22:00:00+00:00' }, 'Mohamed')
+    expect(screen.getByText(/the driver pays the fee from the first order/)).toBeTruthy()
+    fireEvent.change(await freeUntil(), { target: { value: '' } })
+    await press('Save')
+    await screen.findByText('Saved.')
+    expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-1', p_center_id: 1 }])
+    cleanup()
+    toast.dismiss()
+    await openOne({ role: 'craftsman', freeUntil: '2027-02-24T22:00:00+00:00' }, 'Ali')
+    expect(facts()).toMatchObject({ Trades: 'Plumber, AC repair' })
+    expect(screen.queryByText(/the driver pays the fee/)).toBeNull()
+    fireEvent.change(await freeUntil(), { target: { value: '' } })
+    await press('Save')
+    await screen.findByText('Choose a valid date.')
+    expect(sent('set_partner_terms')).toHaveLength(1)
+  })
+
+  it('say what the database refused, at its field', async () => {
+    server.terms = () => refuse('zone_not_available')
+    await openStore()
+    await press('Save')
+    await screen.findByText('Choose an area from the list.')
+    expect(screen.getByRole('button', { name: 'Area' }).getAttribute('aria-invalid')).toBe('true')
+    server.terms = () => ({ status: 500, body: {} })
+    await press('Save')
+    await screen.findByText('We couldn’t connect. Check your connection and try again.')
+    expect(screen.queryByText('Saved.')).toBeNull()
+  })
+})
+
+describe('suspending', () => {
+  beforeEach(() => {
+    server.people = [{ ...MOHAMED, status: 'active' }, { ...ALI, status: 'suspended', freeUntil: '2027-02-24T22:00:00+00:00' }]
+  })
+
+  it('asks first, then moves the partner to the other tab', async () => {
+    const page = await open('/admin/partners/p-1?tab=active')
+    await heading('Mohamed', 2)
+    await press('Suspend account')
+    const dialog = await screen.findByRole('dialog', { name: 'Suspend Mohamed?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Back' }))
+    expect(sent('set_account_status')).toEqual([])
+
+    await press('Suspend account')
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Suspend account' }))
+    await screen.findByText('You suspended Mohamed.')
+    await screen.findByRole('button', { name: 'Bring back account' })
+    expect(sent('set_account_status')).toEqual([{ p_profile_id: 'p-1', p_status: 'suspended' }])
+    expect(page.href()).toBe('/admin/partners/p-1?tab=suspended')
+    expect((await findRow('Mohamed')).getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('ends with bringing the account back', async () => {
+    const page = await open('/admin/partners/p-3?tab=suspended')
+    await heading('Ali', 2)
+    expect(screen.queryByRole('button', { name: 'Suspend account' })).toBeNull()
+    await press('Bring back account')
+    await screen.findByText('You brought back Ali.')
+    await screen.findByRole('button', { name: 'Suspend account' })
+    expect(sent('set_account_status')).toEqual([{ p_profile_id: 'p-3', p_status: 'active' }])
+    expect(page.href()).toBe('/admin/partners/p-3?tab=active')
+  })
+
+  it('says so when it fails, and the account stays as it was', async () => {
+    server.status = () => ({ status: 500, body: {} })
+    await open('/admin/partners/p-1?tab=active')
+    await heading('Mohamed', 2)
+    await press('Suspend account')
+    const dialog = within(await screen.findByRole('dialog'))
+    await userEvent.click(dialog.getByRole('button', { name: 'Suspend account' }))
+    await dialog.findByText('We couldn’t connect. Check your connection and try again.')
+  })
+
+  it('works on a phone, and while the places do not load', async () => {
+    isWide = false
+    server.places = () => ({ status: 500, body: {} })
+    await open('/admin/partners/p-1?tab=active')
+    await heading('Mohamed', 1)
+    await screen.findByText('We couldn’t load this.')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    await press('Suspend account')
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Suspend account' }))
+    await screen.findByText('You suspended Mohamed.')
   })
 })

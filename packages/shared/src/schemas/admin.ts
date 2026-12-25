@@ -156,4 +156,7 @@ const freeTerms = (needed: boolean) =>
 
 const termsSchemas = { merchant: storeTerms, driver: freeTerms(false), craftsman: freeTerms(true) }
 
-export const termsSchema = (role: PartnerRole): z.ZodType<PartnerTerms> => termsSchemas[role]
+/** The fields of every role. The schema of a role takes what it needs. */
+export type PartnerTermsValues = Partial<z.input<typeof storeTerms> & z.input<ReturnType<typeof freeTerms>>>
+
+export const termsSchema = (role: PartnerRole): z.ZodType<PartnerTerms, PartnerTermsValues> => termsSchemas[role]

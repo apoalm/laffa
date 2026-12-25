@@ -23,10 +23,10 @@ export function UnitInput({ unit, className, ...props }: UnitInputProps) {
         dir="ltr"
         inputMode="decimal"
         autoComplete="off"
-        className={cn(fieldText, 'h-full min-w-0 flex-1 bg-transparent ps-4 outline-hidden rtl:text-end')}
+        className={cn(fieldText, 'h-full min-w-0 flex-1 bg-transparent px-4 outline-hidden rtl:text-end')}
         {...props}
       />
-      <span aria-hidden className="ps-2 text-small text-muted-foreground">
+      <span aria-hidden className="text-small text-muted-foreground">
         {unit}
       </span>
     </div>

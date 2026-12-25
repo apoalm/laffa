@@ -59,19 +59,20 @@ export function DetailPart({ children }: { children: ReactNode }) {
   return useIsWide() ? <div>{children}</div> : <Card>{children}</Card>
 }
 
-/** Names with their values. Those without a value are left out. */
+/** A part with names and their values. Those without a value are left out. */
 export function Facts({ facts }: { facts: readonly (readonly [name: string, value: ReactNode])[] }) {
+  const known = facts.filter(([, value]) => value)
+  if (known.length === 0) return null
   return (
-    <dl className="-my-2.5">
-      {facts.map(
-        ([name, value]) =>
-          value && (
-            <div key={name} className="flex justify-between gap-4 border-b border-sand-200 py-2.5 last:border-0">
-              <dt className="shrink-0 text-muted-foreground">{name}</dt>
-              <dd className="min-w-0 text-end font-semibold wrap-anywhere">{value}</dd>
-            </div>
-          ),
-      )}
-    </dl>
+    <DetailPart>
+      <dl className="-my-2.5">
+        {known.map(([name, value]) => (
+          <div key={name} className="flex justify-between gap-4 border-b border-sand-200 py-2.5 last:border-0">
+            <dt className="shrink-0 text-muted-foreground">{name}</dt>
+            <dd className="min-w-0 text-end font-semibold wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </DetailPart>
   )
 }

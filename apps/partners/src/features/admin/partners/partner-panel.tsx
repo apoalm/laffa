@@ -1,0 +1,31 @@
+import { partnerQuery, type PartnerTab } from '@laffa/api'
+import { useSupabase } from '@laffa/web-core/lib/use-supabase'
+import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+
+import { LoadFailed } from '../../../components/load-failed'
+import { Loading } from '../../../components/loading'
+import { Detail } from '../shell/detail'
+import { isApproved } from './partner-detail'
+import { PartnerReview } from './partner-review'
+import { PartnerTermsPanel } from './partner-terms'
+
+/** The partner who is open in the list. Their status decides what there is to do. */
+export function PartnerPanel({ id, tab }: { id: string; tab: PartnerTab }) {
+  const navigate = useNavigate()
+  const partner = useQuery(partnerQuery(useSupabase(), id))
+  const close = () => void navigate({ to: '/admin/partners', search: { tab } })
+  if (partner.data) {
+    const Panel = isApproved(partner.data) ? PartnerTermsPanel : PartnerReview
+    return <Panel partner={partner.data} seenAt={partner.dataUpdatedAt} onClose={close} />
+  }
+  return (
+    <Detail onClose={close}>
+      {partner.isError ? (
+        <LoadFailed error={partner.error} isRetrying={partner.isFetching} onRetry={() => void partner.refetch()} />
+      ) : (
+        <Loading />
+      )}
+    </Detail>
+  )
+}

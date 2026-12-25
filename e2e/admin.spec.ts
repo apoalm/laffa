@@ -6,6 +6,7 @@ import {
   enterPassword,
   enterPhone,
   fakeUploads,
+  field,
   makePhoto,
   open,
   PARTNERS,
@@ -32,7 +33,7 @@ async function signIn(browser: Browser, account: Parameters<typeof seedAccount>[
 const row = (page: Page, name: string) => page.getByRole('main').getByRole('link').filter({ hasText: name })
 const saysTo = (text: string, name: string) => text.replace('{{name}}', name)
 
-test('a driver is rejected with a reason, sends a better photo, and starts after the approval', async ({ browser }) => {
+test('a driver is rejected, sends a better photo, is approved, and is suspended for a while', async ({ browser }) => {
   test.slow()
   const name = 'مندوب الرحلة'
   const driver = await signIn(browser, { phone: '+201100000013', name, role: 'driver', status: 'pending' })
@@ -73,6 +74,27 @@ test('a driver is rejected with a reason, sends a better photo, and starts after
   await press(driver, review.checkAgain)
   await expect(title(driver, areas.driver)).toBeVisible()
   await expect(driver).toHaveURL(`${PARTNERS}/driver`)
+
+  await row(boss, name).click()
+  const freeUntil = field(boss, texts.terms.freeUntil)
+  // The approval gave the free months.
+  await expect(freeUntil).not.toHaveValue('')
+  await freeUntil.fill('2030-03-15')
+  await press(boss, ar.shared.common.save)
+  await expect(boss.getByText(ar.shared.common.saved, { exact: true })).toBeVisible()
+  await boss.reload()
+  await expect(freeUntil).toHaveValue('2030-03-15')
+
+  await press(boss, texts.suspend)
+  await boss.getByRole('dialog').getByRole('button', { name: texts.suspend, exact: true }).click()
+  await expect(boss.getByRole('button', { name: texts.restore, exact: true })).toBeVisible()
+  await driver.reload()
+  await expect(title(driver, ar.shared.account.suspended.title)).toBeVisible()
+
+  await press(boss, texts.restore)
+  await expect(boss.getByRole('button', { name: texts.suspend, exact: true })).toBeVisible()
+  await driver.reload()
+  await expect(title(driver, areas.driver)).toBeVisible()
 })
 
 test('the bar at the bottom of a phone is a column on a wide screen, in both directions', async ({ browser }) => {
