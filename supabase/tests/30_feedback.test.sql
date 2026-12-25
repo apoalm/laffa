@@ -35,6 +35,8 @@ insert into public.orders (
 select pg_temp.order_id(n), pg_temp.person(case n when 6 then 7 when 9 then 6 else 1 end), s.id, s.center_id, s.zone_id,
   case n when 6 then 'عبد الرحمن محمد' else '  سارة   محمد' end, s.name, s.phone, s.address, 'الحمراء', 'El Hamra', false, 20000, 20000, 1500
 from generate_series(1, 9) as n, public.stores as s;
+-- what drivers are offered counts the payment.
+insert into public.order_payments (order_id, gross_cents, cash_due_cents) select pg_temp.order_id(n), 21500, 21500 from generate_series(1, 9) as n;
 update public.orders set status = 'accepted', prep_minutes = 10 where id <> pg_temp.order_id(8);
 update public.orders set status = 'driver_assigned', driver_id = pg_temp.person(4) where status = 'accepted';
 update public.orders set status = 'picked_up' where status = 'driver_assigned';
