@@ -33,6 +33,7 @@ declare
   customer public.profiles;
   zone public.zones;
   new_order public.orders;
+  items jsonb;
   total integer;
 begin
   select s.* into store
@@ -48,33 +49,35 @@ begin
   select z.* into zone from public.zones as z where z.center_id = store.center_id and z.is_active order by random() limit 1;
 
   -- up to three items, each with the first option of every group that needs one.
-  create temp table test_items on commit drop as
-  select
-    p.id, p.name, p.name_en, p.sale_unit,
-    case when p.sale_unit = 'piece' then 1 + floor(random() * 3)::integer end as pieces,
-    case when p.sale_unit = 'kg' then 250 * (1 + floor(random() * 6)::integer) end as grams,
-    p.price_cents + coalesce(chosen.price_cents, 0) as unit_cents,
-    coalesce(chosen.options, '[]') as options
-  from public.products as p
-  left join lateral (
+  select jsonb_agg(to_jsonb(chosen_items)) into items
+  from (
     select
-      sum(o.price_cents)::integer as price_cents,
-      jsonb_agg(jsonb_build_object(
-        'group', g.name, 'group_en', g.name_en, 'name', o.name, 'name_en', o.name_en, 'price_cents', o.price_cents
-      ) order by g.position) as options
-    from public.product_option_groups as g
-    cross join lateral (
-      select first.* from public.product_options as first
-      where first.group_id = g.id and first.is_available order by first.position limit 1
-    ) as o
-    where g.product_id = p.id and g.min_select > 0
-  ) as chosen on true
-  where p.store_id = store.id and p.is_available and not p.requires_prescription
-  order by random()
-  limit 3;
+      p.id, p.name, p.name_en, p.sale_unit,
+      case when p.sale_unit = 'piece' then 1 + floor(random() * 3)::integer end as pieces,
+      case when p.sale_unit = 'kg' then 250 * (1 + floor(random() * 6)::integer) end as grams,
+      p.price_cents + coalesce(chosen.price_cents, 0) as unit_cents,
+      coalesce(chosen.options, '[]') as options
+    from public.products as p
+    left join lateral (
+      select
+        sum(o.price_cents)::integer as price_cents,
+        jsonb_agg(jsonb_build_object(
+          'group', g.name, 'group_en', g.name_en, 'name', o.name, 'name_en', o.name_en, 'price_cents', o.price_cents
+        ) order by g.position) as options
+      from public.product_option_groups as g
+      cross join lateral (
+        select first.* from public.product_options as first
+        where first.group_id = g.id and first.is_available order by first.position limit 1
+      ) as o
+      where g.product_id = p.id and g.min_select > 0
+    ) as chosen on true
+    where p.store_id = store.id and p.is_available and not p.requires_prescription
+    order by random()
+    limit 3
+  ) as chosen_items;
 
   select sum(case when i.sale_unit = 'piece' then i.unit_cents * i.pieces else i.unit_cents * i.grams / 1000 end) into total
-  from test_items as i;
+  from jsonb_to_recordset(items) as i (sale_unit public.sale_unit, pieces integer, grams integer, unit_cents integer);
   if total is null then
     raise exception 'store_has_no_items' using errcode = 'P0001';
   end if;
@@ -99,8 +102,9 @@ begin
     new_order.id, i.id, i.name, i.name_en, i.sale_unit, i.pieces, i.grams, i.unit_cents, i.unit_cents, i.options,
     case when i.sale_unit = 'piece' then i.unit_cents * i.pieces else i.unit_cents * i.grams / 1000 end,
     row_number() over ()
-  from test_items as i;
-  drop table test_items;
+  from jsonb_to_recordset(items) as i (
+    id uuid, name text, name_en text, sale_unit public.sale_unit, pieces integer, grams integer, unit_cents integer, options jsonb
+  );
   return new_order.number;
 end;
 $$;
@@ -125,6 +129,7 @@ begin
   update public.orders as o
   set
     status = p_status,
+    prep_minutes = coalesce(o.prep_minutes, case when p_status = 'accepted' then 15 end),
     driver_id = coalesce(driver.id, o.driver_id),
     driver_name = coalesce(driver.full_name, o.driver_name),
     driver_phone = coalesce(driver.phone, o.driver_phone),

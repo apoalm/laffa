@@ -23,7 +23,8 @@ set search_path = ''
 as $$
 declare
   not_used text;
-  file record;
+  file_path text;
+  file_is_private boolean;
 begin
   -- every foreign key to media counts, so a table that is added later needs no change here.
   select coalesce(string_agg(
@@ -34,7 +35,7 @@ begin
   join pg_catalog.pg_attribute as a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
   where c.contype = 'f' and c.confrelid = 'public.media'::regclass;
 
-  for file in execute format(
+  for file_path, file_is_private in execute format(
     -- a form that is open for days still has its photo.
     $query$
       select m.path, m.is_private from public.media as m
@@ -44,8 +45,8 @@ begin
   ) using p_limit
   loop
     begin
-      delete from public.media as m where m.path = file.path;
-      insert into private.media_deletions (path, is_private) values (file.path, file.is_private);
+      delete from public.media as m where m.path = file_path;
+      insert into private.media_deletions (path, is_private) values (file_path, file_is_private);
     exception when foreign_key_violation then
       -- somebody used the file in this very moment.
       null;
