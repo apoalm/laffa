@@ -52,7 +52,7 @@ describe('the home page', () => {
     const { router } = await openPage('/')
     await heading('Laffa is coming to Manfalut soon', 1)
     expect(screen.getByText('Manfalut · Assiut')).toBeTruthy()
-    expect(network.requests.some(({ path }) => path === 'stores')).toBe(false)
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
     await userEvent.click(screen.getByRole('link', { name: 'Choose another town' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/town'))
   })

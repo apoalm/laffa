@@ -90,7 +90,6 @@ test.describe('on a phone 390 wide, nothing scrolls sideways', () => {
     const pages = [
       [`${WEB}/`, auth.welcome.title],
       [`${WEB}/account`, account.title],
-      [`${WEB}/orders`, ar.web.orders.title],
       [`${WEB}/login`, auth.welcome.title],
       [`${WEB}/wrong-app`, ar.web.wrongApp.title],
       [`${WEB}/nowhere`, notFound.title],

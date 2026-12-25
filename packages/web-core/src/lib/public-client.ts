@@ -2,7 +2,6 @@ import type { LaffaClient } from '@laffa/api'
 import type { Database } from '@laffa/shared'
 import { createClient } from '@supabase/supabase-js'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
-import { useState } from 'react'
 
 import { useSite } from '../site'
 import { limitedFetch } from './limited-fetch'
@@ -29,22 +28,18 @@ const create = (config: SupabaseConfig, options: { fetch: typeof fetch; retry: b
     db: { retry: options.retry },
   })
 
-let browserClient: LaffaClient | undefined
+let client: LaffaClient | undefined
 
 /**
  * Reads what a guest may read, whoever is signed in. So the server and the browser get the same page, and a
- * merchant or an admin sees the site as customers do.
+ * merchant or an admin sees the site as customers do. It holds nothing about anybody, so the server has one too.
  */
 export function getPublicClient(config: SupabaseConfig): LaffaClient {
-  if (isServer()) return create(config, { fetch: serverFetch, retry: false })
-  return (browserClient ??= create(config, { fetch: limitedFetch, retry: true }))
+  // The browser asks again itself. The server has no time for that.
+  return (client ??= create(config, isServer() ? { fetch: serverFetch, retry: false } : { fetch: limitedFetch, retry: true }))
 }
 
-export function usePublicClient(): LaffaClient {
-  const site = useSite()
-  const [client] = useState(() => getPublicClient(site.supabase()))
-  return client
-}
+export const usePublicClient = (): LaffaClient => getPublicClient(useSite().supabase())
 
 type PageQuery = { queryKey: QueryKey; initialPageParam?: unknown }
 

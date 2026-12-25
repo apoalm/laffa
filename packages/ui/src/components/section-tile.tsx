@@ -8,11 +8,19 @@ const sizes = {
   lg: { box: 'size-17 rounded-t-tile rounded-b-xl', icon: 'size-7.5' },
 }
 
+type SectionTileProps = {
+  color: BrandColor
+  icon: string
+  size?: keyof typeof sizes
+  /** Leans to the other side. In a row, every second one does. */
+  flip?: boolean
+}
+
 /** The square of a section, as the home page shows it. */
-export function SectionTile({ color, icon, size = 'lg' }: { color: BrandColor; icon: string; size?: keyof typeof sizes }) {
+export function SectionTile({ color, icon, size = 'lg', flip }: SectionTileProps) {
   return (
     <span
-      className={cn('flex shrink-0 -rotate-4 items-center justify-center text-white', sizes[size].box, brandColors[color].solid)}
+      className={cn('flex shrink-0 items-center justify-center text-white', flip ? 'rotate-4' : '-rotate-4', sizes[size].box, brandColors[color].solid)}
     >
       <BrandIcon name={icon} strokeWidth={1.75} className={sizes[size].icon} />
     </span>

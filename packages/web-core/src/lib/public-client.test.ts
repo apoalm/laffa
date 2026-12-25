@@ -64,14 +64,13 @@ describe('getPublicClient', () => {
     expect(requests[0]?.signal?.aborted).toBe(false)
     await vi.advanceTimersByTimeAsync(200)
     expect((await answer).error).not.toBeNull()
-    // The browser asks again. The server has no time for that.
     expect(requests).toHaveLength(1)
     expect(new Headers(requests[0]?.headers).get('authorization')).toBe('Bearer key')
   })
 
-  it('is one client in the browser, and a new one for every visitor on the server', () => {
-    expect(getPublicClient(config)).not.toBe(getPublicClient(config))
-    inBrowser()
-    expect(getPublicClient(config)).toBe(getPublicClient(config))
+  it('is one client, that never keeps a session', async () => {
+    const client = getPublicClient(config)
+    expect(getPublicClient(config)).toBe(client)
+    expect((await client.auth.getSession()).data.session).toBeNull()
   })
 })

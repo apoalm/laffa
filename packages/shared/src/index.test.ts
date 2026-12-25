@@ -37,6 +37,7 @@ describe('package entry', () => {
       'createI18n',
       'directionOf',
       'discountedCents',
+      'findMatch',
       'formatDate',
       'formatDateTime',
       'formatNumber',

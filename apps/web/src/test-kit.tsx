@@ -33,6 +33,32 @@ export const PLACES = [
   { id: 2, name_ar: 'Minya ar', name_en: 'Minya', position: 2, centers: [] },
 ]
 
+const section = (id: number, slug: string, name: string, more: object = {}) => ({
+  id, slug, name_ar: `${name} ar`, name_en: name, kind: 'products', color: 'yellow', icon: 'utensils', is_returnable: false, allows_prescription: false,
+  is_active: true, position: id, ...more,
+})
+export const SECTIONS = [
+  section(1, 'restaurants', 'Restaurants'), section(2, 'pharmacies', 'Pharmacies', { color: 'teal', icon: 'pill', allows_prescription: true }),
+  section(3, 'spices', 'Spices'), section(9, 'craftsmen', 'Home services', { kind: 'service' }),
+]
+
+/** 24 December 2026 is a Thursday. It is three in the afternoon in Cairo. */
+export const NOW = Date.parse('2026-12-24T15:00:00+02:00')
+const week = (opens_at: string, closes_at: string) => [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opens_at, closes_at }))
+export const ALL_DAY = week('00:00:00', '00:00:00')
+export const EVENING = week('17:00:00', '23:00:00')
+export const UNTIL_FOUR = week('09:00:00', '16:00:00')
+export const storeId = (n: number) => `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`
+export const store = (n: number, name: string, more: object = {}) => ({
+  id: storeId(n), name, name_en: null, description: null, description_en: null, section_id: 1, logo_path: null, cover_path: null, min_order_cents: 0,
+  is_paused: false, rating_avg: 4.5, rating_count: 10, hours: ALL_DAY, offers: [], ...more,
+})
+export const offer = (more: object = {}) => ({
+  id: 'offer', target: 'store', product_id: null, category_id: null, discount_type: 'percent', percent: 20, amount_cents: null, min_order_cents: null,
+  starts_at: '2026-12-20T00:00:00Z', ends_at: '2027-01-15T22:00:00Z', weekdays: null, daily_from: null, daily_to: null, is_active: true, stopped_at: null,
+  ...more,
+})
+
 export type Reply = { status?: number; body?: unknown }
 export type Request = { path: string; query: Record<string, string>; body: unknown }
 type Answer = Reply | ((request: Request) => Reply | Promise<Reply>)
@@ -47,7 +73,7 @@ export const refuse = (message = 'nothing_like_it'): Reply => ({ status: 400, bo
 
 /** Call it before each test. */
 export function resetBrowser(answers: Record<string, Answer> = {}) {
-  network.answers = { governorates: { body: PLACES }, ...answers }
+  network.answers = { governorates: { body: PLACES }, sections: { body: SECTIONS }, ...answers }
   network.requests = []
   document.cookie = 'laffa_place=; path=/; max-age=0'
   localStorage.clear()
