@@ -30,7 +30,8 @@ export function AdminPage({ title, action, headerAction, onBack, children }: Adm
     )
   }
   return (
-    <main className="flex h-dvh flex-col gap-4 overflow-y-auto p-6">
+    // Relative, like every part here that scrolls: the hidden inputs of Radix would make the whole page longer.
+    <main className="relative flex h-dvh flex-col gap-4 overflow-y-auto p-6">
       <div className="flex max-w-6xl items-center justify-between gap-4">
         <h1 className="text-h1">{title}</h1>
         {action}

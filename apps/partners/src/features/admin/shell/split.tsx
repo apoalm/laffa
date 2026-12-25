@@ -37,7 +37,7 @@ export function Split({ title, action, headerAction, onBack, toolbar, list, deta
       {toolbar}
       <div className="grid min-h-0 max-w-6xl flex-1 grid-cols-[18rem_minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
         {/* The margin leaves room for the shadows and the focus rings. */}
-        <div className="-m-1 min-h-0 overflow-y-auto p-1">{list}</div>
+        <div className="relative -m-1 min-h-0 overflow-y-auto p-1">{list}</div>
         {detail ?? (empty && <p className="py-8 text-center text-muted-foreground">{empty}</p>)}
       </div>
     </AdminPage>

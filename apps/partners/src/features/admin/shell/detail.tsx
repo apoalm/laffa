@@ -39,7 +39,7 @@ export function Detail({ title, hideTitle, subtitle, icon, badge, action, footer
   }
   return (
     <section className="flex min-h-0 flex-col self-stretch overflow-hidden rounded-xl bg-card shadow-sm">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+      <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
         {hideTitle && <h2 className="sr-only">{title}</h2>}
         {title && !hideTitle && (
           <header className="flex flex-wrap items-center gap-3">

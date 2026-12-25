@@ -4,6 +4,7 @@ import {
   applyAsDriver,
   ar,
   chooseFrom,
+  en,
   enterPassword,
   enterPhone,
   fakeUploads,
@@ -258,4 +259,9 @@ test('the bar at the bottom of a phone is a column on a wide screen, in both dir
   await press(page, 'English')
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
   expect((await boxOf()).x).toBeLessThan(100)
+
+  // Only the parts scroll, and never the whole page, also with the longest form.
+  await open(page, `${PARTNERS}/admin/banners/new`)
+  await expect(page.getByRole('button', { name: en.shared.common.save, exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
 })
