@@ -128,11 +128,11 @@ select lives_ok(
 select is((select position from public.products where id = pg_temp.saved('new')), 10, 'and is the last one there');
 
 select throws_ok(
-  $select pg_temp.save(product => pg_temp.saved('new'), seen => '2026-01-01 00:00+00')$,
+  $$select pg_temp.save(product => pg_temp.saved('new'), seen => '2026-01-01 00:00+00')$$,
   'P0001', 'item_changed', 'another device changed it after this form was opened'
 );
 select throws_ok(
-  $select pg_temp.save(product => pg_temp.saved('new'), groups => null)$, 'P0001', 'item_changed', 'a form without its options deletes none'
+  $$select pg_temp.save(product => pg_temp.saved('new'), groups => null)$$, 'P0001', 'item_changed', 'a form without its options deletes none'
 );
 
 -- what does not belong together
@@ -159,7 +159,7 @@ select throws_ok(
   ))$$,
   'P0001', 'item_changed', 'an option of another item'
 );
-select throws_ok($select pg_temp.save(product => gen_random_uuid(), seen => now())$, 'P0001', 'item_changed', 'an item that is gone');
+select throws_ok($$select pg_temp.save(product => gen_random_uuid(), seen => now())$$, 'P0001', 'item_changed', 'an item that is gone');
 select throws_ok('select pg_temp.save(product => pg_temp.product(2))', 'P0001', 'not_allowed', 'an item of another store');
 select throws_ok('select pg_temp.save(category => pg_temp.category(2))', 'P0001', 'choice_required', 'a category of another store');
 reset role;
@@ -257,9 +257,9 @@ select throws_ok('select public.save_store_hours(pg_temp.hours(array[1], null))'
 select throws_ok($$select public.save_store_hours(pg_temp.hours(array[1], '25:00'))$$, 'P0001', 'hours_invalid', 'a time that does not exist');
 select throws_ok('select public.save_store_hours(null)', 'P0001', 'hours_invalid', 'nothing at all');
 select lives_ok(
-  $do $do$ begin
+  $t$do $do$ begin
     begin perform public.save_store_hours('[{"weekday": 9, "opens_at": "10:00", "closes_at": "11:00"}]'); exception when others then null; end;
-  end $do$$,
+  end $do$ $t$,
   'a caller that goes on after the error'
 );
 select is(
@@ -308,11 +308,11 @@ reset role;
 update public.profiles set status = 'rejected' where id = pg_temp.person(7);
 set local role authenticated;
 select throws_ok(
-  $update public.profiles set full_name = 'اسم جديد' where id = pg_temp.person(7)$, 'P0001', 'not_allowed', 'nor after a rejection'
+  $$update public.profiles set full_name = 'اسم جديد' where id = pg_temp.person(7)$$, 'P0001', 'not_allowed', 'nor after a rejection'
 );
 select pg_temp.sign_in(6);
 select throws_ok(
-  $update public.profiles set full_name = 'اسم جديد' where id = pg_temp.person(6)$$, 'P0001', 'not_allowed', 'nor while suspended'
+  $$update public.profiles set full_name = 'اسم جديد' where id = pg_temp.person(6)$$, 'P0001', 'not_allowed', 'nor while suspended'
 );
 reset role;
 set local request.jwt.claims = '';

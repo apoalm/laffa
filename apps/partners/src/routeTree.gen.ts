@@ -19,7 +19,7 @@ import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
 import { Route as AppCraftsmanRouteImport } from './routes/_app/craftsman'
 import { Route as AppDriverRouteImport } from './routes/_app/driver'
-import { Route as AppMerchantRouteImport } from './routes/_app/merchant'
+import { Route as AppMerchantRouteRouteImport } from './routes/_app/merchant/route'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminBannersRouteImport } from './routes/_app/admin/banners'
 import { Route as AppAdminMoreRouteImport } from './routes/_app/admin/more'
@@ -28,11 +28,21 @@ import { Route as AppAdminPlacesRouteImport } from './routes/_app/admin/places'
 import { Route as AppAdminSectionsRouteImport } from './routes/_app/admin/sections'
 import { Route as AppAdminSettingsRouteImport } from './routes/_app/admin/settings'
 import { Route as AppAdminTradesRouteImport } from './routes/_app/admin/trades'
+import { Route as AppMerchantIndexRouteImport } from './routes/_app/merchant/index'
+import { Route as AppMerchantCategoriesRouteImport } from './routes/_app/merchant/categories'
+import { Route as AppMerchantItemsRouteImport } from './routes/_app/merchant/items'
+import { Route as AppMerchantOffersRouteImport } from './routes/_app/merchant/offers'
+import { Route as AppMerchantOrdersRouteImport } from './routes/_app/merchant/orders'
 import { Route as AppAdminBannersBannerIdRouteImport } from './routes/_app/admin/banners.$bannerId'
 import { Route as AppAdminPartnersPartnerIdRouteImport } from './routes/_app/admin/partners.$partnerId'
 import { Route as AppAdminPlacesCenterIdRouteImport } from './routes/_app/admin/places.$centerId'
 import { Route as AppAdminSectionsSectionIdRouteImport } from './routes/_app/admin/sections.$sectionId'
 import { Route as AppAdminTradesTradeIdRouteImport } from './routes/_app/admin/trades.$tradeId'
+import { Route as AppMerchantItemsProductIdRouteImport } from './routes/_app/merchant/items.$productId'
+import { Route as AppMerchantStoreIndexRouteImport } from './routes/_app/merchant/store.index'
+import { Route as AppMerchantStoreAccountRouteImport } from './routes/_app/merchant/store.account'
+import { Route as AppMerchantStoreDetailsRouteImport } from './routes/_app/merchant/store.details'
+import { Route as AppMerchantStoreHoursRouteImport } from './routes/_app/merchant/store.hours'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -83,7 +93,7 @@ const AppDriverRoute = AppDriverRouteImport.update({
   path: '/driver',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppMerchantRoute = AppMerchantRouteImport.update({
+const AppMerchantRouteRoute = AppMerchantRouteRouteImport.update({
   id: '/merchant',
   path: '/merchant',
   getParentRoute: () => AppRouteRoute,
@@ -128,6 +138,31 @@ const AppAdminTradesRoute = AppAdminTradesRouteImport.update({
   path: '/trades',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppMerchantIndexRoute = AppMerchantIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
+const AppMerchantCategoriesRoute = AppMerchantCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
+const AppMerchantItemsRoute = AppMerchantItemsRouteImport.update({
+  id: '/items',
+  path: '/items',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
+const AppMerchantOffersRoute = AppMerchantOffersRouteImport.update({
+  id: '/offers',
+  path: '/offers',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
+const AppMerchantOrdersRoute = AppMerchantOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
 const AppAdminBannersBannerIdRoute = AppAdminBannersBannerIdRouteImport.update({
   id: '/$bannerId',
   path: '/$bannerId',
@@ -155,6 +190,32 @@ const AppAdminTradesTradeIdRoute = AppAdminTradesTradeIdRouteImport.update({
   path: '/$tradeId',
   getParentRoute: () => AppAdminTradesRoute,
 } as any)
+const AppMerchantItemsProductIdRoute =
+  AppMerchantItemsProductIdRouteImport.update({
+    id: '/$productId',
+    path: '/$productId',
+    getParentRoute: () => AppMerchantItemsRoute,
+  } as any)
+const AppMerchantStoreIndexRoute = AppMerchantStoreIndexRouteImport.update({
+  id: '/store/',
+  path: '/store/',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
+const AppMerchantStoreAccountRoute = AppMerchantStoreAccountRouteImport.update({
+  id: '/store/account',
+  path: '/store/account',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
+const AppMerchantStoreDetailsRoute = AppMerchantStoreDetailsRouteImport.update({
+  id: '/store/details',
+  path: '/store/details',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
+const AppMerchantStoreHoursRoute = AppMerchantStoreHoursRouteImport.update({
+  id: '/store/hours',
+  path: '/store/hours',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -164,9 +225,9 @@ export interface FileRoutesByFullPath {
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
   '/admin': typeof AppAdminRouteRouteWithChildren
+  '/merchant': typeof AppMerchantRouteRouteWithChildren
   '/craftsman': typeof AppCraftsmanRoute
   '/driver': typeof AppDriverRoute
-  '/merchant': typeof AppMerchantRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/partners': typeof AppAdminPartnersRouteWithChildren
@@ -174,12 +235,22 @@ export interface FileRoutesByFullPath {
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/merchant/categories': typeof AppMerchantCategoriesRoute
+  '/merchant/items': typeof AppMerchantItemsRouteWithChildren
+  '/merchant/offers': typeof AppMerchantOffersRoute
+  '/merchant/orders': typeof AppMerchantOrdersRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/merchant/': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
+  '/merchant/store/account': typeof AppMerchantStoreAccountRoute
+  '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
+  '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/merchant/store/': typeof AppMerchantStoreIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -190,7 +261,6 @@ export interface FileRoutesByTo {
   '/wrong-app': typeof WrongAppRoute
   '/craftsman': typeof AppCraftsmanRoute
   '/driver': typeof AppDriverRoute
-  '/merchant': typeof AppMerchantRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/partners': typeof AppAdminPartnersRouteWithChildren
@@ -198,12 +268,22 @@ export interface FileRoutesByTo {
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/merchant/categories': typeof AppMerchantCategoriesRoute
+  '/merchant/items': typeof AppMerchantItemsRouteWithChildren
+  '/merchant/offers': typeof AppMerchantOffersRoute
+  '/merchant/orders': typeof AppMerchantOrdersRoute
   '/admin': typeof AppAdminIndexRoute
+  '/merchant': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
+  '/merchant/store/account': typeof AppMerchantStoreAccountRoute
+  '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
+  '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/merchant/store': typeof AppMerchantStoreIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -215,9 +295,9 @@ export interface FileRoutesById {
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
   '/_app/admin': typeof AppAdminRouteRouteWithChildren
+  '/_app/merchant': typeof AppMerchantRouteRouteWithChildren
   '/_app/craftsman': typeof AppCraftsmanRoute
   '/_app/driver': typeof AppDriverRoute
-  '/_app/merchant': typeof AppMerchantRoute
   '/_app/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/_app/admin/more': typeof AppAdminMoreRoute
   '/_app/admin/partners': typeof AppAdminPartnersRouteWithChildren
@@ -225,12 +305,22 @@ export interface FileRoutesById {
   '/_app/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/_app/admin/settings': typeof AppAdminSettingsRoute
   '/_app/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/_app/merchant/categories': typeof AppMerchantCategoriesRoute
+  '/_app/merchant/items': typeof AppMerchantItemsRouteWithChildren
+  '/_app/merchant/offers': typeof AppMerchantOffersRoute
+  '/_app/merchant/orders': typeof AppMerchantOrdersRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/merchant/': typeof AppMerchantIndexRoute
   '/_app/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/_app/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/_app/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/_app/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/_app/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/_app/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
+  '/_app/merchant/store/account': typeof AppMerchantStoreAccountRoute
+  '/_app/merchant/store/details': typeof AppMerchantStoreDetailsRoute
+  '/_app/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/_app/merchant/store/': typeof AppMerchantStoreIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -242,9 +332,9 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/wrong-app'
     | '/admin'
+    | '/merchant'
     | '/craftsman'
     | '/driver'
-    | '/merchant'
     | '/admin/banners'
     | '/admin/more'
     | '/admin/partners'
@@ -252,12 +342,22 @@ export interface FileRouteTypes {
     | '/admin/sections'
     | '/admin/settings'
     | '/admin/trades'
+    | '/merchant/categories'
+    | '/merchant/items'
+    | '/merchant/offers'
+    | '/merchant/orders'
     | '/admin/'
+    | '/merchant/'
     | '/admin/banners/$bannerId'
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
     | '/admin/trades/$tradeId'
+    | '/merchant/items/$productId'
+    | '/merchant/store/account'
+    | '/merchant/store/details'
+    | '/merchant/store/hours'
+    | '/merchant/store/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -268,7 +368,6 @@ export interface FileRouteTypes {
     | '/wrong-app'
     | '/craftsman'
     | '/driver'
-    | '/merchant'
     | '/admin/banners'
     | '/admin/more'
     | '/admin/partners'
@@ -276,12 +375,22 @@ export interface FileRouteTypes {
     | '/admin/sections'
     | '/admin/settings'
     | '/admin/trades'
+    | '/merchant/categories'
+    | '/merchant/items'
+    | '/merchant/offers'
+    | '/merchant/orders'
     | '/admin'
+    | '/merchant'
     | '/admin/banners/$bannerId'
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
     | '/admin/trades/$tradeId'
+    | '/merchant/items/$productId'
+    | '/merchant/store/account'
+    | '/merchant/store/details'
+    | '/merchant/store/hours'
+    | '/merchant/store'
   id:
     | '__root__'
     | '/'
@@ -292,9 +401,9 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/wrong-app'
     | '/_app/admin'
+    | '/_app/merchant'
     | '/_app/craftsman'
     | '/_app/driver'
-    | '/_app/merchant'
     | '/_app/admin/banners'
     | '/_app/admin/more'
     | '/_app/admin/partners'
@@ -302,12 +411,22 @@ export interface FileRouteTypes {
     | '/_app/admin/sections'
     | '/_app/admin/settings'
     | '/_app/admin/trades'
+    | '/_app/merchant/categories'
+    | '/_app/merchant/items'
+    | '/_app/merchant/offers'
+    | '/_app/merchant/orders'
     | '/_app/admin/'
+    | '/_app/merchant/'
     | '/_app/admin/banners/$bannerId'
     | '/_app/admin/partners/$partnerId'
     | '/_app/admin/places/$centerId'
     | '/_app/admin/sections/$sectionId'
     | '/_app/admin/trades/$tradeId'
+    | '/_app/merchant/items/$productId'
+    | '/_app/merchant/store/account'
+    | '/_app/merchant/store/details'
+    | '/_app/merchant/store/hours'
+    | '/_app/merchant/store/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -396,7 +515,7 @@ declare module '@tanstack/react-router' {
       id: '/_app/merchant'
       path: '/merchant'
       fullPath: '/merchant'
-      preLoaderRoute: typeof AppMerchantRouteImport
+      preLoaderRoute: typeof AppMerchantRouteRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/admin/': {
@@ -455,6 +574,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminTradesRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/merchant/': {
+      id: '/_app/merchant/'
+      path: '/'
+      fullPath: '/merchant/'
+      preLoaderRoute: typeof AppMerchantIndexRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
+    '/_app/merchant/categories': {
+      id: '/_app/merchant/categories'
+      path: '/categories'
+      fullPath: '/merchant/categories'
+      preLoaderRoute: typeof AppMerchantCategoriesRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
+    '/_app/merchant/items': {
+      id: '/_app/merchant/items'
+      path: '/items'
+      fullPath: '/merchant/items'
+      preLoaderRoute: typeof AppMerchantItemsRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
+    '/_app/merchant/offers': {
+      id: '/_app/merchant/offers'
+      path: '/offers'
+      fullPath: '/merchant/offers'
+      preLoaderRoute: typeof AppMerchantOffersRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
+    '/_app/merchant/orders': {
+      id: '/_app/merchant/orders'
+      path: '/orders'
+      fullPath: '/merchant/orders'
+      preLoaderRoute: typeof AppMerchantOrdersRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
     '/_app/admin/banners/$bannerId': {
       id: '/_app/admin/banners/$bannerId'
       path: '/$bannerId'
@@ -489,6 +643,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/trades/$tradeId'
       preLoaderRoute: typeof AppAdminTradesTradeIdRouteImport
       parentRoute: typeof AppAdminTradesRoute
+    }
+    '/_app/merchant/items/$productId': {
+      id: '/_app/merchant/items/$productId'
+      path: '/$productId'
+      fullPath: '/merchant/items/$productId'
+      preLoaderRoute: typeof AppMerchantItemsProductIdRouteImport
+      parentRoute: typeof AppMerchantItemsRoute
+    }
+    '/_app/merchant/store/': {
+      id: '/_app/merchant/store/'
+      path: '/store'
+      fullPath: '/merchant/store/'
+      preLoaderRoute: typeof AppMerchantStoreIndexRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
+    '/_app/merchant/store/account': {
+      id: '/_app/merchant/store/account'
+      path: '/store/account'
+      fullPath: '/merchant/store/account'
+      preLoaderRoute: typeof AppMerchantStoreAccountRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
+    '/_app/merchant/store/details': {
+      id: '/_app/merchant/store/details'
+      path: '/store/details'
+      fullPath: '/merchant/store/details'
+      preLoaderRoute: typeof AppMerchantStoreDetailsRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
+    '/_app/merchant/store/hours': {
+      id: '/_app/merchant/store/hours'
+      path: '/store/hours'
+      fullPath: '/merchant/store/hours'
+      preLoaderRoute: typeof AppMerchantStoreHoursRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
     }
   }
 }
@@ -577,18 +766,56 @@ const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
   AppAdminRouteRouteChildren,
 )
 
+interface AppMerchantItemsRouteChildren {
+  AppMerchantItemsProductIdRoute: typeof AppMerchantItemsProductIdRoute
+}
+
+const AppMerchantItemsRouteChildren: AppMerchantItemsRouteChildren = {
+  AppMerchantItemsProductIdRoute: AppMerchantItemsProductIdRoute,
+}
+
+const AppMerchantItemsRouteWithChildren =
+  AppMerchantItemsRoute._addFileChildren(AppMerchantItemsRouteChildren)
+
+interface AppMerchantRouteRouteChildren {
+  AppMerchantCategoriesRoute: typeof AppMerchantCategoriesRoute
+  AppMerchantItemsRoute: typeof AppMerchantItemsRouteWithChildren
+  AppMerchantOffersRoute: typeof AppMerchantOffersRoute
+  AppMerchantOrdersRoute: typeof AppMerchantOrdersRoute
+  AppMerchantIndexRoute: typeof AppMerchantIndexRoute
+  AppMerchantStoreAccountRoute: typeof AppMerchantStoreAccountRoute
+  AppMerchantStoreDetailsRoute: typeof AppMerchantStoreDetailsRoute
+  AppMerchantStoreHoursRoute: typeof AppMerchantStoreHoursRoute
+  AppMerchantStoreIndexRoute: typeof AppMerchantStoreIndexRoute
+}
+
+const AppMerchantRouteRouteChildren: AppMerchantRouteRouteChildren = {
+  AppMerchantCategoriesRoute: AppMerchantCategoriesRoute,
+  AppMerchantItemsRoute: AppMerchantItemsRouteWithChildren,
+  AppMerchantOffersRoute: AppMerchantOffersRoute,
+  AppMerchantOrdersRoute: AppMerchantOrdersRoute,
+  AppMerchantIndexRoute: AppMerchantIndexRoute,
+  AppMerchantStoreAccountRoute: AppMerchantStoreAccountRoute,
+  AppMerchantStoreDetailsRoute: AppMerchantStoreDetailsRoute,
+  AppMerchantStoreHoursRoute: AppMerchantStoreHoursRoute,
+  AppMerchantStoreIndexRoute: AppMerchantStoreIndexRoute,
+}
+
+const AppMerchantRouteRouteWithChildren =
+  AppMerchantRouteRoute._addFileChildren(AppMerchantRouteRouteChildren)
+
 interface AppRouteRouteChildren {
   AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
+  AppMerchantRouteRoute: typeof AppMerchantRouteRouteWithChildren
   AppCraftsmanRoute: typeof AppCraftsmanRoute
   AppDriverRoute: typeof AppDriverRoute
-  AppMerchantRoute: typeof AppMerchantRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
+  AppMerchantRouteRoute: AppMerchantRouteRouteWithChildren,
   AppCraftsmanRoute: AppCraftsmanRoute,
   AppDriverRoute: AppDriverRoute,
-  AppMerchantRoute: AppMerchantRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

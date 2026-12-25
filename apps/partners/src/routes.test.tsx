@@ -13,9 +13,18 @@ import { getRouter } from './router'
 const SENT = { submitted_at: '2026-12-24T10:00:00Z', reviewed_at: null, rejection_reason: null, center_id: 1, trade_ids: [] }
 const REJECTED = { ...SENT, reviewed_at: '2026-12-24T11:00:00Z' }
 const EMPTY = { data: [], error: null, status: 200 }
-/** Answers the reads of the application form: a partner who waits, in a country without centers. */
+const STORE = {
+  id: 's', name: 'منى سعيد', zone_id: 1, center_id: 1, center: null, section: null, hours: [], min_order_cents: 0, is_paused: false,
+}
+/** Answers the reads of a partner who waits, in a country without centers, and those of a merchant with an empty store. */
 function answerReads(application: object[] = [SENT]) {
-  const table = { select: () => table, order: () => table, then: (done: (value: unknown) => unknown) => Promise.resolve(EMPTY).then(done) }
+  // Whatever a request asks for, it finds nothing. Only the store of the merchant is there.
+  const table: object = new Proxy({}, {
+    get(_, name) {
+      if (name === 'then') return (done: (value: unknown) => unknown) => Promise.resolve(EMPTY).then(done)
+      return () => (name === 'single' ? Promise.resolve({ ...EMPTY, data: STORE }) : table)
+    },
+  })
   mocks.from.mockReturnValue(table)
   mocks.rpc.mockImplementation(async (name: string) => (name === 'my_partner_application' ? { ...EMPTY, data: application } : EMPTY))
 }
@@ -63,13 +72,14 @@ const press = (name: string) => userEvent.click(screen.getByRole('button', { nam
 const supportLink = () => screen.queryByRole('link', { name: 'Contact customer support' })
 
 const AREAS = [
-  ['merchant', 'Merchant dashboard'],
+  ['merchant', 'Orders'],
   ['driver', 'Driver dashboard'],
   ['craftsman', 'Craftsman dashboard'],
   ['admin', 'Registrations'],
 ] as const
 /** Where the start page of a role ends up. */
-const homeOf = (role: AppRole) => (role === 'admin' ? '/admin/partners?tab=waiting' : `/${role}`)
+const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/partners?tab=waiting', merchant: '/merchant/orders' }
+const homeOf = (role: AppRole) => HOMES[role] ?? `/${role}`
 
 beforeAll(() => {
   window.scrollTo = () => {}
@@ -133,7 +143,7 @@ describe('the areas', () => {
   it('goes to the sign-in page after signing out, with nothing to come back to', async () => {
     mocks.getBootstrap.mockResolvedValue(answer(account('merchant', 'active')))
     const { href } = await open('/merchant')
-    await title('Merchant dashboard')
+    await title('Orders')
     await press('Sign out')
     await title('Welcome to Laffa')
     expect(href()).toBe('/login')
@@ -143,7 +153,7 @@ describe('the areas', () => {
   it('moves to the area of whoever signs in in another tab', async () => {
     mocks.getBootstrap.mockResolvedValue(answer(account('merchant', 'active')))
     const { href } = await open('/merchant')
-    await title('Merchant dashboard')
+    await title('Orders')
     await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
     mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'active', 'user-2')))
     await act(async () => mocks.auth.onAuthStateChange.mock.lastCall?.[0]('SIGNED_IN', { user: { id: 'user-2' } }))
@@ -237,7 +247,7 @@ describe('the status pages', () => {
 })
 
 describe('an account that did not load', () => {
-  it.each(['/', '/merchant', '/admin/partners?tab=waiting', '/pending', '/rejected', '/suspended', '/wrong-app'])(
+  it.each(['/', '/merchant/orders', '/admin/partners?tab=waiting', '/pending', '/rejected', '/suspended', '/wrong-app'])(
     'is not taken for a guest on %s',
     async (path) => {
       mocks.getBootstrap.mockResolvedValue(unknown)
@@ -255,12 +265,12 @@ describe('an account that did not load', () => {
     await waitFor(() => expect(mocks.getBootstrap).toHaveBeenCalledTimes(2))
     mocks.getBootstrap.mockResolvedValue(answer(account('merchant', 'active')))
     await press('Try again')
-    await title('Merchant dashboard')
-    expect(href()).toBe('/merchant')
+    await title('Orders')
+    expect(href()).toBe('/merchant/orders')
   })
 
   it.each([
-    ['a merchant', answer(account('merchant', 'active')), 'Merchant dashboard'],
+    ['a merchant', answer(account('merchant', 'active')), 'Orders'],
     ['a guest', answer(null), 'Welcome to Laffa'],
   ])('leaves by itself when the page learns that it was %s', async (_, late, heading) => {
     mocks.getBootstrap.mockResolvedValueOnce(unknown).mockResolvedValue(late)
@@ -314,9 +324,9 @@ describe('/login', () => {
   }
 
   it.each([
-    ['/merchant', account('merchant', 'active'), 'Merchant dashboard', '/merchant'],
-    ['/merchant?tab=1&q=new%20ones', account('merchant', 'active'), 'Merchant dashboard', '/merchant?tab=1&q=new+ones'],
-    ['/Login', account('merchant', 'active'), 'Merchant dashboard', '/merchant'],
+    ['/merchant', account('merchant', 'active'), 'Orders', '/merchant/orders'],
+    ['/driver?tab=1&q=new%20ones', account('driver', 'active'), 'Driver dashboard', '/driver?tab=1&q=new+ones'],
+    ['/Login', account('merchant', 'active'), 'Orders', '/merchant/orders'],
     ['/admin', account('driver', 'active'), 'Driver dashboard', '/driver'],
     ['/merchant', account('merchant', 'pending'), 'Your account is under review', '/pending'],
   ])('leads from %s to the page of the account: %o', async (path, profile, heading, expected) => {

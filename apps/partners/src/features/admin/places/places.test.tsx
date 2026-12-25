@@ -5,7 +5,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { adminBootstrap, findRow, heading, openPage, press, refuse, type Reply, row, screenSize, stubBrowser } from '../test-kit'
+import { adminBootstrap, findRow, heading, openPage, press, refuse, type Reply, row, screenSize, stubBrowser } from '../../dashboard/test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))

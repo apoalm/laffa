@@ -73,7 +73,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   -- an item, a category or a store that is deleted takes its offers with it, and is gone by now.
   if exists (select 1 from public.stores as s where s.id = old.store_id)
@@ -84,7 +84,7 @@ begin
   end if;
   return old;
 end;
-$;
+$$;
 
 create trigger keep_stopped_offer before delete on public.offers
 for each row when (old.stopped_at is not null) execute function private.keep_stopped_offer();

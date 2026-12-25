@@ -1,3 +1,4 @@
+import type { AppRole } from '@laffa/shared'
 import type { Bootstrap } from '@laffa/web-core/lib/bootstrap'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { act, render, screen } from '@testing-library/react'
@@ -6,22 +7,35 @@ import { vi } from 'vitest'
 
 import { getRouter } from '../../router'
 
-// What the tests of every admin page share. Each of them has to mock the bootstrap and the client itself.
+// What the tests of the pages of both dashboards share. Each of them has to mock the bootstrap and the client itself.
 
-export const adminBootstrap: Bootstrap = {
+export const bootstrapFor = (role: AppRole): Bootstrap => ({
   locale: 'en', supportPhone: '19000', settingsKnown: true, profileKnown: true,
-  profile: { id: 'user-1', role: 'admin', status: 'active', fullName: 'Hoda', phone: '+201012345678', locale: 'en', inviteCode: 'HODA2345' },
-}
+  profile: { id: 'user-1', role, status: 'active', fullName: 'Hoda', phone: '+201012345678', locale: 'en', inviteCode: 'HODA2345' },
+})
+export const adminBootstrap = bootstrapFor('admin')
 
 /** A test sets it before it opens a page. */
 export const screenSize = { isWide: true }
+const listeners = new Set<() => void>()
+/** Changes it while a page is open, as when a window is made smaller or a tablet is turned. */
+export const resize = (isWide: boolean) =>
+  act(() => {
+    screenSize.isWide = isWide
+    listeners.forEach((listener) => listener())
+  })
 
 /** What jsdom does not have. */
 export function stubBrowser() {
   window.scrollTo = () => {}
   Element.prototype.scrollIntoView = () => {}
   window.matchMedia = ((query: string) => ({
-    matches: query.includes('min-width') && screenSize.isWide, media: query, addEventListener() {}, removeEventListener() {},
+    get matches() {
+      return query.includes('min-width') && screenSize.isWide
+    },
+    media: query,
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
   })) as never
   vi.stubGlobal('ResizeObserver', class {
     observe() {}

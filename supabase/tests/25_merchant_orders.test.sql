@@ -76,7 +76,7 @@ select throws_ok('select pg_temp.accept(1, null)', 'P0001', 'prep_time_invalid',
 select lives_ok('select pg_temp.accept(1)', 'a merchant accepts an order');
 select results_eq(
   'select status::text, prep_minutes::integer, accepted_at is not null from public.orders where id = pg_temp.order_id(1)',
-  $values ('accepted'::text, 20, true)$, 'with the time it takes'
+  $$values ('accepted'::text, 20, true)$$, 'with the time it takes'
 );
 select lives_ok('select pg_temp.accept(1)', 'pressing again is no error');
 select results_eq(

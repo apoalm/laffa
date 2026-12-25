@@ -1529,7 +1529,7 @@ isOneToOne: false
 { Args: { "p_approve": boolean,"p_profile_id": string,"p_reason"?: string,"p_submitted_at": string }; Returns: undefined
                            },
 "save_product":
-{ Args: { "p_category_id": string,"p_description": string,"p_groups": Json,"p_id": string,"p_image_path": string,"p_is_available": boolean,"p_name": string,"p_name_en": string,"p_price_cents": number,"p_requires_prescription": boolean,"p_sale_unit": Database["public"]['Enums']["sale_unit"] }; Returns: string
+{ Args: { "p_category_id": string,"p_description": string,"p_groups": Json,"p_id": string,"p_image_path": string,"p_is_available": boolean,"p_name": string,"p_name_en": string,"p_price_cents": number,"p_requires_prescription": boolean,"p_sale_unit": Database["public"]['Enums']["sale_unit"],"p_updated_at": string }; Returns: string
                            },
 "save_store_hours":
 { Args: { "p_hours": Json }; Returns: undefined

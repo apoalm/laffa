@@ -17,13 +17,14 @@ import {
   PARTNERS,
   press,
   seedAccount,
+  seedMerchant,
   stack,
   title,
   WEB,
 } from './helpers'
 
 const { auth } = ar.shared
-const { admin, application, areas, pending, review, wrongApp } = ar.partners
+const { admin, application, areas, merchant, pending, review, wrongApp } = ar.partners
 
 test('a new driver applies and waits for approval, then reaches the driver area and no other', async ({ context, page }) => {
   const phone = '+201000000005'
@@ -86,8 +87,8 @@ test('a merchant who comes back to the tab after the approval sees the merchant 
   // A tab asks at most once a minute.
   await page.clock.fastForward('01:01')
   await returnToTab(page)
-  await expect(title(page, areas.merchant)).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/merchant`)
+  await expect(title(page, merchant.nav.orders)).toBeVisible()
+  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders`)
 })
 
 test('an account that grant-admin.mjs made an admin reaches the admin area', async ({ page }) => {
@@ -109,18 +110,18 @@ test('an account that grant-admin.mjs made an admin reaches the admin area', asy
 
 test('a merchant cannot open the admin area', async ({ page }) => {
   const phone = '+201100000005'
-  await seedAccount({ phone, name: 'محل السلام', role: 'merchant' })
+  await seedMerchant({ phone, name: 'محل السلام' })
 
   // Neither by asking for it before the sign-in, nor after it.
   await open(page, `${PARTNERS}/admin`)
   await enterPhone(page, phone)
   await enterPassword(page)
-  await expect(title(page, areas.merchant)).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/merchant`)
+  await expect(title(page, merchant.nav.orders)).toBeVisible()
+  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders`)
 
   await open(page, `${PARTNERS}/admin`)
-  await expect(title(page, areas.merchant)).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/merchant`)
+  await expect(title(page, merchant.nav.orders)).toBeVisible()
+  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders`)
 })
 
 test('a customer is sent to the customer site and signed out', async ({ page }) => {
@@ -141,9 +142,9 @@ test('a customer is sent to the customer site and signed out', async ({ page }) 
 // Ports of localhost share their cookies.
 test('each site has its own session', async ({ page }) => {
   const customer = { phone: '+201100000007', name: 'نور خالد' }
-  const merchant = { phone: '+201100000008', name: 'محل الأمل', role: 'merchant' } as const
+  const owner = { phone: '+201100000008', name: 'محل الأمل' }
   await seedAccount(customer)
-  await seedAccount(merchant)
+  await seedMerchant(owner)
 
   await open(page, `${WEB}/login?redirect=/account`)
   await enterPhone(page, customer.phone)
@@ -152,9 +153,9 @@ test('each site has its own session', async ({ page }) => {
 
   await open(page, `${PARTNERS}/`)
   await expect(title(page, auth.welcome.title)).toBeVisible()
-  await enterPhone(page, merchant.phone)
+  await enterPhone(page, owner.phone)
   await enterPassword(page)
-  await expect(page.getByRole('heading', { name: merchant.name, exact: true })).toBeVisible()
+  await expect(title(page, merchant.nav.orders)).toBeVisible()
 
   await open(page, `${WEB}/account`)
   await expect(page.getByRole('heading', { name: customer.name, exact: true })).toBeVisible()

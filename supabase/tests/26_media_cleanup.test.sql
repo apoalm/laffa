@@ -102,11 +102,11 @@ select results_eq(
 );
 select private.start_media_cleanup();
 select results_eq(
-  $select url collate "default", headers ->> 'x-cleanup-secret' from net.http_request_queue where url like '%/delete-unused-media'$,
-  $values ('https://b.test/functions/v1/delete-unused-media'::text, repeat('a', 32))$, 'and the job calls the function there'
+  $$select url collate "default", headers ->> 'x-cleanup-secret' from net.http_request_queue where url like '%/delete-unused-media'$$,
+  $$values ('https://b.test/functions/v1/delete-unused-media'::text, repeat('a', 32))$$, 'and the job calls the function there'
 );
 select results_eq(
-  $select schedule, command from cron.job where jobname = 'delete-unused-media'$$,
+  $$select schedule, command from cron.job where jobname = 'delete-unused-media'$$,
   $$values ('0 2 * * *'::text, 'select private.start_media_cleanup()'::text)$$, 'it runs every night'
 );
 
