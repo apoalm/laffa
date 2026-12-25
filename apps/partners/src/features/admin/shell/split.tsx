@@ -5,6 +5,8 @@ import { AdminPage } from './admin-page'
 
 type SplitProps = {
   title: string
+  /** The button that adds to the list. */
+  action?: ReactNode
   /** What stands above both parts, such as tabs. */
   toolbar?: ReactNode
   list: ReactNode
@@ -15,19 +17,19 @@ type SplitProps = {
 }
 
 /** A list with what is open in it beside it. A phone shows one of the two. */
-export function Split({ title, toolbar, list, detail, empty }: SplitProps) {
+export function Split({ title, action, toolbar, list, detail, empty }: SplitProps) {
   const isWide = useIsWide()
   if (!isWide && detail) return detail
   if (!isWide) {
     return (
-      <AdminPage title={title}>
+      <AdminPage title={title} action={action}>
         {toolbar}
         {list}
       </AdminPage>
     )
   }
   return (
-    <AdminPage title={title}>
+    <AdminPage title={title} action={action}>
       {toolbar}
       <div className="grid min-h-0 max-w-6xl flex-1 grid-cols-[18rem_minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]">
         {/* The margin leaves room for the shadows and the focus rings. */}

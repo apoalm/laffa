@@ -1,7 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { createFileRoute, Outlet, useChildMatches } from '@tanstack/react-router'
 
-import { AdminPage } from '../../../features/admin/shell/admin-page'
+import { PlacesPage } from '../../../features/admin/places/places-page'
 import { pageTitle } from '../../../lib/head'
 
 export const Route = createFileRoute('/_app/admin/places')({
@@ -10,6 +9,6 @@ export const Route = createFileRoute('/_app/admin/places')({
 })
 
 function Places() {
-  const { t } = useTranslation()
-  return <AdminPage title={t('admin.nav.places')}>{null}</AdminPage>
+  const isOpen = useChildMatches().length > 0
+  return <PlacesPage detail={isOpen ? <Outlet /> : null} />
 }

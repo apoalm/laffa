@@ -29,7 +29,8 @@ export const percent = () => parsed(parsePercent, 'commission_invalid', 0)
 
 /** Lets a field stay empty. The schema comes second, so its error is the one that shows. */
 export const optional = <T extends z.ZodType>(schema: T) =>
-  z.unknown().transform((value, ctx): z.output<T> | null => {
+  // Takes anything, and tells a form that it is text.
+  z.custom<string>().transform((value, ctx): z.output<T> | null => {
     if (emptyAsNull.safeParse(value ?? '').success) return null
     const result = schema.safeParse(value)
     if (result.success) return result.data

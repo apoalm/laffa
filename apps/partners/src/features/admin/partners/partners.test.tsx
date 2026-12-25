@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { createStubClient } from '@laffa/api/stub-client'
 import { toast } from '@laffa/ui/components/toaster'
-import type { Bootstrap } from '@laffa/web-core/lib/bootstrap'
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { getRouter } from '../../../router'
+import { adminBootstrap, findRow, heading, openPage, press, refuse, type Reply, row, screenSize, stubBrowser } from '../test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -58,9 +56,6 @@ const PLACES = [
   },
 ]
 
-type Reply = { status?: number; body?: unknown }
-const refuse = (message: string): Reply => ({ status: 400, body: { code: 'P0001', message } })
-
 /** The server, as far as these pages know it. A test changes what it needs. */
 const server = {
   people: [] as Person[],
@@ -73,45 +68,19 @@ const server = {
   status: null as null | (() => Reply),
 }
 let calls: ReturnType<typeof createStubClient>['calls']
-let isWide = true
-
-const admin: Bootstrap = {
-  locale: 'en', supportPhone: '19000', settingsKnown: true, profileKnown: true,
-  profile: { id: 'user-1', role: 'admin', status: 'active', fullName: 'Hoda', phone: '+201012345678', locale: 'en', inviteCode: 'HODA2345' },
-}
 
 async function open(href: string) {
-  mocks.getBootstrap.mockResolvedValue(admin)
-  const router = getRouter()
-  router.update({ ...router.options, history: createMemoryHistory({ initialEntries: [href] }) })
-  await act(async () => void render(<RouterProvider router={router} />, { container: document }))
-  return { path: () => router.state.location.pathname, href: () => router.state.location.href }
+  mocks.getBootstrap.mockResolvedValue(adminBootstrap)
+  return openPage(href)
 }
-const heading = (name: string, level?: number) => screen.findByRole('heading', { name, level })
-const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
-const row = (name: string) => screen.getByRole('link', { name: new RegExp(`^${name}`) })
-const findRow = (name: string) => screen.findByRole('link', { name: new RegExp(`^${name}`) })
 const reviews = () => calls.filter((call) => call.path === 'rpc/review_partner').map((call) => call.body)
 const MOHAMED = person('p-1', 'driver', 'Mohamed')
 const MONA = person('p-2', 'merchant', 'Mona')
 const ALI = person('p-3', 'craftsman', 'Ali')
 
-beforeAll(() => {
-  window.scrollTo = () => {}
-  window.matchMedia = ((query: string) => ({
-    matches: query.includes('min-width') && isWide, media: query, addEventListener() {}, removeEventListener() {},
-  })) as never
-  vi.stubGlobal('ResizeObserver', class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  })
-  vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co')
-  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'key')
-  vi.stubEnv('VITE_WEB_URL', 'https://laffa.test')
-})
+beforeAll(stubBrowser)
 beforeEach(() => {
-  isWide = true
+  screenSize.isWide = true
   Object.assign(server, {
     people: [MOHAMED, MONA, ALI].map((one) => ({ ...one })), freeMonths: 2, review: null, list: null, status: null, places: () => ({ body: PLACES }), terms: () => ({ status: 204 }), signed: () => ({ body: { url: 'https://cdn.test/signed' } }),
   })
@@ -178,7 +147,7 @@ describe('the dashboard', () => {
   })
 
   it('has the rest of the pages, the language and the way out under "More"', async () => {
-    isWide = false
+    screenSize.isWide = false
     await open('/admin/more')
     await heading('More', 1)
     const main = within(screen.getByRole('main'))
@@ -315,7 +284,7 @@ describe('one registration', () => {
   })
 
   it('is a page of its own on a phone, with a way back', async () => {
-    isWide = false
+    screenSize.isWide = false
     const page = await open('/admin/partners')
     await userEvent.click(await findRow('Mohamed'))
     await heading('Mohamed', 1)
@@ -389,7 +358,7 @@ describe('approving', () => {
   })
 
   it('goes back to the list on a phone', async () => {
-    isWide = false
+    screenSize.isWide = false
     const page = await open('/admin/partners/p-1')
     await heading('Mohamed', 1)
     await press('Approve')
@@ -678,7 +647,7 @@ describe('suspending', () => {
   })
 
   it('works on a phone, and while the places do not load', async () => {
-    isWide = false
+    screenSize.isWide = false
     server.places = () => ({ status: 500, body: {} })
     await open('/admin/partners/p-1?tab=active')
     await heading('Mohamed', 1)

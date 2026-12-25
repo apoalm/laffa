@@ -3,10 +3,12 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 import {
   applyAsDriver,
   ar,
+  chooseFrom,
   enterPassword,
   enterPhone,
   fakeUploads,
   field,
+  follow,
   makePhoto,
   open,
   PARTNERS,
@@ -95,6 +97,64 @@ test('a driver is rejected, sends a better photo, is approved, and is suspended 
   await expect(boss.getByRole('button', { name: texts.suspend, exact: true })).toBeVisible()
   await driver.reload()
   await expect(title(driver, areas.driver)).toBeVisible()
+})
+
+test('an admin opens a new center from nothing, and a new merchant finds it', async ({ browser }) => {
+  test.slow()
+  const { places } = admin
+  // Places are never deleted, so a second try needs names of its own.
+  const id = Date.now().toString(36)
+  const [governorate, center, zone] = [`محافظة ${id}`, `مركز ${id}`, `منطقة ${id}`]
+  const boss = await signIn(browser, { phone: '+201100000016', name: 'أدمن المكان', role: 'admin' })
+  await expect(title(boss, admin.nav.partners)).toBeVisible()
+  await follow(boss, admin.nav.places)
+
+  const sheet = boss.getByRole('dialog')
+  const fill = (label: string, value: string) => sheet.getByLabel(label, { exact: true }).fill(value)
+  const send = async (label: string) => {
+    await sheet.getByRole('button', { name: label, exact: true }).click()
+    await expect(sheet).toHaveCount(0)
+  }
+  await press(boss, places.addGovernorate)
+  await fill(places.nameAr, governorate)
+  await fill(places.nameEn, `Governorate ${id}`)
+  await send(places.addGovernorate)
+  await press(boss, saysTo(places.addCenterIn, governorate))
+  await fill(places.nameAr, center)
+  await fill(places.nameEn, `Center ${id}`)
+  await send(places.addCenter)
+  await expect(title(boss, center)).toBeVisible()
+
+  // Without an area it does not open.
+  const status = (name: string) => boss.getByRole('radio', { name, exact: true })
+  await status(places.status.active).click()
+  await press(boss, places.openConfirm)
+  await expect(sheet.getByText(ar.shared.errors.center_needs_zone, { exact: true })).toBeVisible()
+  await send(ar.shared.common.back)
+  await expect(status(places.status.hidden)).toBeChecked()
+
+  await press(boss, places.addZone)
+  await fill(places.nameAr, zone)
+  await fill(places.nameEn, `Area ${id}`)
+  await fill(places.fee, '٢٠')
+  await fill(places.minutes, '10')
+  await send(places.addZone)
+  await expect(boss.getByText(zone, { exact: true })).toBeVisible()
+  await boss.getByRole('tab', { name: places.sections, exact: true }).click()
+  const restaurants = boss.getByRole('switch', { name: saysTo(places.sectionOpen, 'مطاعم'), exact: true })
+  await restaurants.click()
+  await expect(restaurants).toBeChecked()
+  await status(places.status.active).click()
+  await send(places.openConfirm)
+  await boss.reload()
+  await expect(status(places.status.active)).toBeChecked()
+  await expect(restaurants).toBeChecked()
+
+  const merchant = await signIn(browser, { phone: '+201100000017', name: 'تاجر المكان', role: 'merchant', status: 'pending' })
+  await expect(title(merchant, application.titleStore)).toBeVisible()
+  await chooseFrom(merchant, application.center.label, `${center}، ${governorate}`)
+  await chooseFrom(merchant, application.store.section, 'مطاعم')
+  await chooseFrom(merchant, application.place.zone, zone)
 })
 
 test('the bar at the bottom of a phone is a column on a wide screen, in both directions', async ({ browser }) => {
