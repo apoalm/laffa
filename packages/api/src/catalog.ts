@@ -13,6 +13,8 @@ export type Section = Named & {
   icon: string
   /** Null for a service. */
   isReturnable: boolean | null
+  /** Its merchants can mark an item as needing a prescription. */
+  allowsPrescription: boolean
   isActive: boolean
   position: number
 }
@@ -30,7 +32,7 @@ export function sectionsQuery(client: LaffaClient) {
       const { data } = await send(
         client
           .from('sections')
-          .select('id, name_ar, name_en, kind, color, icon, is_returnable, is_active, position')
+          .select('id, name_ar, name_en, kind, color, icon, is_returnable, allows_prescription, is_active, position')
           .order('position')
           .order('id'),
       )
@@ -41,6 +43,7 @@ export function sectionsQuery(client: LaffaClient) {
         color: row.color,
         icon: row.icon,
         isReturnable: row.is_returnable,
+        allowsPrescription: row.allows_prescription,
         isActive: row.is_active,
         position: row.position,
       }))
@@ -79,6 +82,7 @@ export async function saveSection(client: LaffaClient, section: New<Section>): P
     color: section.color,
     icon: section.icon,
     is_returnable: section.isReturnable,
+    allows_prescription: section.allowsPrescription,
     is_active: section.isActive,
   }
   const request =

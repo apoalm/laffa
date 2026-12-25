@@ -37,11 +37,12 @@ describe('places', () => {
 })
 
 describe('sections and trades', () => {
-  const section = { nameAr: 'كتب', nameEn: 'Books', kind: 'products', color: 'teal', icon: 'book-open', isReturnable: true, isActive: true }
+  const section = { nameAr: 'كتب', nameEn: 'Books', kind: 'products', color: 'teal', icon: 'book-open', isReturnable: true, allowsPrescription: true, isActive: true }
 
   it('gives a service no rule about returns', () => {
     expect(sectionSchema.parse(section).isReturnable).toBe(true)
-    expect(sectionSchema.parse({ ...section, kind: 'service' }).isReturnable).toBeNull()
+    expect(sectionSchema.parse(section).allowsPrescription).toBe(true)
+    expect(sectionSchema.parse({ ...section, kind: 'service' })).toMatchObject({ isReturnable: null, allowsPrescription: false })
   })
 
   it('takes only the four colors and the icons of the list', () => {
