@@ -20,6 +20,11 @@ select format('00000000-0000-4000-9000-00000000000%s', n)::uuid, format('0000000
   s.id, z.center_id, z.id, 'مشويات', '01012345678', 'شارع الجيش'
 from generate_series(3, 4) as n, public.sections as s, public.zones as z
 where s.slug = 'restaurants' and z.name_en = 'test-zone';
+insert into public.store_categories (id, store_id, name)
+select format('00000000-0000-4000-a000-00000000000%s', n)::uuid, format('00000000-0000-4000-9000-00000000000%s', n)::uuid, 'فئة'
+from generate_series(3, 4) as n;
+insert into public.products (store_id, category_id, name, price_cents)
+select c.store_id, c.id, 'صنف', 1000 from public.store_categories as c;
 insert into public.orders (
   id, customer_id, store_id, center_id, zone_id, customer_name, store_name, store_phone, store_address,
   zone_name_ar, zone_name_en, is_returnable, items_original_cents, items_total_cents, delivery_fee_cents

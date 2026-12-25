@@ -66,7 +66,11 @@ select name
 from app_functions
 where schema = 'public'
   and has_function_privilege('anon', oid, 'execute')
-  and name <> all (array['public.phone_status(p_phone text)']);
+  and name <> all (array[
+    'public.phone_status(p_phone text)',
+    'public.quote_cart(p_store_id uuid, p_items jsonb, p_zone_id bigint)',
+    'public.search_products(p_center_id bigint, p_query text)'
+  ]);
 
 -- usage on a sequence allows nextval, which writes to it.
 create temp view anon_writable_relations as
