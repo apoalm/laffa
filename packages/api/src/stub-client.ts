@@ -10,7 +10,7 @@ type Reply = { status?: number; body?: unknown; headers?: Record<string, string>
  * The real supabase-js in front of a network that a test answers. It shows what is really asked of the
  * data API, which a fake of the client could not. `user` is who is signed in on this device.
  */
-export function createStubClient(reply: Reply | ((call: Call) => Reply) = {}, user: string | null = 'user-1') {
+export function createStubClient(reply: Reply | ((call: Call) => Reply | Promise<Reply>) = {}, user: string | null = 'user-1') {
   const calls: Call[] = []
   const client: LaffaClient = createClient<Database>('https://stub.test', 'key', {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -29,7 +29,7 @@ export function createStubClient(reply: Reply | ((call: Call) => Reply) = {}, us
                 : undefined,
         }
         calls.push(call)
-        const { status = 200, body, headers } = typeof reply === 'function' ? reply(call) : reply
+        const { status = 200, body, headers } = await (typeof reply === 'function' ? reply(call) : reply)
         return new Response(body === undefined ? null : JSON.stringify(body), { status, headers })
       },
     },

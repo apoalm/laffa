@@ -68,82 +68,84 @@ export function StoreHours() {
         if (!save.isPending) void submit(event)
       }}
     >
-      <Card className="py-1">
-        <ul className="divide-y divide-sand-200">
-          {days.map(({ weekday, isOpen, opensAt, closesAt }, index) => {
-            const day = nameOf(weekday)
-            const errors = formState.errors.days?.[index]
-            const isWrong = Boolean(errors?.opensAt ?? errors?.closesAt)
-            const time = formatTime(closesAt, locale)
-            const note =
-              !isOpen || !opensAt || !closesAt
-                ? null
-                : opensAt === closesAt
-                  ? t('merchant.store.allDay', { day })
-                  : // Closing at midnight needs no explanation.
-                    closesAt < opensAt && closesAt !== '00:00'
-                    ? t('merchant.store.nextDay', { day, time })
-                    : null
-            return (
-              <li key={weekday} className="py-2">
-                {/* A phone has no room for the times beside the day. */}
-                <div className="grid min-h-12 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 lg:grid-cols-[4.5rem_auto_1fr]">
-                  <p aria-hidden className="text-small font-extrabold">
-                    {day}
-                    {!isOpen && <span className="ms-2 font-normal text-muted-foreground lg:hidden">{t('merchant.store.dayOff')}</span>}
-                  </p>
-                  <Switch
-                    checked={isOpen}
-                    onCheckedChange={(next) =>
-                      setValue(`days.${index}.isOpen`, next, { shouldDirty: true, shouldValidate: formState.isSubmitted })
-                    }
-                    label={t('merchant.store.dayOpen', { day })}
-                  />
-                  {isOpen ? (
-                    <div className="grid grid-cols-2 gap-2 max-lg:col-span-2">
-                      {(['opensAt', 'closesAt'] as const).map((part) => (
-                        <Input
-                          key={part}
-                          type="time"
-                          dir="ltr"
-                          aria-label={t(part === 'opensAt' ? 'merchant.store.opens' : 'merchant.store.closes', { day })}
-                          aria-invalid={errors?.[part] ? true : undefined}
-                          className="min-w-0 px-3"
-                          {...register(`days.${index}.${part}`)}
-                        />
-                      ))}
-                    </div>
+      <fieldset disabled={save.isPending} className="contents">
+        <Card className="py-1">
+          <ul className="divide-y divide-sand-200">
+            {days.map(({ weekday, isOpen, opensAt, closesAt }, index) => {
+              const day = nameOf(weekday)
+              const errors = formState.errors.days?.[index]
+              const isWrong = Boolean(errors?.opensAt ?? errors?.closesAt)
+              const time = formatTime(closesAt, locale)
+              const note =
+                !isOpen || !opensAt || !closesAt
+                  ? null
+                  : opensAt === closesAt
+                    ? t('merchant.store.allDay', { day })
+                    : // Closing at midnight needs no explanation.
+                      closesAt < opensAt && closesAt !== '00:00'
+                      ? t('merchant.store.nextDay', { day, time })
+                      : null
+              return (
+                <li key={weekday} className="py-2">
+                  {/* A phone has no room for the times beside the day. */}
+                  <div className="grid min-h-12 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 lg:grid-cols-[4.5rem_auto_1fr]">
+                    <p aria-hidden className="text-small font-extrabold">
+                      {day}
+                      {!isOpen && <span className="ms-2 font-normal text-muted-foreground lg:hidden">{t('merchant.store.dayOff')}</span>}
+                    </p>
+                    <Switch
+                      checked={isOpen}
+                      onCheckedChange={(next) =>
+                        setValue(`days.${index}.isOpen`, next, { shouldDirty: true, shouldValidate: formState.isSubmitted })
+                      }
+                      label={t('merchant.store.dayOpen', { day })}
+                    />
+                    {isOpen ? (
+                      <div className="grid grid-cols-2 gap-2 max-lg:col-span-2">
+                        {(['opensAt', 'closesAt'] as const).map((part) => (
+                          <Input
+                            key={part}
+                            type="time"
+                            dir="ltr"
+                            aria-label={t(part === 'opensAt' ? 'merchant.store.opens' : 'merchant.store.closes', { day })}
+                            aria-invalid={errors?.[part] ? true : undefined}
+                            className="min-w-0 px-3"
+                            {...register(`days.${index}.${part}`)}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground max-lg:sr-only">{t('merchant.store.dayOff')}</p>
+                    )}
+                  </div>
+                  {isWrong ? (
+                    <FieldError id={`day-${weekday}-error`}>{t('errors.hours_invalid')}</FieldError>
                   ) : (
-                    <p className="text-muted-foreground max-lg:sr-only">{t('merchant.store.dayOff')}</p>
+                    note && <p className="text-hint text-muted-foreground">{note}</p>
                   )}
-                </div>
-                {isWrong ? (
-                  <FieldError id={`day-${weekday}-error`}>{t('errors.hours_invalid')}</FieldError>
-                ) : (
-                  note && <p className="text-hint text-muted-foreground">{note}</p>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        {first && (
-          <Button
-            type="button"
-            variant="ghost"
-            className="px-0 text-small text-orange-700"
-            onClick={() =>
-              setValue(
-                'days',
-                days.map((day) => ({ ...first, weekday: day.weekday })),
-                { shouldDirty: true, shouldValidate: formState.isSubmitted },
+                </li>
               )
-            }
-          >
-            <Copy aria-hidden className="size-4" />
-            {t('merchant.store.copy', { day: nameOf(first.weekday) })}
-          </Button>
-        )}
-      </Card>
+            })}
+          </ul>
+          {first && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="px-0 text-small text-orange-700"
+              onClick={() =>
+                setValue(
+                  'days',
+                  days.map((day) => ({ ...first, weekday: day.weekday })),
+                  { shouldDirty: true, shouldValidate: formState.isSubmitted },
+                )
+              }
+            >
+              <Copy aria-hidden className="size-4" />
+              {t('merchant.store.copy', { day: nameOf(first.weekday) })}
+            </Button>
+          )}
+        </Card>
+      </fieldset>
       <SaveBar pending={save.isPending} />
       {unsaved.sheet}
     </form>

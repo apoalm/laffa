@@ -1,5 +1,5 @@
 import type { Product } from '@laffa/api'
-import { priceText, type productSchema } from '@laffa/shared'
+import { priceText, productSchema, type ProductValues } from '@laffa/shared'
 import type { z } from 'zod'
 
 export type ItemFields = z.input<typeof productSchema>
@@ -42,8 +42,12 @@ export function valuesOf(product: Product | undefined, categoryId: string): Item
   }
 }
 
-/** True if only what is changed outside of the form differs: whether the item is sold out, and its place in the list. */
-export function hasSameForm(a: Product, b: Product): boolean {
-  const form = (product: Product) => JSON.stringify({ ...valuesOf(product, ''), isAvailable: true })
-  return form(a) === form(b)
-}
+/**
+ * What a form saves, to compare two versions of an item. It leaves out what is changed elsewhere, which is whether
+ * the item is sold out, and the ids, which new options get only from the database.
+ */
+export const contentOf = (values: ProductValues) =>
+  JSON.stringify(values, (key, value: unknown) => (key === 'id' || key === 'isAvailable' ? undefined : value))
+
+/** The same for an item as the database has it. */
+export const contentOfProduct = (product: Product) => contentOf(productSchema.parse(valuesOf(product, '')))

@@ -1,13 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MY_STORE_KEY, saveMyName } from '@laffa/api'
 import { accountSchema, formatPhone, type SessionProfile } from '@laffa/shared'
-import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
 import { Field } from '@laffa/ui/components/field'
 import { Input } from '@laffa/ui/components/input'
 import { toast } from '@laffa/ui/components/toaster'
 import { useFieldError } from '@laffa/ui/lib/use-field-error'
-import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
 import { refreshBootstrap } from '@laffa/web-core/lib/bootstrap-client'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQueryClient } from '@tanstack/react-query'
@@ -15,19 +13,10 @@ import { useRouter } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
-import { useUnsaved } from '../../dashboard/use-unsaved'
+import { SignOutButton } from '../../dashboard/sign-out-button'
 import { useChange } from '../../dashboard/use-change'
+import { useUnsaved } from '../../dashboard/use-unsaved'
 import { SAVE_FORM, SaveBar } from './save-bar'
-
-export function SignOutButton() {
-  const { t } = useTranslation()
-  const signOut = useSignOut({ goHome: true })
-  return (
-    <Button type="button" variant="secondary" block loading={signOut.isPending} onClick={() => signOut.mutate()}>
-      {t('account.signOut')}
-    </Button>
-  )
-}
 
 export function Account({ profile }: { profile: SessionProfile }) {
   const { t } = useTranslation()
@@ -63,7 +52,7 @@ export function Account({ profile }: { profile: SessionProfile }) {
     >
       <Card className="flex flex-col gap-4">
         <Field label={t('merchant.items.name')} error={fieldError(formState.errors.name)}>
-          <Input autoComplete="name" {...register('name')} />
+          <Input autoComplete="name" {...register('name')} readOnly={save.isPending} />
         </Field>
         <div>
           <p className="text-small font-semibold">{t('account.phone')}</p>
@@ -74,7 +63,7 @@ export function Account({ profile }: { profile: SessionProfile }) {
         </div>
       </Card>
       <div className="max-lg:hidden">
-        <SignOutButton />
+        <SignOutButton variant="secondary" />
       </div>
       <SaveBar pending={save.isPending} />
       {unsaved.sheet}

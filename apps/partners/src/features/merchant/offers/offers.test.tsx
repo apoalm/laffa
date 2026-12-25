@@ -53,6 +53,7 @@ describe.each(both)('on %s', (_, isWide) => {
   it('lists the offers with what they are and where they stand', async () => {
     await openPage('/merchant/offers')
     await heading('Offers', 1)
+    expect((await findRow('20% off مشويات')).textContent).toMatch(/On$/)
     expect((await findRow('20% off مشويات')).textContent).toContain('OnUntil 31 Dec 2026'.slice(0, 2))
     expect(row('20% off مشويات').textContent).toContain('Until 31 Dec 2026')
     expect(row('EGP\u00A020 off orders over EGP\u00A0200').textContent).toContain('On')
@@ -156,6 +157,21 @@ describe.each(both)('on %s', (_, isWide) => {
     await userEvent.click(within(await screen.findByRole('dialog', { name: 'Delete this offer?' })).getByRole('button', { name: 'Delete offer' }))
     await screen.findByText('Offer deleted.')
     expect(page.path()).toBe('/merchant/offers')
+  })
+
+  it('can be turned off after the price fell below it', async () => {
+    db.tables.offers.push(offer('big', { target: 'product', product_id: 'p1', discount_type: 'amount', percent: null, amount_cents: 15000 }))
+    await openPage('/merchant/offers/big')
+    await waitFor(() => expect(field('Discount amount').value).toBe('150'))
+    await userEvent.click(screen.getByRole('switch', { name: 'The offer is on' }))
+    await press('Save')
+    await screen.findByText('Saved.')
+    expect(db.writes()[0]?.body).toMatchObject({ is_active: false, amount_cents: 15000 })
+    // Any other amount is checked as always.
+    await userEvent.clear(field('Discount amount'))
+    await userEvent.type(field('Discount amount'), '130')
+    await press('Save')
+    await screen.findByText('The discount must be less than the price.')
   })
 
   it('cannot be touched after Laffa stopped it', async () => {

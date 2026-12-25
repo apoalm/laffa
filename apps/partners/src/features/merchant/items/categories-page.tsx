@@ -143,7 +143,6 @@ export function CategoriesPage() {
   return (
     <DashboardPage
       title={t('merchant.categories.title')}
-      isWhole
       onBack={() => void navigate({ to: '/merchant/items' })}
       action={
         <Button variant="secondary" onClick={() => setOpen('new')} className="max-lg:mt-auto max-lg:w-full">

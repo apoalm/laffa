@@ -1,12 +1,11 @@
 import type { SessionProfile } from '@laffa/shared'
-import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
-import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
 import { Link } from '@tanstack/react-router'
 import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Settings, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardPage } from '../../dashboard/page'
+import { SignOutButton } from '../../dashboard/sign-out-button'
 
 const LINKS = [
   { to: '/admin/offers', name: 'offers', icon: BadgePercent },
@@ -17,7 +16,6 @@ const LINKS = [
 /** What has no room in the bar of a phone. */
 export function MorePage({ profile }: { profile: SessionProfile | null }) {
   const { t } = useTranslation()
-  const signOut = useSignOut({ goHome: true })
   return (
     <DashboardPage title={t('admin.nav.more')}>
       <Card className="flex items-center gap-3">
@@ -44,9 +42,7 @@ export function MorePage({ profile }: { profile: SessionProfile | null }) {
           ))}
         </ul>
       </Card>
-      <Button variant="secondary" block loading={signOut.isPending} onClick={() => signOut.mutate()}>
-        {t('account.signOut')}
-      </Button>
+      <SignOutButton variant="secondary" />
     </DashboardPage>
   )
 }

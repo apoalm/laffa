@@ -12,14 +12,17 @@ vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBoot
 vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () => mocks.client.current }))
 
 /** The sound of the browser, as far as the page can tell. */
-const sound = { state: 'suspended', canResume: true, playing: 0, loops: [] as boolean[], isClosed: false }
+const sound = { state: 'suspended', canResume: true, playing: 0, loops: [] as boolean[], isClosed: false, onChange: () => {} }
 class FakeAudio {
   sampleRate = 100
   destination = {}
   get state() {
     return sound.state
   }
-  resume = async () => void (sound.state = sound.canResume ? 'running' : sound.state)
+  addEventListener = (_: string, listener: () => void) => void (sound.onChange = listener)
+  removeEventListener = () => void (sound.onChange = () => {})
+  // A browser that wants a new press does not refuse. It never answers.
+  resume = () => (sound.canResume ? Promise.resolve(void (sound.state = 'running')) : new Promise<void>(() => {}))
   close = async () => {
     sound.isClosed = true
     sound.playing = 0
@@ -62,7 +65,7 @@ beforeAll(() => {
 beforeEach(() => {
   screenSize.isWide = true
   isHidden = false
-  Object.assign(sound, { state: 'suspended', canResume: true, playing: 0, loops: [], isClosed: false })
+  Object.assign(sound, { state: 'suspended', canResume: true, playing: 0, loops: [], isClosed: false, onChange: () => {} })
   Object.assign(lock, { isHeld: false, requests: 0 })
   Object.defineProperty(navigator, 'wakeLock', {
     configurable: true,
@@ -151,9 +154,42 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     sound.state = 'interrupted'
     sound.canResume = false
     await show(false)
-    await screen.findByRole('button', { name: START })
+    await screen.findByRole('button', { name: START }, { timeout: 3000 })
     expect(screen.queryByText('Receiving orders')).toBeNull()
+    // Pressing it says so again, and does not turn forever.
+    await press(START)
+    await waitFor(() => expect(screen.getByRole('button', { name: START }).getAttribute('aria-busy')).toBeNull(), { timeout: 3000 })
   })
+
+  it('notices when the sound is taken away while the page is in sight', async () => {
+    await openPage('/merchant/orders')
+    await start()
+    // A phone call, for example.
+    sound.state = 'interrupted'
+    sound.canResume = false
+    await act(async () => sound.onChange())
+    await screen.findByRole('button', { name: START }, { timeout: 3000 })
+  })
+
+  it('says so too while an order is open', async () => {
+    db.tables.orders.push(order('a', 1042, 'pending'))
+    await openPage('/merchant/orders/a')
+    await screen.findByText('The driver pays you')
+    // After a reload nothing rings yet.
+    await start()
+    await waitFor(() => expect(sound.playing).toBe(1))
+    await change(() => db.tables.orders.push(order('b', 1043, 'pending', { created_at: '2026-12-24T10:05:00Z' })))
+    if (isWide) await findRow('Order #1043')
+    else {
+      const bar = await screen.findByRole('region', { name: 'New order' })
+      expect(bar.textContent).toContain('#1043')
+    }
+    db.state.isDown = true
+    await change(() => {})
+    await screen.findByText('Not connected.', undefined, { timeout: 9000 })
+    // It cannot promise that now.
+    expect(screen.queryByText('Receiving orders')).toBeNull()
+  }, 15_000)
 
   it('goes on by itself if the sound is still allowed after coming back', async () => {
     await openPage('/merchant/orders')

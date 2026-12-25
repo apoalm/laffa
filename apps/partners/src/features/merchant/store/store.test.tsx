@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { bootstrapFor, heading, openPage, press, refuse, resize, screenSize, stubBrowser } from '../../dashboard/test-kit'
-import { createStore } from '../test-kit'
+import { createHold, createStore } from '../test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown }, upload: vi.fn() }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -104,6 +104,28 @@ describe.each(both)('on %s', (_, isWide) => {
     expect(screen.getByText('El Qusiya')).toBeTruthy()
   })
 
+  it('takes nothing more while it saves', async () => {
+    await openPage('/merchant/store/details')
+    await waitFor(() => expect(field('Store name').value).toBe('مشويات التجربة'))
+    await userEvent.type(field('Address'), ' 5')
+    const { hold, release } = createHold()
+    db.state.hold = hold
+    await press('Save')
+    await waitFor(() => expect(field('Address').matches(':disabled')).toBe(true))
+    release()
+    await screen.findByText('Saved.')
+    expect(field('Address').matches(':disabled')).toBe(false)
+  })
+
+  it('can close the store while the menu does not load', async () => {
+    db.store.hours = [thursday]
+    db.state.fails = ['products']
+    await openPage('/merchant/store')
+    await screen.findByText('Open now')
+    await userEvent.click(toggle('The store opens at its hours'))
+    await screen.findByText('Closed now')
+  })
+
   it('still opens if an admin hid the center', async () => {
     db.store.center = null
     db.store.section = null
@@ -189,6 +211,22 @@ describe.each(both)('on %s', (_, isWide) => {
     expect(page.path()).toBe(href)
     await press('Leave without saving')
     await waitFor(() => expect(page.path()).not.toBe(href))
+  })
+
+  it('asks before signing out with something unsaved', async () => {
+    const page = await openPage('/merchant/store/account')
+    await userEvent.type(await screen.findByLabelText('Name'), 'x')
+    // Not before: while the store loads, another one stands in its place.
+    const main = screen.getByRole('main')
+    // A phone has the button on another page only.
+    if (!isWide) return
+    const signOut = vi.spyOn(db.client.auth, 'signOut').mockResolvedValue({ error: null })
+    await userEvent.click(within(main).getByRole('button', { name: 'Sign out' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Leave without saving?' }))
+    expect(signOut).not.toHaveBeenCalled()
+    await userEvent.click(sheet.getByRole('button', { name: 'Leave without saving' }))
+    await waitFor(() => expect(signOut).toHaveBeenCalled())
+    await waitFor(() => expect(page.path()).not.toBe('/merchant/store/account'))
   })
 
   it('offers to sign out', async () => {

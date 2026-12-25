@@ -1,13 +1,13 @@
 import { formatNumber } from '@laffa/shared'
-import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
-import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
 import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link, type LinkProps, useLocation } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { SignOutButton } from './sign-out-button'
 
 export type NavItem = {
   to: LinkProps['to']
@@ -78,7 +78,6 @@ type DashboardFrameProps = {
 /** The bar at the bottom of a phone is the column at the side of a wide screen. */
 export function DashboardFrame({ label, items, person, status, isDetail, children }: DashboardFrameProps) {
   const { t } = useTranslation()
-  const signOut = useSignOut({ goHome: true })
   const Icon = person.icon
   return (
     <div className="lg:flex">
@@ -107,12 +106,11 @@ export function DashboardFrame({ label, items, person, status, isDetail, childre
             </span>
             <LanguageButton />
           </div>
-          <Button variant="ghost" block loading={signOut.isPending} onClick={() => signOut.mutate()}>
-            {t('account.signOut')}
-          </Button>
+          <SignOutButton variant="ghost" />
         </div>
       </div>
-      <div className={cn('min-w-0 flex-1 lg:h-dvh', !isDetail && 'max-lg:pb-14')}>{children}</div>
+      {/* On a phone the page fills what is left of the screen, whatever stands above it. */}
+      <div className={cn('min-w-0 flex-1 max-lg:flex max-lg:min-h-dvh max-lg:flex-col lg:h-dvh', !isDetail && 'max-lg:pb-14')}>{children}</div>
     </div>
   )
 }

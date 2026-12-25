@@ -7,6 +7,8 @@ const NOTES = [
 ]
 const NOTE_SECONDS = 0.2
 const ROUND_SECONDS = 2.5
+/** How long the browser gets to allow the sound. */
+const WAKE_MS = 1000
 
 function drawRound(context: AudioContext): AudioBuffer {
   const rate = context.sampleRate
@@ -28,15 +30,18 @@ function drawRound(context: AudioContext): AudioBuffer {
  * The sound of a new order. The browser itself repeats it: a timer of ours would run once a minute while the
  * tab is hidden. Make it in the handler of a press, since browsers allow a sound only after one.
  */
-export function createAlarm() {
+export function createAlarm({ onChange }: { onChange(): void }) {
   const context = new AudioContext()
+  // The system takes the sound away for a phone call, for example.
+  context.addEventListener('statechange', onChange)
   const round = drawRound(context)
   let source: AudioBufferSourceNode | null = null
   return {
+    isAwake: () => context.state === 'running',
     /** True if it can be heard from now on. */
     async wake(): Promise<boolean> {
-      // It rejects if the browser wants a new press.
-      await context.resume().catch(() => {})
+      // If the browser wants a new press, this never settles.
+      await Promise.race([context.resume().catch(() => {}), new Promise((resolve) => setTimeout(resolve, WAKE_MS))])
       return context.state === 'running'
     },
     ring() {
@@ -53,6 +58,7 @@ export function createAlarm() {
       source = null
     },
     close() {
+      context.removeEventListener('statechange', onChange)
       this.hush()
       void context.close().catch(() => {})
     },

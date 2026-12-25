@@ -62,9 +62,9 @@ function OpenDashboard({ name, children }: { name: string; children: ReactNode }
   const { newOrders } = useReception()
   return (
     <MerchantFrame name={name} waiting={newOrders.length} status={<LivePill />}>
-      <div className="lg:flex lg:h-full lg:flex-col">
+      <div className="flex flex-1 flex-col lg:h-full">
         <ReceptionBar />
-        <div className="lg:min-h-0 lg:flex-1">{children}</div>
+        <div className="flex flex-1 flex-col lg:block lg:min-h-0">{children}</div>
       </div>
     </MerchantFrame>
   )

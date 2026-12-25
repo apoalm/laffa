@@ -82,6 +82,8 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(screen.getByText('Item offers')).toBeTruthy()
     expect(screen.getByText('Order offer')).toBeTruthy()
     expect(screen.getByText('The driver pays you').closest('div[data-pay]')?.textContent).toContain('EGP\u00A0252')
+    for (const { query } of db.reads('orders')) expect(query.select).not.toMatch(/order_contacts|order_payments|customer_id/)
+    expect(db.reads('order_contacts')).toEqual([])
   })
 
   it('accepts with the time it takes, and goes on to the next one', async () => {

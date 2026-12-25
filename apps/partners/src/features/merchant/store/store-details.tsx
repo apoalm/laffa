@@ -89,56 +89,58 @@ export function StoreDetails() {
         if (!isUploading && !save.isPending) void submit(event)
       }}
     >
-      <Card className="flex flex-col gap-4">
-        <StorePhotos
-          store={{ section: store.section, name }}
-          cover={{ path: coverPath, upload: cover }}
-          logo={{ path: logoPath, upload: logo }}
-          error={isWaiting && <FieldError id="photos-error">{t('errors.photo_uploading')}</FieldError>}
-        />
-        <div className={pair}>
-          <Field label={t('application.store.name')} error={fieldError(errors.name)}>
-            <Input autoComplete="off" {...register('name')} />
+      <fieldset disabled={save.isPending} className="contents">
+        <Card className="flex flex-col gap-4">
+          <StorePhotos
+            store={{ section: store.section, name }}
+            cover={{ path: coverPath, upload: cover }}
+            logo={{ path: logoPath, upload: logo }}
+            error={isWaiting && <FieldError id="photos-error">{t('errors.photo_uploading')}</FieldError>}
+          />
+          <div className={pair}>
+            <Field label={t('application.store.name')} error={fieldError(errors.name)}>
+              <Input autoComplete="off" {...register('name')} />
+            </Field>
+            <Field label={t('merchant.items.nameEn')} optionalLabel={t('common.optional')} error={fieldError(errors.nameEn)}>
+              <Input autoComplete="off" {...register('nameEn')} />
+            </Field>
+          </div>
+          <div className={pair}>
+            <Field label={t('merchant.store.description')} optionalLabel={t('common.optional')} error={fieldError(errors.description)}>
+              <Textarea {...register('description')} />
+            </Field>
+            <Field label={t('merchant.store.descriptionEn')} optionalLabel={t('common.optional')} error={fieldError(errors.descriptionEn)}>
+              <Textarea {...register('descriptionEn')} />
+            </Field>
+          </div>
+          <div className={pair}>
+            <Field label={t('application.store.phone')} error={fieldError(errors.phone)}>
+              <Input type="tel" dir="ltr" autoComplete="off" {...register('phone')} />
+            </Field>
+            <Field label={t('application.place.zone')} error={fieldError(errors.zoneId)}>
+              <SelectField
+                value={zoneId}
+                onChange={(next) => setValue('zoneId', next, { shouldDirty: true, shouldValidate: formState.isSubmitted })}
+                options={zones.map((zone) => ({ value: zone.id, label: nameIn(locale, zone) }))}
+                placeholder={t('application.place.zonePick')}
+                title={t('application.place.zone')}
+                closeLabel={t('common.close')}
+              />
+            </Field>
+          </div>
+          <Field label={t('application.place.address')} error={fieldError(errors.address)}>
+            <Input autoComplete="off" {...register('address')} />
           </Field>
-          <Field label={t('merchant.items.nameEn')} optionalLabel={t('common.optional')} error={fieldError(errors.nameEn)}>
-            <Input autoComplete="off" {...register('nameEn')} />
+          <Field
+            label={t('merchant.store.minOrder')}
+            optionalLabel={t('common.optional')}
+            hint={t('merchant.store.minOrderHint')}
+            error={fieldError(errors.minOrder)}
+          >
+            <UnitInput unit={t('common.currency')} {...register('minOrder')} />
           </Field>
-        </div>
-        <div className={pair}>
-          <Field label={t('merchant.store.description')} optionalLabel={t('common.optional')} error={fieldError(errors.description)}>
-            <Textarea {...register('description')} />
-          </Field>
-          <Field label={t('merchant.store.descriptionEn')} optionalLabel={t('common.optional')} error={fieldError(errors.descriptionEn)}>
-            <Textarea {...register('descriptionEn')} />
-          </Field>
-        </div>
-        <div className={pair}>
-          <Field label={t('application.store.phone')} error={fieldError(errors.phone)}>
-            <Input type="tel" dir="ltr" autoComplete="off" {...register('phone')} />
-          </Field>
-          <Field label={t('application.place.zone')} error={fieldError(errors.zoneId)}>
-            <SelectField
-              value={zoneId}
-              onChange={(next) => setValue('zoneId', next, { shouldDirty: true, shouldValidate: formState.isSubmitted })}
-              options={zones.map((zone) => ({ value: zone.id, label: nameIn(locale, zone) }))}
-              placeholder={t('application.place.zonePick')}
-              title={t('application.place.zone')}
-              closeLabel={t('common.close')}
-            />
-          </Field>
-        </div>
-        <Field label={t('application.place.address')} error={fieldError(errors.address)}>
-          <Input autoComplete="off" {...register('address')} />
-        </Field>
-        <Field
-          label={t('merchant.store.minOrder')}
-          optionalLabel={t('common.optional')}
-          hint={t('merchant.store.minOrderHint')}
-          error={fieldError(errors.minOrder)}
-        >
-          <UnitInput unit={t('common.currency')} {...register('minOrder')} />
-        </Field>
-      </Card>
+        </Card>
+      </fieldset>
       <Card>
         <dl className="-mt-2.5">
           {(

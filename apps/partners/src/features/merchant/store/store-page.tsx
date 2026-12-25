@@ -10,9 +10,10 @@ import { useTranslation } from 'react-i18next'
 import { useIsWide } from '../../../lib/use-is-wide'
 import { useNow } from '../../../lib/use-now'
 import { DashboardPage } from '../../dashboard/page'
+import { SignOutButton } from '../../dashboard/sign-out-button'
 import { useMyStore } from '../shell/my-store'
 import { SetupCard, useSetup } from '../shell/setup-card'
-import { Account, SignOutButton } from './account'
+import { Account } from './account'
 import { StoreDetails } from './store-details'
 import { StoreHours } from './store-hours'
 import { StatusCard, statusLine } from './store-status'
@@ -62,6 +63,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
   const navigate = useNavigate()
   const profile = app.useRouteContext({ select: (context) => context.bootstrap.profile })
   const setup = useSetup()
+  const hasHours = useMyStore().hours.length > 0
   const isHome = part === 'home'
 
   // The tabs always have one that is open, and its address stays if the window gets smaller.
@@ -73,7 +75,6 @@ export function StorePage({ part }: { part: Part | 'home' }) {
   return (
     <DashboardPage
       title={isWide || isHome ? t('merchant.nav.store') : t(`merchant.store.${part}`)}
-      isWhole={!isHome}
       onBack={isHome ? undefined : () => void navigate({ to: '/merchant/store' })}
     >
       {isWide && (
@@ -87,7 +88,8 @@ export function StorePage({ part }: { part: Part | 'home' }) {
         />
       )}
       <div key="content" className="flex flex-1 flex-col gap-3 lg:max-w-3xl lg:flex-none lg:gap-4">
-        {showsStatus && setup && (setup.isDone ? <StatusCard /> : <SetupCard steps={setup.steps} />)}
+        {/* Without the menu it is not known what is missing, but a store with hours can always be closed. */}
+        {showsStatus && (setup && !setup.isDone ? <SetupCard steps={setup.steps} /> : hasHours && <StatusCard />)}
         <div key={part} className="flex flex-1 flex-col gap-3 lg:flex-none">
           {part === 'details' && <StoreDetails />}
           {part === 'hours' && <StoreHours />}
@@ -95,7 +97,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
           {isHome && !isWide && (
             <>
               <PartLinks />
-              <SignOutButton />
+              <SignOutButton variant="secondary" />
             </>
           )}
         </div>

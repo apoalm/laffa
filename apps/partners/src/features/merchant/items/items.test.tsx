@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { bootstrapFor, findRow, heading, openPage, press, refuse, resize, row, screenSize, stubBrowser } from '../../dashboard/test-kit'
-import { createStore, ids } from '../test-kit'
+import { createHold, createStore, ids } from '../test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -257,6 +257,41 @@ describe.each(both)('on %s', (_, isWide) => {
       expect(lastWrite()).toMatchObject({ method: 'DELETE', path: 'products', query: { id: 'eq.p1' } })
     })
 
+    it('takes nothing more while it is being saved, and keeps what was saved if it cannot be read again', async () => {
+      await openPage('/merchant/items/p1')
+      await waitFor(() => expect(field('Price').value).toBe('120'))
+      await userEvent.type(field('Price'), '5')
+      db.state.answer = () => {
+        // The connection is gone right after the item was saved.
+        db.state.isDown = true
+        return { body: 'p1' }
+      }
+      const { hold, release } = createHold()
+      db.state.hold = hold
+      await press('Save')
+      await waitFor(() => expect(field('Price').matches(':disabled')).toBe(true))
+      release()
+      await screen.findByText('Saved.', undefined, { timeout: 9000 })
+      expect(field('Price').value).toBe('1205')
+      expect(field('Price').matches(':disabled')).toBe(false)
+      // Saving again works once the connection is back, although the form never saw the new version.
+      Object.assign(kofta(), { price_cents: 120500, updated_at: 'saved' })
+      db.state.isDown = false
+      db.state.answer = null
+      await userEvent.type(field('Name'), ' حلوة')
+      await press('Save')
+      await waitFor(() => expect(db.writes()).toHaveLength(2))
+      expect(saved()).toMatchObject({ p_updated_at: 'saved', p_price_cents: 120500, p_name: 'كفتة حلوة' })
+    }, 20_000)
+
+    it('needs a category first', async () => {
+      db.tables.products.length = 0
+      db.tables.store_categories.length = 0
+      await openPage('/merchant/items/new')
+      await screen.findByText('Start with a category')
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    })
+
     it('moves within its category', async () => {
       db.tables.products.push({ ...kofta(), id: 'p3', name: 'كباب', position: 2 })
       kofta().position = 1
@@ -265,6 +300,12 @@ describe.each(both)('on %s', (_, isWide) => {
       await press('Move كباب up')
       await waitFor(() => expect(lastWrite()).toMatchObject({ path: 'rpc/reorder_menu', body: { p_list: 'products', p_ids: ['p3', 'p1'] } }))
       expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Move كباب up' }).disabled).toBe(true)
+      // The database notes the time of that change too, and the form can still be saved.
+      db.tables.products.find(({ id }) => id === 'p3')!.updated_at = 'after the move'
+      await userEvent.type(field('Price'), '5')
+      await press('Save')
+      await screen.findByText('Saved.')
+      expect(saved().p_updated_at).toBe('after the move')
     })
 
     it('asks before it is left with something unsaved', async () => {

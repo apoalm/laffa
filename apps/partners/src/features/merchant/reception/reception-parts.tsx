@@ -8,6 +8,7 @@ import { BellRing, Volume2, WifiOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useIsWide } from '../../../lib/use-is-wide'
 import { useMyStore } from '../shell/my-store'
 import { useReception } from './reception'
 
@@ -34,7 +35,9 @@ export function StartButton({ className }: { className?: string }) {
 /** Says that new orders will be heard. */
 export function LivePill({ className }: { className?: string }) {
   const { t } = useTranslation()
-  if (!useReception().isReceiving) return null
+  const { isReceiving, isOffline } = useReception()
+  // Without a connection it could not keep the promise.
+  if (!isReceiving || isOffline) return null
   return (
     <p className={cn('flex min-h-11 items-center gap-2 rounded-xl bg-teal-50 px-3 text-small font-semibold text-success', className)}>
       <span aria-hidden className="mx-1 size-2.5 shrink-0 rounded-full bg-teal-500 ring-4 ring-teal-100" />
@@ -78,8 +81,8 @@ export function StartCard() {
 }
 
 /**
- * Above every page but that of the orders, which shows all of it itself: an order that waits, a connection that
- * is gone, or a sound that is off.
+ * An order that waits, a connection that is gone, or a sound that is off. It stands above every page but the list
+ * of the orders, which shows all of it itself. On a phone an open order takes the place of that list.
  */
 export function ReceptionBar() {
   const { t } = useTranslation()
@@ -87,11 +90,13 @@ export function ReceptionBar() {
   const navigate = useNavigate()
   const store = useMyStore()
   const { isReceiving, isOffline, newOrders } = useReception()
-  const isOnOrders = useLocation({ select: ({ pathname }) => pathname.startsWith('/merchant/orders') })
-  const order = newOrders[0]
+  const isWide = useIsWide()
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const isListShown = pathname === '/merchant/orders' || (isWide && pathname.startsWith('/merchant/orders'))
+  const order = newOrders.find(({ id }) => !pathname.endsWith(`/${id}`))
   // A store without hours has no customers yet.
   const mayStart = !isReceiving && store.hours.length > 0
-  if (isOnOrders || (!order && !isOffline && !mayStart)) return null
+  if (isListShown || (!order && !isOffline && !mayStart)) return null
   return (
     <div className="sticky top-0 z-20 mx-auto flex w-full max-w-phone shrink-0 flex-col gap-2 bg-background px-5 pt-3 lg:static lg:mx-0 lg:max-w-none lg:px-6 lg:pt-4">
       {order && (
@@ -119,7 +124,7 @@ export function ReceptionBar() {
         </section>
       )}
       <OfflineNotice />
-      {mayStart && !order && <StartButton className="w-full lg:w-auto lg:self-start" />}
+      {mayStart && <StartButton className="w-full lg:w-auto lg:self-start" />}
     </div>
   )
 }

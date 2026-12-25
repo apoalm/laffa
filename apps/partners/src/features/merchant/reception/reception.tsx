@@ -1,7 +1,7 @@
 import { openOrdersQuery, ORDERS_KEY, type OrderSummary, orderTab, watchOrders } from '@laffa/api'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type Alarm, createAlarm } from './alarm-sound'
 import { useWakeLock } from './use-wake-lock'
@@ -47,17 +47,18 @@ export function ReceptionProvider({ storeId, children }: { storeId: string; chil
     else alarm.current?.hush()
   }, [mustRing])
 
-  // A phone that was locked may have lost the sound. The page must not say then that it receives orders.
+  // A phone that was locked, or that took a call, may have lost the sound. The page must not say then that it
+  // receives orders. While it is hidden nobody reads it, and it asks again when it comes back.
+  const check = useCallback(async () => {
+    if (document.visibilityState !== 'visible' || !alarm.current || alarm.current.isAwake()) return
+    const isAwake = await alarm.current.wake()
+    if (!isAwake) setIsReceiving(false)
+  }, [])
   useEffect(() => {
     if (!isReceiving) return
-    const check = async () => {
-      if (document.visibilityState !== 'visible') return
-      const isAwake = await alarm.current?.wake()
-      if (!isAwake) setIsReceiving(false)
-    }
     document.addEventListener('visibilitychange', check)
     return () => document.removeEventListener('visibilitychange', check)
-  }, [isReceiving])
+  }, [isReceiving, check])
 
   useWakeLock(isReceiving)
 
@@ -75,11 +76,12 @@ export function ReceptionProvider({ storeId, children }: { storeId: string; chil
       isOffline,
       newOrders,
       async start() {
-        alarm.current ??= createAlarm()
-        setIsReceiving(await alarm.current.wake())
+        alarm.current ??= createAlarm({ onChange: () => void check() })
+        const isAwake = await alarm.current.wake()
+        setIsReceiving(isAwake)
       },
     }),
-    [isReceiving, isOffline, newOrders],
+    [isReceiving, isOffline, newOrders, check],
   )
   return <ReceptionContext value={value}>{children}</ReceptionContext>
 }

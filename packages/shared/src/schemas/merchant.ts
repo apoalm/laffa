@@ -120,8 +120,13 @@ export type ProductValues = z.output<typeof productSchema>
 
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
 
-/** `priceOf` finds the price of an item of the store, which an amount has to stay below. */
-export const offerSchema = (priceOf: (productId: string) => number | undefined) =>
+type StoredDiscount = { target: string; product_id: string | null; amount_cents: number | null; min_order_cents: number | null }
+
+/**
+ * `priceOf` finds the price of an item of the store, which an amount has to stay below. The discount that is stored
+ * already may be above it, if the price fell since: that must not keep the merchant from ending the offer.
+ */
+export const offerSchema = (priceOf: (productId: string) => number | undefined, stored?: StoredDiscount) =>
   z
     .object({
       target: z.enum(['product', 'category', 'store', 'order']),
@@ -154,7 +159,12 @@ export const offerSchema = (priceOf: (productId: string) => number | undefined) 
       if (!isPercent && amount === null) refuse(ctx, ['amount'], 'price_invalid')
       if (target === 'order' && minimum === null) refuse(ctx, ['minOrder'], 'price_invalid')
       const most = target === 'order' ? minimum : target === 'product' ? priceOf(offer.productId ?? '') : null
-      if (amount !== null && most && amount >= most) refuse(ctx, ['amount'], 'discount_too_big')
+      const isStored =
+        stored?.target === target &&
+        stored.amount_cents === amount &&
+        stored.min_order_cents === minimum &&
+        (target !== 'product' || stored.product_id === offer.productId)
+      if (amount !== null && most && amount >= most && !isStored) refuse(ctx, ['amount'], 'discount_too_big')
 
       if (!isDay(offer.from)) refuse(ctx, ['from'], 'date_invalid')
       if (!isDay(offer.to)) refuse(ctx, ['to'], 'date_invalid')

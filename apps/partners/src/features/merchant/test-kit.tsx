@@ -24,6 +24,13 @@ export const order = (id: string, number: number, status: string, more: object =
   ...more,
 })
 
+/** Something to wait for, and what ends the waiting. */
+export function createHold() {
+  let release = () => {}
+  const hold = new Promise<void>((resolve) => (release = resolve))
+  return { hold, release: () => release() }
+}
+
 export function createStore() {
   const store = {
     id: ids.store, name: 'مشويات التجربة', name_en: null, description: null, description_en: null, phone: '01000000001',
@@ -47,6 +54,10 @@ export function createStore() {
     answer: null as ((path: string) => Reply | undefined) | null,
     /** Every read fails. */
     isDown: false,
+    /** Writes wait for it, as on a slow line. */
+    hold: null as Promise<void> | null,
+    /** Reads of these tables fail. */
+    fails: [] as string[],
   }
   const isOpen = (row: Row) =>
     ['pending', 'accepted', 'driver_assigned', 'picked_up'].includes(String(row.status)) ||
@@ -96,8 +107,9 @@ export function createStore() {
     return { body: { id: id ?? 'new' } }
   }
 
-  const stub = createStubClient(({ method, path, query, body }) => {
-    if (method === 'GET') return state.isDown ? { status: 500, body: {} } : read(path, query)
+  const stub = createStubClient(async ({ method, path, query, body }) => {
+    if (method === 'GET') return state.isDown || state.fails.includes(path) ? { status: 500, body: {} } : read(path, query)
+    if (state.hold) await state.hold
     return state.answer?.(path) ?? write(method, path, query, body as Record<string, unknown>)
   })
   /** Calls the listeners of realtime, as when an order changes. */

@@ -10,5 +10,7 @@ export function getBrowserClient(config: SupabaseConfig): LaffaClient {
   return createBrowserClient<Database>(config.url, config.publishableKey, {
     cookieOptions: authCookie(config),
     global: { fetch: limitedFetch },
+    // A hidden tab runs its timers once a minute, which is too late to keep the connection alive. A worker is not slowed.
+    realtime: { worker: typeof Worker !== 'undefined' },
   })
 }

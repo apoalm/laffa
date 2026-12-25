@@ -38,6 +38,25 @@ export function AvailableSwitch({ product }: { product: Pick<ProductSummary, 'id
   )
 }
 
+/** An item always belongs to a category, so that comes first. */
+export function FirstCategory() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return (
+    <EmptyState
+      icon={ListOrdered}
+      title={t('merchant.categories.first')}
+      description={t('merchant.categories.firstHint')}
+      action={
+        <Button onClick={() => void navigate({ to: '/merchant/categories' })}>
+          <Plus aria-hidden />
+          {t('merchant.categories.add')}
+        </Button>
+      }
+    />
+  )
+}
+
 type ItemRowProps = { product: ProductSummary; offers: Offer[]; now: number; filter: ItemFilter }
 
 function ItemRow({ product, offers, now, filter }: ItemRowProps) {
@@ -134,17 +153,7 @@ export function ItemsPage({ filter, detail }: { filter: ItemFilter; detail: Reac
   ) : !categories.data || !products.data ? (
     <Loading />
   ) : !hasCategories ? (
-    <EmptyState
-      icon={ListOrdered}
-      title={t('merchant.categories.first')}
-      description={t('merchant.categories.firstHint')}
-      action={
-        <Button onClick={() => void navigate({ to: '/merchant/categories' })}>
-          <Plus aria-hidden />
-          {t('merchant.categories.add')}
-        </Button>
-      }
-    />
+    <FirstCategory />
   ) : isEmpty ? (
     <EmptyState icon={UtensilsCrossed} title={t('merchant.items.empty')} description={t('merchant.items.emptyHint')} />
   ) : parts.length === 0 ? (

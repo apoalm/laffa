@@ -124,7 +124,7 @@ function OfferForm({ offer, onClose }: { offer?: Offer; onClose(): void }) {
   const { data: categories = [] } = useQuery(categoriesQuery(client, store.id))
   const { data: products } = useQuery(productsQuery(client, store.id))
 
-  const schema = useMemo(() => offerSchema((id) => products?.find((product) => product.id === id)?.priceCents), [products])
+  const schema = useMemo(() => offerSchema((id) => products?.find((product) => product.id === id)?.priceCents, offer), [products, offer])
   const [defaultValues] = useState(() => valuesOf(offer))
   const { control, register, setValue, getValues, reset, handleSubmit, formState } = useForm<Fields, unknown, OfferValues>({
     resolver: zodResolver(schema),
@@ -163,7 +163,7 @@ function OfferForm({ offer, onClose }: { offer?: Offer; onClose(): void }) {
   return (
     <Detail
       title={offer ? offerName(t, locale, offer, targetName(offer)) : t('merchant.offers.new')}
-      badge={<Switch checked={isActive} onCheckedChange={(next) => set('isActive', next)} label={t('merchant.offers.active')} />}
+      badge={<Switch checked={isActive} onCheckedChange={(next) => set('isActive', next)} label={t('merchant.offers.active')} pending={save.isPending} />}
       footer={
         <div className="flex gap-3">
           <Button type="submit" form={formId} loading={save.isPending} className="flex-1">
@@ -192,121 +192,123 @@ function OfferForm({ offer, onClose }: { offer?: Offer; onClose(): void }) {
           if (!save.isPending) void submit(event)
         }}
       >
-        <DetailPart>
-          <div className="flex flex-col gap-4">
-            <Labelled label={t('merchant.offers.on')}>
-              <ChoiceRow
-                look="segmented"
-                label={t('merchant.offers.on')}
-                value={target}
-                options={TARGETS.map((value) => ({ value, label: t(`merchant.offers.targets.${value}`) }))}
-                onChange={(next) => set('target', next)}
-                className="overflow-x-auto [&>button]:px-2"
+        <fieldset disabled={save.isPending} className="contents">
+          <DetailPart>
+            <div className="flex flex-col gap-4">
+              <Labelled label={t('merchant.offers.on')}>
+                <ChoiceRow
+                  look="segmented"
+                  label={t('merchant.offers.on')}
+                  value={target}
+                  options={TARGETS.map((value) => ({ value, label: t(`merchant.offers.targets.${value}`) }))}
+                  onChange={(next) => set('target', next)}
+                  className="overflow-x-auto [&>button]:px-2"
+                />
+              </Labelled>
+              {target === 'product' && (
+                <Field label={t('merchant.offers.product')} error={fieldError(errors.productId)}>
+                  <SelectField
+                    value={values.productId}
+                    onChange={(next) => set('productId', next)}
+                    options={(products ?? []).map((product) => ({ value: product.id, label: product.name }))}
+                    placeholder={t('merchant.offers.productPick')}
+                    title={t('merchant.offers.product')}
+                    closeLabel={t('common.close')}
+                  />
+                </Field>
+              )}
+              {target === 'category' && (
+                <Field label={t('merchant.items.category')} error={fieldError(errors.categoryId)}>
+                  <SelectField
+                    value={values.categoryId}
+                    onChange={(next) => set('categoryId', next)}
+                    options={categories.map((category) => ({ value: category.id, label: category.name }))}
+                    placeholder={t('merchant.items.categoryPick')}
+                    title={t('merchant.items.category')}
+                    closeLabel={t('common.close')}
+                  />
+                </Field>
+              )}
+              {target === 'order' && (
+                <Field label={t('merchant.offers.minOrder')} error={fieldError(errors.minOrder)}>
+                  <UnitInput unit={t('common.currency')} {...register('minOrder')} />
+                </Field>
+              )}
+              <div className="grid gap-4 lg:grid-cols-2">
+                {hasKinds && (
+                  <Labelled label={t('merchant.offers.kind')}>
+                    <ChoiceRow
+                      look="segmented"
+                      label={t('merchant.offers.kind')}
+                      value={kind}
+                      options={KINDS.map((value) => ({ value, label: t(`merchant.offers.${value}`) }))}
+                      onChange={(next) => set('kind', next)}
+                    />
+                  </Labelled>
+                )}
+                {isPercent ? (
+                  <Field key="percent" label={t('merchant.offers.percentLabel')} error={fieldError(errors.percent)}>
+                    <UnitInput unit="%" inputMode="numeric" {...register('percent')} />
+                  </Field>
+                ) : (
+                  <Field key="amount" label={t('merchant.offers.amountLabel')} error={fieldError(errors.amount)}>
+                    <UnitInput unit={t('common.currency')} {...register('amount')} />
+                  </Field>
+                )}
+              </div>
+              <OfferPreview
+                draft={{
+                  target,
+                  productId: values.productId,
+                  categoryId: values.categoryId,
+                  isPercent,
+                  percent: values.percent ?? '',
+                  amount: values.amount ?? '',
+                  minOrder: values.minOrder ?? '',
+                }}
+                products={products ?? []}
               />
-            </Labelled>
-            {target === 'product' && (
-              <Field label={t('merchant.offers.product')} error={fieldError(errors.productId)}>
-                <SelectField
-                  value={values.productId}
-                  onChange={(next) => set('productId', next)}
-                  options={(products ?? []).map((product) => ({ value: product.id, label: product.name }))}
-                  placeholder={t('merchant.offers.productPick')}
-                  title={t('merchant.offers.product')}
-                  closeLabel={t('common.close')}
-                />
-              </Field>
-            )}
-            {target === 'category' && (
-              <Field label={t('merchant.items.category')} error={fieldError(errors.categoryId)}>
-                <SelectField
-                  value={values.categoryId}
-                  onChange={(next) => set('categoryId', next)}
-                  options={categories.map((category) => ({ value: category.id, label: category.name }))}
-                  placeholder={t('merchant.items.categoryPick')}
-                  title={t('merchant.items.category')}
-                  closeLabel={t('common.close')}
-                />
-              </Field>
-            )}
-            {target === 'order' && (
-              <Field label={t('merchant.offers.minOrder')} error={fieldError(errors.minOrder)}>
-                <UnitInput unit={t('common.currency')} {...register('minOrder')} />
-              </Field>
-            )}
-            <div className="grid gap-4 lg:grid-cols-2">
-              {hasKinds && (
-                <Labelled label={t('merchant.offers.kind')}>
-                  <ChoiceRow
-                    look="segmented"
-                    label={t('merchant.offers.kind')}
-                    value={kind}
-                    options={KINDS.map((value) => ({ value, label: t(`merchant.offers.${value}`) }))}
-                    onChange={(next) => set('kind', next)}
-                  />
-                </Labelled>
-              )}
-              {isPercent ? (
-                <Field key="percent" label={t('merchant.offers.percentLabel')} error={fieldError(errors.percent)}>
-                  <UnitInput unit="%" inputMode="numeric" {...register('percent')} />
+            </div>
+          </DetailPart>
+          <DetailPart>
+            <div className="flex flex-col gap-4">
+              <div className="grid grid-cols-2 gap-4 max-[22.5rem]:grid-cols-1">
+                <Field label={t('merchant.offers.from')} error={fieldError(errors.from)}>
+                  <Input type="date" dir="ltr" className="min-w-0 px-3" {...register('from')} />
                 </Field>
-              ) : (
-                <Field key="amount" label={t('merchant.offers.amountLabel')} error={fieldError(errors.amount)}>
-                  <UnitInput unit={t('common.currency')} {...register('amount')} />
+                <Field label={t('merchant.offers.to')} error={fieldError(errors.to)}>
+                  <Input type="date" dir="ltr" className="min-w-0 px-3" {...register('to')} />
                 </Field>
+              </div>
+              <SwitchRow
+                label={t('merchant.offers.sometimes')}
+                hint={t('merchant.offers.sometimesHint')}
+                checked={isSometimes}
+                onChange={(next) => set('isSometimes', next)}
+              />
+              {isSometimes && (
+                <>
+                  <Labelled label={t('merchant.offers.days')} error={errors.days && t('errors.choice_required')}>
+                    <DayPicker
+                      label={t('merchant.offers.days')}
+                      days={WEEK.map((day) => ({ value: day, short: t(`daysShort.${day}`), name: t(`days.${day}`) }))}
+                      value={values.days ?? []}
+                      onChange={(next) => set('days', next)}
+                    />
+                  </Labelled>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label={t('merchant.offers.fromTime')} error={fieldError(errors.fromTime)}>
+                      <Input type="time" dir="ltr" className="min-w-0 px-3" {...register('fromTime')} />
+                    </Field>
+                    <Field label={t('merchant.offers.toTime')} error={fieldError(errors.toTime)}>
+                      <Input type="time" dir="ltr" className="min-w-0 px-3" {...register('toTime')} />
+                    </Field>
+                  </div>
+                </>
               )}
             </div>
-            <OfferPreview
-              draft={{
-                target,
-                productId: values.productId,
-                categoryId: values.categoryId,
-                isPercent,
-                percent: values.percent ?? '',
-                amount: values.amount ?? '',
-                minOrder: values.minOrder ?? '',
-              }}
-              products={products ?? []}
-            />
-          </div>
-        </DetailPart>
-        <DetailPart>
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4 max-[22.5rem]:grid-cols-1">
-              <Field label={t('merchant.offers.from')} error={fieldError(errors.from)}>
-                <Input type="date" dir="ltr" className="min-w-0 px-3" {...register('from')} />
-              </Field>
-              <Field label={t('merchant.offers.to')} error={fieldError(errors.to)}>
-                <Input type="date" dir="ltr" className="min-w-0 px-3" {...register('to')} />
-              </Field>
-            </div>
-            <SwitchRow
-              label={t('merchant.offers.sometimes')}
-              hint={t('merchant.offers.sometimesHint')}
-              checked={isSometimes}
-              onChange={(next) => set('isSometimes', next)}
-            />
-            {isSometimes && (
-              <>
-                <Labelled label={t('merchant.offers.days')} error={errors.days && t('errors.choice_required')}>
-                  <DayPicker
-                    label={t('merchant.offers.days')}
-                    days={WEEK.map((day) => ({ value: day, short: t(`daysShort.${day}`), name: t(`days.${day}`) }))}
-                    value={values.days ?? []}
-                    onChange={(next) => set('days', next)}
-                  />
-                </Labelled>
-                <div className="grid grid-cols-2 gap-4">
-                  <Field label={t('merchant.offers.fromTime')} error={fieldError(errors.fromTime)}>
-                    <Input type="time" dir="ltr" className="min-w-0 px-3" {...register('fromTime')} />
-                  </Field>
-                  <Field label={t('merchant.offers.toTime')} error={fieldError(errors.toTime)}>
-                    <Input type="time" dir="ltr" className="min-w-0 px-3" {...register('toTime')} />
-                  </Field>
-                </div>
-              </>
-            )}
-          </div>
-        </DetailPart>
+          </DetailPart>
+        </fieldset>
       </form>
       {unsaved.sheet}
     </Detail>
