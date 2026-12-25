@@ -8,10 +8,10 @@ const names = { nameAr: 'كتب', nameEn: 'Books' }
 const raw = { name_ar: 'كتب', name_en: 'Books' }
 
 it('reads sections and trades in their order', async () => {
-  const section = { id: 1, ...raw, kind: 'products', color: 'teal', icon: 'book-open', is_returnable: true, allows_prescription: true, is_active: true, position: 1 }
+  const section = { id: 1, slug: 'books', ...raw, kind: 'products', color: 'teal', icon: 'book-open', is_returnable: true, allows_prescription: true, is_active: true, position: 1 }
   const sections = createStubClient({ body: [section] })
   await expect(new QueryClient().fetchQuery(sectionsQuery(sections.client))).resolves.toEqual([
-    { id: 1, ...names, kind: 'products', color: 'teal', icon: 'book-open', isReturnable: true, allowsPrescription: true, isActive: true, position: 1 },
+    { id: 1, slug: 'books', ...names, kind: 'products', color: 'teal', icon: 'book-open', isReturnable: true, allowsPrescription: true, isActive: true, position: 1 },
   ])
   const trades = createStubClient({ body: [{ id: 2, ...raw, icon: 'leaf', is_active: false, position: 1 }] })
   await expect(new QueryClient().fetchQuery(tradesQuery(trades.client))).resolves.toEqual([

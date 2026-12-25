@@ -8,6 +8,8 @@ type Enums = Database['public']['Enums']
 
 export type Section = Named & {
   id: number
+  /** Its name in a link. The database makes it once. */
+  slug: string
   kind: Enums['section_kind']
   color: Enums['brand_color']
   icon: string
@@ -32,12 +34,13 @@ export function sectionsQuery(client: LaffaClient) {
       const { data } = await send(
         client
           .from('sections')
-          .select('id, name_ar, name_en, kind, color, icon, is_returnable, allows_prescription, is_active, position')
+          .select('id, slug, name_ar, name_en, kind, color, icon, is_returnable, allows_prescription, is_active, position')
           .order('position')
           .order('id'),
       )
       return (data ?? []).map((row) => ({
         id: row.id,
+        slug: row.slug,
         ...toNames(row),
         kind: row.kind,
         color: row.color,
@@ -75,7 +78,7 @@ type New<T> = Omit<T, 'id'> & { id?: number }
 // Without an id a row is new, and gets the position. A row that exists keeps its own.
 
 /** The kind counts only for a new section: stores depend on it. Returns the id. */
-export async function saveSection(client: LaffaClient, section: New<Section>): Promise<number> {
+export async function saveSection(client: LaffaClient, section: New<Omit<Section, 'slug'>>): Promise<number> {
   const table = client.from('sections')
   const row = {
     ...toNameRow(section),
