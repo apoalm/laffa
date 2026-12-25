@@ -100,6 +100,7 @@ supabase/         # migrations, seed, functions
 - أي جدول أو function جديدة محتاجة `grant` صريح في الـ migration، لأن الصلاحيات الافتراضية مقفولة، حتى على `service_role`.
 - أي جدول جديد الزائر بيقراه، أو الـ client بيكتب فيه مباشرة، يتضاف في قوايم `supabase/tests/00_guards.test.sql`.
 - عمود للأدمن على جدول شريك بيعدّل فيه بيتغير بـ function بس، لأن الاتنين نفس الـ Postgres role. وجزء من صف مينفعش طرف يشوفه = جدول لوحده.
+- أي كتابة مباشرة من الـ client على جدول لازم ترجّع الصف: `sendOne(client.from(…).update(…).select('id').single())`. الـ RLS مبيرفضش التعديل، بيرجّع 0 صفوف من غير خطأ، فالشاشة هتقول "اتحفظ" وهي متحفظتش.
 - أي عمود فيه صورة: FK على `media(path)` + trigger `private.check_media`.
 - أي function بتخصم من محفظة تقفل صف `profiles` بتاع صاحبها (`for update`) قبل ما تقرا الرصيد.
 - **bunny.net:** الرفع **من خلال Edge Function بس** (`upload-media`)، والـ AccessKey ميتحطش في أي frontend أبدًا. منطقتين: عامة (صور المحلات والأصناف) وخاصة (البطايق، والروشتات، وصور التحويلات والشكاوى) بـ Token Authentication ولينكات موقّعة بتخلص. والداتابيز بتخزن الـ path بس، مش اللينك كامل.
