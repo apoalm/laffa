@@ -34,6 +34,31 @@ using (
   and exists (select 1 from public.store_categories as c where c.id = category_id and not c.is_hidden)
 );
 
+-- the rows of the other tables follow their item or category, which the policies above hide from customers.
+
+alter policy "anyone reads option groups of public stores" on public.product_option_groups
+using (
+  store_id in (select private.public_store_ids())
+  and exists (select 1 from public.products as p where p.id = product_id)
+);
+
+alter policy "anyone reads options of public stores" on public.product_options
+using (
+  store_id in (select private.public_store_ids())
+  and exists (select 1 from public.product_option_groups as g where g.id = group_id)
+);
+
+alter policy "anyone reads running offers of public stores" on public.offers
+using (
+  is_active
+  and stopped_at is null
+  and now() >= starts_at
+  and now() < ends_at
+  and store_id in (select private.public_store_ids())
+  and (product_id is null or exists (select 1 from public.products as p where p.id = product_id))
+  and (category_id is null or exists (select 1 from public.store_categories as c where c.id = category_id))
+);
+
 create function public.search_products(p_center_id bigint, p_query text)
 returns setof public.products
 language sql
