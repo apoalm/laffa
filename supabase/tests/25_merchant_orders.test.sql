@@ -169,7 +169,7 @@ reset role;
 -- realtime
 
 select results_eq(
-  $$select format('%s.%s', schemaname, tablename) from pg_publication_tables where pubname = 'supabase_realtime'$$,
+  $$select format('%s.%s', schemaname, tablename) collate "default" from pg_publication_tables where pubname = 'supabase_realtime'$$,
   array['public.orders'], 'realtime sends changes of orders only'
 );
 
