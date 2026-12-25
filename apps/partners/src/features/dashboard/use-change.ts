@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
  * A write of an admin. It is pending until what it changed is read again, so a switch does not jump back
  * in between. Pass `quiet` if the form itself says what went wrong.
  */
-export function useChange<T>(queryKey: QueryKey, change: (value: T) => Promise<unknown>, { quiet }: { quiet?: boolean } = {}) {
+export function useChange<T, Result>(queryKey: QueryKey, change: (value: T) => Promise<Result>, { quiet }: { quiet?: boolean } = {}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   return useMutation({

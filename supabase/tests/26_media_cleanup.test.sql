@@ -68,7 +68,7 @@ set local role service_role;
 select is((select count(*)::integer from public.take_unused_media()), 3, 'they stay on the list until bunny.net deleted them');
 select is((select count(*)::integer from public.take_unused_media(2)), 2, 'a call can take fewer');
 select ok(
-  exists (select 1 from public.take_unused_media(1) as t where t.path = 'old'), 'those that failed more often wait behind the others'
+  exists (select 1 from public.take_unused_media(1) as t where t.path = 'old-private'), 'those that failed more often wait behind the others'
 );
 select lives_ok($$select public.finish_media_deletions(array['old', 'old-private'])$$, 'two of them are gone');
 select results_eq('select path from public.take_unused_media()', array['never-arrived'], 'the third one is still to be done');
