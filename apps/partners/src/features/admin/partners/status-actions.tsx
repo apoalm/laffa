@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { partnerName } from './partner-detail'
-import { isOutdated } from './use-review'
+import { isOutdated, useIsOpen } from './use-review'
 
 /** Stops an approved partner from working, or lets them work again. */
 export function StatusActions({ partner }: { partner: Partner }) {
@@ -18,6 +18,7 @@ export function StatusActions({ partner }: { partner: Partner }) {
   const client = useSupabase()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const isOpen = useIsOpen(partner.id)
   const [isAsking, setIsAsking] = useState(false)
   const name = partnerName(partner)
   const isActive = partner.status === 'active'
@@ -28,12 +29,14 @@ export function StatusActions({ partner }: { partner: Partner }) {
       setIsAsking(false)
       toast.success(t(isActive ? 'admin.partners.suspended' : 'admin.partners.restored', { name }))
       // The partner stays open, in the tab where they are now.
-      await navigate({
-        to: '/admin/partners/$partnerId',
-        params: { partnerId: partner.id },
-        search: { tab: isActive ? 'suspended' : 'active' },
-        replace: true,
-      })
+      if (isOpen()) {
+        await navigate({
+          to: '/admin/partners/$partnerId',
+          params: { partnerId: partner.id },
+          search: { tab: isActive ? 'suspended' : 'active' },
+          replace: true,
+        })
+      }
       // Until this is done, the button would offer the same change again.
       await queryClient.invalidateQueries({ queryKey: PARTNERS_KEY })
     },

@@ -9,10 +9,12 @@ export function toLatinDigits(input: string): string {
 // Spaces, separators and the invisible direction marks that come with pasted numbers.
 const PHONE_NOISE = /[\s().\-\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g
 
+/** A number with Latin digits, and without anything that is only there to be read. */
+export const plainPhone = (input: string) => toLatinDigits(input).replace(PHONE_NOISE, '')
+
 /** Returns the E.164 form of an Egyptian mobile number, or null if it is not one. */
 export function normalizeEgyptPhone(input: string): string | null {
-  const national = toLatinDigits(input)
-    .replace(PHONE_NOISE, '')
+  const national = plainPhone(input)
     // The country code may come without a plus, as Supabase returns it.
     .replace(/^(\+20|0020|20(?=\d{10}$))/, '')
     .replace(/^0/, '')

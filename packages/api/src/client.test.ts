@@ -30,6 +30,12 @@ describe('sendOne', () => {
     await expect(sendOne(Promise.resolve(denied))).rejects.toMatchObject({ code: 'not_allowed' })
   })
 
+  it('says that the session is over, and not that something is not allowed', async () => {
+    // What the database answers to the anon key, which supabase-js sends without a session.
+    const guest = { data: null, error: { code: '42501', message: 'permission denied' }, status: 401 }
+    await expect(sendOne(Promise.resolve(guest))).rejects.toMatchObject({ code: 'not_authenticated' })
+  })
+
   it('keeps every other failure', async () => {
     const raised = { data: null, error: { code: 'P0001', message: 'network' }, status: 400 }
     await expect(sendOne(Promise.resolve(raised))).rejects.toMatchObject({ code: 'network' })

@@ -2,13 +2,15 @@ import { myApplicationQuery, placesQuery, sectionsQuery, tradesQuery } from '@la
 import type { PartnerRole, SessionProfile } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { PageHeader } from '@laffa/ui/components/page-header'
+import { refreshSession } from '@laffa/web-core/auth/session'
 import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
 import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { Page } from '@laffa/web-core/components/page'
 import { SupportButton } from '@laffa/web-core/components/support-button'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
-import { useQueries } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from '@tanstack/react-router'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '../../components/load-failed'
@@ -44,10 +46,22 @@ export function ApplicationPage({ profile, supportPhone }: ApplicationPageProps)
   const [application, places, sections, trades] = useQueries({
     queries: [myApplicationQuery(client, profile.id), placesQuery(client), sectionsQuery(client), tradesQuery(client)],
   })
-  if (application.data?.isWaiting) return <ReviewPage />
+
+  // An active account has no application to read any more, so an answer that is gone means an approval. It must
+  // not look like somebody who never sent anything.
+  const [hasWaited, setHasWaited] = useState(false)
+  if (application.data?.isWaiting && !hasWaited) setHasWaited(true)
+  const isApproved = hasWaited && application.data === null
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  useEffect(() => {
+    if (isApproved) void refreshSession(queryClient).then(() => router.invalidate())
+  }, [isApproved, queryClient, router])
+  if (application.data?.isWaiting || isApproved) return <ReviewPage />
 
   const queries = [application, places, sections, trades]
-  const failed = queries.find((query) => query.isError)
+  // A refresh that fails behind the form changes nothing: it would take the form away, and stop its uploads.
+  const failed = queries.find((query) => query.isError && query.data === undefined)
   if (failed) {
     const retry = () => void Promise.all(queries.filter((query) => query.isError).map((query) => query.refetch()))
     return (

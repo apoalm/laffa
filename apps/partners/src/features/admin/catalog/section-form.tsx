@@ -17,6 +17,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
+import { showFirstError } from '../../../lib/show-first-error'
 import { useIsWide } from '../../../lib/use-is-wide'
 import { Labelled, SwitchRow } from '../form-parts'
 import { ListItem } from '../list-item'
@@ -41,6 +42,7 @@ function SectionForm({ section, sections, onClose }: SectionFormProps) {
   const navigate = useNavigate()
   const formId = useId()
   const { control, register, setValue, handleSubmit, formState } = useForm<Fields, unknown, Values>({
+    shouldFocusError: false,
     resolver: zodResolver(sectionSchema),
     defaultValues: {
       nameAr: section?.nameAr ?? '',
@@ -61,7 +63,7 @@ function SectionForm({ section, sections, onClose }: SectionFormProps) {
   const save = useChange(SECTIONS_KEY, (values: Values) =>
     saveSection(client, { ...values, id: section?.id, position: section?.position ?? nextPosition(sections) }),
   )
-  const submit = handleSubmit((values) =>
+  const submit = handleSubmit((values) => {
     save.mutate(values, {
       onSuccess(id) {
         toast.success(t('common.saved'))
@@ -70,8 +72,8 @@ function SectionForm({ section, sections, onClose }: SectionFormProps) {
           ? navigate({ to: '/admin/sections/$sectionId', params: { sectionId: String(id) }, replace: true })
           : navigate({ to: '/admin/sections', replace: true }))
       },
-    }),
-  )
+    })
+  }, showFirstError)
 
   const kindBadge = section && <Badge variant="rx">{t(`admin.sections.kind.${section.kind}`)}</Badge>
   return (

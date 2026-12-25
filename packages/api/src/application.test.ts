@@ -24,7 +24,7 @@ describe('myApplicationQuery', () => {
         photoPath: 'craftsman_photo/1.webp',
       },
     })
-    expect(calls).toMatchObject([{ method: 'POST', path: 'rpc/my_partner_application' }])
+    expect(calls).toMatchObject([{ method: 'GET', path: 'rpc/my_partner_application' }])
   })
 
   it('knows a rejected one from one that waits', async () => {

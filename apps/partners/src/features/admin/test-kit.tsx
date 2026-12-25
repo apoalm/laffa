@@ -19,6 +19,7 @@ export const screenSize = { isWide: true }
 /** What jsdom does not have. */
 export function stubBrowser() {
   window.scrollTo = () => {}
+  Element.prototype.scrollIntoView = () => {}
   window.matchMedia = ((query: string) => ({
     matches: query.includes('min-width') && screenSize.isWide, media: query, addEventListener() {}, removeEventListener() {},
   })) as never

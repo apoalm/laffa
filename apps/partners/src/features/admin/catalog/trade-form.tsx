@@ -13,6 +13,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
+import { showFirstError } from '../../../lib/show-first-error'
 import { useIsWide } from '../../../lib/use-is-wide'
 import { Labelled, SwitchRow } from '../form-parts'
 import { ListItem } from '../list-item'
@@ -34,6 +35,7 @@ function TradeForm({ trade, trades, onClose }: { trade?: Trade; trades: Trade[];
   const navigate = useNavigate()
   const formId = useId()
   const { control, register, setValue, handleSubmit, formState } = useForm<Fields, unknown, Values>({
+    shouldFocusError: false,
     resolver: zodResolver(tradeSchema),
     defaultValues: {
       nameAr: trade?.nameAr ?? '',
@@ -48,7 +50,7 @@ function TradeForm({ trade, trades, onClose }: { trade?: Trade; trades: Trade[];
   const save = useChange(TRADES_KEY, (values: Values) =>
     saveTrade(client, { ...values, id: trade?.id, position: trade?.position ?? nextPosition(trades) }),
   )
-  const submit = handleSubmit((values) =>
+  const submit = handleSubmit((values) => {
     save.mutate(values, {
       onSuccess(id) {
         toast.success(t('common.saved'))
@@ -57,8 +59,8 @@ function TradeForm({ trade, trades, onClose }: { trade?: Trade; trades: Trade[];
           ? navigate({ to: '/admin/trades/$tradeId', params: { tradeId: String(id) }, replace: true })
           : navigate({ to: '/admin/trades', replace: true }))
       },
-    }),
-  )
+    })
+  }, showFirstError)
 
   return (
     <Detail

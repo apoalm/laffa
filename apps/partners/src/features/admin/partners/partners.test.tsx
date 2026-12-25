@@ -388,6 +388,23 @@ describe('approving', () => {
     await heading('Grill House', 2)
   })
 
+  it('never takes the admin away from somebody they opened meanwhile', async () => {
+    let answer: (reply: unknown) => void = () => {}
+    const client = mocks.client.current as { rpc: unknown }
+    client.rpc = () => new Promise((resolve) => (answer = resolve))
+    const page = await open('/admin/partners/p-1')
+    await heading('Mohamed', 2)
+    await press('Approve')
+    await userEvent.click(row('Ali'))
+    await heading('Ali', 2)
+    await press('Reject')
+    await userEvent.type(await screen.findByLabelText('Reason'), 'A reason')
+    await act(async () => answer({ data: null, error: null, status: 204 }))
+    await screen.findByText('You approved Mohamed.')
+    expect(page.path()).toBe('/admin/partners/p-3')
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Reason').value).toBe('A reason')
+  })
+
   it('shows what somebody else has decided meanwhile', async () => {
     server.review = () => {
       server.people[0]!.status = 'active'

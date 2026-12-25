@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { parseCount, parsePercent, parsePrice } from '../amounts'
 import type { AppErrorCode } from '../errors'
-import { toLatinDigits } from '../phone'
+import { plainPhone } from '../phone'
 
 // Issue messages are error codes, so the UI translates a single vocabulary.
 export const code = (value: AppErrorCode) => ({ error: value })
@@ -41,5 +41,5 @@ export const optional = <T extends z.ZodType>(schema: T) =>
 /** A mobile, a land line or a short number, as the database takes it. */
 export const servicePhone = z
   .string(code('store_phone_invalid'))
-  .transform((value) => toLatinDigits(value).replace(/[\s().-]/g, ''))
+  .transform(plainPhone)
   .pipe(z.string().regex(/^\+?[0-9]{3,15}$/, code('store_phone_invalid')))

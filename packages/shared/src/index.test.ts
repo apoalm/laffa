@@ -50,6 +50,7 @@ describe('package entry', () => {
       'passwordSchema',
       'phoneFormSchema',
       'phoneSchema',
+      'plainPhone',
       'priceText',
       'publicImageUrl',
       'registrationFormSchema',

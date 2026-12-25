@@ -33,6 +33,11 @@ describe('applicationSchema', () => {
     })
   })
 
+  it('takes a phone number that was pasted with invisible marks', () => {
+    const pasted = applicationSchema('merchant').parse({ ...store, storePhone: '\u200E(088) 234\u00A05678\u202C' })
+    expect(pasted.storePhone).toBe('0882345678')
+  })
+
   it('asks a driver for a center and three photos, and nothing else', () => {
     expect(applicationSchema('driver').parse({ ...store, ...photos })).toEqual({ centerId: 1, ...photos })
     expect(errors('driver', { centerId: 1, frontPath: 'id_card/1.webp' })).toEqual({

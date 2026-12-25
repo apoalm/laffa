@@ -13,8 +13,9 @@ export type SentApplication = {
 /** The generated type says that every column has a value. A role fills only its own. */
 type Loose<T> = { [K in keyof T]: T[K] | null }
 
+// As a GET, because supabase-js sends only those again when the connection fails.
 async function fetchMyApplication(client: LaffaClient): Promise<SentApplication | null> {
-  const { data } = await send(client.rpc('my_partner_application'))
+  const { data } = await send(client.rpc('my_partner_application', {}, { get: true }))
   const row: Loose<(typeof data)[number]> | undefined = data?.[0]
   if (!row) return null
   const values = {

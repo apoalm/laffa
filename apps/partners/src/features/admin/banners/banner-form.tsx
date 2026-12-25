@@ -37,6 +37,7 @@ import type { z } from 'zod'
 import { UploadPhotoField } from '../../../components/upload-photo-field'
 import { usePhotoUpload } from '../../../components/use-photo-upload'
 import { imageUrl } from '../../../env'
+import { showFirstError } from '../../../lib/show-first-error'
 import { useIsWide } from '../../../lib/use-is-wide'
 import { Labelled, SwitchRow } from '../form-parts'
 import { ListItem } from '../list-item'
@@ -110,6 +111,7 @@ function BannerForm({ banner, banners, onClose }: { banner?: Banner; banners: Ba
   const [defaultValues] = useState(() => valuesOf(banner, Date.now()))
   const { control, register, setValue, setFocus, handleSubmit, formState } = useForm<Fields, unknown, Values>({
     resolver: zodResolver(bannerSchema),
+    shouldFocusError: false,
     defaultValues,
   })
   const { errors } = formState
@@ -142,12 +144,12 @@ function BannerForm({ banner, banners, onClose }: { banner?: Banner; banners: Ba
             : navigate({ to: '/admin/banners', replace: true }))
         },
       }),
-    (invalid) => {
+    (invalid, event) => {
       // What is missing may be in the language that is not open.
       const wrong = (language: Locale) => PARTS.map(({ part }) => `${part}${ENDINGS[language]}` as const).find((name) => invalid[name])
       const other = tab === 'ar' ? 'en' : 'ar'
       const hidden = !wrong(tab) && wrong(other)
-      if (!hidden) return
+      if (!hidden) return showFirstError(invalid, event)
       flushSync(() => setTab(other))
       setFocus(hidden)
     },

@@ -29,6 +29,7 @@ import { useTranslation } from 'react-i18next'
 
 import { FormCard } from '../../components/form-card'
 import { usePhotoUpload } from '../../components/use-photo-upload'
+import { showFirstError } from '../../lib/show-first-error'
 import { type ApplicationValues, clearDraft, readDraft, saveDraft } from './application-draft'
 import { PhotoField } from './photo-field'
 
@@ -65,11 +66,16 @@ export function ApplicationForm({ userId, role, sent, choices, supportPhone, chi
   const router = useRouter()
   const [formError, setFormError] = useState<AppErrorCode | null>(null)
 
-  // A draft is newer than what was sent.
-  const [defaultValues] = useState((): ApplicationValues => ({ ...sent?.values, ...readDraft(userId, role) }))
+  const [defaultValues] = useState((): ApplicationValues => {
+    // A draft is newer than what was sent, and it is the whole form: what is missing in it was taken away.
+    const start = readDraft(userId, role) ?? sent?.values ?? {}
+    // A trade that was hidden since is not on the page, so nobody could take it away there.
+    return { ...start, tradeIds: start.tradeIds?.filter((id) => choices.trades.some((trade) => trade.id === id)) }
+  })
   const form = useForm<ApplicationValues, unknown, Application>({
     resolver: useMemo(() => zodResolver(applicationSchema(role)), [role]),
     defaultValues,
+    shouldFocusError: false,
   })
   const { control, setValue, setError, clearErrors } = form
   const { errors } = form.formState
@@ -146,7 +152,7 @@ export function ApplicationForm({ userId, role, sent, choices, supportPhone, chi
   })
   const isUploading = [front, back, selfie].some(({ status }) => status === 'running')
 
-  const submit = form.handleSubmit((application) => send.mutate(application))
+  const submit = form.handleSubmit((application) => send.mutate(application), showFirstError)
 
   const centerField = (
     <Field label={t('application.center.label')} error={fieldError(errors.centerId)}>

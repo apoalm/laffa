@@ -71,6 +71,8 @@ async function choose(label: string, option: string) {
   await press(label)
   await userEvent.click(within(await screen.findByRole('dialog')).getByText(option))
 }
+/** What the browser says when the tab is seen again, also after its camera. */
+const returnToTab = () => act(async () => void window.dispatchEvent(new Event('visibilitychange')))
 const photo = (label: string) => screen.getByLabelText<HTMLInputElement>(new RegExp(`^${label}`))
 const pick = (label: string, name = 'photo.jpg') => userEvent.upload(photo(label), new File([name], name, { type: 'image/jpeg' }))
 const sent = (path: string) => calls.filter((call) => call.path === path).map((call) => call.body)
@@ -78,6 +80,7 @@ const SUBMIT = 'rpc/submit_partner_application'
 
 beforeAll(() => {
   window.scrollTo = () => {}
+  Element.prototype.scrollIntoView = () => {}
   URL.createObjectURL = () => 'blob:preview'
   URL.revokeObjectURL = () => {}
   vi.stubGlobal('ResizeObserver', class {
@@ -124,6 +127,22 @@ describe('which page a partner gets', () => {
     server.application = [SENT]
     await open('driver')
     await heading('Your account is under review')
+  })
+
+  it('stays the waiting page until the dashboard, when the approval comes while the tab was away', async () => {
+    server.application = [SENT]
+    await open('driver')
+    await heading('Your account is under review')
+    // An active account has no application to read any more.
+    server.application = []
+    mocks.getBootstrap.mockResolvedValue(account('driver', 'active'))
+    const form = vi.fn()
+    const watch = new MutationObserver(() => screen.queryByRole('button', { name: 'Send for review' }) && form())
+    watch.observe(document, { childList: true, subtree: true })
+    await returnToTab()
+    await heading('Driver dashboard')
+    watch.disconnect()
+    expect(form).not.toHaveBeenCalled()
   })
 
   it('is the filled form with the reason after a rejection', async () => {
@@ -282,6 +301,38 @@ describe('a phone that closes the page', () => {
     expect(screen.getAllByText('Uploaded')).toHaveLength(1)
   })
 
+  it('keeps the form and the running upload when a refresh behind it fails', async () => {
+    await openDriver()
+    let arrive!: () => void
+    const functions = { invoke: () => new Promise((resolve) => (arrive = () => resolve({ data: { path: 'id_card/9.webp' }, error: null }))) }
+    Object.defineProperty(mocks.client.current, 'functions', { configurable: true, get: () => functions })
+    await pick('Front of the ID card')
+    server.places = () => ({ status: 500, body: {} })
+    const before = calls.length
+    await returnToTab()
+    await waitFor(() => expect(calls.filter((call) => call.path === 'governorates').length).toBeGreaterThan(1))
+    expect(calls.length).toBeGreaterThan(before)
+    await act(async () => arrive())
+    await screen.findByText('Uploaded')
+    expect(screen.queryByText('We couldn’t load this.')).toBeNull()
+  })
+
+  it('does not bring back a photo that was taken away after a rejection', async () => {
+    server.application = [REJECTED]
+    await open('driver', 'rejected')
+    await heading('Your work details')
+    expect(screen.getAllByText('Uploaded')).toHaveLength(3)
+    await press('Remove Front of the ID card')
+    await waitFor(() => expect(screen.getAllByText('Uploaded')).toHaveLength(2))
+    cleanup()
+    await open('driver', 'rejected')
+    await heading('Your work details')
+    expect(screen.getAllByText('Uploaded')).toHaveLength(2)
+    await press('Send again')
+    await screen.findByText('Upload the required photos.')
+    expect(sent(SUBMIT)).toEqual([])
+  })
+
   it('keeps nothing after sending or signing out', async () => {
     await open('merchant')
     await heading('Your store details')
@@ -337,4 +388,26 @@ it('lets somebody who chose the wrong work change it before sending', async () =
   await heading('Your work details')
   expect(sent('rpc/change_partner_role')).toEqual([{ p_role: 'driver' }])
   expect(screen.queryByLabelText('Store name')).toBeNull()
+})
+
+describe('a craftsman', () => {
+  it('who was rejected can send again after one of the trades is gone', async () => {
+    server.application = [{ ...REJECTED, trade_ids: [4, 99], photo_path: 'craftsman_photo/p.webp' }]
+    await open('craftsman', 'rejected')
+    await heading('Your work details')
+    await press('Send again')
+    await waitFor(() => expect(sent(SUBMIT)).toHaveLength(1))
+    expect(sent(SUBMIT)[0]).toMatchObject({ p_trade_ids: [4] })
+  })
+
+  it('who forgot the trade is taken to it, and not left at the button', async () => {
+    const seen: string[] = []
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this.textContent ?? '')
+    }
+    await open('craftsman')
+    await heading('Your work details')
+    await press('Send for review')
+    await waitFor(() => expect(seen).toEqual(['Choose at least one trade.']))
+  })
 })

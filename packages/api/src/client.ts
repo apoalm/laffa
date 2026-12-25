@@ -100,6 +100,8 @@ export async function sendOne<T>(request: PromiseLike<{ data: T; error: unknown;
     const { data } = await send(request)
     return data as NonNullable<T>
   } catch (error) {
+    // Without a session the database refuses with the same code.
+    if (error instanceof AppError && error.code === 'not_authenticated') throw error
     const code = error instanceof AppError ? supabaseCodeOf(error.cause) : undefined
     if (code === 'PGRST116' || code === '42501') throw new AppError('not_allowed', { cause: error })
     throw error
