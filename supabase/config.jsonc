@@ -10,8 +10,8 @@
   "db": {
     // Must match the hosted project.
     "major_version": 17,
-    // seed.sql is for laffa-dev and CI. On a hosted project it runs only with `db push --include-seed`.
-    "seed": { "enabled": true }
+    // For laffa-dev and CI. On a hosted project they run only with `db push --include-seed`, and each of them once.
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql", "./test-orders.sql"] }
   },
 
   "functions": {

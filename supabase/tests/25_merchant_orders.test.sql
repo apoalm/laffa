@@ -182,7 +182,7 @@ select results_eq(
   array['public.orders'], 'realtime sends changes of orders only'
 );
 
--- the functions of seed.sql
+-- the functions of test-orders.sql
 
 select ok(
   not has_function_privilege('authenticated', 'public.create_test_order(text, text)', 'execute')

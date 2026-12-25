@@ -1,7 +1,7 @@
 // Orders for trying out the dashboard of a merchant, before customers can order:
 //   pnpm order:test new <merchant phone> <customer phone>
 //   pnpm order:test move <number> <status> [driver phone]
-// It needs the functions of supabase/seed.sql, so it cannot work on laffa-prod.
+// It needs the functions of supabase/test-orders.sql, so it cannot work on laffa-prod.
 // Reads SUPABASE_URL and SUPABASE_SECRET_KEY from .env.admin. Never print the key.
 
 const PHONE = /^\+201[0125]\d{8}$/
