@@ -243,5 +243,15 @@
     "4": "الخميس",
     "5": "الجمعة",
     "6": "السبت"
+  },
+  "time": {
+    "night": "{{time}} بالليل",
+    "dawn": "{{time}} الفجر",
+    "morning": "{{time}} الصبح",
+    "noon": "{{time}} الضهر",
+    "afternoon": "{{time}} العصر",
+    "midnight": "12 بالليل",
+    "tomorrow": "بكرة {{time}}",
+    "onDay": "{{day}} {{time}}"
   }
 }

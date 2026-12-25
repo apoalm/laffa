@@ -231,5 +231,15 @@
     "4": "Thu",
     "5": "Fri",
     "6": "Sat"
+  },
+  "time": {
+    "night": "{{time}}",
+    "dawn": "{{time}}",
+    "morning": "{{time}}",
+    "noon": "{{time}}",
+    "afternoon": "{{time}}",
+    "midnight": "midnight",
+    "tomorrow": "tomorrow at {{time}}",
+    "onDay": "{{day}} at {{time}}"
   }
 }
