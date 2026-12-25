@@ -95,7 +95,7 @@ select lives_ok(
 );
 reset role;
 select results_eq(
-  $$select decrypted_secret from vault.decrypted_secrets where name = 'media_cleanup_url'$$, array['https://b.test'], 'the last one counts'
+  $$select decrypted_secret collate "default" from vault.decrypted_secrets where name = 'media_cleanup_url'$$, array['https://b.test'], 'the last one counts'
 );
 select results_eq(
   $$select schedule, command from cron.job where jobname = 'delete-unused-media'$$,
