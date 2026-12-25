@@ -1,7 +1,7 @@
 -- a customer places an order and cancels it. 28_cart_prices has the prices themselves.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(68);
+select plan(65);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
