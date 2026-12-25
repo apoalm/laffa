@@ -86,9 +86,11 @@ export function StoreHours() {
                     : null
             return (
               <li key={weekday} className="py-2">
-                <div className="grid min-h-12 grid-cols-[4.5rem_auto_1fr] items-center gap-3">
+                {/* A phone has no room for the times beside the day. */}
+                <div className="grid min-h-12 grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 lg:grid-cols-[4.5rem_auto_1fr]">
                   <p aria-hidden className="text-small font-extrabold">
                     {day}
+                    {!isOpen && <span className="ms-2 font-normal text-muted-foreground lg:hidden">{t('merchant.store.dayOff')}</span>}
                   </p>
                   <Switch
                     checked={isOpen}
@@ -98,7 +100,7 @@ export function StoreHours() {
                     label={t('merchant.store.dayOpen', { day })}
                   />
                   {isOpen ? (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2 max-lg:col-span-2">
                       {(['opensAt', 'closesAt'] as const).map((part) => (
                         <Input
                           key={part}
@@ -106,13 +108,13 @@ export function StoreHours() {
                           dir="ltr"
                           aria-label={t(part === 'opensAt' ? 'merchant.store.opens' : 'merchant.store.closes', { day })}
                           aria-invalid={errors?.[part] ? true : undefined}
-                          className="min-w-0 px-2 text-small"
+                          className="min-w-0 px-3"
                           {...register(`days.${index}.${part}`)}
                         />
                       ))}
                     </div>
                   ) : (
-                    <p className="text-muted-foreground">{t('merchant.store.dayOff')}</p>
+                    <p className="text-muted-foreground max-lg:sr-only">{t('merchant.store.dayOff')}</p>
                   )}
                 </div>
                 {isWrong ? (

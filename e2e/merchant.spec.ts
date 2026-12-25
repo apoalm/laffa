@@ -289,8 +289,8 @@ for (const locale of ['ar', 'en'] as const) {
           if (clientWidth >= 1024 && scrollHeight > innerHeight) found.push(`the whole page scrolls by ${scrollHeight - innerHeight}px`)
           for (const control of document.querySelectorAll<HTMLElement>('main button, main a, main input:not([type=file]), main [role=switch]')) {
             const box = control.getBoundingClientRect()
-            // Chips are in a row that scrolls sideways.
-            if (box.width < 2 || control.closest('[role=radiogroup]')) continue
+            // Chips are in a row that scrolls sideways, and Radix keeps an input that nobody sees for each switch.
+            if (box.width < 2 || control.closest('[aria-hidden=true]') || control.closest('[role=radiogroup]')) continue
             if (box.left < -1 || box.right > clientWidth + 1) found.push(`outside: ${control.getAttribute('aria-label') ?? control.textContent}`)
           }
           return found

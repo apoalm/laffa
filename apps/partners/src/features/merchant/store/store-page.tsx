@@ -73,6 +73,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
   return (
     <DashboardPage
       title={isWide || isHome ? t('merchant.nav.store') : t(`merchant.store.${part}`)}
+      isWhole={!isHome}
       onBack={isHome ? undefined : () => void navigate({ to: '/merchant/store' })}
     >
       {isWide && (

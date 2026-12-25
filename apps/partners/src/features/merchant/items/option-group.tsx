@@ -53,7 +53,7 @@ export function OptionGroup({ index, control, register, onChange, onDelete }: Op
           const message = fieldError(wrong?.name ?? wrong?.price ?? wrong?.nameEn)
           return (
             <li key={option.key}>
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,7rem)_auto_auto] items-center gap-2">
+              <div className="grid grid-cols-[minmax(0,1fr)_5.25rem_auto_auto] items-center gap-1.5 lg:grid-cols-[minmax(0,1fr)_7rem_auto_auto] lg:gap-2">
                 <Input
                   autoComplete="off"
                   aria-label={t('merchant.items.optionName')}
@@ -65,7 +65,7 @@ export function OptionGroup({ index, control, register, onChange, onDelete }: Op
                   unit={isByWeight ? '' : unit}
                   aria-label={t('merchant.items.optionPrice')}
                   aria-invalid={wrong?.price ? true : undefined}
-                  className="min-w-0 pe-2 [&>input]:px-3"
+                  className="min-w-0 pe-2 [&>input]:ps-3 [&>input]:pe-1"
                   {...register(`${path}.price`)}
                 />
                 <Controller
