@@ -8,7 +8,13 @@ set search_path = ''
 as $$
   -- names like abd el rahman are one name in two words.
   select case when words[1] = 'عبد' and words[2] is not null then words[1] || ' ' || words[2] else words[1] end
-  from (select regexp_split_to_array(private.trim_whitespace(p_name), '\s+') as words) as split;
+  from (
+    -- the same spaces as private.trim_whitespace. what \s means depends on the locale of the server.
+    select regexp_split_to_array(
+      private.trim_whitespace(p_name),
+      E'[\t\n\u000B\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+'
+    ) as words
+  ) as split;
 $$;
 
 create function public.review_order(p_order_id uuid, p_store_stars integer, p_comment text, p_driver_stars integer default null)

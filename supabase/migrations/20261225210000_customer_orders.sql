@@ -42,6 +42,10 @@ begin
   if found then
     return new_id;
   end if;
+  -- an admin may have suspended the account while this waited.
+  if customer.status <> 'active' or customer.role <> 'customer' then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
 
   if (
     select count(*) from public.orders as o where o.customer_id = customer.id and o.status = 'pending'
@@ -77,44 +81,50 @@ begin
     raise exception 'text_too_long' using errcode = 'P0001';
   end if;
 
-  insert into public.orders (
-    customer_id, request_id, store_id, center_id, zone_id, customer_name, store_name, store_name_en, store_phone, store_address,
-    zone_name_ar, zone_name_en, is_returnable, items_original_cents, items_discount_cents, offer_id, offer_discount_cents,
-    items_total_cents, delivery_fee_cents, delivery_minutes, note
-  )
-  select
-    customer.id, p_request_id, s.id, s.center_id, z.id, customer.full_name, s.name, s.name_en, s.phone, s.address,
-    z.name_ar, z.name_en, sec.is_returnable, (quote ->> 'items_original_cents')::integer, (quote ->> 'items_discount_cents')::integer,
-    (quote ->> 'order_offer_id')::uuid, (quote ->> 'offer_discount_cents')::integer,
-    (quote ->> 'items_total_cents')::integer, (quote ->> 'delivery_fee_cents')::integer, z.delivery_minutes, clean_note
-  from public.stores as s
-  join public.sections as sec on sec.id = s.section_id
-  join public.zones as z on z.id = address.zone_id
-  where s.id = p_store_id
-  returning id into new_id;
-
-  insert into public.order_payments (order_id, gross_cents, cash_due_cents) values (new_id, p_total_cents, p_total_cents);
-
-  insert into public.order_contacts (order_id, phone, address_label, street, landmark, floor, latitude, longitude)
-  values (
-    new_id, address.phone, address.label, address.street, address.landmark, address.floor, address.latitude, address.longitude
-  );
-
-  insert into public.order_items (
-    order_id, product_id, name, name_en, sale_unit, pieces, grams, unit_original_cents, unit_price_cents, options, offer_id,
-    line_total_cents, position
-  )
-  select
-    new_id, l.product_id, l.name, l.name_en, l.sale_unit, l.pieces, l.grams, l.unit_original_cents, l.unit_price_cents, l.options, l.offer_id,
-    l.total_cents, l.position
-  from rows from (
-    jsonb_to_recordset(quote -> 'lines') as (
-      product_id uuid, name text, name_en text, sale_unit public.sale_unit, pieces integer, grams integer, unit_original_cents integer,
-      unit_price_cents integer, options jsonb, offer_id uuid, total_cents integer
+  begin
+    insert into public.orders (
+      customer_id, request_id, store_id, center_id, zone_id, customer_name, store_name, store_name_en, store_phone, store_address,
+      zone_name_ar, zone_name_en, is_returnable, items_original_cents, items_discount_cents, offer_id, offer_discount_cents,
+      items_total_cents, delivery_fee_cents, delivery_minutes, note
     )
-  ) with ordinality as l (
-    product_id, name, name_en, sale_unit, pieces, grams, unit_original_cents, unit_price_cents, options, offer_id, total_cents, position
-  );
+    select
+      customer.id, p_request_id, s.id, s.center_id, z.id, customer.full_name, s.name, s.name_en, s.phone, s.address,
+      z.name_ar, z.name_en, sec.is_returnable, (quote ->> 'items_original_cents')::integer, (quote ->> 'items_discount_cents')::integer,
+      (quote ->> 'order_offer_id')::uuid, (quote ->> 'offer_discount_cents')::integer,
+      (quote ->> 'items_total_cents')::integer, (quote ->> 'delivery_fee_cents')::integer, z.delivery_minutes, clean_note
+    from public.stores as s
+    join public.sections as sec on sec.id = s.section_id
+    join public.zones as z on z.id = address.zone_id
+    where s.id = p_store_id
+    returning id into new_id;
+
+    insert into public.order_payments (order_id, gross_cents, cash_due_cents) values (new_id, p_total_cents, p_total_cents);
+
+    insert into public.order_contacts (order_id, phone, address_label, street, landmark, floor, latitude, longitude)
+    values (
+      new_id, address.phone, address.label, address.street, address.landmark, address.floor, address.latitude, address.longitude
+    );
+
+    insert into public.order_items (
+      order_id, product_id, name, name_en, sale_unit, pieces, grams, unit_original_cents, unit_price_cents, options, offer_id,
+      line_total_cents, position
+    )
+    select
+      new_id, l.product_id, l.name, l.name_en, l.sale_unit, l.pieces, l.grams, l.unit_original_cents, l.unit_price_cents, l.options, l.offer_id,
+      l.total_cents, l.position
+    from rows from (
+      jsonb_to_recordset(quote -> 'lines') as (
+        product_id uuid, name text, name_en text, sale_unit public.sale_unit, pieces integer, grams integer, unit_original_cents integer,
+        unit_price_cents integer, options jsonb, offer_id uuid, total_cents integer
+      )
+    ) with ordinality as l (
+      product_id, name, name_en, sale_unit, pieces, grams, unit_original_cents, unit_price_cents, options, offer_id, total_cents, position
+    );
+  exception
+    -- the merchant deleted an item or an offer since the price was worked out.
+    when foreign_key_violation then
+      raise exception 'cart_changed' using errcode = 'P0001';
+  end;
 
   return new_id;
 end;
