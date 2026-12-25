@@ -7,11 +7,14 @@ import type { RouterContext } from '@laffa/web-core/site'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { readPlace } from '../features/place/place-cookie'
 import { createAppI18n } from '../lib/i18n'
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context }) => ({
     bootstrap: await context.queryClient.ensureQueryData(bootstrapQuery),
+    place: readPlace(),
+    renderedAt: Date.now(),
   }),
   head: ({ match }) => rootHead(createAppI18n, match.context.bootstrap?.locale),
   shellComponent: Shell,

@@ -1,8 +1,8 @@
 import { useQuery, type UseQueryOptions } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
-import { LoadFailed } from '../../components/load-failed'
-import { Loading } from '../../components/loading'
+import { LoadFailed } from '@laffa/web-core/components/load-failed'
+import { Loading } from '@laffa/web-core/components/loading'
 import { Detail } from './detail'
 
 type ListItemProps<T, Key extends readonly unknown[]> = {

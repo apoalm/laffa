@@ -11,8 +11,8 @@ import { BadgePercent, type LucideIcon, Plus, ReceiptText, Store, Tag, UtensilsC
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { LoadFailed } from '../../../components/load-failed'
-import { Loading } from '../../../components/loading'
+import { LoadFailed } from '@laffa/web-core/components/load-failed'
+import { Loading } from '@laffa/web-core/components/loading'
 import { useIsWide } from '../../../lib/use-is-wide'
 import { useNow } from '../../../lib/use-now'
 import { Split } from '../../dashboard/split'

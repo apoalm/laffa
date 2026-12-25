@@ -9,16 +9,19 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as TownRouteRouteImport } from './routes/_town/route'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as CartRouteImport } from './routes/cart'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OrdersRouteImport } from './routes/orders'
 import { Route as SuspendedRouteImport } from './routes/suspended'
+import { Route as TownRouteImport } from './routes/town'
 import { Route as WrongAppRouteImport } from './routes/wrong-app'
+import { Route as TownIndexRouteImport } from './routes/_town/index'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const TownRouteRoute = TownRouteRouteImport.update({
+  id: '/_town',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountRoute = AccountRouteImport.update({
@@ -26,9 +29,19 @@ const AccountRoute = AccountRouteImport.update({
   path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrdersRoute = OrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuspendedRoute = SuspendedRouteImport.update({
@@ -36,10 +49,20 @@ const SuspendedRoute = SuspendedRouteImport.update({
   path: '/suspended',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TownRoute = TownRouteImport.update({
+  id: '/town',
+  path: '/town',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WrongAppRoute = WrongAppRouteImport.update({
   id: '/wrong-app',
   path: '/wrong-app',
   getParentRoute: () => rootRouteImport,
+} as any)
+const TownIndexRoute = TownIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TownRouteRoute,
 } as any)
 const DevUiRoute = DevUiRouteImport.update({
   id: '/dev/ui',
@@ -48,62 +71,96 @@ const DevUiRoute = DevUiRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof TownIndexRoute
   '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
   '/login': typeof LoginRoute
+  '/orders': typeof OrdersRoute
   '/suspended': typeof SuspendedRoute
+  '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/dev/ui': typeof DevUiRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
   '/login': typeof LoginRoute
+  '/orders': typeof OrdersRoute
   '/suspended': typeof SuspendedRoute
+  '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/dev/ui': typeof DevUiRoute
+  '/': typeof TownIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_town': typeof TownRouteRouteWithChildren
   '/account': typeof AccountRoute
+  '/cart': typeof CartRoute
   '/login': typeof LoginRoute
+  '/orders': typeof OrdersRoute
   '/suspended': typeof SuspendedRoute
+  '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/dev/ui': typeof DevUiRoute
+  '/_town/': typeof TownIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/account' | '/login' | '/suspended' | '/wrong-app' | '/dev/ui'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/account' | '/login' | '/suspended' | '/wrong-app' | '/dev/ui'
-  id:
-    | '__root__'
     | '/'
     | '/account'
+    | '/cart'
     | '/login'
+    | '/orders'
     | '/suspended'
+    | '/town'
     | '/wrong-app'
     | '/dev/ui'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/account'
+    | '/cart'
+    | '/login'
+    | '/orders'
+    | '/suspended'
+    | '/town'
+    | '/wrong-app'
+    | '/dev/ui'
+    | '/'
+  id:
+    | '__root__'
+    | '/_town'
+    | '/account'
+    | '/cart'
+    | '/login'
+    | '/orders'
+    | '/suspended'
+    | '/town'
+    | '/wrong-app'
+    | '/dev/ui'
+    | '/_town/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  TownRouteRoute: typeof TownRouteRouteWithChildren
   AccountRoute: typeof AccountRoute
+  CartRoute: typeof CartRoute
   LoginRoute: typeof LoginRoute
+  OrdersRoute: typeof OrdersRoute
   SuspendedRoute: typeof SuspendedRoute
+  TownRoute: typeof TownRoute
   WrongAppRoute: typeof WrongAppRoute
   DevUiRoute: typeof DevUiRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_town': {
+      id: '/_town'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof TownRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account': {
@@ -113,11 +170,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orders': {
+      id: '/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof OrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/suspended': {
@@ -127,12 +198,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuspendedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/town': {
+      id: '/town'
+      path: '/town'
+      fullPath: '/town'
+      preLoaderRoute: typeof TownRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wrong-app': {
       id: '/wrong-app'
       path: '/wrong-app'
       fullPath: '/wrong-app'
       preLoaderRoute: typeof WrongAppRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_town/': {
+      id: '/_town/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof TownIndexRouteImport
+      parentRoute: typeof TownRouteRoute
     }
     '/dev/ui': {
       id: '/dev/ui'
@@ -144,11 +229,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface TownRouteRouteChildren {
+  TownIndexRoute: typeof TownIndexRoute
+}
+
+const TownRouteRouteChildren: TownRouteRouteChildren = {
+  TownIndexRoute: TownIndexRoute,
+}
+
+const TownRouteRouteWithChildren = TownRouteRoute._addFileChildren(
+  TownRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  TownRouteRoute: TownRouteRouteWithChildren,
   AccountRoute: AccountRoute,
+  CartRoute: CartRoute,
   LoginRoute: LoginRoute,
+  OrdersRoute: OrdersRoute,
   SuspendedRoute: SuspendedRoute,
+  TownRoute: TownRoute,
   WrongAppRoute: WrongAppRoute,
   DevUiRoute: DevUiRoute,
 }

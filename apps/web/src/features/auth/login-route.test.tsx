@@ -101,7 +101,8 @@ describe('/login', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Back' }))
     await title('Welcome to Laffa')
     await userEvent.click(screen.getByRole('button', { name: 'Browse as guest' }))
-    await waitFor(() => expect(router.state.location.href).toBe('/'))
+    // Somebody new chooses a town first.
+    await waitFor(() => expect(router.state.location.href).toBe('/town'))
   })
 
   it.each(['/Login', '/login/'])('works the same at %s', async (path) => {

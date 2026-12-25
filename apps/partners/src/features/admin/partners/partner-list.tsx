@@ -9,8 +9,8 @@ import { Link } from '@tanstack/react-router'
 import { UserCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { LoadFailed } from '../../../components/load-failed'
-import { Loading } from '../../../components/loading'
+import { LoadFailed } from '@laffa/web-core/components/load-failed'
+import { Loading } from '@laffa/web-core/components/loading'
 import { RoleIcon } from './role'
 
 function PartnerRow({ partner, tab, now }: { partner: PartnerSummary; tab: PartnerTab; now: number }) {

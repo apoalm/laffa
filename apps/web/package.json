@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
+    "@laffa/api": "workspace:*",
     "@laffa/shared": "workspace:*",
     "@laffa/ui": "workspace:*",
     "@laffa/web-core": "workspace:*",
@@ -23,7 +24,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.4",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "zustand": "5.1.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",

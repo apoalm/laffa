@@ -9,5 +9,45 @@
     "body": "This site is for customers only. To manage your work, sign in on the partners site.",
     "openPartners": "Go to the partners site",
     "guest": "Browse as guest"
+  },
+  "nav": {
+    "label": "Main menu",
+    "home": "Home",
+    "orders": "My orders",
+    "cart": "Cart",
+    "cartCount_one": "Cart, 1 item",
+    "cartCount_other": "Cart, {{count}} items",
+    "account": "Account",
+    "footer": "Laffa · From your town’s shops to your door"
+  },
+  "place": {
+    "governorate": "Choose your governorate",
+    "town": "Choose your town",
+    "townFirst": "Choose your town first",
+    "go": "Let’s go",
+    "soon": "Coming soon",
+    "soonTitle": "Laffa is coming to {{town}} soon",
+    "soonBody": "We’re getting shops and drivers ready there. Once we start, you’ll find them right here.",
+    "other": "Choose another town",
+    "deliverTo": "Delivering to",
+    "change": "Change",
+    "pickZone": "Choose your area",
+    "pickZoneFirst": "Choose your area first so you can order.",
+    "feeHint": "The delivery fee depends on your area",
+    "otherTownStore": "This store is in {{town}}",
+    "otherTownBody": "You chose {{current}}. Change your town to order from it.",
+    "switchTown": "Change town to {{town}}"
+  },
+  "profile": {
+    "town": "Town",
+    "share": "Share your invite code",
+    "shareText": "Sign up on Laffa with my invite code: {{code}}"
+  },
+  "orders": {
+    "title": "My orders",
+    "empty": "No orders yet",
+    "emptyBody": "Your first order will show up here.",
+    "guest": "Sign in to see your orders",
+    "guestBody": "Every order and where it is will be here."
   }
 }

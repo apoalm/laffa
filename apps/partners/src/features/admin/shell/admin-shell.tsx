@@ -7,7 +7,7 @@ import { BadgePercent, Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, Setti
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Loading } from '../../../components/loading'
+import { Loading } from '@laffa/web-core/components/loading'
 import { DashboardFrame, type NavItem } from '../../dashboard/frame'
 
 type AdminFrameProps = { profile: SessionProfile | null; waiting: number; children: ReactNode }

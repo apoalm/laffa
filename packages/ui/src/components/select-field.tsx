@@ -1,18 +1,11 @@
 import { ChevronDown } from 'lucide-react'
-import { RadioGroup as Radix } from 'radix-ui'
 import { type ComponentProps, type Ref, useId, useState } from 'react'
 
 import { cn } from '../lib/utils'
 import { fieldBox, fieldText } from './field-box'
-import { RadioGroupItem } from './radio-group'
-import { Sheet } from './sheet'
+import { OptionSheet, type SelectOption } from './option-sheet'
 
-export type SelectOption<T> = {
-  value: T
-  label: string
-  /** At the end of the row, such as a delivery fee. */
-  extra?: string
-}
+export type { SelectOption }
 
 type SelectFieldProps<T> = Pick<ComponentProps<'button'>, 'id' | 'aria-describedby' | 'aria-invalid' | 'disabled' | 'onBlur'> & {
   ref?: Ref<HTMLButtonElement>
@@ -44,11 +37,6 @@ export function SelectField<T extends string | number>({
   const valueId = useId()
   const chosen = options.find((option) => option.value === value)
 
-  function choose(next: T) {
-    onChange(next)
-    setOpen(false)
-  }
-
   return (
     <>
       <button
@@ -71,37 +59,16 @@ export function SelectField<T extends string | number>({
         </span>
         <ChevronDown aria-hidden className="size-5 shrink-0" />
       </button>
-      <Sheet open={open} onOpenChange={setOpen} title={title} hint={hint} closeLabel={closeLabel}>
-        <Radix.Root
-          aria-label={title}
-          className="divide-y divide-sand-200"
-          value={chosen ? String(chosen.value) : ''}
-          // Arrow keys move the choice, and the sheet stays open for the next one.
-          onValueChange={(next) => {
-            const option = options.find((candidate) => String(candidate.value) === next)
-            if (option) onChange(option.value)
-          }}
-        >
-          {options.map((option) => (
-            <div
-              key={option.value}
-              // A press on the row takes it, also when it was chosen already. Arrow keys make a click without a detail.
-              onClick={(event) => {
-                if (event.detail > 0) choose(option.value)
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== ' ' && event.key !== 'Enter') return
-                event.preventDefault()
-                choose(option.value)
-              }}
-            >
-              <RadioGroupItem value={String(option.value)} extra={option.extra}>
-                {option.label}
-              </RadioGroupItem>
-            </div>
-          ))}
-        </Radix.Root>
-      </Sheet>
+      <OptionSheet
+        open={open}
+        onOpenChange={setOpen}
+        value={value}
+        onChange={onChange}
+        options={options}
+        title={title}
+        hint={hint}
+        closeLabel={closeLabel}
+      />
     </>
   )
 }
