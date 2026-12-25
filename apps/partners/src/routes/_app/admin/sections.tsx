@@ -1,7 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
+import { createFileRoute, Outlet, useChildMatches } from '@tanstack/react-router'
 
-import { AdminPage } from '../../../features/admin/shell/admin-page'
+import { CatalogPage } from '../../../features/admin/catalog/catalog-page'
 import { pageTitle } from '../../../lib/head'
 
 export const Route = createFileRoute('/_app/admin/sections')({
@@ -10,6 +9,6 @@ export const Route = createFileRoute('/_app/admin/sections')({
 })
 
 function Sections() {
-  const { t } = useTranslation()
-  return <AdminPage title={t('admin.nav.sections')}>{null}</AdminPage>
+  const isOpen = useChildMatches().length > 0
+  return <CatalogPage list="sections" detail={isOpen ? <Outlet /> : null} />
 }

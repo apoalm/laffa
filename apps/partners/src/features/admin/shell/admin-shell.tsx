@@ -7,7 +7,7 @@ import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
-import { Link, type LinkProps, useParams } from '@tanstack/react-router'
+import { Link, type LinkProps, useLocation, useParams } from '@tanstack/react-router'
 import { Ellipsis, GalleryHorizontalEnd, LayoutGrid, type LucideIcon, MapPin, Settings, ShieldCheck, UserCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +16,8 @@ import { Loading } from '../../../components/loading'
 
 type Item = {
   to: LinkProps['to']
+  /** Another path of the same page. */
+  also?: string
   name: 'partners' | 'places' | 'sections' | 'banners' | 'settings' | 'more'
   icon: LucideIcon
   /** A phone has room for four, and the rest is under "more". */
@@ -24,20 +26,22 @@ type Item = {
 const ITEMS: Item[] = [
   { to: '/admin/partners', name: 'partners', icon: UserCheck },
   { to: '/admin/places', name: 'places', icon: MapPin },
-  { to: '/admin/sections', name: 'sections', icon: LayoutGrid },
+  { to: '/admin/sections', also: '/admin/trades', name: 'sections', icon: LayoutGrid },
   { to: '/admin/banners', name: 'banners', icon: GalleryHorizontalEnd, only: 'wide' },
   { to: '/admin/settings', name: 'settings', icon: Settings, only: 'wide' },
   { to: '/admin/more', name: 'more', icon: Ellipsis, only: 'phone' },
 ]
 
-function NavItem({ to, name, icon: Icon, only, waiting }: Item & { waiting: number }) {
+function NavItem({ to, also, name, icon: Icon, only, waiting }: Item & { waiting: number }) {
   const { t } = useTranslation()
   const locale = useLocale()
+  const isAlso = useLocation({ select: ({ pathname }) => also !== undefined && pathname.startsWith(also) })
   return (
     <li className={cn(only === 'phone' && 'lg:hidden', only === 'wide' && 'max-lg:hidden')}>
       <Link
         to={to}
         activeOptions={{ includeSearch: false }}
+        aria-current={isAlso ? 'page' : undefined}
         className={cn(
           'group relative flex h-14 flex-col items-center justify-center gap-0.5 text-caption text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:font-extrabold aria-[current=page]:text-foreground',
           'lg:h-12 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-xl lg:px-3 lg:text-body lg:font-semibold lg:aria-[current=page]:bg-navy-50',

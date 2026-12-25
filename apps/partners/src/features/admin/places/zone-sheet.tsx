@@ -11,9 +11,9 @@ import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
 import { FormSheet } from '../form-sheet'
+import { NameFields } from '../name-fields'
+import { nextPosition } from '../position'
 import { useChange } from '../use-change'
-import { NameFields } from './name-fields'
-import { nextPosition } from './position'
 
 type ZoneValues = z.input<typeof zoneSchema>
 type ZoneOutput = z.output<typeof zoneSchema>

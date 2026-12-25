@@ -13,9 +13,9 @@ import { LoadFailed } from '../../../components/load-failed'
 import { Loading } from '../../../components/loading'
 import { useIsWide } from '../../../lib/use-is-wide'
 import { EditButton } from '../edit-button'
+import { nextPosition } from '../position'
 import { Split } from '../shell/split'
 import { NameSheet } from './name-sheet'
-import { nextPosition } from './position'
 import { StatusBadge } from './status-badge'
 
 function CenterRow({ center }: { center: Center }) {

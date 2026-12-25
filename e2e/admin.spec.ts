@@ -157,6 +157,36 @@ test('an admin opens a new center from nothing, and a new merchant finds it', as
   await chooseFrom(merchant, application.place.zone, zone)
 })
 
+test('an admin adds a trade, and moves it up', async ({ browser }) => {
+  const { sections } = admin
+  // Trades are never deleted, so a second try needs a name of its own.
+  const name = `صنعة ${Date.now().toString(36)}`
+  const boss = await signIn(browser, { phone: '+201100000018', name: 'أدمن الصنايع', role: 'admin' })
+  await expect(title(boss, admin.nav.partners)).toBeVisible()
+  await follow(boss, admin.nav.sectionsShort)
+  await boss.getByRole('radio', { name: sections.trades, exact: true }).click()
+  await press(boss, sections.addTrade)
+  await expect(title(boss, sections.newTrade)).toBeVisible()
+  await field(boss, admin.places.nameAr).fill(name)
+  await field(boss, admin.places.nameEn).fill('A new trade')
+  await boss.getByRole('radio', { name: 'hammer', exact: true }).click()
+  // Nobody else has to see it.
+  await boss.getByRole('switch', { name: sections.tradeVisible, exact: true }).click()
+  await press(boss, ar.shared.common.save)
+
+  const trades = boss.getByRole('main').getByRole('listitem')
+  await expect(trades.last()).toContainText(name)
+  await expect(trades.last()).toContainText(sections.hidden)
+  const up = boss.getByRole('button', { name: saysTo(ar.shared.common.moveUp, name), exact: true })
+  const saved = boss.waitForResponse((response) => response.url().endsWith('/rpc/reorder'))
+  await up.click()
+  await expect(trades.last()).not.toContainText(name)
+  await expect(up).toBeFocused()
+  expect((await saved).status()).toBe(204)
+  await boss.reload()
+  await expect(trades.nth(-2)).toContainText(name)
+})
+
 test('the bar at the bottom of a phone is a column on a wide screen, in both directions', async ({ browser }) => {
   const page = await signIn(browser, { phone: '+201100000015', name: 'أدمن الشاشات', role: 'admin' })
   await expect(title(page, admin.nav.partners)).toBeVisible()

@@ -6,16 +6,22 @@ import { useTranslation } from 'react-i18next'
 
 import { useIsWide } from '../../../lib/use-is-wide'
 
-/**
- * A page of the dashboard, with its title. On a wide screen it scrolls next to the navigation, and the
- * action stands beside the title. On a phone it comes last.
- */
-export function AdminPage({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+type AdminPageProps = {
+  title: string
+  /** Beside the title on a wide screen, and after everything else on a phone. */
+  action?: ReactNode
+  /** In the header of a phone, for a small button. */
+  headerAction?: ReactNode
+  children: ReactNode
+}
+
+/** A page of the dashboard, with its title. On a wide screen it scrolls next to the navigation. */
+export function AdminPage({ title, action, headerAction, children }: AdminPageProps) {
   const { t } = useTranslation()
   if (!useIsWide()) {
     return (
       <Page className="min-h-0 gap-3">
-        <PageHeader title={title} backLabel={t('common.back')} end={<LanguageButton />} />
+        <PageHeader title={title} backLabel={t('common.back')} end={<>{headerAction}<LanguageButton /></>} />
         {children}
         {action}
       </Page>

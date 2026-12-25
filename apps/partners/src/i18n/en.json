@@ -194,6 +194,37 @@
       "closeBody": "Customers can’t order here until you open it again.",
       "closeConfirm": "Close center",
       "pick": "Choose a center from the list."
+    },
+    "sections": {
+      "sections": "Sections",
+      "trades": "Trades",
+      "addSection": "Add section",
+      "addTrade": "Add trade",
+      "newSection": "New section",
+      "newTrade": "New trade",
+      "preview": "How it looks on the home page",
+      "kind": {
+        "label": "Section type",
+        "hint": "It can’t change after you save.",
+        "products": "Products",
+        "service": "Service"
+      },
+      "color": "Color",
+      "colors": {
+        "yellow": "Yellow",
+        "orange": "Orange",
+        "purple": "Purple",
+        "teal": "Teal",
+        "navy": "Navy"
+      },
+      "icon": "Icon",
+      "returnable": "Items go back to the store if delivery fails",
+      "returnableHint": "If off, Laffa compensates the driver.",
+      "visible": "Section is visible",
+      "visibleHint": "If off, it disappears from every center.",
+      "tradeVisible": "Trade is visible",
+      "hidden": "Hidden",
+      "pick": "Choose from the list to edit."
     }
   }
 }

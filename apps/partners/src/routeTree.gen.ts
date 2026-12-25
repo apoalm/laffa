@@ -27,8 +27,11 @@ import { Route as AppAdminPartnersRouteImport } from './routes/_app/admin/partne
 import { Route as AppAdminPlacesRouteImport } from './routes/_app/admin/places'
 import { Route as AppAdminSectionsRouteImport } from './routes/_app/admin/sections'
 import { Route as AppAdminSettingsRouteImport } from './routes/_app/admin/settings'
+import { Route as AppAdminTradesRouteImport } from './routes/_app/admin/trades'
 import { Route as AppAdminPartnersPartnerIdRouteImport } from './routes/_app/admin/partners.$partnerId'
 import { Route as AppAdminPlacesCenterIdRouteImport } from './routes/_app/admin/places.$centerId'
+import { Route as AppAdminSectionsSectionIdRouteImport } from './routes/_app/admin/sections.$sectionId'
+import { Route as AppAdminTradesTradeIdRouteImport } from './routes/_app/admin/trades.$tradeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -119,6 +122,11 @@ const AppAdminSettingsRoute = AppAdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminTradesRoute = AppAdminTradesRouteImport.update({
+  id: '/trades',
+  path: '/trades',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminPartnersPartnerIdRoute =
   AppAdminPartnersPartnerIdRouteImport.update({
     id: '/$partnerId',
@@ -129,6 +137,17 @@ const AppAdminPlacesCenterIdRoute = AppAdminPlacesCenterIdRouteImport.update({
   id: '/$centerId',
   path: '/$centerId',
   getParentRoute: () => AppAdminPlacesRoute,
+} as any)
+const AppAdminSectionsSectionIdRoute =
+  AppAdminSectionsSectionIdRouteImport.update({
+    id: '/$sectionId',
+    path: '/$sectionId',
+    getParentRoute: () => AppAdminSectionsRoute,
+  } as any)
+const AppAdminTradesTradeIdRoute = AppAdminTradesTradeIdRouteImport.update({
+  id: '/$tradeId',
+  path: '/$tradeId',
+  getParentRoute: () => AppAdminTradesRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -146,11 +165,14 @@ export interface FileRoutesByFullPath {
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/partners': typeof AppAdminPartnersRouteWithChildren
   '/admin/places': typeof AppAdminPlacesRouteWithChildren
-  '/admin/sections': typeof AppAdminSectionsRoute
+  '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
+  '/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/admin/': typeof AppAdminIndexRoute
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
+  '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -166,11 +188,14 @@ export interface FileRoutesByTo {
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/partners': typeof AppAdminPartnersRouteWithChildren
   '/admin/places': typeof AppAdminPlacesRouteWithChildren
-  '/admin/sections': typeof AppAdminSectionsRoute
+  '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
+  '/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/admin': typeof AppAdminIndexRoute
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
+  '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -189,11 +214,14 @@ export interface FileRoutesById {
   '/_app/admin/more': typeof AppAdminMoreRoute
   '/_app/admin/partners': typeof AppAdminPartnersRouteWithChildren
   '/_app/admin/places': typeof AppAdminPlacesRouteWithChildren
-  '/_app/admin/sections': typeof AppAdminSectionsRoute
+  '/_app/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/_app/admin/settings': typeof AppAdminSettingsRoute
+  '/_app/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/_app/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
+  '/_app/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/_app/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -214,9 +242,12 @@ export interface FileRouteTypes {
     | '/admin/places'
     | '/admin/sections'
     | '/admin/settings'
+    | '/admin/trades'
     | '/admin/'
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
+    | '/admin/sections/$sectionId'
+    | '/admin/trades/$tradeId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -234,9 +265,12 @@ export interface FileRouteTypes {
     | '/admin/places'
     | '/admin/sections'
     | '/admin/settings'
+    | '/admin/trades'
     | '/admin'
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
+    | '/admin/sections/$sectionId'
+    | '/admin/trades/$tradeId'
   id:
     | '__root__'
     | '/'
@@ -256,9 +290,12 @@ export interface FileRouteTypes {
     | '/_app/admin/places'
     | '/_app/admin/sections'
     | '/_app/admin/settings'
+    | '/_app/admin/trades'
     | '/_app/admin/'
     | '/_app/admin/partners/$partnerId'
     | '/_app/admin/places/$centerId'
+    | '/_app/admin/sections/$sectionId'
+    | '/_app/admin/trades/$tradeId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -399,6 +436,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSettingsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/trades': {
+      id: '/_app/admin/trades'
+      path: '/trades'
+      fullPath: '/admin/trades'
+      preLoaderRoute: typeof AppAdminTradesRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/partners/$partnerId': {
       id: '/_app/admin/partners/$partnerId'
       path: '/$partnerId'
@@ -412,6 +456,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/places/$centerId'
       preLoaderRoute: typeof AppAdminPlacesCenterIdRouteImport
       parentRoute: typeof AppAdminPlacesRoute
+    }
+    '/_app/admin/sections/$sectionId': {
+      id: '/_app/admin/sections/$sectionId'
+      path: '/$sectionId'
+      fullPath: '/admin/sections/$sectionId'
+      preLoaderRoute: typeof AppAdminSectionsSectionIdRouteImport
+      parentRoute: typeof AppAdminSectionsRoute
+    }
+    '/_app/admin/trades/$tradeId': {
+      id: '/_app/admin/trades/$tradeId'
+      path: '/$tradeId'
+      fullPath: '/admin/trades/$tradeId'
+      preLoaderRoute: typeof AppAdminTradesTradeIdRouteImport
+      parentRoute: typeof AppAdminTradesRoute
     }
   }
 }
@@ -439,13 +497,37 @@ const AppAdminPlacesRouteWithChildren = AppAdminPlacesRoute._addFileChildren(
   AppAdminPlacesRouteChildren,
 )
 
+interface AppAdminSectionsRouteChildren {
+  AppAdminSectionsSectionIdRoute: typeof AppAdminSectionsSectionIdRoute
+}
+
+const AppAdminSectionsRouteChildren: AppAdminSectionsRouteChildren = {
+  AppAdminSectionsSectionIdRoute: AppAdminSectionsSectionIdRoute,
+}
+
+const AppAdminSectionsRouteWithChildren =
+  AppAdminSectionsRoute._addFileChildren(AppAdminSectionsRouteChildren)
+
+interface AppAdminTradesRouteChildren {
+  AppAdminTradesTradeIdRoute: typeof AppAdminTradesTradeIdRoute
+}
+
+const AppAdminTradesRouteChildren: AppAdminTradesRouteChildren = {
+  AppAdminTradesTradeIdRoute: AppAdminTradesTradeIdRoute,
+}
+
+const AppAdminTradesRouteWithChildren = AppAdminTradesRoute._addFileChildren(
+  AppAdminTradesRouteChildren,
+)
+
 interface AppAdminRouteRouteChildren {
   AppAdminBannersRoute: typeof AppAdminBannersRoute
   AppAdminMoreRoute: typeof AppAdminMoreRoute
   AppAdminPartnersRoute: typeof AppAdminPartnersRouteWithChildren
   AppAdminPlacesRoute: typeof AppAdminPlacesRouteWithChildren
-  AppAdminSectionsRoute: typeof AppAdminSectionsRoute
+  AppAdminSectionsRoute: typeof AppAdminSectionsRouteWithChildren
   AppAdminSettingsRoute: typeof AppAdminSettingsRoute
+  AppAdminTradesRoute: typeof AppAdminTradesRouteWithChildren
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
 
@@ -454,8 +536,9 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminMoreRoute: AppAdminMoreRoute,
   AppAdminPartnersRoute: AppAdminPartnersRouteWithChildren,
   AppAdminPlacesRoute: AppAdminPlacesRouteWithChildren,
-  AppAdminSectionsRoute: AppAdminSectionsRoute,
+  AppAdminSectionsRoute: AppAdminSectionsRouteWithChildren,
   AppAdminSettingsRoute: AppAdminSettingsRoute,
+  AppAdminTradesRoute: AppAdminTradesRouteWithChildren,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }
 

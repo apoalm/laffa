@@ -1,17 +1,25 @@
 import { ICON_NAMES, type IconName } from '@laffa/shared'
 import { RadioGroup as Radix } from 'radix-ui'
+import { useLayoutEffect, useRef } from 'react'
 
 import { BrandIcon } from './brand-icon'
 
 type IconPickerProps = { label: string; value: string | null | undefined; onChange(value: IconName): void; 'aria-describedby'?: string }
 
 export function IconPicker({ label, value, onChange, ...props }: IconPickerProps) {
+  const root = useRef<HTMLDivElement>(null)
+  // There are more icons than fit, so the list opens at the one that is chosen.
+  useLayoutEffect(() => {
+    const chosen = root.current?.querySelector<HTMLElement>('[aria-checked=true]')
+    if (root.current && chosen) root.current.scrollTop = chosen.offsetTop - chosen.offsetHeight
+  }, [])
   return (
     <Radix.Root
+      ref={root}
       aria-label={label}
       value={value ?? ''}
       onValueChange={(next) => onChange(next as IconName)}
-      className="grid max-h-58 grid-cols-[repeat(auto-fill,minmax(48px,1fr))] gap-2 overflow-y-auto p-1"
+      className="relative grid max-h-58 grid-cols-[repeat(auto-fill,minmax(48px,1fr))] gap-2 overflow-y-auto p-1"
       {...props}
     >
       {ICON_NAMES.map((name) => (

@@ -256,3 +256,10 @@ describe('ZoomPhoto', () => {
     expect(onError).toHaveBeenCalledOnce()
   })
 })
+
+it('IconPicker opens at the icon that is chosen', () => {
+  const offset = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(224)
+  render(<IconPicker label="الأيقونة" value="pill" onChange={() => {}} />)
+  offset.mockRestore()
+  expect(screen.getByRole('radiogroup').scrollTop).toBeGreaterThan(150)
+})

@@ -10,6 +10,8 @@ import { useIsWide } from '../../../lib/use-is-wide'
 type DetailProps = {
   /** Missing while the data loads. */
   title?: ReactNode
+  /** Under the title. Only on a wide screen, like the icon. */
+  subtitle?: string
   icon?: ReactNode
   badge?: ReactNode
   /** Beside the title. Only on a wide screen, so the content has to offer the same. */
@@ -22,7 +24,7 @@ type DetailProps = {
 }
 
 /** What is open in a list: a panel beside it, or a page of its own on a phone. */
-export function Detail({ title, icon, badge, action, footer, onClose, children }: DetailProps) {
+export function Detail({ title, subtitle, icon, badge, action, footer, onClose, children }: DetailProps) {
   const { t } = useTranslation()
   if (!useIsWide()) {
     return (
@@ -41,7 +43,10 @@ export function Detail({ title, icon, badge, action, footer, onClose, children }
             {/* The action goes to the next line before the title gets too narrow. */}
             <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
               {icon}
-              <h2 className="min-w-0 text-h3 wrap-anywhere">{title}</h2>
+              <div className="min-w-0">
+                <h2 className="text-h3 wrap-anywhere">{title}</h2>
+                {subtitle && <p className="text-hint text-muted-foreground">{subtitle}</p>}
+              </div>
               {badge}
             </div>
             {action}

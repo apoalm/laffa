@@ -7,6 +7,8 @@ type SplitProps = {
   title: string
   /** The button that adds to the list. */
   action?: ReactNode
+  /** The same as a small button in the header of a phone, if the list is long. */
+  headerAction?: ReactNode
   /** What stands above both parts, such as tabs. */
   toolbar?: ReactNode
   list: ReactNode
@@ -17,12 +19,12 @@ type SplitProps = {
 }
 
 /** A list with what is open in it beside it. A phone shows one of the two. */
-export function Split({ title, action, toolbar, list, detail, empty }: SplitProps) {
+export function Split({ title, action, headerAction, toolbar, list, detail, empty }: SplitProps) {
   const isWide = useIsWide()
   if (!isWide && detail) return detail
   if (!isWide) {
     return (
-      <AdminPage title={title} action={action}>
+      <AdminPage title={title} action={action} headerAction={headerAction}>
         {toolbar}
         {list}
       </AdminPage>
