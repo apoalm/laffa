@@ -1,5 +1,5 @@
 import { type StorePage as Store, storeQuery } from '@laffa/api'
-import { formatDate, formatPrice, nameIn, offerRunsAt } from '@laffa/shared'
+import { formatDate, formatPrice, offerRunsAt } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { Skeleton } from '@laffa/ui/components/skeleton'
@@ -8,13 +8,15 @@ import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
 import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { FileText, MapPin, Moon, Search, Store as StoreIcon, Tag } from 'lucide-react'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { FileText, Moon, Search, Store as StoreIcon, Tag } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Banner } from '../../components/banner'
 import { ownName } from '../../lib/names'
+import { OtherTown } from '../place/other-town'
 import { usePlace } from '../place/use-place'
 import { BackButton } from '../shell/back-button'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
@@ -44,18 +46,6 @@ export function StoreGone() {
   )
 }
 
-function Banner({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
-  return (
-    <div role="note" className="flex gap-3 rounded-xl bg-navy-800 px-4 py-3 text-small text-white [&_svg]:mt-0.5 [&_svg]:size-5 [&_svg]:shrink-0">
-      {icon}
-      <div className="min-w-0">
-        <h2 className="text-small font-extrabold">{title}</h2>
-        {children}
-      </div>
-    </div>
-  )
-}
-
 /** The link of a store brings its town along. Somebody who chose another one has to change it first. */
 function useTownOf(store: Store) {
   const { place, choose } = usePlace()
@@ -68,27 +58,17 @@ function useTownOf(store: Store) {
   useEffect(() => {
     if (isNew) void latest.current({ centerId: id, zoneId: null })
   }, [isNew, id])
-  return useMutation({ mutationFn: () => choose({ centerId: id, zoneId: null }) })
 }
 
 function Notices({ store }: { store: Store }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { center } = usePlace()
   const { now, status, isElsewhere, opens } = useOrdering(store)
-  const change = useTownOf(store)
-  const town = nameIn(locale, store.center)
+  useTownOf(store)
   const offers = store.offers.filter((offer) => offer.target === 'order' && offerRunsAt(offer, now))
   return (
     <>
-      {isElsewhere && (
-        <Banner icon={<MapPin aria-hidden />} title={t('place.otherTownStore', { town })}>
-          {center && <p>{t('place.otherTownBody', { current: nameIn(locale, center) })}</p>}
-          <Button type="button" variant="secondary" loading={change.isPending} onClick={() => change.mutate()} className="mt-2">
-            {t('place.switchTown', { town })}
-          </Button>
-        </Banner>
-      )}
+      {isElsewhere && <OtherTown centerId={store.center.id} />}
       {status.state !== 'open' && (
         <Banner icon={<Moon aria-hidden className="text-yellow-300" />} title={status.state === 'paused' ? t('store.pausedLong') : t('store.closedTitle')}>
           {opens && <p>{t('store.closedBody', { time: opens })}</p>}

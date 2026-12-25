@@ -1,0 +1,152 @@
+import { fileURLToPath } from 'node:url'
+
+import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+
+import { ar, type Call, en, follow, open, openStore, press, title, WEB } from './helpers'
+
+// A guest finds a store and fills a cart. The prices come from the database, and are worked out by hand here.
+
+const { web, shared } = ar
+const PHONE = { width: 390, height: 844 }
+const LAPTOP = { width: 1280, height: 800 }
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/{{(\w+)}}/g, (_, name: string) => String(values[name]))
+
+const discount = (storeId: string, more: object) => ({
+  store_id: storeId, target: 'store', discount_type: 'percent', percent: 20, starts_at: '2020-01-01T00:00:00Z', ends_at: '2099-01-01T00:00:00Z', ...more,
+})
+
+/** What the console says about a page, except for photos: CI has no bunny.net. */
+function listen(page: Page) {
+  const said: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) said.push(message.text())
+  })
+  page.on('pageerror', (error) => said.push(error.message))
+  return said
+}
+
+async function choosePlace(context: BrowserContext, call: Call) {
+  const idOf = async (path: string) => ((await call('GET', `${path}&select=id&limit=1`)) as { id: number }[])[0]!.id
+  const center = await idOf('centers?slug=eq.el-qusiya')
+  const zone = await idOf(`zones?center_id=eq.${center}&name_en=eq.El%20Hamra`)
+  await context.addCookies([{ name: 'laffa_place', value: `${center}.${zone}`, url: WEB }])
+}
+
+const row = (page: Page, label: string) => page.getByRole('main').locator('dl > div').filter({ has: page.getByText(label, { exact: true }) })
+
+for (const [device, viewport, phone] of [['a phone', PHONE, '+201100000050'], ['a laptop', LAPTOP, '+201100000051']] as const) {
+  test(`a guest fills a cart on ${device}`, async ({ page }) => {
+    test.slow()
+    const name = `مشويات السلة ${viewport.width}`
+    const { call, storeId } = await openStore(phone, name)
+    await call('POST', 'offers', discount(storeId, {}))
+    await call('POST', 'offers', discount(storeId, { target: 'order', discount_type: 'amount', percent: null, amount_cents: 2000, min_order_cents: 30000 }))
+    await page.setViewportSize(viewport)
+    const said = listen(page)
+
+    await open(page, `${WEB}/`)
+    await expect(title(page, shared.auth.welcome.title)).toBeVisible()
+    await page.getByRole('radio', { name: 'القوصية', exact: true }).click()
+    await press(page, web.place.go)
+    await expect(page).toHaveURL(`${WEB}/`)
+
+    await page.getByRole('button', { name: web.place.pickZone }).click()
+    await page.getByRole('dialog').getByRole('radio', { name: 'الحمراء' }).click()
+    await expect(page.getByRole('button', { name: 'القوصية · الحمراء' })).toBeVisible()
+
+    await follow(page, 'مطاعم')
+    await expect(title(page, 'مطاعم')).toBeVisible()
+    await page.getByRole('main').getByRole('link').filter({ hasText: name }).click()
+    await expect(title(page, name)).toBeVisible()
+
+    // 120 less 20% is 96, and the large size is 20 more at its full price.
+    await press(page, fill(web.item.addNamed, { name: 'كفتة مشوية' }))
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('radio', { name: 'كبير' }).click()
+    await sheet.getByRole('button', { name: fill(web.item.more, { name: 'كفتة مشوية' }), exact: true }).click()
+    await sheet.getByRole('button', { name: /232/ }).click()
+    await expect(sheet).toHaveCount(0)
+    // A quarter of a kilo of 480 less 20%.
+    await press(page, fill(web.item.addNamed, { name: 'كباب' }))
+    await expect(page.getByText(fill(web.item.added, { name: 'كباب' }), { exact: true })).toBeVisible()
+
+    await page.goto(`${WEB}/cart`)
+    await expect(title(page, web.cart.title)).toBeVisible()
+    await expect(row(page, web.cart.items)).toContainText('400')
+    await expect(row(page, web.cart.itemDiscounts)).toContainText('72')
+    await expect(row(page, web.cart.orderDiscount)).toContainText('20')
+    await expect(row(page, fill(web.cart.deliveryTo, { zone: 'الحمراء' }))).toContainText('15')
+    await expect(row(page, web.cart.total)).toContainText('323')
+    await expect(page.getByText(/خدت خصم/)).toBeVisible()
+
+    await page.reload()
+    await expect(row(page, web.cart.total)).toContainText('323')
+
+    // It sells out while the cart is open.
+    await call('PATCH', `products?store_id=eq.${storeId}&name=eq.${encodeURIComponent('كباب')}`, { is_available: false })
+    await page.reload()
+    await expect(page.getByText(fill(web.cart.soldOut, { name: 'كباب' }), { exact: true })).toBeVisible()
+    await press(page, web.cart.removeItem)
+    await expect(row(page, web.cart.total)).toContainText('247')
+    expect(said).toEqual([])
+  })
+}
+
+test('the server sends a store with its menu, and says when there is none', async ({ request }) => {
+  const { call, storeId } = await openStore('+201100000052', 'مشويات من السيرفر')
+  const store = await request.get(`${WEB}/stores/${storeId}`)
+  const html = await store.text()
+  expect(store.status()).toBe(200)
+  expect(html).toContain('<title>مشويات من السيرفر')
+  expect(html).toContain('كفتة مشوية')
+
+  expect((await request.get(`${WEB}/stores/00000000-0000-4000-9000-00000000dead`)).status()).toBe(404)
+  expect((await request.get(`${WEB}/sections/nothing`)).status()).toBe(404)
+
+  // A category that the merchant hid never leaves the database.
+  await call('PATCH', `store_categories?store_id=eq.${storeId}&name=eq.${encodeURIComponent('مشويات')}`, { is_hidden: true })
+  expect(await (await request.get(`${WEB}/stores/${storeId}`)).text()).not.toContain('كفتة مشوية')
+})
+
+for (const [locale, phone] of [['ar', '+201100000053'], ['en', '+201100000054']] as const) {
+  test(`every page of the shop fits every screen (${locale})`, async ({ browser }) => {
+    test.setTimeout(240_000)
+    const name = `مشويات ومأكولات الحاج عبد العزيز الأصلية ${locale}`
+    const { call, storeId, kofta } = await openStore(phone, name)
+    await call('POST', 'offers', discount(storeId, {}))
+    const context = await browser.newContext({ viewport: LAPTOP })
+    await context.addCookies([{ name: 'laffa_locale', value: locale, url: WEB }])
+    await choosePlace(context, call)
+    const page = await context.newPage()
+    const said = listen(page)
+    const texts = locale === 'ar' ? ar : en
+
+    // Something in the cart, so that its page is full and its bar is there.
+    await open(page, `${WEB}/stores/${storeId}`)
+    await press(page, fill(texts.web.item.addNamed, { name: 'كباب' }))
+
+    const paths = {
+      home: '', town: 'town', section: 'sections/restaurants', search: `search?q=${encodeURIComponent('كفتة')}`, 'search-empty': 'search',
+      store: `stores/${storeId}`, item: `stores/${storeId}?item=${kofta}`, reviews: `stores/${storeId}/reviews`, gone: 'stores/nothing', cart: 'cart',
+      orders: 'orders', account: 'account',
+    }
+    for (const viewport of [{ width: 360, height: 740 }, PHONE, LAPTOP]) {
+      await page.setViewportSize(viewport)
+      for (const [screen, path] of Object.entries(paths)) {
+        await page.goto(`${WEB}/${path}`)
+        await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr')
+        await expect(page.getByRole('main')).toHaveCount(1)
+        await expect(page.getByRole('status', { name: texts.shared.common.loading })).toHaveCount(0)
+        await page.evaluate(() => document.fonts.ready)
+        const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect.soft(wider, `${screen} at ${viewport.width}`).toBe(0)
+        if (viewport.width !== 360 || locale === 'en') {
+          await page.screenshot({ path: fileURLToPath(new URL(`./screens/shop-${locale}-${viewport.width}-${screen}.png`, import.meta.url)) })
+        }
+      }
+    }
+    // A page that differs from what the server sent says so here.
+    expect(said).toEqual([])
+    await context.close()
+  })
+}

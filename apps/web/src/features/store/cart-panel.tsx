@@ -1,39 +1,15 @@
-import { amountOf, type CartLine, formatPrice, GRAMS_STEP, lineCents, MAX_GRAMS, MAX_PIECES } from '@laffa/shared'
+import { formatPrice, lineCents } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
-import { Stepper } from '@laffa/ui/components/stepper'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { ownName } from '../../lib/names'
-import { cartActions, useCart } from '../cart/cart-store'
+import { useCart } from '../cart/cart-store'
+import { LineStepper } from '../cart/line-stepper'
 import { SummaryRows } from '../cart/summary-rows'
 import { useCartQuote } from '../cart/use-cart-quote'
-import { useAmountText } from './item-card'
-
-/** The amount of a line, with a bin at the last step. */
-export function LineStepper({ line, className }: { line: CartLine; className?: string }) {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const amountText = useAmountText()
-  const name = ownName(locale, line)
-  const isWeight = line.grams !== undefined
-  return (
-    <Stepper
-      size="sm"
-      value={amountOf(line)}
-      onChange={(amount) => cartActions.setAmount(line.key, amount)}
-      text={amountText(isWeight ? 'kg' : 'piece', amountOf(line))}
-      step={isWeight ? GRAMS_STEP : 1}
-      max={isWeight ? MAX_GRAMS : MAX_PIECES}
-      lessLabel={t('item.less', { name })}
-      moreLabel={t('item.more', { name })}
-      removeLabel={`${t('common.remove')} ${name}`}
-      className={className}
-    />
-  )
-}
 
 /** The cart beside the menu of a wide screen, whatever store it is from. */
 export function CartPanel() {
@@ -60,7 +36,7 @@ export function CartPanel() {
               {line.optionNames.length > 0 && <p className="text-hint text-muted-foreground">{line.optionNames.join(' · ')}</p>}
               <p className="text-small font-extrabold">{formatPrice(lineCents(line), locale)}</p>
             </div>
-            <LineStepper line={line} />
+            <LineStepper line={line} canRemove />
           </li>
         ))}
       </ul>

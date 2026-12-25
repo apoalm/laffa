@@ -39,7 +39,7 @@ function MenuLink({ to, label, text = label, icon: Icon, look, also, count = 0 }
         looks[look],
       )}
     >
-      <Icon aria-hidden className={cn('shrink-0 group-aria-[current]:fill-navy-100', look === 'bottom' ? 'size-6' : 'size-5')} />
+      <Icon aria-hidden className={cn('shrink-0 group-aria-[current]:fill-navy-300/30', look === 'bottom' ? 'size-6' : 'size-5')} />
       {count > 0 && (
         <span
           aria-hidden
