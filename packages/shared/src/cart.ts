@@ -78,6 +78,17 @@ export function addLine(
   return { ...cart, ...storeOf(store), lines, requestId: newId() }
 }
 
+/** Adds all of them, or says why not and adds nothing. */
+export function addLines(cart: Cart, store: CartStore, lines: readonly CartLine[], newId: () => string): Cart | 'other_store' | 'full' {
+  let next = cart
+  for (const line of lines) {
+    const added = addLine(next, store, line, newId)
+    if (typeof added === 'string') return added
+    next = added
+  }
+  return next
+}
+
 /** Zero removes the line, and a cart without lines is none. */
 export function setAmount(cart: Cart, key: string, amount: number, newId: () => string): Cart {
   if (!cart?.lines.some((line) => line.key === key)) return cart

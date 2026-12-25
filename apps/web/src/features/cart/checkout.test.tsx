@@ -237,6 +237,7 @@ describe('the order', () => {
     const requestId = currentCart()?.requestId
     await place()
     await heading('Your order reached the store!', 1)
+    expect(screen.getByRole('link', { name: 'Track your order' }).getAttribute('href')).toBe('/orders/order-1')
     expect(orders()).toEqual([
       {
         p_request_id: requestId, p_store_id: storeId(1), p_items: [{ product_id: 'kofta', option_ids: [], pieces: 1 }], p_address_id: 'home',

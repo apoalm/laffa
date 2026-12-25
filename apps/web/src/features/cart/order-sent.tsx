@@ -69,7 +69,10 @@ export function OrderSent({ orderId }: { orderId: string }) {
         )}
         <div className="mt-auto flex w-full flex-col gap-1 pt-8 lg:mt-0">
           <Button asChild block>
-            <Link to="/orders">{t('order.track')}</Link>
+            {/* The way back is to the store, and not to an empty cart. */}
+            <Link to="/orders/$orderId" params={{ orderId }} replace>
+              {t('order.track')}
+            </Link>
           </Button>
           <Button asChild variant="ghost" block>
             <Link to="/">{t('common.home')}</Link>

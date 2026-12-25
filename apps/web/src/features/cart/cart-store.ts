@@ -1,4 +1,4 @@
-import { addLine, amountOf, type Cart, type CartLine, cartSchema, type CartStore, setAmount, setNote } from '@laffa/shared'
+import { addLines, amountOf, type Cart, type CartLine, cartSchema, type CartStore, setAmount, setNote } from '@laffa/shared'
 import { create } from 'zustand'
 
 // The cart belongs to this device, and all its tabs share it. The server renders for everybody at once, so
@@ -11,8 +11,8 @@ type State = {
   cart: Cart
   /** False until the cart was read, so that nobody is told that theirs is empty. */
   isReady: boolean
-  /** An item that waits for an answer, because the cart is from another store. */
-  waiting: { store: CartStore; line: CartLine } | null
+  /** What waits for an answer, because the cart is from another store: an item, or all of an old order. */
+  waiting: { store: CartStore; lines: readonly CartLine[]; isOrder: boolean } | null
 }
 
 const useCartStore = create<State>(() => ({ cart: null, isReady: false, waiting: null }))
@@ -76,25 +76,29 @@ function newId(): string {
   return [hex.slice(0, 4), hex.slice(4, 6), hex.slice(6, 8), hex.slice(8, 10), hex.slice(10)].map((part) => part.join('')).join('-')
 }
 
+/** "other_store" leaves the cart alone, and asks. */
+function put(store: CartStore, lines: readonly CartLine[], isOrder: boolean): 'added' | 'other_store' | 'full' {
+  const next = addLines(read(), store, lines, newId)
+  if (typeof next === 'string') {
+    if (next === 'other_store') useCartStore.setState({ cart: read(), waiting: { store, lines, isOrder } })
+    return next
+  }
+  write(next)
+  return 'added'
+}
+
 // Each of them starts from what is stored: this tab may have slept while another one ordered the cart.
 export const cartActions = {
-  /** "other_store" leaves the cart alone, and asks. */
-  add(store: CartStore, line: CartLine): 'added' | 'other_store' | 'full' {
-    const next = addLine(read(), store, line, newId)
-    if (typeof next === 'string') {
-      if (next === 'other_store') useCartStore.setState({ cart: read(), waiting: { store, line } })
-      return next
-    }
-    write(next)
-    return 'added'
-  },
-  /** The answer to the question about the other store. */
-  startOver() {
+  add: (store: CartStore, line: CartLine) => put(store, [line], false),
+  addAll: (store: CartStore, lines: readonly CartLine[]) => put(store, lines, true),
+  /** The answer to the question about the other store. It says what took the place of the cart. */
+  startOver(): { isOrder: boolean } {
     const { waiting } = useCartStore.getState()
     useCartStore.setState({ waiting: null })
-    if (!waiting) return
-    const next = addLine(null, waiting.store, waiting.line, newId)
+    if (!waiting) return { isOrder: false }
+    const next = addLines(null, waiting.store, waiting.lines, newId)
     if (typeof next !== 'string') write(next)
+    return { isOrder: waiting.isOrder }
   },
   keepCart: () => useCartStore.setState({ waiting: null }),
   setAmount: (key: string, amount: number) => write(setAmount(read(), key, amount, newId)),

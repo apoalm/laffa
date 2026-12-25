@@ -1,11 +1,11 @@
-import { AppError, type Database, type Named } from '@laffa/shared'
+import { AppError, type Database, type Named, type OrderStatus } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send, supabaseCodeOf } from './client'
 import { sendAll } from './pages'
 
 type Enums = Database['public']['Enums']
-export type OrderStatus = Enums['order_status']
+export type { OrderStatus }
 
 /** What a merchant sees of an order. The phone and the address of the customer are in a table they cannot read. */
 export type OrderSummary = {

@@ -1,0 +1,201 @@
+import { cancelOrder, isOnItsWay, MY_ORDERS_KEY, type MyOrder, myOrderQuery } from '@laffa/api'
+import { AppError, formatPrice } from '@laffa/shared'
+import { Button } from '@laffa/ui/components/button'
+import { Card } from '@laffa/ui/components/card'
+import { ConfirmDialog } from '@laffa/ui/components/confirm-dialog'
+import { EmptyState } from '@laffa/ui/components/empty-state'
+import { LoadFailed } from '@laffa/web-core/components/load-failed'
+import { Loading } from '@laffa/web-core/components/loading'
+import { useSupabase } from '@laffa/web-core/lib/use-supabase'
+import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { Banknote, ClipboardList, Phone, X } from 'lucide-react'
+import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+
+import { OwnText } from '../../components/own-text'
+import { Problem } from '../../components/problem'
+import { cartStoreName } from '../../lib/names'
+import { ShopShell, TitleBar } from '../shell/shop-shell'
+import { OrderActions } from './order-actions'
+import { OrderDetails } from './order-details'
+import { OrderHead } from './order-head'
+import { OrderTimeline } from './order-timeline'
+import { useLiveOrders } from './use-live-orders'
+
+function LiveBadge() {
+  const { t } = useTranslation()
+  return (
+    <span className="flex h-8 items-center gap-2 rounded-full bg-teal-50 px-3 text-caption text-teal-700">
+      <span aria-hidden className="size-2 animate-pulse rounded-full bg-teal-500 motion-reduce:animate-none" />
+      {t('order.live')}
+    </span>
+  )
+}
+
+/** The number is there only while they have the order. */
+function Courier({ driver }: { driver: NonNullable<MyOrder['driver']> }) {
+  const { t } = useTranslation()
+  return (
+    <Card className="flex items-center gap-3 py-3">
+      <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-navy-800 text-title font-extrabold text-white">
+        {[...driver.name.trim()][0]}
+      </span>
+      <p className="min-w-0 flex-1 text-small text-muted-foreground">
+        {t('order.courier')}
+        <span className="block text-body font-extrabold text-foreground wrap-anywhere">
+          <bdi>{driver.name}</bdi>
+        </span>
+      </p>
+      {driver.phone && (
+        <Button asChild size="icon" className="bg-teal-500 hover:bg-teal-600 active:bg-teal-600">
+          <a href={`tel:${driver.phone}`} aria-label={t('order.callCourier')}>
+            <Phone aria-hidden />
+          </a>
+        </Button>
+      )}
+    </Card>
+  )
+}
+
+/** What to have ready, or what was paid. Nothing is paid for an order that did not arrive. */
+function PayBox({ order }: { order: MyOrder }) {
+  const { t } = useTranslation()
+  const price = formatPrice(order.cashCents, useLocale())
+  if (order.status === 'delivered') {
+    return (
+      <p className="flex items-center gap-3 rounded-xl bg-sand-200 p-4 text-option font-extrabold">
+        <Banknote aria-hidden className="size-5 shrink-0 text-teal-700" />
+        {t('order.paid', { price })}
+      </p>
+    )
+  }
+  if (!isOnItsWay(order.status)) return null
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-navy-800 p-4 text-white">
+      <Banknote aria-hidden className="size-5 shrink-0 text-yellow-300" />
+      <div className="min-w-0">
+        <p className="text-option font-extrabold">
+          <Trans t={t} i18nKey="order.pay" values={{ price }} components={{ price: <span className="text-h3 text-yellow-300" /> }} />
+        </p>
+        <p className="text-hint">{t('order.payHint')}</p>
+      </div>
+    </div>
+  )
+}
+
+function OrderView({ order, userId }: { order: MyOrder; userId: string }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const client = useSupabase()
+  const queryClient = useQueryClient()
+  const [isAsking, setIsAsking] = useState(false)
+  useLiveOrders(userId, isOnItsWay(order.status))
+  const cancel = useMutation({
+    mutationFn: () => cancelOrder(client, order.id),
+    // Also after a failure: the store may have been faster. The question stays until the page shows what became of it.
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
+      setIsAsking(false)
+    },
+  })
+  const hasChanged = cancel.error instanceof AppError && cancel.error.code === 'order_changed'
+  const hasDriver = order.status === 'driver_assigned' || order.status === 'picked_up'
+  return (
+    <>
+      {/* On a phone everything is one column, with the money above the steps. */}
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
+        {cancel.isError && !cancel.isPending && <Problem error={cancel.error} text={hasChanged ? t('order.errors.changed') : undefined} />}
+        <OrderHead order={order} />
+        {order.status === 'rejected' && order.reason && (
+          <Card>
+            <h3 className="text-small font-normal text-muted-foreground">{t('order.reason')}</h3>
+            <OwnText lines="all" className="font-extrabold">
+              {locale === 'ar' ? `«${order.reason}»` : `“${order.reason}”`}
+            </OwnText>
+          </Card>
+        )}
+        {hasDriver && order.driver && <Courier driver={order.driver} />}
+        <div className="max-lg:order-1">
+          <OrderTimeline order={order} />
+        </div>
+      </div>
+      <div className="contents lg:flex lg:flex-col lg:gap-3">
+        <PayBox order={order} />
+        <div className="max-lg:order-1">
+          <OrderDetails order={order} />
+        </div>
+        <div className="contents max-lg:*:order-2">
+          <OrderActions order={order} onCancel={() => setIsAsking(true)} />
+        </div>
+      </div>
+      <ConfirmDialog
+        open={isAsking && (order.status === 'pending' || cancel.isPending)}
+        onOpenChange={setIsAsking}
+        icon={X}
+        tone="red"
+        title={t('order.cancelTitle')}
+        confirmLabel={t('order.cancelYes')}
+        onConfirm={() => cancel.mutate()}
+        cancelLabel={t('order.cancelNo')}
+        pending={cancel.isPending}
+      >
+        {t('order.cancelBody')}
+      </ConfirmDialog>
+    </>
+  )
+}
+
+/** One order, from the store to the door. */
+export function OrderPage({ id, userId }: { id: string; userId: string }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { data: order, error, isFetching, refetch } = useQuery(myOrderQuery(useSupabase(), id))
+  if (!order) {
+    const isMissing = error instanceof AppError && error.code === 'order_not_found'
+    return (
+      <ShopShell header={<TitleBar hasBack backTo="/orders" title={t('order.title')} />} hasNav={false} hasCart={false} className="flex flex-col">
+        {!error && <Loading />}
+        {error && !isMissing && <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} />}
+        {isMissing && (
+          <div className="flex flex-1 flex-col justify-center">
+            <EmptyState
+              icon={ClipboardList}
+              title={t('order.errors.not_found')}
+              action={
+                <Button asChild>
+                  <Link to="/orders">{t('orders.title')}</Link>
+                </Button>
+              }
+            />
+          </div>
+        )}
+      </ShopShell>
+    )
+  }
+  return (
+    <ShopShell
+      header={
+        <TitleBar
+          hasBack
+          backTo="/orders"
+          title={
+            <>
+              {t('order.title')} <bdi dir="ltr" className="text-body font-extrabold">
+                {`#${order.number}`}
+              </bdi>
+            </>
+          }
+          subtitle={cartStoreName(locale, order)}
+          end={isOnItsWay(order.status) && <LiveBadge />}
+        />
+      }
+      hasNav={false}
+      hasCart={false}
+      className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6"
+    >
+      <OrderView order={order} userId={userId} />
+    </ShopShell>
+  )
+}

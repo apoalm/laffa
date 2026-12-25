@@ -122,7 +122,22 @@ async function reply(request: Request): Promise<Required<Pick<Reply, 'status'>> 
  * What a browser has that somebody signed in on, in front of the same network. A test mocks getBrowserClient
  * itself, and gives it this.
  */
-export const deviceOf = (userId: string | null) => createStubClient(reply, userId).client
+export function deviceOf(userId: string | null) {
+  const { client } = createStubClient(reply, userId)
+  const channel = () => {
+    const own: (typeof live.channels)[number] = { change() {}, status() {} }
+    const fake = {
+      on: (_: string, __: object, listener: () => void) => ((own.change = listener), fake),
+      subscribe: (listener: (status: string) => void) => ((own.status = listener), live.channels.push(own), fake),
+      own,
+    }
+    return fake
+  }
+  const removeChannel = async ({ own }: ReturnType<typeof channel>) => void live.channels.splice(live.channels.indexOf(own), 1)
+  return Object.assign(client, { channel, removeChannel }) as unknown as typeof client
+}
+/** The realtime channels that are open. A test says what happens on them. */
+export const live = { channels: [] as { change(): void; status(status: string): void }[] }
 
 /** An address as the data API sends it. */
 export const address = (id: string, label: string, more: object = {}) => ({
@@ -136,6 +151,7 @@ export const written = (path: string) => network.requests.filter((one) => one.pa
 export function resetBrowser(answers: Record<string, Answer> = {}) {
   network.answers = { governorates: { body: PLACES }, sections: { body: SECTIONS }, 'rpc/quote_cart': { body: quote() }, ...answers }
   network.requests = []
+  live.channels = []
   document.cookie = 'laffa_place=; path=/; max-age=0'
   localStorage.clear()
   sessionStorage.clear()

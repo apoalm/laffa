@@ -1,6 +1,8 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { addLine, type CartLine, cartCents, cartCount, cartSchema, lineCents, lineKey, MAX_LINES, quoteSchema, setAmount, setNote, toQuoteItems } from './cart'
+import {
+  addLine, addLines, type CartLine, cartCents, cartCount, cartSchema, lineCents, lineKey, MAX_LINES, quoteSchema, setAmount, setNote, toQuoteItems,
+} from './cart'
 
 const shop = { id: 's1', name: 'مشويات الحاج', nameEn: 'El Hag Grill', centerId: 7 }
 const line = (more: Partial<CartLine> = {}): CartLine => {
@@ -69,6 +71,21 @@ describe('adding', () => {
     for (let index = 1; index < MAX_LINES; index += 1) cart = add(cart, line({ productId: `p${index}` }))
     expect(addLine(cart, shop, line({ productId: 'one-more' }), newId)).toBe('full')
     expect(add(cart, line({ productId: 'p7' })).lines).toHaveLength(50)
+  })
+})
+
+describe('adding all of an old order', () => {
+  it('starts a cart, or adds to the one of the same store', () => {
+    const order = [line({ pieces: 2 }), line({ productId: 'cola' })]
+    expect(addLines(null, shop, order, newId)).toMatchObject({ storeId: 's1', lines: [{ pieces: 2 }, { productId: 'cola' }] })
+    expect(addLines(add(null, line()), shop, order, newId)).toMatchObject({ lines: [{ pieces: 3 }, { productId: 'cola' }] })
+  })
+
+  it('takes all of it or nothing', () => {
+    const cart = add(null, line())
+    expect(addLines(cart, { ...shop, id: 's2' }, [line()], newId)).toBe('other_store')
+    const many = Array.from({ length: MAX_LINES }, (_, index) => line({ productId: `p${index}` }))
+    expect(addLines(cart, shop, many, newId)).toBe('full')
   })
 })
 

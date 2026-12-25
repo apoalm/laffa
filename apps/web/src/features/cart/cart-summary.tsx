@@ -9,12 +9,23 @@ import { useTranslation } from 'react-i18next'
 import { cartActions } from './cart-store'
 import type { CartQuote } from './use-cart-quote'
 
-function Row({ label, isDiscount, action, children }: { label: string; isDiscount?: boolean; action?: ReactNode; children: ReactNode }) {
+/** One of the numbers that make a price. */
+export function SumRow({ label, isDiscount, action, children }: { label: string; isDiscount?: boolean; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex items-center gap-3 py-2 text-small">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className={cn('order-1 ms-auto text-end font-extrabold', isDiscount && 'text-success')}>{children}</dd>
       {action && <dd>{action}</dd>}
+    </div>
+  )
+}
+
+export function TotalRow({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex justify-between gap-3 pt-3 text-title font-extrabold">
+      <dt>{t('cart.total')}</dt>
+      <dd>{children}</dd>
     </div>
   )
 }
@@ -27,28 +38,25 @@ function Rows({ quote, isOld, zone, pickZone }: { quote: Quote; isOld: boolean; 
   const minus = (cents: number) => `− ${price(cents)}`
   return (
     <dl aria-busy={isOld || undefined} className={cn('divide-y divide-sand-200', isOld && 'opacity-50')}>
-      <Row label={t('cart.items')}>{price(quote.itemsOriginalCents)}</Row>
+      <SumRow label={t('cart.items')}>{price(quote.itemsOriginalCents)}</SumRow>
       {quote.itemsDiscountCents > 0 && (
-        <Row label={t('cart.itemDiscounts')} isDiscount>
+        <SumRow label={t('cart.itemDiscounts')} isDiscount>
           {minus(quote.itemsDiscountCents)}
-        </Row>
+        </SumRow>
       )}
       {quote.orderDiscountCents > 0 && (
-        <Row label={t('cart.orderDiscount')} isDiscount>
+        <SumRow label={t('cart.orderDiscount')} isDiscount>
           {minus(quote.orderDiscountCents)}
-        </Row>
+        </SumRow>
       )}
       {quote.deliveryFeeCents === null ? (
-        <Row label={t('cart.delivery')}>{pickZone ?? '—'}</Row>
+        <SumRow label={t('cart.delivery')}>{pickZone ?? '—'}</SumRow>
       ) : (
         <>
-          <Row label={zone ? t('cart.deliveryTo', { zone }) : t('cart.delivery')} action={pickZone}>
+          <SumRow label={zone ? t('cart.deliveryTo', { zone }) : t('cart.delivery')} action={pickZone}>
             {price(quote.deliveryFeeCents)}
-          </Row>
-          <div className="flex justify-between gap-3 pt-3 text-title font-extrabold">
-            <dt>{t('cart.total')}</dt>
-            <dd>{price(quote.totalCents)}</dd>
-          </div>
+          </SumRow>
+          <TotalRow>{price(quote.totalCents)}</TotalRow>
         </>
       )}
     </dl>
