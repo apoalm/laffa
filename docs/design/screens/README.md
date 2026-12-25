@@ -23,3 +23,10 @@ admin-places.png                    ← الأدمن · المكان
 admin-sections.png                  ← الأدمن · الأقسام والصنايع
 admin-banners.png                   ← الأدمن · البانرات
 admin-settings.png                  ← الأدمن · الإعدادات والمزيد
+merchant-orders.png                 ← التاجر · الأوردرات · لابتوب وموبايل (اتوافق عليه 25 ديسمبر 2026)
+merchant-order-states.png           ← التاجر · باقي حالات الأوردر
+merchant-orders-en.png              ← التاجر · الأوردرات بالإنجليزي
+merchant-items.png                  ← التاجر · الأصناف والفئات
+merchant-offers.png                 ← التاجر · العروض
+merchant-store.png                  ← التاجر · المحل والمواعيد والحساب
+admin-offers.png                    ← الأدمن · العروض
