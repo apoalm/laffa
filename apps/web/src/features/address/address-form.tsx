@@ -136,7 +136,7 @@ function LocationField({ form }: { form: AddressForm }) {
       ) : (
         <>
           <Button type="button" variant="outline" block loading={isSharing} onClick={share}>
-            {!isSharing && <Navigation aria-hidden className="rtl:-scale-x-100" />}
+            {!isSharing && <Navigation aria-hidden />}
             {t(isSharing ? 'address.sharing' : 'address.share')}
             <Badge variant="closed">{t('common.optional')}</Badge>
           </Button>

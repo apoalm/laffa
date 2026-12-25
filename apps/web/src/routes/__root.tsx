@@ -7,6 +7,7 @@ import type { RouterContext } from '@laffa/web-core/site'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
 
+import { useOwnDraftOnly } from '../features/address/address-draft'
 import { followCart } from '../features/cart/cart-store'
 import { readPlace } from '../features/place/place-cookie'
 import { createAppI18n } from '../lib/i18n'
@@ -33,5 +34,6 @@ function Root() {
   useBootstrapRecovery()
   useFollowSession()
   useEffect(followCart, [])
+  useOwnDraftOnly()
   return <Outlet />
 }

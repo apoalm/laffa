@@ -5,7 +5,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  bootstrapOf, choosePlace, EVENING, GROUPS, heading, MENU, network, NOW, openPage, press, quote, refuse, resetBrowser, storeAnswers, storeId, stubBrowser,
+  bootstrapOf, choosePlace, EVENING, GROUPS, heading, MENU, network, NOW, openPage, press, quote, refuse, type Request, resetBrowser, storeAnswers, storeId,
+  stubBrowser,
 } from '../../test-kit'
 import { cartActions, currentCart } from '../cart/cart-store'
 
@@ -302,6 +303,21 @@ describe('the cart beside the menu', () => {
     await openPage(PATH)
     expect(await (await panel()).findByText('EGP 20')).toBeTruthy()
     expect((await panel()).queryByText('EGP 16')).toBeNull()
+  })
+
+  it('lets the area be chosen, which decides the total', async () => {
+    cartActions.add({ id: storeId(1), name: 'Grills', nameEn: null, centerId: 7 }, kofta)
+    choosePlace(7)
+    network.answers['rpc/quote_cart'] = ({ body }: Request) => {
+      const zone = (body as { p_zone_id?: number }).p_zone_id
+      return { body: quote({ lines: [priced({})], delivery_fee_cents: zone ? 2000 : null, total_cents: zone ? 12_000 : 10_000 }) }
+    }
+    await openPage(PATH)
+    await userEvent.click(await (await panel()).findByRole('button', { name: 'Choose your area' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: /El Gomhoreya/ }))
+    expect(await (await panel()).findByText('Delivery · El Gomhoreya')).toBeTruthy()
+    expect((await panel()).getByRole('button', { name: 'Change' })).toBeTruthy()
+    expect((await panel()).getByRole('link', { name: /Checkout · EGP\s120/ })).toBeTruthy()
   })
 
   it('marks what sold out, and says that the store closed', async () => {

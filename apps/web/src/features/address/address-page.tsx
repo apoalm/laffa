@@ -26,9 +26,9 @@ function Editor({ customer, id, start, zones }: EditorProps) {
   const router = useRouter()
   const canGoBack = useCanGoBack()
   const form = useAddressForm(start)
-  const save = useSaveAddress(customer.id)
+  const save = useSaveAddress()
   const change = useMutation({
-    mutationFn: (values: AddressValues) => save(values, id),
+    mutationFn: (values: AddressValues) => save(customer.id, values, id),
     onSuccess() {
       toast.success(t('common.saved'))
       if (canGoBack) router.history.back()

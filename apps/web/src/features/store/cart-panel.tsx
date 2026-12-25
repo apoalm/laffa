@@ -1,4 +1,4 @@
-import { type CartLine, formatPrice, lineCents } from '@laffa/shared'
+import { type CartLine, formatPrice, lineCents, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
@@ -9,7 +9,9 @@ import { cartStoreName, ownName } from '../../lib/names'
 import { cartActions, useCart } from '../cart/cart-store'
 import { CartSummary } from '../cart/cart-summary'
 import { LineStepper } from '../cart/line-stepper'
+import { PickZone } from '../cart/pick-zone'
 import { type CartQuote, useCartQuote } from '../cart/use-cart-quote'
+import { usePlace } from '../place/use-place'
 
 function PanelLine({ line, lineOf }: { line: CartLine; lineOf: CartQuote['lineOf'] }) {
   const { t } = useTranslation()
@@ -53,6 +55,7 @@ export function CartPanel() {
   const locale = useLocale()
   const { cart } = useCart()
   const state = useCartQuote()
+  const { zone } = usePlace()
   if (!cart) return null
   const { quote, isOld, lineOf } = state
   const price = quote && !isOld && quote.deliveryFeeCents !== null ? formatPrice(quote.totalCents, locale) : null
@@ -73,7 +76,11 @@ export function CartPanel() {
         ))}
       </ul>
       <div>
-        <CartSummary state={state} centerId={cart.centerId} />
+        <CartSummary
+          state={state}
+          zone={zone && nameIn(locale, zone)}
+          pickZone={<PickZone centerId={cart.centerId} isChange={(quote?.deliveryFeeCents ?? null) !== null} />}
+        />
       </div>
       <Button asChild block>
         <Link to="/cart">{price ? t('cart.checkout', { price }) : t('cart.title')}</Link>

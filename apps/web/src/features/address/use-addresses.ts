@@ -7,10 +7,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 export const useAddresses = (userId: string) => useQuery(addressesQuery(useSupabase(), userId))
 
 /** The page knows the saved address at once, as the first of the list. */
-export function useSaveAddress(userId: string) {
+export function useSaveAddress() {
   const client = useSupabase()
   const queryClient = useQueryClient()
-  return async (values: AddressValues, id?: string): Promise<Address> => {
+  return async (userId: string, values: AddressValues, id?: string): Promise<Address> => {
     const saved = await saveAddress(client, userId, values, id)
     // An answer on its way is older than this.
     await queryClient.cancelQueries({ queryKey: ADDRESSES_KEY })

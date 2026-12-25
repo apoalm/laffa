@@ -2,8 +2,9 @@ import { statusOf, type StorePage } from '@laffa/api'
 import { type CartLine, formatPrice, nameIn, opensText, type Quote } from '@laffa/shared'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { Link } from '@tanstack/react-router'
 import { CircleAlert, CircleCheck, Moon, ShoppingBag, Split, Tag } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Banner } from '../../components/banner'
@@ -35,13 +36,39 @@ function Note({ tone, icon, title, children, progress }: NoteProps) {
       {icon}
       <div className="min-w-0 flex-1">
         <p className="font-extrabold wrap-anywhere">{title}</p>
-        {children && <p className="wrap-anywhere">{children}</p>}
+        {children && <div className="wrap-anywhere">{children}</div>}
         {progress !== undefined && (
           <span aria-hidden className="mt-2 block h-1 overflow-hidden rounded-full bg-white">
             <span className="block h-full rounded-full bg-orange-500" style={{ width: `${Math.min(Math.max(progress, 0), 1) * 100}%` }} />
           </span>
         )}
       </div>
+    </div>
+  )
+}
+
+/** What is missing to the minimum of the store, which counts before the discount on the order. */
+export const minOrderMissing = (quote: Quote) => quote.minOrderCents - (quote.itemsTotalCents + quote.orderDiscountCents)
+
+/** Three stores have not answered yet. It stands at the top, and the button that was pressed at the bottom. */
+function PendingNote() {
+  const { t } = useTranslation()
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // It may return a promise, and an effect must not.
+    void box.current?.scrollIntoView({ block: 'center' })
+  }, [])
+  return (
+    <div ref={box} role="alert">
+      <Note tone="stop" icon={<CircleAlert aria-hidden />} title={t('errors.too_many_pending_orders')}>
+        {t('cart.pendingBody')}
+        <Link
+          to="/orders"
+          className="flex min-h-11 w-fit items-center font-extrabold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {t('cart.openOrders')}
+        </Link>
+      </Note>
     </div>
   )
 }
@@ -62,9 +89,11 @@ type CartNoticesProps = {
   store: StorePage | null | undefined
   quote: Quote | undefined
   problems: readonly { line: CartLine; problem: Problem }[]
+  /** The customer has as many open orders as they may have. */
+  isPendingFull: boolean
 }
 
-export function CartNotices({ storeName, centerId, store, quote, problems }: CartNoticesProps) {
+export function CartNotices({ storeName, centerId, store, quote, problems, isPendingFull }: CartNoticesProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const now = useNow()
@@ -78,14 +107,13 @@ export function CartNotices({ storeName, centerId, store, quote, problems }: Car
   /** One of them at a time. What stops the order comes before what is only good to know. */
   function amount() {
     if (!quote) return null
-    // The minimum counts before the discount on the order.
     const items = quote.itemsTotalCents + quote.orderDiscountCents
     if (quote.isBelowMin) {
       return (
         <Note
           tone="wait"
           icon={<ShoppingBag aria-hidden />}
-          title={t('cart.belowMin', { missing: price(quote.minOrderCents - items) })}
+          title={t('cart.belowMin', { missing: price(minOrderMissing(quote)) })}
           progress={items / quote.minOrderCents}
         >
           {t('cart.belowMinHint', { store: storeName, min: price(quote.minOrderCents) })}
@@ -121,6 +149,7 @@ export function CartNotices({ storeName, centerId, store, quote, problems }: Car
   const opens = store && opensText(t, statusOf(store, now), now, locale)
   return (
     <>
+      {isPendingFull && <PendingNote />}
       <OtherTown centerId={centerId} />
       {quote && quote.state !== 'open' && (
         <Banner icon={<Moon aria-hidden className="text-yellow-300" />} title={t(quote.state === 'paused' ? 'store.pausedLong' : 'store.closedTitle')}>

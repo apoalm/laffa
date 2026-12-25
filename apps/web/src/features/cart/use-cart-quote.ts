@@ -1,4 +1,4 @@
-import { PLACES_KEY, quoteQuery } from '@laffa/api'
+import { ADDRESSES_KEY, PLACES_KEY, quoteQuery } from '@laffa/api'
 import { AppError, type CartLine, type Quote, toQuoteItems } from '@laffa/shared'
 import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,18 +12,20 @@ export type Problem = NonNullable<PricedLine['problem']>
 
 /**
  * What the cart costs, from the database. The last answer stays while a new one is on its way or did not come:
- * then it is old, and nobody may take it for the price of this cart.
+ * then it is old, and nobody may take it for the price of this cart. The delivery is to the area of the header, or
+ * to the one of the address.
  */
-export function useCartQuote() {
+export function useCartQuote(addressZoneId?: number | null) {
   const { cart } = useCart()
   const { place, zone } = usePlace()
   const queryClient = useQueryClient()
   const storeId = cart?.storeId ?? ''
+  const wanted = addressZoneId === undefined ? (zone?.id ?? null) : addressZoneId
   const options = quoteQuery(usePublicClient(), {
     storeId,
     items: toQuoteItems(cart),
     // An area of another town has no price here.
-    zoneId: cart && place?.centerId === cart.centerId ? (zone?.id ?? null) : null,
+    zoneId: cart && place?.centerId === cart.centerId ? wanted : null,
   })
   const query = useQuery({
     ...options,
@@ -38,7 +40,9 @@ export function useCartQuote() {
   // An admin closed the area. Once the page knows, it asks for another one, and the price comes without it.
   const isZoneClosed = code === 'zone_not_available'
   useEffect(() => {
-    if (isZoneClosed) void queryClient.invalidateQueries({ queryKey: PLACES_KEY })
+    if (!isZoneClosed) return
+    void queryClient.invalidateQueries({ queryKey: PLACES_KEY })
+    void queryClient.invalidateQueries({ queryKey: ADDRESSES_KEY })
   }, [isZoneClosed, query.errorUpdatedAt, queryClient])
 
   const isGone = code === 'store_not_available'
@@ -61,6 +65,8 @@ export function useCartQuote() {
   return {
     quote,
     isOld,
+    /** The numbers of what is on the page now are on their way. */
+    isLoading: query.isPending || query.isPlaceholderData,
     lineOf,
     isGone,
     failure:

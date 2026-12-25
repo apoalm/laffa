@@ -154,8 +154,9 @@ export function resetBrowser(answers: Record<string, Answer> = {}) {
 /** What jsdom does not have. Call it once. */
 export function stubBrowser() {
   window.scrollTo = () => {}
-  Element.prototype.scrollIntoView = () => {}
-  Element.prototype.scrollTo = () => {}
+  // New browsers answer with a promise, which an effect must not return.
+  Element.prototype.scrollIntoView = (() => Promise.resolve()) as never
+  Element.prototype.scrollTo = (() => Promise.resolve()) as never
   window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as never
   vi.stubGlobal('ResizeObserver', class {
     observe() {}
