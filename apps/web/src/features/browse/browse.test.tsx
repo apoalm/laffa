@@ -196,7 +196,7 @@ describe('the search', () => {
     expect((await screen.findAllByText('Koshary', { selector: 'mark' })).length).toBe(3)
     expect(screen.getByRole('radio', { name: 'All · 3' }).getAttribute('aria-checked')).toBe('true')
     // The offer of the store counts here too.
-    expect(screen.getByRole('link', { name: /Koshary small/ }).textContent).toMatch(/EGP\s80.*EGP\s100/)
+    expect(screen.getByRole('article', { name: 'Koshary small' }).textContent).toMatch(/EGP\s80.*EGP\s100/)
     await userEvent.click(screen.getByRole('radio', { name: 'Items · 2' }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Stores' })).toBeNull())
   })

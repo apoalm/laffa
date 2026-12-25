@@ -20,8 +20,9 @@ import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as TownIndexRouteImport } from './routes/_town/index'
 import { Route as TownSearchRouteImport } from './routes/_town/search'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
-import { Route as StoresStoreIdRouteImport } from './routes/stores.$storeId'
 import { Route as TownSectionsSlugRouteImport } from './routes/_town/sections.$slug'
+import { Route as StoresStoreIdIndexRouteImport } from './routes/stores.$storeId.index'
+import { Route as StoresStoreIdReviewsRouteImport } from './routes/stores.$storeId.reviews'
 
 const TownRouteRoute = TownRouteRouteImport.update({
   id: '/_town',
@@ -77,15 +78,20 @@ const DevUiRoute = DevUiRouteImport.update({
   path: '/dev/ui',
   getParentRoute: () => rootRouteImport,
 } as any)
-const StoresStoreIdRoute = StoresStoreIdRouteImport.update({
-  id: '/stores/$storeId',
-  path: '/stores/$storeId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TownSectionsSlugRoute = TownSectionsSlugRouteImport.update({
   id: '/sections/$slug',
   path: '/sections/$slug',
   getParentRoute: () => TownRouteRoute,
+} as any)
+const StoresStoreIdIndexRoute = StoresStoreIdIndexRouteImport.update({
+  id: '/stores/$storeId/',
+  path: '/stores/$storeId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StoresStoreIdReviewsRoute = StoresStoreIdReviewsRouteImport.update({
+  id: '/stores/$storeId/reviews',
+  path: '/stores/$storeId/reviews',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -99,8 +105,9 @@ export interface FileRoutesByFullPath {
   '/wrong-app': typeof WrongAppRoute
   '/search': typeof TownSearchRoute
   '/dev/ui': typeof DevUiRoute
-  '/stores/$storeId': typeof StoresStoreIdRoute
   '/sections/$slug': typeof TownSectionsSlugRoute
+  '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
+  '/stores/$storeId/': typeof StoresStoreIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/account': typeof AccountRoute
@@ -112,9 +119,10 @@ export interface FileRoutesByTo {
   '/wrong-app': typeof WrongAppRoute
   '/search': typeof TownSearchRoute
   '/dev/ui': typeof DevUiRoute
-  '/stores/$storeId': typeof StoresStoreIdRoute
   '/': typeof TownIndexRoute
   '/sections/$slug': typeof TownSectionsSlugRoute
+  '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
+  '/stores/$storeId': typeof StoresStoreIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -128,9 +136,10 @@ export interface FileRoutesById {
   '/wrong-app': typeof WrongAppRoute
   '/_town/search': typeof TownSearchRoute
   '/dev/ui': typeof DevUiRoute
-  '/stores/$storeId': typeof StoresStoreIdRoute
   '/_town/': typeof TownIndexRoute
   '/_town/sections/$slug': typeof TownSectionsSlugRoute
+  '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
+  '/stores/$storeId/': typeof StoresStoreIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -145,8 +154,9 @@ export interface FileRouteTypes {
     | '/wrong-app'
     | '/search'
     | '/dev/ui'
-    | '/stores/$storeId'
     | '/sections/$slug'
+    | '/stores/$storeId/reviews'
+    | '/stores/$storeId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/account'
@@ -158,9 +168,10 @@ export interface FileRouteTypes {
     | '/wrong-app'
     | '/search'
     | '/dev/ui'
-    | '/stores/$storeId'
     | '/'
     | '/sections/$slug'
+    | '/stores/$storeId/reviews'
+    | '/stores/$storeId'
   id:
     | '__root__'
     | '/_town'
@@ -173,9 +184,10 @@ export interface FileRouteTypes {
     | '/wrong-app'
     | '/_town/search'
     | '/dev/ui'
-    | '/stores/$storeId'
     | '/_town/'
     | '/_town/sections/$slug'
+    | '/stores/$storeId/reviews'
+    | '/stores/$storeId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -188,7 +200,8 @@ export interface RootRouteChildren {
   TownRoute: typeof TownRoute
   WrongAppRoute: typeof WrongAppRoute
   DevUiRoute: typeof DevUiRoute
-  StoresStoreIdRoute: typeof StoresStoreIdRoute
+  StoresStoreIdReviewsRoute: typeof StoresStoreIdReviewsRoute
+  StoresStoreIdIndexRoute: typeof StoresStoreIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -270,19 +283,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevUiRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/stores/$storeId': {
-      id: '/stores/$storeId'
-      path: '/stores/$storeId'
-      fullPath: '/stores/$storeId'
-      preLoaderRoute: typeof StoresStoreIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_town/sections/$slug': {
       id: '/_town/sections/$slug'
       path: '/sections/$slug'
       fullPath: '/sections/$slug'
       preLoaderRoute: typeof TownSectionsSlugRouteImport
       parentRoute: typeof TownRouteRoute
+    }
+    '/stores/$storeId/': {
+      id: '/stores/$storeId/'
+      path: '/stores/$storeId'
+      fullPath: '/stores/$storeId/'
+      preLoaderRoute: typeof StoresStoreIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stores/$storeId/reviews': {
+      id: '/stores/$storeId/reviews'
+      path: '/stores/$storeId/reviews'
+      fullPath: '/stores/$storeId/reviews'
+      preLoaderRoute: typeof StoresStoreIdReviewsRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -313,7 +333,8 @@ const rootRouteChildren: RootRouteChildren = {
   TownRoute: TownRoute,
   WrongAppRoute: WrongAppRoute,
   DevUiRoute: DevUiRoute,
-  StoresStoreIdRoute: StoresStoreIdRoute,
+  StoresStoreIdReviewsRoute: StoresStoreIdReviewsRoute,
+  StoresStoreIdIndexRoute: StoresStoreIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

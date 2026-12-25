@@ -81,7 +81,7 @@ export function RadioGroupItem({ children, extra, className, ...props }: RadioGr
       <span className="flex-1">
         <bdi>{children}</bdi>
       </span>
-      {extra && <span className="text-muted-foreground">{extra}</span>}
+      {extra && <span className="font-normal text-muted-foreground">{extra}</span>}
     </label>
   )
 }

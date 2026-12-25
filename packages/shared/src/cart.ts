@@ -29,6 +29,8 @@ export type CartLine = {
 export type Cart = {
   storeId: string
   storeName: string
+  /** The town of the store. Nobody can order from it to another one. */
+  centerId: number
   lines: CartLine[]
   note: string
   /** Names this order for the database, which takes it once. A cart that changed is another order. */
@@ -50,17 +52,19 @@ function withAmount<T extends Amount>(line: T, amount: number): T {
 
 export const amountOf = (line: Amount) => line.grams ?? line.pieces ?? 0
 
+const storeOf = (store: { id: string; name: string; centerId: number }) => ({ storeId: store.id, storeName: store.name, centerId: store.centerId })
+
 /**
  * Adds a line, or its amount to the one with the same choices. "other_store" if the cart is from another
  * store, and "full" if there is no room for one more line: the cart stays as it is.
  */
 export function addLine(
   cart: Cart,
-  store: { id: string; name: string },
+  store: { id: string; name: string; centerId: number },
   line: CartLine,
   newId: () => string,
 ): NonNullable<Cart> | 'other_store' | 'full' {
-  if (!cart) return { storeId: store.id, storeName: store.name, lines: [withAmount(line, amountOf(line))], note: '', requestId: newId() }
+  if (!cart) return { ...storeOf(store), lines: [withAmount(line, amountOf(line))], note: '', requestId: newId() }
   if (cart.storeId !== store.id) return 'other_store'
   const old = cart.lines.find(({ key }) => key === line.key)
   if (!old && cart.lines.length >= MAX_LINES) return 'full'
@@ -87,12 +91,40 @@ export function lineCents({ unitCents, pieces = 0, grams }: Pick<CartLine, 'unit
   return Math.max(Math.round((unitCents * grams) / 25_000) * 25, 25)
 }
 
+/** How many things are in it. Something by weight is one. */
+export const cartCount = (cart: Cart) => cart?.lines.reduce((sum, line) => sum + (line.pieces ?? 1), 0) ?? 0
+
 export const cartCents = (cart: Cart) => cart?.lines.reduce((sum, line) => sum + lineCents(line), 0) ?? 0
 
 export const toQuoteItems = (cart: Cart): QuoteItem[] =>
   cart?.lines.map(({ productId, optionIds, pieces, grams }) =>
     grams === undefined ? { productId, optionIds, pieces: pieces ?? 0 } : { productId, optionIds, grams },
   ) ?? []
+
+// What the device kept
+
+const savedLine = z.object({
+  key: z.string(),
+  productId: z.string(),
+  optionIds: z.array(z.string()),
+  pieces: z.number().int().positive().optional(),
+  grams: z.number().int().positive().optional(),
+  name: z.string(),
+  nameEn: z.string().nullable(),
+  optionNames: z.array(z.string()),
+  unitCents: z.number().int(),
+  beforeCents: z.number().int().nullable(),
+})
+
+/** An older version of the site may have written it, or the visitor. */
+export const cartSchema = z.object({
+  storeId: z.string(),
+  storeName: z.string(),
+  centerId: z.number().int(),
+  lines: z.array(savedLine.refine((line) => (line.pieces === undefined) !== (line.grams === undefined))).min(1),
+  note: z.string(),
+  requestId: z.string(),
+})
 
 // The answer of quote_cart
 

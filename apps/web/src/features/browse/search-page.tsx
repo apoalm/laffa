@@ -9,17 +9,16 @@ import { Loading } from '@laffa/web-core/components/loading'
 import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { OneLine } from '../../components/one-line'
+import { OwnText } from '../../components/own-text'
 import { ownDescription, ownName } from '../../lib/names'
 import { usePlace } from '../place/use-place'
 import { ShopShell } from '../shell/shop-shell'
 import { useNow } from '../shell/use-now'
-import { ItemPicture } from '../store/item-picture'
-import { ItemPrice } from '../store/item-price'
+import { ItemCard } from '../store/item-card'
 import { Marked } from './marked'
 import { SectionLinks } from './section-links'
 import { StoreLogo } from './store-look'
@@ -43,7 +42,7 @@ function FoundStore({ store, section, query, now }: { store: StoreSummary; secti
         <span className="block text-body font-extrabold wrap-anywhere">
           <Marked text={ownName(locale, store)} query={query} />
         </span>
-        {description && <OneLine className="text-small text-muted-foreground">{description}</OneLine>}
+        {description && <OwnText className="text-small text-muted-foreground">{description}</OwnText>}
       </span>
       <Badge variant={status.state}>
         {status.state === 'open' ? t('store.open') : status.state === 'paused' ? t('store.paused') : opens ? t('store.opensShort', { time: opens }) : t('store.closed')}
@@ -52,23 +51,25 @@ function FoundStore({ store, section, query, now }: { store: StoreSummary; secti
   )
 }
 
-type FoundItemProps = { product: StoreProduct; store: StoreSummary; section: Section | undefined; query: string; now: number }
+type FoundItemProps = { product: StoreProduct; store: StoreSummary; centerId: number; section: Section | undefined; query: string; now: number }
 
-function FoundItem({ product, store, section, query, now }: FoundItemProps) {
+function FoundItem({ product, store, centerId, section, query, now }: FoundItemProps) {
+  const { t } = useTranslation()
   const locale = useLocale()
+  const navigate = useNavigate()
+  const status = statusOf(store, now)
   return (
-    <Link to="/stores/$storeId" params={{ storeId: store.id }} search={{ item: product.id }} className={CARD}>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-body font-extrabold wrap-anywhere">
-          <Marked text={ownName(locale, product)} query={query} />
-        </span>
-        <OneLine className="text-small text-muted-foreground">{ownName(locale, store)}</OneLine>
-        <span className="mt-auto pt-2">
-          <ItemPrice product={product} offers={store.offers} now={now} />
-        </span>
-      </span>
-      <ItemPicture product={product} section={section} />
-    </Link>
+    <ItemCard
+      product={product}
+      store={{ ...store, centerId }}
+      section={section}
+      now={now}
+      canOrder={status.state === 'open'}
+      opens={opensText(t, status, now, locale)}
+      onOpen={() => void navigate({ to: '/stores/$storeId', params: { storeId: store.id }, search: { item: product.id } })}
+      title={<Marked text={ownName(locale, product)} query={query} />}
+      note={ownName(locale, store)}
+    />
   )
 }
 
@@ -147,7 +148,7 @@ export function SearchPage({ query, shown, onShow, onClear }: SearchPageProps) {
             {found.isError && <LoadFailed error={found.error} isRetrying={found.isFetching} onRetry={() => void found.refetch()} />}
             <div className={`${GRID} lg:grid-cols-3`}>
               {items.map(({ product, store }) => (
-                <FoundItem key={product.id} product={product} store={store} section={sectionOf(store)} query={query} now={now} />
+                <FoundItem key={product.id} product={product} store={store} centerId={center?.id ?? 0} section={sectionOf(store)} query={query} now={now} />
               ))}
             </div>
           </section>

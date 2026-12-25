@@ -8,7 +8,7 @@ import { Link } from '@tanstack/react-router'
 import { Tag } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { OneLine } from '../../components/one-line'
+import { OwnText } from '../../components/own-text'
 import { ownDescription, ownName } from '../../lib/names'
 import { ClosedLine, Rating, StoreCover, StoreLogo } from './store-look'
 
@@ -43,7 +43,7 @@ export function StoreCard({ store, section, now }: { store: StoreSummary; sectio
         <h3 className={cn('text-title font-extrabold wrap-anywhere', !isOpen && 'text-muted-foreground')}>
           <bdi>{ownName(locale, store)}</bdi>
         </h3>
-        {description && <OneLine className="text-small text-muted-foreground">{description}</OneLine>}
+        {description && <OwnText className="text-small text-muted-foreground">{description}</OwnText>}
         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-small text-muted-foreground">
           {store.rating === null ? <Badge variant="new">{t('store.new')}</Badge> : <Rating store={store} />}
           {store.minOrderCents > 0 && (

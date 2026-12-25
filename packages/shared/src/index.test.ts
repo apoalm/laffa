@@ -32,6 +32,8 @@ describe('package entry', () => {
       'cairoTime',
       'cairoWeekday',
       'cartCents',
+      'cartCount',
+      'cartSchema',
       'categorySchema',
       'centerLimitsSchema',
       'createI18n',

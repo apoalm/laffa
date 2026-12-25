@@ -34,7 +34,7 @@ export function StoreCover({ store, section = PLAIN, dim, className }: { store: 
   )
 }
 
-const LOGOS = { sm: 'size-10 text-body', default: 'size-14 text-h3', lg: 'size-20 text-h1' }
+const LOGOS = { sm: 'size-10 text-body', default: 'size-14 text-h3', lg: 'size-16 text-h2', xl: 'size-24 text-display' }
 
 type StoreLogoProps = {
   store: Pick<StoreSummary, 'logoPath' | 'name' | 'nameEn'>

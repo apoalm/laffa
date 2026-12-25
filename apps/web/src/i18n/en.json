@@ -110,7 +110,8 @@
     "rxTitle": "Prescription items can’t be ordered online yet",
     "rxBody": "Call the pharmacy from “Hours & address”.",
     "gone": "This store isn’t here",
-    "goneBody": "It may have left Laffa, or the link is wrong."
+    "goneBody": "It may have left Laffa, or the link is wrong.",
+    "menu": "Menu"
   },
   "item": {
     "add": "Add to cart",
@@ -134,7 +135,8 @@
     "limit_other": "Limit reached · {{count}}",
     "missing": "Choose {{group}}",
     "quantity": "Quantity in kg",
-    "quantityHint": "Each tap adds ¼ kg"
+    "quantityHint": "Each tap adds ¼ kg",
+    "chooseSome": "Choose at least {{min}} · up to {{max}}"
   },
   "cart": {
     "title": "Cart",
@@ -171,5 +173,12 @@
     "soldOut": "{{name}} sold out. Remove it to continue.",
     "optionsChanged": "The choices of {{name}} changed. Remove it and add it again.",
     "removeItem": "Remove item"
+  },
+  "review": {
+    "star_one": "{{count}} star",
+    "star_other": "{{count}} stars",
+    "list": "Reviews",
+    "average": "{{rating}} out of 5",
+    "reply": "Reply from the store"
   }
 }

@@ -15,6 +15,8 @@ type StepperProps = {
   moreLabel: string
   /** With it, the last step down removes the item. Without it, the button stops there. */
   removeLabel?: string
+  /** A bin at the last step says what will happen. A card keeps the minus. */
+  hasBin?: boolean
   /** The small one is for a line of the cart. */
   size?: 'default' | 'sm'
   className?: string
@@ -34,6 +36,7 @@ export function Stepper({
   lessLabel,
   moreLabel,
   removeLabel,
+  hasBin = true,
   size = 'default',
   className,
 }: StepperProps) {
@@ -52,7 +55,7 @@ export function Stepper({
         onClick={() => onChange(Math.max(value - step, 0))}
         className={cn(button, 'bg-navy-50 text-navy-800')}
       >
-        {isLast && removeLabel ? <Trash2 aria-hidden /> : <Minus aria-hidden />}
+        {isLast && removeLabel && hasBin ? <Trash2 aria-hidden /> : <Minus aria-hidden />}
       </button>
       <span role="status" className={cn('px-1.5 text-center font-extrabold whitespace-nowrap', look.text)}>
         {text}

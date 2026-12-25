@@ -12,11 +12,13 @@ type DocumentProps = {
   createI18n(locale: Locale): i18n
   /** Where the notifications show up. At the bottom by default. */
   toasts?: ComponentProps<typeof Toaster>['position']
+  /** How far they stay from the edges of a phone. */
+  toastOffset?: ComponentProps<typeof Toaster>['mobileOffset']
   children: ReactNode
 }
 
 /** The HTML around every page. Also wraps the error and not-found pages, so they are translated too. */
-export function Document({ createI18n, toasts, children }: DocumentProps) {
+export function Document({ createI18n, toasts, toastOffset, children }: DocumentProps) {
   const locale = useLocale()
   const texts = useMemo(() => createI18n(locale), [createI18n, locale])
   const dir = directionOf(locale)
@@ -29,7 +31,12 @@ export function Document({ createI18n, toasts, children }: DocumentProps) {
         <I18nextProvider i18n={texts}>
           <DirectionProvider dir={dir}>
             {children}
-            <Toaster dir={dir} position={toasts ?? 'bottom-center'} containerAriaLabel={texts.t('common.notifications')} />
+            <Toaster
+              dir={dir}
+              position={toasts ?? 'bottom-center'}
+              {...(toastOffset && { mobileOffset: toastOffset })}
+              containerAriaLabel={texts.t('common.notifications')}
+            />
           </DirectionProvider>
         </I18nextProvider>
         <Scripts />

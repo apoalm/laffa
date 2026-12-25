@@ -59,6 +59,46 @@ export const offer = (more: object = {}) => ({
   ...more,
 })
 
+export const product = (id: string, name: string, category: string, more: object = {}) => ({
+  id, store_id: storeId(1), category_id: category, name, name_en: null, image_path: null, sale_unit: 'piece', price_cents: 12_000, is_available: true,
+  description: null, requires_prescription: false, position: 1, groups: [], ...more,
+})
+const option = (id: string, name: string, price_cents: number, more: object = {}) => ({
+  id, name, name_en: null, price_cents, is_available: true, position: 1, ...more,
+})
+/** Two choices: a size that has to be chosen, and two extras at most. */
+export const GROUPS = [
+  { id: 'size', name: 'Size', name_en: null, min_select: 1, max_select: 1, position: 1, options: [option('small', 'Small', 0), option('large', 'Large', 1000)] },
+  {
+    id: 'extras', name: 'Extras', name_en: null, min_select: 0, max_select: 2, position: 2,
+    options: [option('cheese', 'Cheese', 1500), option('tahini', 'Tahini', 500), option('salad', 'Salad', 500), option('gone', 'Pickles', 300, { is_available: false })],
+  },
+]
+/** A store with a menu, for the page of a store. */
+export const storeAnswers = (more: object = {}, products: { id: string; groups: unknown[] }[] = MENU) => ({
+  stores: {
+    body: [
+      store(1, 'Grills', {
+        phone: '01012345678', address: 'Army street', center: { id: 7, name_ar: 'El Qusiya ar', name_en: 'El Qusiya' }, section: SECTIONS[0],
+        offers: [offer({ target: 'category', category_id: 'grills' })], ...more,
+      }),
+    ],
+  },
+  store_categories: { body: [{ id: 'grills', name: 'Grilled', name_en: null }, { id: 'drinks', name: 'Drinks', name_en: null }] },
+  products: ({ query }: Request) => ({ body: query.id ? products.filter(({ id }) => query.id === `eq.${id}`) : products }),
+})
+export const MENU = [
+  product('kofta', 'Kofta', 'grills', { groups: GROUPS }), product('chicken', 'Chicken', 'grills', { price_cents: 14_000 }),
+  product('cola', 'Cola', 'drinks', { price_cents: 2000 }), product('ribs', 'Ribs', 'grills', { is_available: false }),
+  product('tomato', 'Tomatoes', 'drinks', { sale_unit: 'kg', price_cents: 3550 }), product('pills', 'Pills', 'drinks', { requires_prescription: true }),
+]
+/** What quote_cart answers for a cart of 100 pounds, with these numbers in the place of its own. */
+export const quote = (more: object = {}) => ({
+  state: 'open', lines: [], items_original_cents: 10_000, items_discount_cents: 0, order_offer_id: null, offer_discount_cents: 0,
+  items_total_cents: 10_000, delivery_fee_cents: 1500, total_cents: 11_500, min_order_cents: 0, max_order_cents: 100_000, is_below_min: false,
+  is_over_max: false, next_offer: null, ...more,
+})
+
 export type Reply = { status?: number; body?: unknown }
 export type Request = { path: string; query: Record<string, string>; body: unknown }
 type Answer = Reply | ((request: Request) => Reply | Promise<Reply>)
@@ -73,7 +113,7 @@ export const refuse = (message = 'nothing_like_it'): Reply => ({ status: 400, bo
 
 /** Call it before each test. */
 export function resetBrowser(answers: Record<string, Answer> = {}) {
-  network.answers = { governorates: { body: PLACES }, sections: { body: SECTIONS }, ...answers }
+  network.answers = { governorates: { body: PLACES }, sections: { body: SECTIONS }, 'rpc/quote_cart': { body: quote() }, ...answers }
   network.requests = []
   document.cookie = 'laffa_place=; path=/; max-age=0'
   localStorage.clear()

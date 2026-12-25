@@ -1,8 +1,8 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { addLine, type CartLine, cartCents, lineCents, lineKey, MAX_LINES, quoteSchema, setAmount, setNote, toQuoteItems } from './cart'
+import { addLine, type CartLine, cartCents, cartCount, cartSchema, lineCents, lineKey, MAX_LINES, quoteSchema, setAmount, setNote, toQuoteItems } from './cart'
 
-const shop = { id: 's1', name: 'مشويات الحاج' }
+const shop = { id: 's1', name: 'مشويات الحاج', centerId: 7 }
 const line = (more: Partial<CartLine> = {}): CartLine => {
   const { productId = 'kofta', optionIds = [] } = more
   return {
@@ -33,7 +33,7 @@ describe('what a line costs', () => {
 describe('adding', () => {
   it('starts a cart with the store', () => {
     expect(addLine(null, shop, line(), () => 'first')).toEqual({
-      storeId: 's1', storeName: 'مشويات الحاج', lines: [line()], note: '', requestId: 'first',
+      storeId: 's1', storeName: 'مشويات الحاج', centerId: 7, lines: [line()], note: '', requestId: 'first',
     })
   })
 
@@ -61,7 +61,7 @@ describe('adding', () => {
 
   it('leaves the cart of another store alone', () => {
     const cart = add(null, line())
-    expect(addLine(cart, { id: 's2', name: 'تاني' }, line(), newId)).toBe('other_store')
+    expect(addLine(cart, { id: 's2', name: 'تاني', centerId: 7 }, line(), newId)).toBe('other_store')
   })
 
   it('has room for as many lines as the database takes', () => {
@@ -108,6 +108,22 @@ describe('changing', () => {
     expect(setAmount(null, 'kofta', 3, newId)).toBeNull()
     expect(setNote(null, 'x', newId)).toBeNull()
   })
+})
+
+it('counts pieces, and something by weight as one', () => {
+  expect(cartCount(null)).toBe(0)
+  expect(cartCount(add(add(null, line({ pieces: 2 })), line({ productId: 'tomato', pieces: undefined, grams: 750 })))).toBe(3)
+})
+
+describe('a cart that was kept', () => {
+  const cart = add(add(null, line()), line({ productId: 'tomato', pieces: undefined, grams: 250 }))
+  it('is read as it was written', () => expect(cartSchema.parse(JSON.parse(JSON.stringify(cart)))).toEqual(cart))
+  it.each([
+    ['no lines', { ...cart, lines: [] }],
+    ['a line without an amount', { ...cart, lines: [line({ pieces: undefined })] }],
+    ['a price that is none', { ...cart, lines: [line({ unitCents: Number.NaN })] }],
+    ['something else', { cart: true }],
+  ])('is refused with %s', (_, value) => expect(cartSchema.safeParse(JSON.parse(JSON.stringify(value))).success).toBe(false))
 })
 
 it('sums the lines', () => {
