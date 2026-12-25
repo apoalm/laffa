@@ -1,7 +1,7 @@
 -- what a customer finds in a town: stores that have something to sell, their items, and whether they are open.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(41);
 
 -- 1 owns store 1 in el-qusiya, 2 is suspended and owns store 2 there, 3 owns store 3 in another open town.
 insert into auth.users (id, phone)
@@ -43,6 +43,21 @@ from (values
   (6, 1, 1, 'خصم 50% _ كبير', null, true)
 ) as t (n, store, category, name, name_en, available);
 
+-- item 1 is shown and item 5 is in a hidden category. each has a choice and an offer, and so has each category.
+insert into public.product_option_groups (id, store_id, product_id, name)
+select format('00000000-0000-4000-c000-00000000000%s', n)::uuid, '00000000-0000-4000-9000-000000000001',
+  format('00000000-0000-4000-b000-00000000000%s', n)::uuid, 'إضافات'
+from unnest(array[1, 5]) as n;
+insert into public.product_options (store_id, group_id, name)
+select g.store_id, g.id, 'جبنة' from public.product_option_groups as g where g.store_id = '00000000-0000-4000-9000-000000000001';
+insert into public.offers (id, store_id, target, product_id, category_id, discount_type, percent, starts_at, ends_at)
+select format('00000000-0000-4000-e000-00000000000%s', t.n)::uuid, '00000000-0000-4000-9000-000000000001', t.target::public.offer_target,
+  case when t.product is not null then format('00000000-0000-4000-b000-00000000000%s', t.product)::uuid end,
+  case when t.category is not null then format('00000000-0000-4000-a000-00000000000%s', t.category)::uuid end,
+  'percent', 10, now() - interval '1 day', now() + interval '1 day'
+from (values (1, 'product', 1, null), (2, 'product', 5, null), (3, 'category', null, 1), (4, 'category', null, 4), (5, 'store', null, null))
+  as t (n, target, product, category);
+
 create function pg_temp.town(wanted text) returns bigint language sql as $$ select id from public.centers where slug = wanted $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
@@ -83,11 +98,26 @@ select results_eq(
     ('00000000-0000-4000-b000-000000000006')$$,
   'a guest reads the items of shown categories, sold out ones too'
 );
+select results_eq(
+  'select product_id from public.product_option_groups', $values ('00000000-0000-4000-b000-000000000001'::uuid)$,
+  'and their choices only'
+);
+select results_eq(
+  'select group_id from public.product_options', $values ('00000000-0000-4000-c000-000000000001'::uuid)$, 'with what is in them'
+);
+select results_eq(
+  $select right(id::text, 1) from public.offers order by id$, array['1', '3', '5'], 'and no offer on something hidden'
+);
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000001", "role": "authenticated"}';
 select is(
   (select count(*) from public.products where store_id = '00000000-0000-4000-9000-000000000001'), 4::bigint,
   'the merchant reads the items of a hidden category as well'
+);
+select results_eq(
+  $select (select count(*) from public.product_option_groups), (select count(*) from public.product_options),
+    (select count(*) from public.offers)$,
+  'values (2::bigint, 2::bigint, 5::bigint)', 'with their choices and offers'
 );
 
 -- searching
