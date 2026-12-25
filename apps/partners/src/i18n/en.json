@@ -267,6 +267,46 @@
       "deleteBody": "You can’t undo this. To only pause it, turn it off.",
       "deleted": "Banner deleted.",
       "pick": "Choose a banner from the list."
+    },
+    "settings": {
+      "general": {
+        "title": "General",
+        "hint": "Affects both sites.",
+        "locale": "Default language for new visitors",
+        "support": "Customer support number",
+        "supportHint": "If empty, the support button is hidden."
+      },
+      "money": {
+        "title": "Money",
+        "hint": "You can change the commission for one merchant on their page.",
+        "commission": "Monthly merchant commission",
+        "driverFee": "Driver fee for each order",
+        "subscription": "Monthly craftsman subscription",
+        "subscriptionEmpty": "Not set yet",
+        "freeMonths": "Free period for drivers and craftsmen",
+        "freeMonthsHint": "For new approvals only."
+      },
+      "limits": {
+        "title": "Time limits",
+        "hint": "After these, the admin gets an alert.",
+        "merchant": "Merchant answers the order",
+        "driver": "A driver accepts the order",
+        "craftsman": "A craftsman accepts the request"
+      },
+      "after": {
+        "title": "After the order",
+        "hint": "For complaints, reviews and failed orders.",
+        "complaint": "Time to report a problem",
+        "review": "Time to review",
+        "failed": "Alert after failed orders"
+      },
+      "units": {
+        "month": "months",
+        "minute": "min",
+        "hour": "hours",
+        "day": "days",
+        "order": "orders"
+      }
     }
   }
 }

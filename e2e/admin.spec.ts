@@ -221,6 +221,22 @@ test('an admin adds a banner with a photo, and deletes it', async ({ browser }) 
   await expect(row(boss, name)).toHaveCount(0)
 })
 
+test('an admin changes a setting, and it stays', async ({ browser }) => {
+  const { settings } = admin
+  const boss = await signIn(browser, { phone: '+201100000020', name: 'أدمن الإعدادات', role: 'admin' })
+  await expect(title(boss, admin.nav.partners)).toBeVisible()
+  await open(boss, `${PARTNERS}/admin/settings`)
+  // The settings are the same for every test, and no other test looks at this one.
+  const card = boss.getByRole('form', { name: settings.after.title, exact: true })
+  const days = card.getByLabel(settings.after.review, { exact: true })
+  const next = (await days.inputValue()) === '9' ? '8' : '9'
+  await days.fill(next)
+  await card.getByRole('button', { name: ar.shared.common.save, exact: true }).click()
+  await expect(boss.getByText(ar.shared.common.saved, { exact: true })).toBeVisible()
+  await boss.reload()
+  await expect(days).toHaveValue(next)
+})
+
 test('the bar at the bottom of a phone is a column on a wide screen, in both directions', async ({ browser }) => {
   const page = await signIn(browser, { phone: '+201100000015', name: 'أدمن الشاشات', role: 'admin' })
   await expect(title(page, admin.nav.partners)).toBeVisible()
