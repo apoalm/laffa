@@ -1,46 +1,46 @@
 import type { StorePage } from '@laffa/api'
-import { type CartLine, formatPrice, lineCents, type Quote } from '@laffa/shared'
+import { type Cart, type CartLine, formatPrice, lineCents } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
 import { Plus, Trash2 } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ownName } from '../../lib/names'
+import { cartStoreName, ownName } from '../../lib/names'
 import { StoreLogo } from '../browse/store-look'
 import { ItemPicture } from '../store/item-picture'
 import { WasPrice } from '../store/item-price'
-import type { Problem } from './cart-notices'
 import { cartActions } from './cart-store'
 import { LineStepper } from './line-stepper'
+import type { CartQuote } from './use-cart-quote'
 
 type LineProps = {
   line: CartLine
-  /** From the database, once it answered for this very cart. */
-  priced: Quote['lines'][number] | undefined
-  problem: Problem | undefined
+  lineOf: CartQuote['lineOf']
   store: StorePage | null | undefined
+  onRemove(): void
 }
 
-function Line({ line, priced, problem, store }: LineProps) {
+function Line({ line, lineOf, store, onRemove }: LineProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const name = ownName(locale, line)
   const product = store?.categories.flatMap(({ products }) => products).find(({ id }) => id === line.productId)
+  const { priced, problem } = lineOf(line)
   const cents = priced?.totalCents ?? lineCents(line)
   const before = priced ? priced.originalCents : line.beforeCents === null ? null : lineCents({ ...line, unitCents: line.beforeCents })
-  const remove = () => cartActions.remove(line.key)
   return (
     <li className={cn('flex gap-3 px-4 py-4', problem && 'border-s-3 border-danger bg-red-50')}>
-      <ItemPicture product={{ imagePath: product?.imagePath ?? null }} section={store?.section} size="sm" dim={problem !== undefined} />
+      <ItemPicture product={{ imagePath: product?.imagePath ?? null }} section={store?.section} size="sm" dim={problem !== null} />
       <div className="min-w-0 flex-1">
         <p className={cn('text-option font-extrabold wrap-anywhere', problem && 'text-muted-foreground line-through')}>
           <bdi>{name}</bdi>
         </p>
         {line.optionNames.length > 0 && (
           <p className="text-hint text-muted-foreground">
-            <bdi>{line.optionNames.join(' · ')}</bdi>
+            <bdi>{line.optionNames.map((option) => ownName(locale, option)).join(' · ')}</bdi>
           </p>
         )}
         {problem ? (
@@ -54,7 +54,7 @@ function Line({ line, priced, problem, store }: LineProps) {
       </div>
       <div className="flex shrink-0 flex-col items-end">
         {problem ? (
-          <Button type="button" variant="outline" onClick={remove} className="px-4 text-small text-danger">
+          <Button type="button" variant="outline" onClick={onRemove} className="px-4 text-small text-danger">
             <Trash2 aria-hidden />
             {t('cart.removeItem')}
           </Button>
@@ -64,7 +64,7 @@ function Line({ line, priced, problem, store }: LineProps) {
             <button
               type="button"
               aria-label={`${t('common.remove')} ${name}`}
-              onClick={remove}
+              onClick={onRemove}
               className="-mb-2 flex h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-hint text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
               <Trash2 aria-hidden className="size-4" />
@@ -77,41 +77,41 @@ function Line({ line, priced, problem, store }: LineProps) {
   )
 }
 
-type CartLinesProps = {
-  storeId: string
-  storeName: string
-  store: StorePage | null | undefined
-  lines: readonly CartLine[]
-  /** In the order of the lines, or empty while it is about another cart. */
-  priced: Quote['lines']
-  problems: ReadonlyMap<string, Problem>
-}
+type CartLinesProps = { cart: NonNullable<Cart>; lineOf: CartQuote['lineOf']; store: StorePage | null | undefined }
 
-export function CartLines({ storeId, storeName, store, lines, priced, problems }: CartLinesProps) {
+export function CartLines({ cart, lineOf, store }: CartLinesProps) {
   const { t } = useTranslation()
   const locale = useLocale()
+  const list = useRef<HTMLUListElement>(null)
+
+  function remove(key: string) {
+    cartActions.remove(key)
+    // The button goes with its line, and the keyboard would be sent to the top of the page.
+    list.current?.focus()
+  }
+
   return (
     <section aria-label={t('cart.items')} className="overflow-hidden rounded-2xl bg-card shadow-sm">
       <div className="flex items-center gap-3 px-4 pt-4 pb-2">
-        <StoreLogo store={store ?? { name: storeName, nameEn: null, logoPath: null }} section={store?.section} size="sm" />
+        <StoreLogo store={store ?? { name: cart.storeName, nameEn: cart.storeNameEn, logoPath: null }} section={store?.section} size="sm" />
         <p className="min-w-0 flex-1 text-small text-muted-foreground">
           {t('cart.from')}
           <span className="block text-body leading-5 font-extrabold text-foreground wrap-anywhere">
-            <bdi>{store ? ownName(locale, store) : storeName}</bdi>
+            <bdi>{cartStoreName(locale, cart)}</bdi>
           </span>
         </p>
         <Link
           to="/stores/$storeId"
-          params={{ storeId }}
+          params={{ storeId: cart.storeId }}
           className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg text-small font-extrabold text-orange-600 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Plus aria-hidden className="size-4" />
           {t('cart.addMore')}
         </Link>
       </div>
-      <ul className="divide-y divide-sand-200">
-        {lines.map((line, index) => (
-          <Line key={line.key} line={line} priced={priced[index]} problem={problems.get(line.key)} store={store} />
+      <ul ref={list} tabIndex={-1} className="divide-y divide-sand-200 outline-hidden">
+        {cart.lines.map((line) => (
+          <Line key={line.key} line={line} lineOf={lineOf} store={store} onRemove={() => remove(line.key)} />
         ))}
       </ul>
     </section>

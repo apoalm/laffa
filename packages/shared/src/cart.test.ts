@@ -2,7 +2,7 @@ import { describe, expect, it, test } from 'vitest'
 
 import { addLine, type CartLine, cartCents, cartCount, cartSchema, lineCents, lineKey, MAX_LINES, quoteSchema, setAmount, setNote, toQuoteItems } from './cart'
 
-const shop = { id: 's1', name: 'مشويات الحاج', centerId: 7 }
+const shop = { id: 's1', name: 'مشويات الحاج', nameEn: 'El Hag Grill', centerId: 7 }
 const line = (more: Partial<CartLine> = {}): CartLine => {
   const { productId = 'kofta', optionIds = [] } = more
   return {
@@ -33,7 +33,7 @@ describe('what a line costs', () => {
 describe('adding', () => {
   it('starts a cart with the store', () => {
     expect(addLine(null, shop, line(), () => 'first')).toEqual({
-      storeId: 's1', storeName: 'مشويات الحاج', centerId: 7, lines: [line()], note: '', requestId: 'first',
+      storeId: 's1', storeName: 'مشويات الحاج', storeNameEn: 'El Hag Grill', centerId: 7, lines: [line()], note: '', requestId: 'first',
     })
   })
 
@@ -61,7 +61,7 @@ describe('adding', () => {
 
   it('leaves the cart of another store alone', () => {
     const cart = add(null, line())
-    expect(addLine(cart, { id: 's2', name: 'تاني', centerId: 7 }, line(), newId)).toBe('other_store')
+    expect(addLine(cart, { id: 's2', name: 'تاني', nameEn: null, centerId: 7 }, line(), newId)).toBe('other_store')
   })
 
   it('has room for as many lines as the database takes', () => {

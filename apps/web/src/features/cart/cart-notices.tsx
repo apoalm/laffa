@@ -9,10 +9,10 @@ import { useTranslation } from 'react-i18next'
 import { Banner } from '../../components/banner'
 import { ownName } from '../../lib/names'
 import { OtherTown } from '../place/other-town'
+import { findPlace } from '../place/place'
 import { usePlace } from '../place/use-place'
 import { useNow } from '../shell/use-now'
-
-export type Problem = NonNullable<Quote['lines'][number]['problem']>
+import type { Problem } from './use-cart-quote'
 
 const tones = {
   wait: 'bg-yellow-100 text-yellow-900',
@@ -68,7 +68,9 @@ export function CartNotices({ storeName, centerId, store, quote, problems }: Car
   const { t } = useTranslation()
   const locale = useLocale()
   const now = useNow()
-  const { center } = usePlace()
+  const { towns } = usePlace()
+  // The limit is the one of the store, wherever the visitor is.
+  const town = findPlace(towns.data, { centerId, zoneId: null }).center
   const price = (cents: number) => formatPrice(cents, locale)
   const discount = (offer: { percent: number | null; amountCents: number | null }) =>
     offer.percent === null ? price(offer.amountCents ?? 0) : `${offer.percent}%`
@@ -93,7 +95,7 @@ export function CartNotices({ storeName, centerId, store, quote, problems }: Car
     if (quote.isOverMax) {
       return (
         <Note tone="stop" icon={<Split aria-hidden />} title={t('cart.overMax')}>
-          {t('cart.overMaxBody', { town: center && nameIn(locale, center), max: price(quote.maxOrderCents), total: price(quote.itemsTotalCents) })}
+          {t('cart.overMaxBody', { town: town && nameIn(locale, town), max: price(quote.maxOrderCents), total: price(quote.itemsTotalCents) })}
         </Note>
       )
     }

@@ -172,7 +172,8 @@
     "overMaxBody": "The maximum order in {{town}} is {{max}}, and yours is {{total}}. Remove some items or order the rest separately.",
     "soldOut": "{{name}} sold out. Remove it to continue.",
     "optionsChanged": "The choices of {{name}} changed. Remove it and add it again.",
-    "removeItem": "Remove item"
+    "removeItem": "Remove item",
+    "clear": "Empty the cart"
   },
   "review": {
     "star_one": "{{count}} star",

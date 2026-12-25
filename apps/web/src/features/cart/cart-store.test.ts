@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const line = (productId: string, pieces = 1): CartLine => ({
   key: productId, productId, optionIds: [], pieces, name: productId, nameEn: null, optionNames: [], unitCents: 1000, beforeCents: null,
 })
-const shop = { id: 's1', name: 'Grills', centerId: 7 }
+const shop = { id: 's1', name: 'Grills', nameEn: null, centerId: 7 }
 
 /** Each tab runs its own copy of the module. */
 async function openTab() {

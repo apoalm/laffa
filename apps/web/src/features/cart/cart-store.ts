@@ -1,4 +1,4 @@
-import { addLine, amountOf, type Cart, type CartLine, cartSchema, setAmount, setNote } from '@laffa/shared'
+import { addLine, amountOf, type Cart, type CartLine, cartSchema, type CartStore, setAmount, setNote } from '@laffa/shared'
 import { create } from 'zustand'
 
 // The cart belongs to this device, and all its tabs share it. The server renders for everybody at once, so
@@ -7,13 +7,12 @@ import { create } from 'zustand'
 const KEY = 'laffa-cart'
 const VERSION = 1
 
-type Store = { id: string; name: string; centerId: number }
 type State = {
   cart: Cart
   /** False until the cart was read, so that nobody is told that theirs is empty. */
   isReady: boolean
   /** An item that waits for an answer, because the cart is from another store. */
-  waiting: { store: Store; line: CartLine } | null
+  waiting: { store: CartStore; line: CartLine } | null
 }
 
 const useCartStore = create<State>(() => ({ cart: null, isReady: false, waiting: null }))
@@ -80,7 +79,7 @@ function newId(): string {
 // Each of them starts from what is stored: this tab may have slept while another one ordered the cart.
 export const cartActions = {
   /** "other_store" leaves the cart alone, and asks. */
-  add(store: Store, line: CartLine): 'added' | 'other_store' | 'full' {
+  add(store: CartStore, line: CartLine): 'added' | 'other_store' | 'full' {
     const next = addLine(read(), store, line, newId)
     if (typeof next === 'string') {
       if (next === 'other_store') useCartStore.setState({ cart: read(), waiting: { store, line } })

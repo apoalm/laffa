@@ -30,7 +30,8 @@ export function SectionLinks({ sections, stores }: { sections: readonly Section[
             className="flex min-w-0 flex-col items-center gap-2 rounded-xl py-1 text-center text-hint font-semibold focus-visible:outline-2 focus-visible:outline-ring"
           >
             <SectionTile color={section.color} icon={section.icon} flip={index % 2 === 1} />
-            <span className="w-full wrap-anywhere">{nameIn(locale, section)}</span>
+            {/* One long word may lean over the edge of its column, and is not cut in two. */}
+            <span className="-mx-0.5 max-w-[calc(100%+0.25rem)] wrap-break-word max-[380px]:text-caption">{nameIn(locale, section)}</span>
           </Link>
         ))}
       </div>

@@ -1,12 +1,19 @@
 import { storeQuery } from '@laffa/api'
 import { getPublicClient, prefetchPage } from '@laffa/web-core/lib/public-client'
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, useLocation, useRouter } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { townsQuery } from '../features/place/place'
 import { StoreGone, StorePage } from '../features/store/store-page'
 import { ownDescription, ownName } from '../lib/names'
 import { pageTitle } from '../lib/head'
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** An item that was opened from the page of its store. */
+    isItemOpenedHere?: boolean
+  }
+}
 
 /** Opens without a town, so that a link can be shared. */
 export const Route = createFileRoute('/stores/$storeId/')({
@@ -35,12 +42,21 @@ function StoreRoute() {
   const { storeId } = Route.useParams()
   const { item } = Route.useSearch()
   const navigate = Route.useNavigate()
+  const router = useRouter()
+  const isOpenedHere = useLocation({ select: ({ state }) => state.isItemOpenedHere === true })
+
+  function openItem(next: string | undefined) {
+    if (next) return void navigate({ search: { item: next }, state: { isItemOpenedHere: true }, resetScroll: false })
+    // The way back is the page before. An item from a link has none, and stays out of the history.
+    if (isOpenedHere) return router.history.back()
+    void navigate({ search: {}, replace: true, resetScroll: false })
+  }
+
   return (
     <StorePage
       id={storeId}
       itemId={item}
-      // Going back closes the item. Closing it must not leave it in the history.
-      onOpenItem={(next) => void navigate({ search: { item: next }, replace: next === undefined, resetScroll: false })}
+      onOpenItem={openItem}
     />
   )
 }

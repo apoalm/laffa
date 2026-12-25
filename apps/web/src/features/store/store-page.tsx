@@ -111,7 +111,11 @@ function useIsPast() {
 type StorePageProps = { id: string; itemId: string | undefined; onOpenItem(id: string | undefined): void }
 
 export function StorePage({ id, itemId, onOpenItem }: StorePageProps) {
-  const { data: store, ...query } = useQuery(storeQuery(usePublicClient(), id))
+  const { data: store, ...query } = useQuery({
+    ...storeQuery(usePublicClient(), id),
+    // A pause, a new price or an item that sold out, while somebody chooses.
+    refetchInterval: 60_000,
+  })
   if (store === null) return <StoreGone />
   if (store) return <OpenStore store={store} itemId={itemId} onOpenItem={onOpenItem} />
   return (
@@ -158,7 +162,7 @@ function OpenStore({ store, itemId, onOpenItem }: { store: Store } & Omit<StoreP
       <div
         className={cn(
           'lg:mt-6 lg:grid lg:items-start lg:gap-6',
-          hasTabs ? 'lg:grid-cols-[12rem_1fr_20rem]' : 'lg:grid-cols-[1fr_20rem]',
+          hasTabs ? 'lg:grid-cols-[12rem_minmax(0,1fr)_20rem]' : 'lg:grid-cols-[minmax(0,1fr)_20rem]',
         )}
       >
         {hasTabs && <MenuTabs categories={store.categories} className="z-20 max-lg:sticky max-lg:top-16 lg:sticky lg:top-6" />}
@@ -169,7 +173,7 @@ function OpenStore({ store, itemId, onOpenItem }: { store: Store } & Omit<StoreP
               <h2 id={`${categoryId(category.id)}-title`} className="mb-3 text-h3">
                 <bdi>{ownName(locale, category)}</bdi>
               </h2>
-              <div className="grid gap-3 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 {category.products.map((product) => (
                   <ItemCard
                     key={product.id}

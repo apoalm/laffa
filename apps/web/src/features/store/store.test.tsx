@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
+import { toast } from '@laffa/ui/components/toaster'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  bootstrapOf, choosePlace, EVENING, heading, network, NOW, openPage, press, refuse, resetBrowser, storeAnswers, storeId, stubBrowser,
+  bootstrapOf, choosePlace, EVENING, GROUPS, heading, MENU, network, NOW, openPage, press, quote, refuse, resetBrowser, storeAnswers, storeId, stubBrowser,
 } from '../../test-kit'
 import { cartActions, currentCart } from '../cart/cart-store'
 
@@ -24,6 +25,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   resetBrowser(storeAnswers())
   cartActions.clear()
+  toast.dismiss()
   choosePlace(7, 3)
   mocks.getBootstrap.mockResolvedValue(bootstrapOf(null))
 })
@@ -128,8 +130,68 @@ describe('adding', () => {
     await userEvent.click(kofta.getByRole('button', { name: /^Add to cart · EGP\s222$/ }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(currentCart()?.lines).toMatchObject([
-      { productId: 'kofta', optionIds: ['small', 'cheese'], pieces: 2, unitCents: 11_100, beforeCents: 13_500, optionNames: ['Small', 'Cheese'] },
+      { productId: 'kofta', optionIds: ['small', 'cheese'], pieces: 2, unitCents: 11_100, beforeCents: 13_500, optionNames: [{ name: 'Small', nameEn: null }, { name: 'Cheese', nameEn: null }] },
     ])
+  })
+
+  it('goes back from an item to the store, and from there to where the visitor came from', async () => {
+    const { router, href } = await openPage('/orders')
+    await act(() => router.navigate({ to: '/stores/$storeId', params: { storeId: storeId(1) } }))
+    for (const name of ['Chicken', 'Cola']) {
+      await userEvent.click(within(await screen.findByRole('heading', { name })).getByRole('button'))
+      await userEvent.click((await sheet(name)).getByRole('button', { name: /^Add to cart/ }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    }
+    expect(href()).toBe(PATH)
+    await act(async () => router.history.back())
+    await waitFor(() => expect(href()).toBe('/orders'))
+  })
+
+  it('closes an item that came with a link, and stays in the store', async () => {
+    const { href } = await openPage(`${PATH}?item=cola`)
+    await userEvent.click((await sheet('Cola')).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(href()).toBe(PATH))
+  })
+
+  it('forgets a choice that ran out while the item was open', async () => {
+    await openPage(PATH)
+    await press('Add Kofta')
+    const kofta = await sheet('Kofta')
+    await userEvent.click(await kofta.findByRole('radio', { name: /Large/ }))
+    await userEvent.click(kofta.getByRole('checkbox', { name: /Cheese/ }))
+    await userEvent.click(kofta.getByRole('checkbox', { name: /Tahini/ }))
+    const soldOut = GROUPS.map((group) => ({
+      ...group, options: group.options.map((one) => (['large', 'cheese'].includes(one.id) ? { ...one, is_available: false } : one)),
+    }))
+    network.answers.products = ({ query }) => ({ body: query.id ? [{ id: 'kofta', groups: soldOut }] : MENU })
+    vi.setSystemTime(NOW + 60_000)
+    await act(async () => void window.dispatchEvent(new Event('visibilitychange')))
+    await waitFor(() => expect(kofta.getByRole<HTMLButtonElement>('radio', { name: /Large/ }).disabled).toBe(true))
+    // Its place is free again, and the size has to be chosen anew.
+    expect(kofta.getByRole<HTMLButtonElement>('checkbox', { name: /Salad/ }).disabled).toBe(false)
+    await userEvent.click(kofta.getByRole('button', { name: /^Add to cart/ }))
+    expect(kofta.getByText('Choose Size')).toBeTruthy()
+    expect(currentCart()).toBeNull()
+  })
+
+  it('takes back only what went in at the limit', async () => {
+    cartActions.add({ id: storeId(1), name: 'Grills', nameEn: null, centerId: 7 }, { ...other, key: 'cola', productId: 'cola', pieces: 98 })
+    await openPage(`${PATH}?item=cola`)
+    const cola = await sheet('Cola')
+    await userEvent.click(cola.getByRole('button', { name: 'More Cola' }))
+    await userEvent.click(cola.getByRole('button', { name: /^Add to cart/ }))
+    expect(lines()).toEqual([['cola', 99]])
+    await press('Undo')
+    expect(lines()).toEqual([['cola', 98]])
+  })
+
+  it('keeps the keyboard where it was', async () => {
+    await openPage(PATH)
+    await press('Add Cola')
+    const card = within(screen.getByRole('article', { name: 'Cola' }))
+    await waitFor(() => expect(document.activeElement).toBe(card.getByRole('button', { name: 'More Cola' })))
+    await userEvent.click(card.getByRole('button', { name: 'Less Cola' }))
+    await waitFor(() => expect(document.activeElement).toBe(card.getByRole('button', { name: 'Add Cola' })))
   })
 
   it('says which choice is missing, and goes to it', async () => {
@@ -172,7 +234,7 @@ describe('adding', () => {
   })
 
   it('asks before the cart of another store goes', async () => {
-    const start = () => cartActions.add({ id: storeId(2), name: 'Koshary house', centerId: 7 }, other)
+    const start = () => cartActions.add({ id: storeId(2), name: 'كشري', nameEn: 'Koshary house', centerId: 7 }, other)
     start()
     await openPage(PATH)
     await press('Add Cola')
@@ -206,6 +268,50 @@ describe('what cannot be ordered', () => {
     await heading('Cola')
     expect(button('Add Cola').disabled).toBe(true)
     expect(screen.getAllByText(text).length).toBeGreaterThan(0)
+  })
+})
+
+describe('a page that stays open', () => {
+  it('notices that the merchant paused the store', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] })
+    await openPage(PATH)
+    await heading('Cola')
+    network.answers = { ...network.answers, ...storeAnswers({ is_paused: true }) }
+    await act(() => vi.advanceTimersByTimeAsync(61_000))
+    await waitFor(() => expect(button('Add Cola').disabled).toBe(true))
+  })
+
+  it('says in the item too why it cannot be ordered', async () => {
+    network.answers = { ...network.answers, ...storeAnswers({ hours: EVENING }) }
+    await openPage(`${PATH}?item=cola`)
+    expect((await sheet('Cola')).getByText('Closed, opens 5 PM')).toBeTruthy()
+  })
+})
+
+describe('the cart beside the menu', () => {
+  const kofta = { ...other, key: 'cola', productId: 'cola', pieces: 1, name: 'Cola', unitCents: 1600, beforeCents: 2000 }
+  const priced = (more: object) => ({
+    product_id: 'cola', problem: null, name: 'Cola', name_en: null, sale_unit: 'piece', pieces: 1, grams: null, options: [], offer_id: null,
+    unit_original_cents: 2000, unit_price_cents: 2000, original_cents: 2000, total_cents: 2000, ...more,
+  })
+  const panel = async () => within(await screen.findByRole('complementary', { name: 'Your cart' }))
+
+  it('shows what a line costs now, and not what it did when it was added', async () => {
+    cartActions.add({ id: storeId(1), name: 'Grills', nameEn: null, centerId: 7 }, kofta)
+    network.answers['rpc/quote_cart'] = { body: quote({ lines: [priced({})] }) }
+    await openPage(PATH)
+    expect(await (await panel()).findByText('EGP 20')).toBeTruthy()
+    expect((await panel()).queryByText('EGP 16')).toBeNull()
+  })
+
+  it('marks what sold out, and says that the store closed', async () => {
+    cartActions.add({ id: storeId(1), name: 'Grills', nameEn: null, centerId: 7 }, kofta)
+    network.answers['rpc/quote_cart'] = { body: quote({ state: 'paused', lines: [priced({ problem: 'sold_out', original_cents: null, total_cents: null })] }) }
+    await openPage(PATH)
+    expect(await (await panel()).findByText('Sold out')).toBeTruthy()
+    expect((await panel()).getByText('Paused for now, try again soon')).toBeTruthy()
+    await userEvent.click((await panel()).getByRole('button', { name: 'Remove item' }))
+    expect(currentCart()).toBeNull()
   })
 })
 

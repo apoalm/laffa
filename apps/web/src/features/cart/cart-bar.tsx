@@ -12,9 +12,9 @@ export function CartBar() {
   const { t } = useTranslation()
   const locale = useLocale()
   const { cart } = useCart()
-  const quote = useCartQuote()
+  const { quote, isOld } = useCartQuote()
   if (!cart) return null
-  const cents = quote.data && !quote.isPlaceholderData ? quote.data.itemsTotalCents : cartCents(cart)
+  const cents = quote && !isOld ? quote.itemsTotalCents : cartCents(cart)
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-120 px-4 pb-3 lg:hidden">
       <Link

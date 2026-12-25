@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import { ar, type Call, en, follow, open, openStore, press, title, WEB } from './helpers'
 
@@ -25,11 +25,11 @@ function listen(page: Page) {
   return said
 }
 
-async function choosePlace(context: BrowserContext, call: Call) {
+async function placeOf(call: Call) {
   const idOf = async (path: string) => ((await call('GET', `${path}&select=id&limit=1`)) as { id: number }[])[0]!.id
   const center = await idOf('centers?slug=eq.el-qusiya')
   const zone = await idOf(`zones?center_id=eq.${center}&name_en=eq.El%20Hamra`)
-  await context.addCookies([{ name: 'laffa_place', value: `${center}.${zone}`, url: WEB }])
+  return `${center}.${zone}`
 }
 
 const row = (page: Page, label: string) => page.getByRole('main').locator('dl > div').filter({ has: page.getByText(label, { exact: true }) })
@@ -46,6 +46,8 @@ for (const [device, viewport, phone] of [['a phone', PHONE, '+201100000050'], ['
 
     await open(page, `${WEB}/`)
     await expect(title(page, shared.auth.welcome.title)).toBeVisible()
+    // Another test may have added a governorate, and then none is chosen.
+    await page.getByRole('radio', { name: 'أسيوط', exact: true }).click()
     await page.getByRole('radio', { name: 'القوصية', exact: true }).click()
     await press(page, web.place.go)
     await expect(page).toHaveURL(`${WEB}/`)
@@ -101,7 +103,9 @@ test('the server sends a store with its menu, and says when there is none', asyn
   expect(html).toContain('كفتة مشوية')
 
   expect((await request.get(`${WEB}/stores/00000000-0000-4000-9000-00000000dead`)).status()).toBe(404)
-  expect((await request.get(`${WEB}/sections/nothing`)).status()).toBe(404)
+  const headers = { cookie: `laffa_place=${await placeOf(call)}` }
+  expect((await request.get(`${WEB}/sections/nothing`, { headers })).status()).toBe(404)
+  expect(await (await request.get(`${WEB}/sections/restaurants`, { headers })).text()).toContain('مشويات من السيرفر')
 
   // A category that the merchant hid never leaves the database.
   await call('PATCH', `store_categories?store_id=eq.${storeId}&name=eq.${encodeURIComponent('مشويات')}`, { is_hidden: true })
@@ -115,8 +119,9 @@ for (const [locale, phone] of [['ar', '+201100000053'], ['en', '+201100000054']]
     const { call, storeId, kofta } = await openStore(phone, name)
     await call('POST', 'offers', discount(storeId, {}))
     const context = await browser.newContext({ viewport: LAPTOP })
-    await context.addCookies([{ name: 'laffa_locale', value: locale, url: WEB }])
-    await choosePlace(context, call)
+    await context.addCookies([
+      { name: 'laffa_locale', value: locale, url: WEB }, { name: 'laffa_place', value: await placeOf(call), url: WEB },
+    ])
     const page = await context.newPage()
     const said = listen(page)
     const texts = locale === 'ar' ? ar : en
@@ -135,7 +140,8 @@ for (const [locale, phone] of [['ar', '+201100000053'], ['en', '+201100000054']]
       for (const [screen, path] of Object.entries(paths)) {
         await page.goto(`${WEB}/${path}`)
         await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr')
-        await expect(page.getByRole('main')).toHaveCount(1)
+        // An open item hides the page behind it from screen readers.
+        await expect(page.locator('main')).toHaveCount(1)
         await expect(page.getByRole('status', { name: texts.shared.common.loading })).toHaveCount(0)
         await page.evaluate(() => document.fonts.ready)
         const wider = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

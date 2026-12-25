@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { StoreCard, StoreCardSkeleton } from './store-card'
 
-const GRID = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5'
+const GRID = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5'
 
 type StoreListProps = {
   title: string

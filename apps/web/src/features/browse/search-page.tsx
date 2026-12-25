@@ -77,7 +77,7 @@ const matches = (store: StoreSummary, query: string) =>
   normalizeSearch(`${store.name} ${store.nameEn ?? ''}`).includes(normalizeSearch(query).trim())
 
 const TITLE = 'text-h3'
-const GRID = 'grid gap-3 sm:grid-cols-2 lg:gap-4'
+const GRID = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4'
 
 type SearchPageProps = { query: string; shown: Shown; onShow(shown: Shown): void; onClear(): void }
 

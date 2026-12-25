@@ -5,7 +5,7 @@ import { Stepper } from '@laffa/ui/components/stepper'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Clock, FileText, Plus } from 'lucide-react'
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { OwnText } from '../../components/own-text'
@@ -55,13 +55,24 @@ export function ItemCard({ product, store, section, now, canOrder, opens, onOpen
   const line = product.hasOptions ? undefined : own.find(({ key }) => key === lineKey(product.id, []))
   const count = own.reduce((sum, one) => sum + (one.pieces ?? 1), 0)
 
+  // The button that was pressed gives its place to the other one, and hands the keyboard over.
+  const card = useRef<HTMLElement>(null)
+  const keepFocus = useRef(false)
+  const isCounted = line !== undefined
+  useEffect(() => {
+    if (!keepFocus.current) return
+    keepFocus.current = false
+    card.current?.querySelector<HTMLElement>('[data-add], [data-count] button:last-child')?.focus()
+  }, [isCounted])
+
   function onAdd() {
     if (product.hasOptions) return onOpen()
-    add({ id: store.id, name: store.name, centerId: store.centerId }, toLine(product, store.offers, now, { options: [], amount: step }))
+    keepFocus.current = true
+    add({ id: store.id, name: store.name, nameEn: store.nameEn, centerId: store.centerId }, toLine(product, store.offers, now, { options: [], amount: step }))
   }
 
   return (
-    <article aria-labelledby={titleId} className={cn('relative flex rounded-xl border-2 border-transparent bg-card shadow-sm', own.length > 0 && 'border-orange-500')}>
+    <article ref={card} aria-labelledby={titleId} className={cn('relative flex rounded-xl border-2 border-transparent bg-card shadow-sm', own.length > 0 && 'border-orange-500')}>
       <div className="flex min-w-0 flex-1 flex-col p-2.5">
         <h3 id={titleId} className={cn('text-body leading-6 font-extrabold wrap-anywhere', isSoldOut && 'text-muted-foreground')}>
           {/* The whole card opens the item, and what lies on it stays on top. */}
@@ -98,9 +109,13 @@ export function ItemCard({ product, store, section, now, canOrder, opens, onOpen
           )}
           {product.hasOptions && count > 0 && <Badge variant="solid">{`× ${count}`}</Badge>}
           {line && canOrder && (
+            <span data-count>
             <Stepper
               value={amountOf(line)}
-              onChange={(amount) => cartActions.setAmount(line.key, amount)}
+              onChange={(amount) => {
+                keepFocus.current = amount === 0
+                cartActions.setAmount(line.key, amount)
+              }}
               text={amountText(product.unit, amountOf(line))}
               step={step}
               max={max}
@@ -110,6 +125,7 @@ export function ItemCard({ product, store, section, now, canOrder, opens, onOpen
               hasBin={false}
               className="relative z-10"
             />
+            </span>
           )}
         </div>
       </div>
@@ -118,6 +134,7 @@ export function ItemCard({ product, store, section, now, canOrder, opens, onOpen
         {!isSoldOut && !(line && canOrder) && (
           <button
             type="button"
+            data-add
             aria-label={t('item.addNamed', { name })}
             disabled={!canOrder || product.requiresPrescription}
             onClick={onAdd}

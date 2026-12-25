@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  bootstrapOf, choosePlace, heading, network, NOW, openPage, press, quote, refuse, type Request, resetBrowser, storeAnswers, storeId, stubBrowser,
+  bootstrapOf, choosePlace, heading, network, NOW, openPage, PLACES, press, quote, refuse, type Request, resetBrowser, storeAnswers, storeId, stubBrowser,
 } from '../../test-kit'
 import { cartActions, currentCart } from './cart-store'
 
@@ -31,8 +31,8 @@ beforeEach(() => {
   resetBrowser(storeAnswers())
   answer()
   cartActions.clear()
-  const store = { id: storeId(1), name: 'Grills', centerId: 7 }
-  cartActions.add(store, line('kofta', 'Kofta', { optionNames: ['Large', 'Cheese'] }))
+  const store = { id: storeId(1), name: 'مشويات', nameEn: 'Grills', centerId: 7 }
+  cartActions.add(store, line('kofta', 'Kofta', { optionNames: [{ name: 'كبير', nameEn: 'Large' }, { name: 'جبنة', nameEn: 'Cheese' }] }))
   cartActions.add(store, line('cola', 'Cola'))
   choosePlace(7, 3)
   mocks.getBootstrap.mockResolvedValue(bootstrapOf(null))
@@ -100,6 +100,40 @@ describe('what it costs', () => {
     expect(quotes().map(({ p_zone_id }) => p_zone_id)).toEqual([undefined, 4])
   })
 
+  it('does not pass off the old numbers as new when a later answer fails', async () => {
+    await openPage('/cart')
+    await waitFor(() => expect(valueOf('Total')).toMatch(/115/))
+    network.answers['rpc/quote_cart'] = refuse()
+    await act(async () => void window.dispatchEvent(new Event('visibilitychange')))
+    await screen.findByRole('alert')
+    expect(summary().getByText('Total').closest('dl')?.getAttribute('aria-busy')).toBe('true')
+    answer({ total_cents: 9000 })
+    await press('Try again')
+    await waitFor(() => expect(valueOf('Total')).toMatch(/90/))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('asks for another area when an admin closed this one', async () => {
+    network.answers['rpc/quote_cart'] = ({ body }: Request) =>
+      (body as { p_zone_id?: number }).p_zone_id ? refuse('zone_not_available') : { body: quote({ delivery_fee_cents: null, total_cents: 10_000 }) }
+    // The towns that this page knows still have the area.
+    const [assiut] = PLACES
+    const closed = { ...assiut, centers: assiut!.centers.map((center) => ({ ...center, zones: center.zones.slice(1) })) }
+    let asked = 0
+    network.answers.governorates = () => ({ body: (asked += 1) === 1 ? PLACES : [closed] })
+    await openPage('/cart')
+    expect(await screen.findByRole('button', { name: 'Choose your area' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('lets the area be changed here', async () => {
+    await openPage('/cart')
+    await waitFor(() => expect(valueOf('Total')).toMatch(/115/))
+    await userEvent.click(summary().getByRole('button', { name: 'Change' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: /El Gomhoreya/ }))
+    await waitFor(() => expect(quotes().at(-1)?.p_zone_id).toBe(4))
+  })
+
   it('says that it did not load, and the cart stays', async () => {
     network.answers['rpc/quote_cart'] = refuse()
     await openPage('/cart')
@@ -145,6 +179,25 @@ describe('what the store and the town ask for', () => {
     answer({ state: 'paused' })
     await openPage('/cart')
     expect(await screen.findByText('Paused for now, try again soon')).toBeTruthy()
+  })
+
+  it('is to start again, when the store is gone', async () => {
+    await openPage('/cart')
+    await waitFor(() => expect(valueOf('Total')).toMatch(/115/))
+    network.answers['rpc/quote_cart'] = refuse('store_not_available')
+    await press('More Kofta')
+    expect(await screen.findByText('This store isn’t available right now.')).toBeTruthy()
+    // Not one number of the store that is gone.
+    expect(summary().queryByText('Total')).toBeNull()
+    await press('Empty the cart')
+    await heading('Your cart is empty')
+  })
+
+  it('names the town of the store, and not the one of the visitor', async () => {
+    choosePlace(8)
+    answer({ is_over_max: true, items_total_cents: 117_000 })
+    await openPage('/cart')
+    expect(await screen.findByText(/in El Qusiya is EGP\s1,000/)).toBeTruthy()
   })
 
   it('is the town of the store', async () => {

@@ -22,14 +22,16 @@ import { useTranslation } from 'react-i18next'
 import { OwnText } from '../../components/own-text'
 import { imageUrl } from '../../env'
 import { ownName } from '../../lib/names'
+import { ClosedLine } from '../browse/store-look'
 import { toLine, useAddToCart } from '../cart/use-add-to-cart'
+import { OtherTown } from '../place/other-town'
 import { stepOf, useAmountText } from './item-card'
 import { ItemPrice } from './item-price'
 import { useOrdering } from './store-status'
 
 type Chosen = Record<string, string[]>
 
-/** Groups with too few choices. A choice that ran out while the sheet was open does not count. */
+/** Groups with too few choices. */
 const missingIn = (groups: readonly ProductGroup[], chosen: Chosen) =>
   groups.filter((group) => (chosen[group.id]?.length ?? 0) < group.minSelect).map(({ id }) => id)
 
@@ -93,7 +95,7 @@ export function ItemSheet({ store, product, onClose }: ItemSheetProps) {
   const locale = useLocale()
   const amountText = useAmountText()
   const add = useAddToCart()
-  const { now, canOrder } = useOrdering(store)
+  const { now, status, canOrder, isElsewhere } = useOrdering(store)
   const { step, max } = stepOf(product.unit)
   const [amount, setAmount] = useState(step)
   const [chosen, setChosen] = useState<Chosen>({})
@@ -102,9 +104,12 @@ export function ItemSheet({ store, product, onClose }: ItemSheetProps) {
 
   const loaded = useQuery({ ...productOptionsQuery(usePublicClient(), product.id), enabled: product.hasOptions })
   const groups = product.hasOptions ? loaded.data : []
-  // In the order of the menu. What is not there any more falls away.
-  const options = (groups ?? []).flatMap((group) => group.options.filter(({ id, isAvailable }) => isAvailable && chosen[group.id]?.includes(id)))
-  const missing = missingIn(groups ?? [], chosen)
+  // A choice that ran out while the item was open falls away, and gives its place back.
+  const valid: Chosen = Object.fromEntries(
+    (groups ?? []).map((group) => [group.id, group.options.filter(({ id, isAvailable }) => isAvailable && chosen[group.id]?.includes(id)).map(({ id }) => id)]),
+  )
+  const options = (groups ?? []).flatMap((group) => group.options.filter(({ id }) => valid[group.id]?.includes(id)))
+  const missing = missingIn(groups ?? [], valid)
   const name = ownName(locale, product)
   const line = toLine(product, store.offers, now, { options, amount })
   const isWeight = product.unit === 'kg'
@@ -120,7 +125,7 @@ export function ItemSheet({ store, product, onClose }: ItemSheetProps) {
       group?.querySelector<HTMLElement>('button:not(:disabled)')?.focus()
       return
     }
-    if (add({ id: store.id, name: store.name, centerId: store.center.id }, line) !== 'full') onClose()
+    if (add({ id: store.id, name: store.name, nameEn: store.nameEn, centerId: store.center.id }, line) !== 'full') onClose()
   }
 
   const stepper = (
@@ -175,6 +180,9 @@ export function ItemSheet({ store, product, onClose }: ItemSheetProps) {
           </Badge>
         )}
       </div>
+      {/* The page behind says it too, but a link can open the item at once. */}
+      <ClosedLine status={status} now={now} />
+      {isElsewhere && <OtherTown centerId={store.center.id} />}
       {product.requiresPrescription && (
         <Notice tone="info" title={t('store.rxTitle')}>
           {t('store.rxBody')}
@@ -204,7 +212,7 @@ export function ItemSheet({ store, product, onClose }: ItemSheetProps) {
             <OptionGroup
               key={group.id}
               group={group}
-              value={chosen[group.id] ?? []}
+              value={valid[group.id] ?? []}
               hasError={isChecked && missing.includes(group.id)}
               onChange={(value) => setChosen((old) => ({ ...old, [group.id]: value }))}
             />
