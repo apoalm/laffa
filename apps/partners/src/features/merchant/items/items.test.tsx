@@ -79,6 +79,17 @@ describe.each(both)('on %s', (_, isWide) => {
       await userEvent.clear(field('Search items'))
       await userEvent.type(field('Search items'), 'بيتزا')
       await screen.findByText('No item has this name')
+      expect(field('Search items').value).toBe('بيتزا')
+    })
+
+    it('empties the search box when the search is dropped elsewhere', async () => {
+      const page = await openPage('/merchant/items')
+      await findRow('كفتة')
+      await userEvent.type(field('Search items'), 'كفته')
+      await waitFor(() => expect(page.href()).toContain('q='))
+      await userEvent.click(screen.getByRole('link', { name: 'Items' }))
+      await waitFor(() => expect(names()).toHaveLength(2))
+      expect(field('Search items').value).toBe('')
     })
 
     it('shows one category', async () => {
@@ -167,6 +178,33 @@ describe.each(both)('on %s', (_, isWide) => {
       expect(saved().p_groups).toEqual([
         { name: 'إضافات', name_en: null, min_select: 0, max_select: 1, options: [{ name: 'طحينة', name_en: null, price_cents: 0, is_available: true }] },
       ])
+    })
+
+    it('asks before a group is closed with something typed', async () => {
+      await openPage('/merchant/items/p1')
+      await waitFor(() => expect(field('Price').value).toBe('120'))
+      const open = async () => {
+        await press('Add a group')
+        return within(await screen.findByRole('dialog', { name: 'Group of choices' }))
+      }
+      const isGone = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      // Nothing is typed, so there is nothing to ask.
+      await open()
+      await userEvent.keyboard('{Escape}')
+      await isGone()
+
+      const sheet = await open()
+      await userEvent.type(sheet.getByLabelText('Name'), 'إضافات')
+      await userEvent.keyboard('{Escape}')
+      await screen.findByRole('dialog', { name: 'Leave without saving?' })
+      await press('Keep editing')
+      const again = within(await screen.findByRole('dialog', { name: 'Group of choices' }))
+      expect(again.getByLabelText<HTMLInputElement>('Name').value).toBe('إضافات')
+      await userEvent.click(again.getByRole('button', { name: 'Back' }))
+      await screen.findByRole('dialog', { name: 'Leave without saving?' })
+      await press('Leave without saving')
+      await isGone()
+      expect(screen.queryByText(/إضافات/)).toBeNull()
     })
 
     it('by weight has a price for a kilo, and so have its options', async () => {

@@ -11,7 +11,7 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ListOrdered, Plus, Search, UtensilsCrossed } from 'lucide-react'
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '../../../components/load-failed'
@@ -111,6 +111,34 @@ function CategoryPart({ category, products, ...row }: CategoryPartProps) {
   )
 }
 
+type SearchInputProps = { label: string; value: string; onChange(value: string): void }
+
+/** The address holds `value`, a moment behind the typing. So the box follows it only when the change came from elsewhere. */
+function SearchInput({ label, value, onChange }: SearchInputProps) {
+  const box = useRef<HTMLInputElement>(null)
+  const typed = useRef<string[]>([])
+  useEffect(() => {
+    const own = typed.current.indexOf(value)
+    typed.current = own === -1 ? [] : typed.current.slice(own + 1)
+    if (own === -1 && box.current) box.current.value = value
+  }, [value])
+  return (
+    <Input
+      ref={box}
+      type="search"
+      aria-label={label}
+      placeholder={label}
+      autoComplete="off"
+      defaultValue={value}
+      onChange={(event) => {
+        typed.current.push(event.target.value)
+        onChange(event.target.value)
+      }}
+      className="rounded-full ps-12"
+    />
+  )
+}
+
 /** The menu of the store. `detail` is the item that is open, if any. */
 export function ItemsPage({ filter, detail }: { filter: ItemFilter; detail: ReactNode }) {
   const { t } = useTranslation()
@@ -203,15 +231,7 @@ export function ItemsPage({ filter, detail }: { filter: ItemFilter; detail: Reac
           <div className="flex shrink-0 flex-col gap-3 lg:flex-row lg:gap-5">
             <div className="relative lg:w-72 lg:shrink-0 xl:w-90">
               <Search aria-hidden className="pointer-events-none absolute inset-y-0 start-4 my-auto size-5 text-muted-foreground" />
-              <Input
-                type="search"
-                aria-label={t('merchant.items.search')}
-                placeholder={t('merchant.items.search')}
-                autoComplete="off"
-                defaultValue={filter.q}
-                onChange={(event) => change({ ...filter, q: event.target.value || undefined })}
-                className="rounded-full ps-12"
-              />
+              <SearchInput label={t('merchant.items.search')} value={filter.q ?? ''} onChange={(q) => change({ ...filter, q: q || undefined })} />
             </div>
             <ChoiceRow
               look="chips"

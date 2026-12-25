@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { optionGroupSchema } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { ChoiceRow } from '@laffa/ui/components/choice-row'
+import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
 import { Field } from '@laffa/ui/components/field'
 import { Input } from '@laffa/ui/components/input'
 import { Sheet } from '@laffa/ui/components/sheet'
@@ -28,11 +29,14 @@ export function GroupSheet({ group, onDone, onDelete, onClose }: GroupSheetProps
   const { t } = useTranslation()
   const fieldError = useFieldError()
   const [english, setEnglish] = useState(() => group.options.map((option) => option.nameEn))
+  const [isAsking, setIsAsking] = useState(false)
   const { control, register, setValue, handleSubmit, formState } = useForm({
     resolver: zodResolver(optionGroupSchema),
     defaultValues: { name: group.name, nameEn: group.nameEn, isRequired: group.isRequired, max: group.max },
   })
   const isRequired = useWatch({ control, name: 'isRequired' })
+  const isDirty = formState.isDirty || group.options.some((option, index) => option.nameEn !== english[index])
+  const close = () => (isDirty ? setIsAsking(true) : onClose())
   const submit = handleSubmit((values) =>
     onDone({
       ...group,
@@ -44,7 +48,7 @@ export function GroupSheet({ group, onDone, onDelete, onClose }: GroupSheetProps
     }),
   )
   return (
-    <Sheet open onOpenChange={onClose} title={t('merchant.items.group')}>
+    <Sheet open onOpenChange={close} title={t('merchant.items.group')}>
       <form
         method="post"
         noValidate
@@ -71,7 +75,7 @@ export function GroupSheet({ group, onDone, onDelete, onClose }: GroupSheetProps
               { value: 'yes', label: t('merchant.items.requiredOne') },
               { value: 'no', label: t('merchant.items.optionalMany') },
             ]}
-            onChange={(next) => setValue('isRequired', next === 'yes')}
+            onChange={(next) => setValue('isRequired', next === 'yes', { shouldDirty: true })}
           />
         </Labelled>
         {!isRequired && (
@@ -101,12 +105,22 @@ export function GroupSheet({ group, onDone, onDelete, onClose }: GroupSheetProps
               {t('merchant.items.deleteGroup')}
             </Button>
           ) : (
-            <Button type="button" variant="ghost" block onClick={onClose}>
+            <Button type="button" variant="ghost" block onClick={close}>
               {t('common.back')}
             </Button>
           )}
         </div>
       </form>
+      <ConfirmSheet
+        open={isAsking}
+        onOpenChange={setIsAsking}
+        title={t('dashboard.unsavedTitle')}
+        hint={t('dashboard.unsavedBody')}
+        confirmLabel={t('dashboard.leave')}
+        cancelLabel={t('dashboard.stay')}
+        danger
+        onConfirm={onClose}
+      />
     </Sheet>
   )
 }
