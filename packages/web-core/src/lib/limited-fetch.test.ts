@@ -32,6 +32,17 @@ describe('limitedFetch', () => {
     expect(await done).toBe('AbortError')
   })
 
+  it('gives a photo 90 seconds, because it may be slow on its way to us and to bunny.net', async () => {
+    const done = limitedFetch('https://example.com/functions/v1/upload-media', { method: 'POST' }).catch(
+      (error: Error) => error.name,
+    )
+    void limitedFetch('https://example.com/functions/v1/signed-media-url', { method: 'POST' }).catch(() => {})
+    vi.advanceTimersByTime(89_000)
+    expect(signals.map((signal) => signal.aborted)).toEqual([false, true])
+    vi.advanceTimersByTime(2_000)
+    expect(await done).toBe('AbortError')
+  })
+
   it('gives the answer once all of it is there, and leaves no timer', async () => {
     answer = async () => Response.json({ ok: true }, { status: 202, headers: { 'x-test': 'yes' } })
     const response = await limitedFetch('https://example.com')

@@ -12,8 +12,12 @@ update public.profiles set full_name = 'Admin', role = 'admin', status = 'active
 insert into public.governorates (slug, name_ar, name_en) values ('test-gov', 'محافظة', 'Governorate');
 insert into public.centers (governorate_id, slug, name_ar, name_en, status)
 select g.id, c.slug, 'مركز', 'Center', c.status::public.center_status
-from public.governorates as g, (values ('test-active', 'active'), ('test-hidden', 'hidden')) as c (slug, status)
+from public.governorates as g, (values ('test-active', 'hidden'), ('test-hidden', 'hidden')) as c (slug, status)
 where g.slug = 'test-gov';
+-- a center opens after it has a zone.
+insert into public.zones (center_id, name_ar, name_en, delivery_fee_cents)
+select id, 'منطقة', 'Zone', 1500 from public.centers where slug = 'test-active';
+update public.centers set status = 'active' where slug = 'test-active';
 insert into public.sections (slug, name_ar, name_en, kind, icon, color, is_returnable, is_active) values
   ('test-on', 'شغال', 'On', 'products', 'pill', 'teal', true, true),
   ('test-off', 'مقفول', 'Off', 'products', 'pill', 'teal', true, false);

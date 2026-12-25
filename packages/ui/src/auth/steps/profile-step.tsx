@@ -12,7 +12,7 @@ import { PasswordInput } from '../../components/password-input'
 import { RadioGroup, RadioGroupItem } from '../../components/radio-group'
 import { callsInSession } from '../session-turns'
 import { AccountField, StepForm } from '../step-form'
-import { useFieldError } from '../use-field-error'
+import { useFieldError } from '../../lib/use-field-error'
 import { useIsShown, useTask } from '../use-task'
 
 type ProfileStepProps = {

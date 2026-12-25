@@ -84,10 +84,12 @@ export async function refreshBootstrap(queryClient: QueryClient): Promise<Bootst
 
 /**
  * Call it once the sign-out settles. It asks nothing: whoever signed out is a guest. Pass true if
- * somebody else signed in instead: until their profile loads, it is only unknown.
+ * somebody else signed in instead: until their profile loads, it is only unknown. What the last account
+ * had loaded goes too, so that the next one never sees it.
  */
 export function forgetProfile(queryClient: QueryClient, someoneElse = false) {
   void dropBootstrapRequests(queryClient)
+  queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== BOOTSTRAP_KEY[0] })
   const current = read(queryClient)
   if (current) write(queryClient, { ...current, profile: null, profileKnown: !someoneElse })
 }

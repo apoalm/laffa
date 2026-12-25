@@ -18,6 +18,8 @@ import { type ReactNode, useState } from 'react'
 import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 
+import { FormSamples } from './ui-gallery-forms'
+
 // Sample texts stay here, not in the translation files, so production never downloads them.
 const samples = {
   ar: {
@@ -73,7 +75,7 @@ const badgeVariants = ['open', 'closed', 'paused', 'new', 'soldout', 'rx', 'soli
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4" data-section={name}>
+    <section className="flex min-w-0 flex-col gap-4" data-section={name}>
       <h2 dir="ltr" className="border-b text-title">
         {name}
       </h2>
@@ -254,6 +256,10 @@ export function UiGallery() {
             action
           </Button>
         </div>
+      </Section>
+
+      <Section name="Forms and dashboard">
+        <FormSamples />
       </Section>
     </main>
   )

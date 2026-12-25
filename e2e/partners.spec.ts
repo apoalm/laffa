@@ -1,12 +1,16 @@
 import { expect, type Page, test } from '@playwright/test'
 
 import {
+  applyAsDriver,
+  applyAsMerchant,
   ar,
   changeAccount,
   enterCode,
   enterPassword,
   enterPhone,
   enterProfile,
+  fakeUploads,
+  follow,
   freePhone,
   grantAdmin,
   open,
@@ -19,9 +23,9 @@ import {
 } from './helpers'
 
 const { auth } = ar.shared
-const { areas, pending, review, wrongApp } = ar.partners
+const { admin, application, areas, pending, review, wrongApp } = ar.partners
 
-test('a new driver waits for approval, then reaches the driver area and no other', async ({ context, page }) => {
+test('a new driver applies and waits for approval, then reaches the driver area and no other', async ({ context, page }) => {
   const phone = '+201000000005'
   const name = 'أحمد فتحي'
   await freePhone(phone)
@@ -34,11 +38,13 @@ test('a new driver waits for approval, then reaches the driver area and no other
 
   // Coming back goes on from the name.
   const later = await context.newPage()
+  await fakeUploads(later)
   await open(later, `${PARTNERS}/`)
   await expect(title(later, auth.profile.title)).toBeVisible()
   await later.getByRole('radio', { name: auth.profile.role.driver, exact: true }).click()
   await enterProfile(later, name)
-  await expect(title(later, pending.title)).toBeVisible()
+  await expect(title(later, application.title)).toBeVisible()
+  await applyAsDriver(later)
   await expect(later).toHaveURL(`${PARTNERS}/pending`)
 
   await open(later, `${PARTNERS}/driver`)
@@ -66,22 +72,22 @@ const returnToTab = (page: Page) =>
     }
   })
 
-test('a driver who comes back to the tab after the approval sees the driver area', async ({ page }) => {
+test('a merchant who comes back to the tab after the approval sees the merchant area', async ({ page }) => {
   const phone = '+201100000003'
-  await seedAccount({ phone, name: 'Mina Adel', role: 'driver', status: 'pending' })
+  await seedAccount({ phone, name: 'Mina Adel', role: 'merchant', status: 'pending' })
 
   await page.clock.install()
   await open(page, `${PARTNERS}/login`)
   await enterPhone(page, phone)
   await enterPassword(page)
-  await expect(title(page, pending.title)).toBeVisible()
+  await applyAsMerchant(page, 'محل مينا')
 
   await changeAccount(phone, { status: 'active' })
   // A tab asks at most once a minute.
   await page.clock.fastForward('01:01')
   await returnToTab(page)
-  await expect(title(page, areas.driver)).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/driver`)
+  await expect(title(page, areas.merchant)).toBeVisible()
+  await expect(page).toHaveURL(`${PARTNERS}/merchant`)
 })
 
 test('an account that grant-admin.mjs made an admin reaches the admin area', async ({ page }) => {
@@ -95,9 +101,10 @@ test('an account that grant-admin.mjs made an admin reaches the admin area', asy
   await open(page, `${PARTNERS}/admin`)
   await enterPhone(page, phone)
   await enterPassword(page)
-  await expect(title(page, areas.admin)).toBeVisible()
+  await expect(title(page, admin.nav.partners)).toBeVisible()
+  await expect(page).toHaveURL(`${PARTNERS}/admin/partners?tab=waiting`)
+  await follow(page, admin.nav.more)
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/admin`)
 })
 
 test('a merchant cannot open the admin area', async ({ page }) => {

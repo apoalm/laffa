@@ -5,7 +5,8 @@ import { cn } from '../lib/utils'
 import { Button } from './button'
 
 type PageHeaderProps = {
-  title?: string
+  title?: ReactNode
+  subtitle?: string
   onBack?: () => void
   /** Shows a spinner instead of the arrow while going back takes time. */
   backPending?: boolean
@@ -14,7 +15,7 @@ type PageHeaderProps = {
 }
 
 /** With a title it is the white header card; without one, bare controls on the page. */
-export function PageHeader({ title, onBack, backPending, backLabel, end }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, onBack, backPending, backLabel, end }: PageHeaderProps) {
   return (
     <header className={cn('flex min-h-12 items-center gap-2', title && 'rounded-xl bg-card p-2 shadow-sm')}>
       {onBack && (
@@ -30,7 +31,12 @@ export function PageHeader({ title, onBack, backPending, backLabel, end }: PageH
           {!backPending && <ArrowLeft aria-hidden className="rtl:-scale-x-100" />}
         </Button>
       )}
-      {title && <h1 className={cn('min-w-0 text-title font-extrabold', !onBack && 'ps-2')}>{title}</h1>}
+      {title && (
+        <div className={cn('min-w-0', !onBack && 'ps-2')}>
+          <h1 className="text-title font-extrabold wrap-anywhere">{title}</h1>
+          {subtitle && <p className="text-caption text-muted-foreground">{subtitle}</p>}
+        </div>
+      )}
       {end && <div className="ms-auto flex items-center gap-2">{end}</div>}
     </header>
   )

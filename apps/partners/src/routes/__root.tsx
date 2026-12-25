@@ -24,7 +24,12 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function Shell({ children }: { children: ReactNode }) {
-  return <Document createI18n={createAppI18n}>{children}</Document>
+  // Work is done with the buttons at the bottom, so nothing may cover them.
+  return (
+    <Document createI18n={createAppI18n} toasts="top-center">
+      {children}
+    </Document>
+  )
 }
 
 function Root() {

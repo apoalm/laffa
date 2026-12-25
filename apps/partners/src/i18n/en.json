@@ -18,15 +18,295 @@
     "body": "We’re reviewing your account now. You can start working as soon as we approve it.",
     "unchanged": "We’re still reviewing your account."
   },
-  "rejected": {
-    "title": "Your account wasn’t approved",
-    "body": "To find out why, contact customer support.",
-    "unchanged": "Nothing has changed yet."
-  },
   "wrongApp": {
     "title": "This number belongs to a customer account",
     "body": "This site is for Laffa’s partners only. To place an order, use the customer site.",
     "openWeb": "Go to the Laffa site",
     "otherNumber": "Use another number"
+  },
+  "application": {
+    "title": "Your work details",
+    "titleStore": "Your store details",
+    "subtitle": "We review them before you start",
+    "trades": {
+      "title": "What’s your trade?",
+      "hint": "Choose one or more"
+    },
+    "center": {
+      "titleDriver": "Where will you deliver?",
+      "titleCraftsman": "Where will you work?",
+      "label": "Center",
+      "pick": "Choose a center",
+      "none": "No centers are open for registration yet. Contact customer support."
+    },
+    "store": {
+      "title": "The store",
+      "name": "Store name",
+      "section": "Section",
+      "sectionPick": "Choose a section",
+      "phone": "Store phone"
+    },
+    "place": {
+      "title": "Location",
+      "zone": "Area",
+      "zonePick": "Choose an area",
+      "address": "Address",
+      "addressHint": "The street and a landmark"
+    },
+    "later": "You’ll add the logo, opening hours and items after approval.",
+    "photos": {
+      "title": "Proof of identity",
+      "hintDriver": "Only the Laffa team sees these photos.",
+      "hintCraftsman": "Only the Laffa team sees your ID card.",
+      "front": "Front of the ID card",
+      "back": "Back of the ID card",
+      "selfie": "Your photo",
+      "selfieDriver": "Face the camera, in good light",
+      "selfieCraftsman": "Face the camera, in good light. Customers see it when you accept their request."
+    },
+    "submit": "Send for review",
+    "submitAgain": "Send again",
+    "rejected": {
+      "title": "Something needs fixing"
+    },
+    "wrongRole": {
+      "link": "Chose the wrong work?",
+      "title": "Change your work",
+      "hint": "It can’t change after you send your details.",
+      "submit": "Change"
+    }
+  },
+  "admin": {
+    "nav": {
+      "partners": "Registrations",
+      "places": "Places",
+      "sections": "Sections and trades",
+      "sectionsShort": "Sections",
+      "banners": "Banners",
+      "settings": "Settings",
+      "more": "More",
+      "waiting": "{{count}} waiting"
+    },
+    "partners": {
+      "tabs": {
+        "waiting": "Waiting",
+        "active": "Approved",
+        "rejected": "Rejected",
+        "suspended": "Suspended"
+      },
+      "empty": {
+        "waiting": "No registrations are waiting",
+        "waitingBody": "New registrations show up here.",
+        "other": "Nobody is here"
+      },
+      "pick": "Choose a registration from the list.",
+      "call": "Call {{name}}",
+      "phone": "Mobile",
+      "owner": "Store owner",
+      "section": "Section",
+      "trades": "Trades",
+      "center": "Center",
+      "zone": "Area",
+      "address": "Address",
+      "storePhone": "Store phone",
+      "submitted": "Sent",
+      "freeIfApproved": "If you approve, free until",
+      "photoFront": "Front of the ID card",
+      "photoBack": "Back of the ID card",
+      "photoSelfie": "Personal photo",
+      "selfiePublic": "Customers see it after approval.",
+      "photoFailed": "The photo didn’t open. Try again",
+      "approve": "Approve",
+      "approved": "You approved {{name}}.",
+      "reject": "Reject",
+      "rejectTitle": "Reason for rejecting",
+      "rejectHint": "The partner sees it, so they can fix it and send again.",
+      "rejectReason": "Reason",
+      "rejectConfirm": "Reject the registration",
+      "rejected": "You rejected {{name}}.",
+      "rejectedBecause": "Rejected because",
+      "reasons": {
+        "idUnclear": "The ID card photo isn’t clear. Take it again in good light.",
+        "idExpired": "The ID card has expired. Send a valid one.",
+        "selfieUnclear": "Your photo isn’t clear. Take it again facing the camera.",
+        "addressUnclear": "The store address isn’t clear. Add the street and a landmark.",
+        "phoneUnreachable": "Nobody answers the store phone. Enter a working number."
+      },
+      "terms": {
+        "commission": "Monthly commission",
+        "commissionDefault": "Default, {{percent}}%",
+        "commissionOwn": "A rate for this store",
+        "commissionValue": "Rate",
+        "freeUntil": "Free until",
+        "freeUntilHint": "If empty, the driver pays the fee from the first order."
+      },
+      "suspend": "Suspend account",
+      "suspendTitle": "Suspend {{name}}?",
+      "suspendBody": "They can’t work, and see that the account is suspended with the support number. You can bring them back at any time.",
+      "suspended": "You suspended {{name}}.",
+      "restore": "Bring back account",
+      "restored": "You brought back {{name}}."
+    },
+    "places": {
+      "addGovernorate": "Add governorate",
+      "addCenter": "Add center",
+      "addCenterIn": "Add a center in {{name}}",
+      "addZone": "Add area",
+      "governorate": "{{name}} governorate",
+      "newGovernorate": "New governorate",
+      "newCenter": "New center",
+      "newZone": "New area",
+      "editGovernorate": "Edit governorate",
+      "editCenter": "Edit center",
+      "editZone": "Edit area",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "status": {
+        "label": "Center status",
+        "hidden": "Hidden",
+        "coming_soon": "Coming soon",
+        "active": "Open"
+      },
+      "zones": "Areas",
+      "sections": "Sections",
+      "limits": "Limits",
+      "zoneCount": "Open areas: {{count}}",
+      "noZones": "No open areas",
+      "noZonesWarning": "Without open areas, merchants can’t register here.",
+      "zonesEmpty": "No areas yet",
+      "zonesEmptyBody": "Add the areas and the delivery fee of each one.",
+      "zoneClosed": "Closed",
+      "zoneOpen": "{{name}} is open",
+      "about": "About {{minutes}} min",
+      "fee": "Delivery fee",
+      "minutes": "Delivery time",
+      "minutesHint": "Optional. If empty, customers don’t see a time.",
+      "minuteUnit": "min",
+      "maxOrder": "Largest order value",
+      "maxOrderHint": "Items only. The driver pays it out of pocket.",
+      "maxOpenOrders": "Open orders for each driver",
+      "maxNowJobs": "“Now” requests for each craftsman",
+      "sectionOpen": "{{name}} is open here",
+      "openTitle": "Open {{name}} to customers?",
+      "openBody": "Customers can browse and order right away. Open areas: {{zones}}. Open sections: {{sections}}.",
+      "openConfirm": "Open center",
+      "closeTitle": "Close {{name}} to customers?",
+      "closeBody": "Customers can’t order here until you open it again.",
+      "closeConfirm": "Close center",
+      "pick": "Choose a center from the list."
+    },
+    "sections": {
+      "sections": "Sections",
+      "trades": "Trades",
+      "addSection": "Add section",
+      "addTrade": "Add trade",
+      "newSection": "New section",
+      "newTrade": "New trade",
+      "preview": "How it looks on the home page",
+      "kind": {
+        "label": "Section type",
+        "hint": "It can’t change after you save.",
+        "products": "Products",
+        "service": "Service"
+      },
+      "color": "Color",
+      "colors": {
+        "yellow": "Yellow",
+        "orange": "Orange",
+        "purple": "Purple",
+        "teal": "Teal",
+        "navy": "Navy"
+      },
+      "icon": "Icon",
+      "returnable": "Items go back to the store if delivery fails",
+      "returnableHint": "If off, Laffa compensates the driver.",
+      "visible": "Section is visible",
+      "visibleHint": "If off, it disappears from every center.",
+      "tradeVisible": "Trade is visible",
+      "hidden": "Hidden",
+      "pick": "Choose from the list to edit."
+    },
+    "banners": {
+      "add": "Add banner",
+      "new": "New banner",
+      "one": "Banner",
+      "empty": "No banners yet",
+      "emptyBody": "Customers don’t see the slider until you add the first banner.",
+      "state": {
+        "running": "Running",
+        "scheduled": "Starts {{date}}",
+        "ended": "Ended",
+        "off": "Off"
+      },
+      "until": "Until {{date}}",
+      "everywhere": "Every center",
+      "active": "On",
+      "activeHint": "Shows during its dates",
+      "order": "Order",
+      "arabic": "Arabic text",
+      "english": "English text",
+      "titleField": "Title",
+      "subtitle": "Line under it",
+      "badge": "Badge",
+      "button": "Button",
+      "inside": "Inside the circle",
+      "insideIcon": "Icon",
+      "insideImage": "Photo",
+      "image": "Banner photo",
+      "opens": "Opens",
+      "opensStore": "A store",
+      "opensSection": "A section",
+      "store": "Store",
+      "section": "Section",
+      "noStores": "No approved stores yet.",
+      "where": "Shows in",
+      "from": "From",
+      "to": "Until",
+      "delete": "Delete banner",
+      "deleteTitle": "Delete this banner?",
+      "deleteBody": "You can’t undo this. To only pause it, turn it off.",
+      "deleted": "Banner deleted.",
+      "pick": "Choose a banner from the list."
+    },
+    "settings": {
+      "general": {
+        "title": "General",
+        "hint": "Affects both sites.",
+        "locale": "Default language for new visitors",
+        "support": "Customer support number",
+        "supportHint": "If empty, the support button is hidden."
+      },
+      "money": {
+        "title": "Money",
+        "hint": "You can change the commission for one merchant on their page.",
+        "commission": "Monthly merchant commission",
+        "driverFee": "Driver fee for each order",
+        "subscription": "Monthly craftsman subscription",
+        "subscriptionEmpty": "Not set yet",
+        "freeMonths": "Free period for drivers and craftsmen",
+        "freeMonthsHint": "For new approvals only."
+      },
+      "limits": {
+        "title": "Time limits",
+        "hint": "After these, the admin gets an alert.",
+        "merchant": "Merchant answers the order",
+        "driver": "A driver accepts the order",
+        "craftsman": "A craftsman accepts the request"
+      },
+      "after": {
+        "title": "After the order",
+        "hint": "For complaints, reviews and failed orders.",
+        "complaint": "Time to report a problem",
+        "review": "Time to review",
+        "failed": "Alert after failed orders"
+      },
+      "units": {
+        "month": "months",
+        "minute": "min",
+        "hour": "hours",
+        "day": "days",
+        "order": "orders"
+      }
+    }
   }
 }

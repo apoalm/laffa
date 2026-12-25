@@ -10,7 +10,23 @@
     "languageFailed": "We couldn’t change the language. Check your connection and try again.",
     "notifications": "Notifications",
     "optional": "Optional",
-    "required": "Required"
+    "required": "Required",
+    "save": "Save",
+    "saved": "Saved.",
+    "add": "Add",
+    "edit": "Edit",
+    "close": "Close",
+    "remove": "Remove",
+    "loadMore": "Load more",
+    "loadFailed": "We couldn’t load this.",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "currency": "EGP",
+    "role": {
+      "merchant": "Merchant",
+      "driver": "Driver",
+      "craftsman": "Craftsman"
+    }
   },
   "auth": {
     "welcome": {
@@ -88,6 +104,29 @@
     "file_type_not_supported": "Choose a JPG, PNG or WebP photo.",
     "file_too_large": "This photo is too large. The limit is 5 MB.",
     "too_many_uploads": "You’ve uploaded many photos. Wait a little and try again.",
+    "not_allowed": "You’re not allowed to do this.",
+    "application_under_review": "We already have your details and are reviewing them.",
+    "application_changed": "This application has changed or was already reviewed. Open it again.",
+    "partner_not_found": "This partner doesn’t exist.",
+    "reason_invalid": "Write a reason, 3 to 300 letters.",
+    "center_not_available": "Choose a center from the list.",
+    "zone_not_available": "Choose an area from the list.",
+    "section_not_available": "Choose a section that is open in this center.",
+    "trades_missing": "Choose at least one trade.",
+    "photos_missing": "Upload the required photos.",
+    "photo_uploading": "Wait until the photos finish uploading.",
+    "store_name_invalid": "Enter the store name, 2 to 80 letters.",
+    "store_phone_invalid": "Enter a valid phone number.",
+    "store_address_invalid": "Enter the address, 3 to 200 letters.",
+    "commission_invalid": "Enter a percentage from 0 to 100.",
+    "date_invalid": "Choose a valid date.",
+    "date_order_invalid": "The end date must be after the start date.",
+    "center_needs_zone": "An open center needs at least one open area.",
+    "text_required": "This field is required, up to 80 letters.",
+    "number_invalid": "Enter a valid number.",
+    "price_invalid": "Enter a valid amount, like 15 or 15.50.",
+    "choice_required": "Choose from the list.",
+    "both_languages": "Fill in both languages, or leave both empty.",
     "network": "We couldn’t connect. Check your connection and try again.",
     "unknown": "Something went wrong. Try again in a moment."
   },
@@ -120,5 +159,23 @@
   "failure": {
     "title": "Something went wrong",
     "body": "Try again in a moment."
+  },
+  "upload": {
+    "pick": "Take a photo or choose one",
+    "running": "Uploading the photo",
+    "done": "Uploaded",
+    "failed": "The upload stopped. Tap to try again",
+    "cancel": "Stop uploading {{name}}",
+    "remove": "Remove {{name}}",
+    "open": "Enlarge {{name}}"
+  },
+  "ago": {
+    "now": "Just now",
+    "minutes_one": "1 minute ago",
+    "minutes_other": "{{count}} minutes ago",
+    "hours_one": "1 hour ago",
+    "hours_other": "{{count}} hours ago",
+    "days_one": "Yesterday",
+    "days_other": "{{count}} days ago"
   }
 }

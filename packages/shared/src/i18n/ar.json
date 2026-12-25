@@ -10,7 +10,23 @@
     "languageFailed": "مقدرناش نغيّر اللغة. اتأكد من النت وجرّب تاني.",
     "notifications": "الإشعارات",
     "optional": "اختياري",
-    "required": "مطلوب"
+    "required": "مطلوب",
+    "save": "احفظ",
+    "saved": "اتحفظ.",
+    "add": "ضيف",
+    "edit": "عدّل",
+    "close": "اقفل",
+    "remove": "شيل",
+    "loadMore": "هات كمان",
+    "loadFailed": "مقدرناش نحمّل البيانات.",
+    "moveUp": "طلّع {{name}}",
+    "moveDown": "نزّل {{name}}",
+    "currency": "ج.م",
+    "role": {
+      "merchant": "تاجر",
+      "driver": "مندوب",
+      "craftsman": "صنايعي"
+    }
   },
   "auth": {
     "welcome": {
@@ -88,6 +104,29 @@
     "file_type_not_supported": "اختار صورة JPG أو PNG أو WebP.",
     "file_too_large": "الصورة كبيرة. أقصى حجم 5 ميجا.",
     "too_many_uploads": "رفعت صور كتير. استنى شوية وجرّب تاني.",
+    "not_allowed": "مش مسموحلك تعمل ده.",
+    "application_under_review": "بياناتك عندنا وبنراجعها.",
+    "application_changed": "الطلب ده اتغيّر أو اتراجع قبل كده. افتحه تاني.",
+    "partner_not_found": "الشريك ده مش موجود.",
+    "reason_invalid": "اكتب السبب، من 3 لـ 300 حرف.",
+    "center_not_available": "اختار المركز من القايمة.",
+    "zone_not_available": "اختار المنطقة من القايمة.",
+    "section_not_available": "اختار قسم شغال في المركز ده.",
+    "trades_missing": "اختار صنعة واحدة على الأقل.",
+    "photos_missing": "ارفع الصور المطلوبة.",
+    "photo_uploading": "استنى لما الصور ترفع.",
+    "store_name_invalid": "اكتب اسم المحل، من حرفين لـ 80 حرف.",
+    "store_phone_invalid": "اكتب رقم تليفون صح.",
+    "store_address_invalid": "اكتب العنوان، من 3 لـ 200 حرف.",
+    "commission_invalid": "اكتب نسبة من 0 لـ 100.",
+    "date_invalid": "اختار تاريخ صح.",
+    "date_order_invalid": "تاريخ النهاية لازم يبقى بعد البداية.",
+    "center_needs_zone": "المركز الشغال لازم يبقى فيه منطقة مفتوحة على الأقل.",
+    "text_required": "الخانة دي مطلوبة، لحد 80 حرف.",
+    "number_invalid": "اكتب رقم صح.",
+    "price_invalid": "اكتب مبلغ صح، زي 15 أو 15.50.",
+    "choice_required": "اختار من القايمة.",
+    "both_languages": "اكتب النص باللغتين، أو سيب الاتنين فاضيين.",
     "network": "مقدرناش نتصل. اتأكد من النت وجرّب تاني.",
     "unknown": "حصلت مشكلة. جرّب تاني كمان شوية."
   },
@@ -120,5 +159,35 @@
   "failure": {
     "title": "حصلت مشكلة",
     "body": "جرّب تاني كمان شوية."
+  },
+  "upload": {
+    "pick": "صوّرها أو اختارها من الموبايل",
+    "running": "بنرفع الصورة",
+    "done": "اترفعت",
+    "failed": "الرفع وقف. دوس عشان تجرّب تاني",
+    "cancel": "وقّف رفع {{name}}",
+    "remove": "شيل {{name}}",
+    "open": "كبّر {{name}}"
+  },
+  "ago": {
+    "now": "دلوقتي",
+    "minutes_one": "من دقيقة",
+    "minutes_two": "من دقيقتين",
+    "minutes_few": "من {{count}} دقايق",
+    "minutes_many": "من {{count}} دقيقة",
+    "minutes_other": "من {{count}} دقيقة",
+    "minutes_zero": "من {{count}} دقيقة",
+    "hours_one": "من ساعة",
+    "hours_two": "من ساعتين",
+    "hours_few": "من {{count}} ساعات",
+    "hours_many": "من {{count}} ساعة",
+    "hours_other": "من {{count}} ساعة",
+    "hours_zero": "من {{count}} ساعة",
+    "days_one": "امبارح",
+    "days_two": "من يومين",
+    "days_few": "من {{count}} أيام",
+    "days_many": "من {{count}} يوم",
+    "days_other": "من {{count}} يوم",
+    "days_zero": "من {{count}} يوم"
   }
 }

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { readEnv, supabaseConfig } from './env'
+import { imageUrl, readEnv, supabaseConfig } from './env'
 
 const valid = {
   VITE_SUPABASE_URL: 'https://project.supabase.co',
   VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_key',
   VITE_WEB_URL: 'http://localhost:3000',
+  VITE_MEDIA_HOST: 'laffa-public.b-cdn.net',
 }
 
 describe('readEnv', () => {
@@ -21,6 +22,10 @@ describe('readEnv', () => {
     const read = () => readEnv({ ...valid, VITE_SUPABASE_URL: 'project', VITE_WEB_URL: undefined })
     expect(read).toThrow(/VITE_SUPABASE_URL, VITE_WEB_URL.*\.env\.example/)
     expect(() => readEnv({ ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: '' })).toThrow(/VITE_SUPABASE_PUBLISHABLE_KEY/)
+  })
+
+  it.each(['', 'https://laffa-public.b-cdn.net', 'laffa-public.b-cdn.net/', 'laffa'])('wants the name of the media host only, not "%s"', (host) => {
+    expect(() => readEnv({ ...valid, VITE_MEDIA_HOST: host })).toThrow(/VITE_MEDIA_HOST/)
   })
 })
 
@@ -40,4 +45,10 @@ describe('supabaseConfig', () => {
     vi.stubEnv('VITE_SUPABASE_URL', '')
     expect(() => supabaseConfig()).toThrow(/VITE_SUPABASE_URL/)
   })
+})
+
+it('makes the link of a public photo', () => {
+  for (const [name, value] of Object.entries(valid)) vi.stubEnv(name, value)
+  expect(imageUrl('banner_image/1.webp')).toBe('https://laffa-public.b-cdn.net/banner_image/1.webp')
+  vi.unstubAllEnvs()
 })

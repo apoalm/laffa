@@ -21,6 +21,7 @@ export function createFakeClient(answers: { row?: FakeResult } = {}) {
     getSession: answer().mockResolvedValue({ data: { session: { user: { id: 'user-1' } } }, error: null }),
   }
   const rpc = answer()
+  const functions = { invoke: answer() }
 
   // A table query is a chain that is awaited at its end.
   const row = Promise.resolve(answers.row ?? succeeded)
@@ -34,6 +35,6 @@ export function createFakeClient(answers: { row?: FakeResult } = {}) {
   }
   const from = vi.fn(() => query)
 
-  const client = { auth, rpc, from } as unknown as LaffaClient
-  return { client, auth, rpc, from, query }
+  const client = { auth, rpc, from, functions } as unknown as LaffaClient
+  return { client, auth, rpc, from, query, functions }
 }

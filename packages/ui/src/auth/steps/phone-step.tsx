@@ -8,7 +8,7 @@ import { Field } from '../../components/field'
 import { PhoneInput } from '../../components/phone-input'
 import type { CodeSender } from '../send-code'
 import { StepForm } from '../step-form'
-import { useFieldError } from '../use-field-error'
+import { useFieldError } from '../../lib/use-field-error'
 import { useIsShown, useTask } from '../use-task'
 
 type PhoneStepProps = {

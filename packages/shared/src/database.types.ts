@@ -211,7 +211,7 @@ export type Database = {
           name_ar: string
           name_en: string
           position?: number
-          slug: string
+          slug?: string
           status?: Database["public"]["Enums"]["center_status"]
           updated_at?: string
         }
@@ -858,7 +858,7 @@ export type Database = {
           name_ar: string
           name_en: string
           position?: number
-          slug: string
+          slug?: string
           updated_at?: string
         }
         Update: {
@@ -2103,7 +2103,7 @@ export type Database = {
           name_ar: string
           name_en: string
           position?: number
-          slug: string
+          slug?: string
           updated_at?: string
         }
         Update: {
@@ -2816,7 +2816,7 @@ export type Database = {
           name_ar: string
           name_en: string
           position?: number
-          slug: string
+          slug?: string
           updated_at?: string
         }
         Update: {
@@ -3019,6 +3019,10 @@ export type Database = {
     }
     Functions: {
       can_read_media: { Args: { p_path: string }; Returns: boolean }
+      change_partner_role: {
+        Args: { p_role: Database["public"]["Enums"]["app_role"] }
+        Returns: undefined
+      }
       complete_registration: {
         Args: {
           p_full_name: string
@@ -3071,7 +3075,75 @@ export type Database = {
         }
       }
       grant_admin: { Args: { p_phone: string }; Returns: undefined }
+      my_partner_application: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          center_id: number
+          id_card_back_path: string
+          id_card_front_path: string
+          photo_path: string
+          rejection_reason: string
+          reviewed_at: string
+          section_id: number
+          selfie_path: string
+          store_address: string
+          store_name: string
+          store_phone: string
+          submitted_at: string
+          trade_ids: number[]
+          zone_id: number
+        }[]
+      }
       phone_status: { Args: { p_phone: string }; Returns: undefined }
+      reorder: {
+        Args: {
+          p_ids: number[]
+          p_list: Database["public"]["Enums"]["ordered_list"]
+        }
+        Returns: undefined
+      }
+      review_partner: {
+        Args: {
+          p_approve: boolean
+          p_profile_id: string
+          p_reason?: string
+          p_submitted_at: string
+        }
+        Returns: undefined
+      }
+      set_account_status: {
+        Args: {
+          p_profile_id: string
+          p_status: Database["public"]["Enums"]["account_status"]
+        }
+        Returns: undefined
+      }
+      set_partner_terms: {
+        Args: {
+          p_center_id: number
+          p_commission_bps?: number
+          p_free_until?: string
+          p_profile_id: string
+          p_zone_id?: number
+        }
+        Returns: undefined
+      }
+      submit_partner_application: {
+        Args: {
+          p_center_id: number
+          p_id_card_back_path?: string
+          p_id_card_front_path?: string
+          p_photo_path?: string
+          p_section_id?: number
+          p_selfie_path?: string
+          p_store_address?: string
+          p_store_name?: string
+          p_store_phone?: string
+          p_trade_ids?: number[]
+          p_zone_id?: number
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       account_status:
@@ -3120,6 +3192,7 @@ export type Database = {
         | "rejected"
         | "cancelled"
         | "failed"
+      ordered_list: "sections" | "trades" | "banners"
       prescription_status:
         | "pending"
         | "quoted"
@@ -3333,6 +3406,7 @@ export const Constants = {
         "cancelled",
         "failed",
       ],
+      ordered_list: ["sections", "trades", "banners"],
       prescription_status: [
         "pending",
         "quoted",
