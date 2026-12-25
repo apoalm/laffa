@@ -37,6 +37,7 @@ for each row when (new.requires_prescription) execute function private.guard_pre
 
 create function public.save_product(
   p_id uuid,
+  p_updated_at timestamptz,
   p_category_id uuid,
   p_name text,
   p_name_en text,
@@ -73,6 +74,9 @@ begin
   end if;
 
   -- everything is checked before anything is written.
+  if p_sale_unit is null or (p_id is not null and (p_groups is null or p_updated_at is null)) then
+    raise exception 'item_changed' using errcode = 'P0001';
+  end if;
   if clean_name is null or char_length(clean_name) not between 1 and 100 or char_length(clean_name_en) > 100 then
     raise exception 'item_name_invalid' using errcode = 'P0001';
   end if;
@@ -134,6 +138,10 @@ begin
       end if;
       raise exception 'item_changed' using errcode = 'P0001';
     end if;
+    -- another device saved it after this form was opened. saving now would undo that without a word.
+    if old.updated_at <> p_updated_at then
+      raise exception 'item_changed' using errcode = 'P0001';
+    end if;
   end if;
 
   if not exists (select 1 from public.store_categories as c where c.id = p_category_id and c.store_id = my_store) then
@@ -155,7 +163,7 @@ begin
     )
     values (
       my_store, p_category_id, clean_name, clean_name_en, clean_description, p_image_path, p_sale_unit, p_price_cents,
-      p_is_available, p_requires_prescription, next_position
+      coalesce(p_is_available, true), coalesce(p_requires_prescription, false), next_position
     )
     returning id into saved_id;
   else
@@ -169,8 +177,8 @@ begin
       image_path = p_image_path,
       sale_unit = p_sale_unit,
       price_cents = p_price_cents,
-      is_available = p_is_available,
-      requires_prescription = p_requires_prescription,
+      is_available = coalesce(p_is_available, true),
+      requires_prescription = coalesce(p_requires_prescription, false),
       position = next_position
     where p.id = saved_id;
   end if;
@@ -242,9 +250,9 @@ end;
 $$;
 
 comment on function public.save_product(
-  uuid, uuid, text, text, text, text, public.sale_unit, integer, boolean, boolean, jsonb
+  uuid, timestamptz, uuid, text, text, text, text, public.sale_unit, integer, boolean, boolean, jsonb
 ) is
-  'a merchant adds an item (p_id is null) or changes one, with all its options: [{"id"?, "name", "name_en"?, "min_select", "max_select", "options": [{"id"?, "name", "name_en"?, "price_cents", "is_available"}]}]. what is not in p_groups is deleted.';
+  'a merchant adds an item (p_id is null) or changes one, with all its options: [{"id"?, "name", "name_en"?, "min_select", "max_select", "options": [{"id"?, "name", "name_en"?, "price_cents", "is_available"}]}]. what is not in p_groups is deleted. p_updated_at is when the item last changed as the form read it, so that two devices cannot undo each other.';
 
 create type public.menu_list as enum ('categories', 'products');
 
@@ -292,6 +300,10 @@ begin
     raise exception 'not_allowed' using errcode = 'P0001';
   end if;
 
+  if p_hours is null then
+    raise exception 'hours_invalid' using errcode = 'P0001';
+  end if;
+
   -- two devices that save at once take turns, or their days would mix.
   perform 1 from public.stores as s where s.id = my_store for update;
 
@@ -312,7 +324,7 @@ comment on function public.save_store_hours(jsonb) is
   'a merchant sets the whole week: [{"weekday": 0, "opens_at": "13:00", "closes_at": "00:00"}]. a day that is missing is a day off.';
 
 grant execute on function public.save_product(
-  uuid, uuid, text, text, text, text, public.sale_unit, integer, boolean, boolean, jsonb
+  uuid, timestamptz, uuid, text, text, text, text, public.sale_unit, integer, boolean, boolean, jsonb
 ) to authenticated;
 grant execute on function public.reorder_menu(public.menu_list, uuid[]) to authenticated;
 grant execute on function public.save_store_hours(jsonb) to authenticated;

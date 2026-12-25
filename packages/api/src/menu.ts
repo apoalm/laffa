@@ -28,7 +28,7 @@ export type ProductGroup = {
   maxSelect: number
   options: ProductOption[]
 }
-export type Product = ProductSummary & { description: string | null; requiresPrescription: boolean; groups: ProductGroup[] }
+export type Product = ProductSummary & { description: string | null; requiresPrescription: boolean; groups: ProductGroup[]; updatedAt: string }
 
 /** The key of everything on the menu. */
 export const MENU_KEY = ['menu']
@@ -106,7 +106,7 @@ export function productQuery(client: LaffaClient, id: string) {
         client
           .from('products')
           .select(
-            `${SUMMARY}, description, requires_prescription,
+            `${SUMMARY}, description, requires_prescription, updated_at,
              groups:product_option_groups(id, name, name_en, min_select, max_select, position,
                options:product_options(id, name, name_en, price_cents, is_available, position))`,
           )
@@ -120,6 +120,7 @@ export function productQuery(client: LaffaClient, id: string) {
         ...toSummary(row),
         description: row.description,
         requiresPrescription: row.requires_prescription,
+        updatedAt: row.updated_at,
         groups: row.groups.toSorted(byPosition).map((group) => ({
           id: group.id,
           name: group.name,
@@ -141,11 +142,18 @@ export function productQuery(client: LaffaClient, id: string) {
 
 type SaveProduct = Database['public']['Functions']['save_product']['Args']
 
-/** Saves an item with all its options, or nothing of it. Without an id it is new. Returns the id. */
-export async function saveProduct(client: LaffaClient, { id, values }: { id?: string; values: ProductValues }): Promise<string> {
+/**
+ * Saves an item with all its options, or nothing of it. Without an old one it is new. Rejects with "item_changed" if
+ * another device saved it after `updatedAt`, exactly as it came: a Date would cut it short. Returns the id.
+ */
+export async function saveProduct(
+  client: LaffaClient,
+  { old, values }: { old?: Pick<Product, 'id' | 'updatedAt'>; values: ProductValues },
+): Promise<string> {
   const { data } = await send(
     client.rpc('save_product', {
-      p_id: id ?? null,
+      p_id: old?.id ?? null,
+      p_updated_at: old?.updatedAt ?? null,
       p_category_id: values.categoryId,
       p_name: values.name,
       p_name_en: values.nameEn,

@@ -66,6 +66,29 @@ $$;
 create trigger check_offer before insert or update on public.offers
 for each row execute function private.check_offer();
 
+-- deleting a stopped offer and making it again would undo the decision of the admin.
+
+create function private.keep_stopped_offer()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  -- an item, a category or a store that is deleted takes its offers with it, and is gone by now.
+  if exists (select 1 from public.stores as s where s.id = old.store_id)
+    and (old.product_id is null or exists (select 1 from public.products as p where p.id = old.product_id))
+    and (old.category_id is null or exists (select 1 from public.store_categories as c where c.id = old.category_id))
+  then
+    raise exception 'offer_stopped' using errcode = 'P0001';
+  end if;
+  return old;
+end;
+$;
+
+create trigger keep_stopped_offer before delete on public.offers
+for each row when (old.stopped_at is not null) execute function private.keep_stopped_offer();
+
 create function public.stop_offer(p_offer_id uuid, p_stopped boolean)
 returns void
 language plpgsql
@@ -73,7 +96,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not (select private.has_role('admin')) then
+  if not (select private.has_role('admin')) or p_stopped is null then
     raise exception 'not_allowed' using errcode = 'P0001';
   end if;
 
@@ -87,6 +110,6 @@ end;
 $$;
 
 comment on function public.stop_offer(uuid, boolean) is
-  'an admin stops an offer, or brings it back. the merchant can only delete a stopped offer.';
+  'an admin stops an offer, or brings it back. the merchant cannot change or delete a stopped offer.';
 
 grant execute on function public.stop_offer(uuid, boolean) to authenticated;

@@ -7,15 +7,17 @@ create extension if not exists pg_net with schema extensions;
 create table private.media_deletions (
   path text primary key,
   is_private boolean not null,
+  attempts integer not null default 0,
   created_at timestamptz not null default now()
 );
 
+comment on column private.media_deletions.attempts is 'how often bunny.net was asked. files that keep failing wait behind the others.';
 comment on table private.media_deletions is
   'files that the database has forgotten and bunny.net may still have. a row leaves when the file is gone.';
 
 alter table private.media_deletions enable row level security;
 
-create function public.take_unused_media(p_limit integer default 100)
+create function public.take_unused_media(p_limit integer default 200)
 returns table (path text, is_private boolean)
 language plpgsql
 security definer
@@ -54,7 +56,13 @@ begin
   end loop;
 
   return query
-  select d.path, d.is_private from private.media_deletions as d order by d.created_at, d.path limit p_limit;
+  update private.media_deletions as d
+  set attempts = d.attempts + 1
+  where d.path in (
+    select waiting.path from private.media_deletions as waiting
+    order by waiting.attempts, waiting.created_at, waiting.path limit p_limit
+  )
+  returning d.path, d.is_private;
 end;
 $$;
 

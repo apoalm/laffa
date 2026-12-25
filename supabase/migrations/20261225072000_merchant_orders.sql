@@ -25,8 +25,8 @@ begin
     raise exception 'prep_time_invalid' using errcode = 'P0001';
   end if;
 
-  -- the first answer got lost on the way back, and the merchant pressed again.
-  if target.status = 'accepted' and target.prep_minutes = p_prep_minutes then
+  -- the first answer got lost on the way back, and the merchant pressed again. a driver may have come in between.
+  if target.status in ('accepted', 'driver_assigned', 'picked_up') and target.prep_minutes = p_prep_minutes then
     return;
   end if;
 

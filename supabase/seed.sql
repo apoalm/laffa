@@ -130,9 +130,10 @@ begin
   set
     status = p_status,
     prep_minutes = coalesce(o.prep_minutes, case when p_status = 'accepted' then 15 end),
-    driver_id = coalesce(driver.id, o.driver_id),
-    driver_name = coalesce(driver.full_name, o.driver_name),
-    driver_phone = coalesce(driver.phone, o.driver_phone),
+    -- back to accepted: an admin gave the order back to the list.
+    driver_id = case when p_status <> 'accepted' then coalesce(driver.id, o.driver_id) end,
+    driver_name = case when p_status <> 'accepted' then coalesce(driver.full_name, o.driver_name) end,
+    driver_phone = case when p_status <> 'accepted' then coalesce(driver.phone, o.driver_phone) end,
     delivered_at = case when p_status = 'delivered' then now() end,
     failure = case when p_status = 'failed' then 'absent'::public.delivery_failure end
   where o.number = p_number;

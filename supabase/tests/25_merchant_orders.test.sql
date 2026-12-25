@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(44);
+select plan(46);
 
 -- 1 is a customer, 2 an admin, 3 owns store 3 (a restaurant), 4 store 4 (a supermarket), 5 is a driver,
 -- 6 a suspended merchant with store 6.
@@ -76,7 +76,7 @@ select throws_ok('select pg_temp.accept(1, null)', 'P0001', 'prep_time_invalid',
 select lives_ok('select pg_temp.accept(1)', 'a merchant accepts an order');
 select results_eq(
   'select status::text, prep_minutes::integer, accepted_at is not null from public.orders where id = pg_temp.order_id(1)',
-  $$values ('accepted'::text, 20, true)$$, 'with the time it takes'
+  $values ('accepted'::text, 20, true)$, 'with the time it takes'
 );
 select lives_ok('select pg_temp.accept(1)', 'pressing again is no error');
 select results_eq(
@@ -164,6 +164,15 @@ set local role anon;
 select throws_ok('select pg_temp.accept(4)', '42501', null, 'guests accept nothing');
 select throws_ok('select pg_temp.reject(4)', '42501', null, 'nor reject');
 select throws_ok('select pg_temp.back(4)', '42501', null, 'nor confirm');
+reset role;
+
+-- a driver takes it before the merchant presses again
+
+update public.orders set status = 'driver_assigned', driver_id = '00000000-0000-4000-8000-000000000005' where id = pg_temp.order_id(1);
+set local role authenticated;
+select pg_temp.sign_in(3);
+select lives_ok('select pg_temp.accept(1)', 'the answer to the first press got lost, and it had worked');
+select is((select status::text from public.orders where id = pg_temp.order_id(1)), 'driver_assigned', 'the driver stays');
 reset role;
 
 -- realtime

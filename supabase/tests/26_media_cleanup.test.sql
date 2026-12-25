@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(23);
 
 -- 1 owns a store, 2 is an admin.
 insert into auth.users (id, phone) values
@@ -67,6 +67,9 @@ select is_empty($$select path from public.media where path in ('old', 'old-priva
 set local role service_role;
 select is((select count(*)::integer from public.take_unused_media()), 3, 'they stay on the list until bunny.net deleted them');
 select is((select count(*)::integer from public.take_unused_media(2)), 2, 'a call can take fewer');
+select ok(
+  exists (select 1 from public.take_unused_media(1) as t where t.path = 'old'), 'those that failed more often wait behind the others'
+);
 select lives_ok($$select public.finish_media_deletions(array['old', 'old-private'])$$, 'two of them are gone');
 select results_eq('select path from public.take_unused_media()', array['never-arrived'], 'the third one is still to be done');
 reset role;
@@ -97,8 +100,13 @@ reset role;
 select results_eq(
   $$select decrypted_secret collate "default" from vault.decrypted_secrets where name = 'media_cleanup_url'$$, array['https://b.test'], 'the last one counts'
 );
+select private.start_media_cleanup();
 select results_eq(
-  $$select schedule, command from cron.job where jobname = 'delete-unused-media'$$,
+  $select url collate "default", headers ->> 'x-cleanup-secret' from net.http_request_queue where url like '%/delete-unused-media'$,
+  $values ('https://b.test/functions/v1/delete-unused-media'::text, repeat('a', 32))$, 'and the job calls the function there'
+);
+select results_eq(
+  $select schedule, command from cron.job where jobname = 'delete-unused-media'$$,
   $$values ('0 2 * * *'::text, 'select private.start_media_cleanup()'::text)$$, 'it runs every night'
 );
 

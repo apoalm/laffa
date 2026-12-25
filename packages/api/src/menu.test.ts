@@ -31,7 +31,7 @@ it('reads an item with its options in their order', async () => {
   const option = (id: string, position: number) => ({ id, name: id, name_en: null, price_cents: 0, is_available: true, position })
   const { client } = createStubClient({
     body: {
-      ...item('p'), description: null, requires_prescription: false,
+      ...item('p'), description: null, requires_prescription: false, updated_at: '2026-12-24T10:00:00.123456+00:00',
       groups: [
         { id: 'extras', name: 'إضافات', name_en: null, min_select: 0, max_select: 2, position: 2, options: [option('b', 2), option('a', 1)] },
         { id: 'size', name: 'الحجم', name_en: 'Size', min_select: 1, max_select: 1, position: 1, options: [] },
@@ -54,12 +54,12 @@ it('saves an item in one call', async () => {
     requiresPrescription: false, groups: [],
   } as const
   await expect(saveProduct(client, { values: { ...values, groups: [] } })).resolves.toBe('p')
-  await saveProduct(client, { id: 'p', values: { ...values, groups: [] } })
+  await saveProduct(client, { old: { id: 'p', updatedAt: '2026-12-24T10:00:00.123456+00:00' }, values: { ...values, groups: [] } })
   expect(calls.map(({ path, body }) => [path, body])).toEqual(
-    [null, 'p'].map((p_id) => [
+    [[null, null], ['p', '2026-12-24T10:00:00.123456+00:00']].map(([p_id, p_updated_at]) => [
       'rpc/save_product',
       {
-        p_id, p_category_id: 'c', p_name: 'كفتة', p_name_en: null, p_description: null, p_image_path: null, p_sale_unit: 'piece',
+        p_id, p_updated_at, p_category_id: 'c', p_name: 'كفتة', p_name_en: null, p_description: null, p_image_path: null, p_sale_unit: 'piece',
         p_price_cents: 12000, p_is_available: true, p_requires_prescription: false, p_groups: [],
       },
     ]),

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(35);
 
 -- 1 owns the store, 2 is an admin, 3 a suspended admin, 4 a customer.
 insert into auth.users (id, phone)
@@ -89,6 +89,7 @@ select throws_ok(
 );
 select pg_temp.sign_in(2);
 select throws_ok('select public.stop_offer(gen_random_uuid(), true)', 'P0001', 'offer_not_found', 'an offer that is gone');
+select throws_ok($select public.stop_offer('00000000-0000-4000-e000-000000000002', null)$, 'P0001', 'not_allowed', 'neither yes nor no');
 select lives_ok($$select public.stop_offer('00000000-0000-4000-e000-000000000002', true)$$, 'an admin stops an offer');
 select pg_temp.sign_in(4);
 select is_empty(
@@ -112,10 +113,22 @@ select isnt_empty(
 select pg_temp.sign_in(2);
 select public.stop_offer('00000000-0000-4000-e000-000000000002', true);
 select pg_temp.sign_in(1);
-select results_eq(
-  $$delete from public.offers where id = '00000000-0000-4000-e000-000000000002' returning id$$,
-  array['00000000-0000-4000-e000-000000000002'::uuid], 'a merchant may delete a stopped offer'
+select throws_ok(
+  $delete from public.offers where id = '00000000-0000-4000-e000-000000000002'$,
+  'P0001', 'offer_stopped', 'a merchant cannot delete it, to make it again'
 );
+select results_eq(
+  $delete from public.offers where id = '00000000-0000-4000-e000-000000000001' returning id$,
+  array['00000000-0000-4000-e000-000000000001'::uuid], 'but any other offer'
+);
+select pg_temp.offer('product', percent => 10, id => '00000000-0000-4000-e000-000000000003');
+select pg_temp.sign_in(2);
+select public.stop_offer('00000000-0000-4000-e000-000000000003', true);
+select pg_temp.sign_in(1);
+select lives_ok(
+  $delete from public.products where id = '00000000-0000-4000-b000-000000000001'$, 'an item with a stopped offer can still be deleted'
+);
+select is_empty($select id from public.offers where id = '00000000-0000-4000-e000-000000000003'$, 'and its offer goes with it');
 
 set local role anon;
 select throws_ok('select public.stop_offer(gen_random_uuid(), true)', '42501', null, 'guests stop nothing');
