@@ -1322,6 +1322,7 @@ export type Database = {
           offer_discount_cents: number
           offer_id: string | null
           prep_minutes: number | null
+          request_id: string | null
           returned_at: string | null
           status: Database["public"]["Enums"]["order_status"]
           status_reason: string | null
@@ -1359,6 +1360,7 @@ export type Database = {
           offer_discount_cents?: number
           offer_id?: string | null
           prep_minutes?: number | null
+          request_id?: string | null
           returned_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           status_reason?: string | null
@@ -1395,6 +1397,7 @@ export type Database = {
           offer_discount_cents?: number
           offer_id?: string | null
           prep_minutes?: number | null
+          request_id?: string | null
           returned_at?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           status_reason?: string | null
@@ -3026,6 +3029,7 @@ export type Database = {
         Returns: undefined
       }
       can_read_media: { Args: { p_path: string }; Returns: boolean }
+      cancel_order: { Args: { p_order_id: string }; Returns: undefined }
       change_partner_role: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
@@ -3122,7 +3126,34 @@ export type Database = {
           zone_id: number
         }[]
       }
+      open_complaint: {
+        Args: {
+          p_description: string
+          p_kind: Database["public"]["Enums"]["complaint_kind"]
+          p_order_id: string
+          p_photos: string[]
+        }
+        Returns: string
+      }
+      order_actions: {
+        Args: { p_order_id: string }
+        Returns: {
+          can_complain: boolean
+          can_review: boolean
+        }[]
+      }
       phone_status: { Args: { p_phone: string }; Returns: undefined }
+      place_order: {
+        Args: {
+          p_address_id: string
+          p_items: Json
+          p_note: string
+          p_request_id: string
+          p_store_id: string
+          p_total_cents: number
+        }
+        Returns: string
+      }
       quote_cart: {
         Args: { p_items: Json; p_store_id: string; p_zone_id?: number }
         Returns: Json
@@ -3142,6 +3173,15 @@ export type Database = {
         Args: {
           p_ids: string[]
           p_list: Database["public"]["Enums"]["menu_list"]
+        }
+        Returns: undefined
+      }
+      review_order: {
+        Args: {
+          p_comment: string
+          p_driver_stars?: number
+          p_order_id: string
+          p_store_stars: number
         }
         Returns: undefined
       }
