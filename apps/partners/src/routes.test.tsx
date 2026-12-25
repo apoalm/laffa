@@ -29,6 +29,7 @@ function answerReads(application: object[] = [SENT]) {
   mocks.rpc.mockImplementation(async (name: string) => (name === 'my_partner_application' ? { ...EMPTY, data: application } : EMPTY))
 }
 
+const channel = { on: () => channel, subscribe: () => channel }
 const mocks = vi.hoisted(() => ({
   getBootstrap: vi.fn<() => Promise<unknown>>(),
   auth: { signOut: vi.fn(), onAuthStateChange: vi.fn(), signInWithPassword: vi.fn() },
@@ -37,7 +38,7 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('./lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
 vi.mock('@laffa/web-core/lib/supabase.browser', () => ({
-  getBrowserClient: () => ({ auth: mocks.auth, rpc: mocks.rpc, from: mocks.from }),
+  getBrowserClient: () => ({ auth: mocks.auth, rpc: mocks.rpc, from: mocks.from, channel: () => channel, removeChannel: async () => 'ok' }),
 }))
 
 const NAME = 'منى سعيد'
@@ -78,7 +79,7 @@ const AREAS = [
   ['admin', 'Registrations'],
 ] as const
 /** Where the start page of a role ends up. */
-const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/partners?tab=waiting', merchant: '/merchant/orders' }
+const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/partners?tab=waiting', merchant: '/merchant/orders?tab=new' }
 const homeOf = (role: AppRole) => HOMES[role] ?? `/${role}`
 
 beforeAll(() => {
@@ -247,7 +248,7 @@ describe('the status pages', () => {
 })
 
 describe('an account that did not load', () => {
-  it.each(['/', '/merchant/orders', '/admin/partners?tab=waiting', '/pending', '/rejected', '/suspended', '/wrong-app'])(
+  it.each(['/', '/merchant/orders?tab=new', '/admin/partners?tab=waiting', '/pending', '/rejected', '/suspended', '/wrong-app'])(
     'is not taken for a guest on %s',
     async (path) => {
       mocks.getBootstrap.mockResolvedValue(unknown)
@@ -266,7 +267,7 @@ describe('an account that did not load', () => {
     mocks.getBootstrap.mockResolvedValue(answer(account('merchant', 'active')))
     await press('Try again')
     await title('Orders')
-    expect(href()).toBe('/merchant/orders')
+    expect(href()).toBe('/merchant/orders?tab=new')
   })
 
   it.each([
@@ -324,9 +325,9 @@ describe('/login', () => {
   }
 
   it.each([
-    ['/merchant', account('merchant', 'active'), 'Orders', '/merchant/orders'],
+    ['/merchant', account('merchant', 'active'), 'Orders', '/merchant/orders?tab=new'],
     ['/driver?tab=1&q=new%20ones', account('driver', 'active'), 'Driver dashboard', '/driver?tab=1&q=new+ones'],
-    ['/Login', account('merchant', 'active'), 'Orders', '/merchant/orders'],
+    ['/Login', account('merchant', 'active'), 'Orders', '/merchant/orders?tab=new'],
     ['/admin', account('driver', 'active'), 'Driver dashboard', '/driver'],
     ['/merchant', account('merchant', 'pending'), 'Your account is under review', '/pending'],
   ])('leads from %s to the page of the account: %o', async (path, profile, heading, expected) => {

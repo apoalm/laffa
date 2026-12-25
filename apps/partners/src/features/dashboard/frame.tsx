@@ -112,7 +112,7 @@ export function DashboardFrame({ label, items, person, status, isDetail, childre
           </Button>
         </div>
       </div>
-      <div className={cn('min-w-0 flex-1', !isDetail && 'max-lg:pb-14')}>{children}</div>
+      <div className={cn('min-w-0 flex-1 lg:h-dvh', !isDetail && 'max-lg:pb-14')}>{children}</div>
     </div>
   )
 }

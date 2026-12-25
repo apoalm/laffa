@@ -151,7 +151,7 @@ describe('the dashboard', () => {
     await open('/admin/more')
     await heading('More', 1)
     const main = within(screen.getByRole('main'))
-    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/banners', '/admin/settings'])
+    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/offers', '/admin/banners', '/admin/settings'])
     expect(main.getByRole('button', { name: 'العربية' })).toBeTruthy()
     expect(main.getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })

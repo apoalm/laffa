@@ -204,6 +204,7 @@ describe.each(both)('on %s', (_, isWide) => {
       await heading('New item', isWide ? 2 : 1)
       await press('Save')
       await screen.findByText('Enter the item name, up to 100 letters.')
+      await waitFor(() => expect(document.activeElement).toBe(field('Name')))
       await userEvent.type(field('Name'), 'مانجو')
       await userEvent.type(field('Price'), '30')
       await press('Save')

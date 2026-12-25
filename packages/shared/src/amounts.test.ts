@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { formatPercent, parseCount, parsePercent, parsePrice, priceText } from './amounts'
+import { formatPercent, kilosText, parseCount, parsePercent, parsePrice, priceText } from './amounts'
 
 describe('parsePrice', () => {
   test.each([
@@ -38,3 +38,6 @@ describe('parseCount', () => {
   test.each([['10', 10], [' ١٠ ', 10], ['0', 0]])('reads %s', (text, count) => expect(parseCount(text)).toBe(count))
   test.each(['', '1.5', '-1', '1e3', '32768'])('refuses "%s"', (text) => expect(parseCount(text)).toBeNull())
 })
+
+test.each([[250, '¼'], [500, '½'], [750, '¾'], [1000, '1'], [1250, '1¼'], [2500, '2½'], [12750, '12¾']])('%i grams are %s of a kilo', (grams, text) =>
+  expect(kilosText(grams)).toBe(text))

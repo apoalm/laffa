@@ -88,7 +88,7 @@ test('a merchant who comes back to the tab after the approval sees the merchant 
   await page.clock.fastForward('01:01')
   await returnToTab(page)
   await expect(title(page, merchant.nav.orders)).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders`)
+  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders?tab=new`)
 })
 
 test('an account that grant-admin.mjs made an admin reaches the admin area', async ({ page }) => {
@@ -117,11 +117,11 @@ test('a merchant cannot open the admin area', async ({ page }) => {
   await enterPhone(page, phone)
   await enterPassword(page)
   await expect(title(page, merchant.nav.orders)).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders`)
+  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders?tab=new`)
 
   await open(page, `${PARTNERS}/admin`)
   await expect(title(page, merchant.nav.orders)).toBeVisible()
-  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders`)
+  await expect(page).toHaveURL(`${PARTNERS}/merchant/orders?tab=new`)
 })
 
 test('a customer is sent to the customer site and signed out', async ({ page }) => {

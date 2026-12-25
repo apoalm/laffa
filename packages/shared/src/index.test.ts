@@ -44,6 +44,7 @@ describe('package entry', () => {
       'isAppErrorCode',
       'isIconName',
       'joinList',
+      'kilosText',
       'limitsSettingsSchema',
       'moneySettingsSchema',
       'monthsAfter',

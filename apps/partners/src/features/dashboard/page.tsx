@@ -31,7 +31,7 @@ export function DashboardPage({ title, action, headerAction, onBack, bare, child
   const isWide = useIsWide()
   return (
     // Relative, like every part here that scrolls: the hidden inputs of Radix would make the whole page longer.
-    <Page className={cn('min-h-0 gap-3', bare && 'min-h-dvh', isWide && 'relative mx-0 h-dvh min-h-0 max-w-none gap-4 overflow-y-auto p-6')}>
+    <Page className={cn('min-h-0 gap-3', bare && 'min-h-dvh', isWide && 'relative mx-0 h-full min-h-0 max-w-none gap-4 overflow-y-auto p-6')}>
       {bare ? null : isWide ? (
         <div className="flex max-w-6xl items-center justify-between gap-4">
           <h1 className="text-h1">{title}</h1>
