@@ -39,6 +39,9 @@ import { Route as AppMerchantItemsRouteImport } from './routes/_app/merchant/ite
 import { Route as AppMerchantOffersRouteImport } from './routes/_app/merchant/offers'
 import { Route as AppMerchantOrdersRouteImport } from './routes/_app/merchant/orders'
 import { Route as AppAdminBannersBannerIdRouteImport } from './routes/_app/admin/banners.$bannerId'
+import { Route as AppAdminMoneyIndexRouteImport } from './routes/_app/admin/money.index'
+import { Route as AppAdminMoneyTopupsRouteImport } from './routes/_app/admin/money.topups'
+import { Route as AppAdminMoneyWalletsRouteImport } from './routes/_app/admin/money.wallets'
 import { Route as AppAdminOffersOfferIdRouteImport } from './routes/_app/admin/offers.$offerId'
 import { Route as AppAdminOrdersOrderIdRouteImport } from './routes/_app/admin/orders.$orderId'
 import { Route as AppAdminPartnersPartnerIdRouteImport } from './routes/_app/admin/partners.$partnerId'
@@ -55,6 +58,8 @@ import { Route as AppMerchantStoreIndexRouteImport } from './routes/_app/merchan
 import { Route as AppMerchantStoreAccountRouteImport } from './routes/_app/merchant/store.account'
 import { Route as AppMerchantStoreDetailsRouteImport } from './routes/_app/merchant/store.details'
 import { Route as AppMerchantStoreHoursRouteImport } from './routes/_app/merchant/store.hours'
+import { Route as AppAdminMoneyTopupsTopupIdRouteImport } from './routes/_app/admin/money.topups.$topupId'
+import { Route as AppAdminMoneyWalletsProfileIdRouteImport } from './routes/_app/admin/money.wallets.$profileId'
 import { Route as AppMerchantStoreWalletIndexRouteImport } from './routes/_app/merchant/store.wallet.index'
 import { Route as AppMerchantStoreWalletAddRouteImport } from './routes/_app/merchant/store.wallet.add'
 
@@ -207,6 +212,21 @@ const AppAdminBannersBannerIdRoute = AppAdminBannersBannerIdRouteImport.update({
   path: '/$bannerId',
   getParentRoute: () => AppAdminBannersRoute,
 } as any)
+const AppAdminMoneyIndexRoute = AppAdminMoneyIndexRouteImport.update({
+  id: '/money/',
+  path: '/money/',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminMoneyTopupsRoute = AppAdminMoneyTopupsRouteImport.update({
+  id: '/money/topups',
+  path: '/money/topups',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminMoneyWalletsRoute = AppAdminMoneyWalletsRouteImport.update({
+  id: '/money/wallets',
+  path: '/money/wallets',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminOffersOfferIdRoute = AppAdminOffersOfferIdRouteImport.update({
   id: '/$offerId',
   path: '/$offerId',
@@ -292,6 +312,18 @@ const AppMerchantStoreHoursRoute = AppMerchantStoreHoursRouteImport.update({
   path: '/store/hours',
   getParentRoute: () => AppMerchantRouteRoute,
 } as any)
+const AppAdminMoneyTopupsTopupIdRoute =
+  AppAdminMoneyTopupsTopupIdRouteImport.update({
+    id: '/$topupId',
+    path: '/$topupId',
+    getParentRoute: () => AppAdminMoneyTopupsRoute,
+  } as any)
+const AppAdminMoneyWalletsProfileIdRoute =
+  AppAdminMoneyWalletsProfileIdRouteImport.update({
+    id: '/$profileId',
+    path: '/$profileId',
+    getParentRoute: () => AppAdminMoneyWalletsRoute,
+  } as any)
 const AppMerchantStoreWalletIndexRoute =
   AppMerchantStoreWalletIndexRouteImport.update({
     id: '/store/wallet/',
@@ -335,6 +367,8 @@ export interface FileRoutesByFullPath {
   '/driver/': typeof AppDriverIndexRoute
   '/merchant/': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
+  '/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
   '/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
   '/admin/orders/$orderId': typeof AppAdminOrdersOrderIdRoute
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
@@ -349,8 +383,11 @@ export interface FileRoutesByFullPath {
   '/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/admin/money/': typeof AppAdminMoneyIndexRoute
   '/driver/wallet/': typeof AppDriverWalletIndexRoute
   '/merchant/store/': typeof AppMerchantStoreIndexRoute
+  '/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
+  '/admin/money/wallets/$profileId': typeof AppAdminMoneyWalletsProfileIdRoute
   '/merchant/store/wallet/add': typeof AppMerchantStoreWalletAddRoute
   '/merchant/store/wallet/': typeof AppMerchantStoreWalletIndexRoute
 }
@@ -381,6 +418,8 @@ export interface FileRoutesByTo {
   '/driver': typeof AppDriverIndexRoute
   '/merchant': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
+  '/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
   '/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
   '/admin/orders/$orderId': typeof AppAdminOrdersOrderIdRoute
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
@@ -395,8 +434,11 @@ export interface FileRoutesByTo {
   '/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/admin/money': typeof AppAdminMoneyIndexRoute
   '/driver/wallet': typeof AppDriverWalletIndexRoute
   '/merchant/store': typeof AppMerchantStoreIndexRoute
+  '/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
+  '/admin/money/wallets/$profileId': typeof AppAdminMoneyWalletsProfileIdRoute
   '/merchant/store/wallet/add': typeof AppMerchantStoreWalletAddRoute
   '/merchant/store/wallet': typeof AppMerchantStoreWalletIndexRoute
 }
@@ -432,6 +474,8 @@ export interface FileRoutesById {
   '/_app/driver/': typeof AppDriverIndexRoute
   '/_app/merchant/': typeof AppMerchantIndexRoute
   '/_app/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/_app/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
+  '/_app/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
   '/_app/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
   '/_app/admin/orders/$orderId': typeof AppAdminOrdersOrderIdRoute
   '/_app/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
@@ -446,8 +490,11 @@ export interface FileRoutesById {
   '/_app/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/_app/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/_app/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/_app/admin/money/': typeof AppAdminMoneyIndexRoute
   '/_app/driver/wallet/': typeof AppDriverWalletIndexRoute
   '/_app/merchant/store/': typeof AppMerchantStoreIndexRoute
+  '/_app/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
+  '/_app/admin/money/wallets/$profileId': typeof AppAdminMoneyWalletsProfileIdRoute
   '/_app/merchant/store/wallet/add': typeof AppMerchantStoreWalletAddRoute
   '/_app/merchant/store/wallet/': typeof AppMerchantStoreWalletIndexRoute
 }
@@ -483,6 +530,8 @@ export interface FileRouteTypes {
     | '/driver/'
     | '/merchant/'
     | '/admin/banners/$bannerId'
+    | '/admin/money/topups'
+    | '/admin/money/wallets'
     | '/admin/offers/$offerId'
     | '/admin/orders/$orderId'
     | '/admin/partners/$partnerId'
@@ -497,8 +546,11 @@ export interface FileRouteTypes {
     | '/merchant/store/account'
     | '/merchant/store/details'
     | '/merchant/store/hours'
+    | '/admin/money/'
     | '/driver/wallet/'
     | '/merchant/store/'
+    | '/admin/money/topups/$topupId'
+    | '/admin/money/wallets/$profileId'
     | '/merchant/store/wallet/add'
     | '/merchant/store/wallet/'
   fileRoutesByTo: FileRoutesByTo
@@ -529,6 +581,8 @@ export interface FileRouteTypes {
     | '/driver'
     | '/merchant'
     | '/admin/banners/$bannerId'
+    | '/admin/money/topups'
+    | '/admin/money/wallets'
     | '/admin/offers/$offerId'
     | '/admin/orders/$orderId'
     | '/admin/partners/$partnerId'
@@ -543,8 +597,11 @@ export interface FileRouteTypes {
     | '/merchant/store/account'
     | '/merchant/store/details'
     | '/merchant/store/hours'
+    | '/admin/money'
     | '/driver/wallet'
     | '/merchant/store'
+    | '/admin/money/topups/$topupId'
+    | '/admin/money/wallets/$profileId'
     | '/merchant/store/wallet/add'
     | '/merchant/store/wallet'
   id:
@@ -579,6 +636,8 @@ export interface FileRouteTypes {
     | '/_app/driver/'
     | '/_app/merchant/'
     | '/_app/admin/banners/$bannerId'
+    | '/_app/admin/money/topups'
+    | '/_app/admin/money/wallets'
     | '/_app/admin/offers/$offerId'
     | '/_app/admin/orders/$orderId'
     | '/_app/admin/partners/$partnerId'
@@ -593,8 +652,11 @@ export interface FileRouteTypes {
     | '/_app/merchant/store/account'
     | '/_app/merchant/store/details'
     | '/_app/merchant/store/hours'
+    | '/_app/admin/money/'
     | '/_app/driver/wallet/'
     | '/_app/merchant/store/'
+    | '/_app/admin/money/topups/$topupId'
+    | '/_app/admin/money/wallets/$profileId'
     | '/_app/merchant/store/wallet/add'
     | '/_app/merchant/store/wallet/'
   fileRoutesById: FileRoutesById
@@ -821,6 +883,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminBannersBannerIdRouteImport
       parentRoute: typeof AppAdminBannersRoute
     }
+    '/_app/admin/money/': {
+      id: '/_app/admin/money/'
+      path: '/money'
+      fullPath: '/admin/money/'
+      preLoaderRoute: typeof AppAdminMoneyIndexRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/money/topups': {
+      id: '/_app/admin/money/topups'
+      path: '/money/topups'
+      fullPath: '/admin/money/topups'
+      preLoaderRoute: typeof AppAdminMoneyTopupsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/money/wallets': {
+      id: '/_app/admin/money/wallets'
+      path: '/money/wallets'
+      fullPath: '/admin/money/wallets'
+      preLoaderRoute: typeof AppAdminMoneyWalletsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/offers/$offerId': {
       id: '/_app/admin/offers/$offerId'
       path: '/$offerId'
@@ -933,6 +1016,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMerchantStoreHoursRouteImport
       parentRoute: typeof AppMerchantRouteRoute
     }
+    '/_app/admin/money/topups/$topupId': {
+      id: '/_app/admin/money/topups/$topupId'
+      path: '/$topupId'
+      fullPath: '/admin/money/topups/$topupId'
+      preLoaderRoute: typeof AppAdminMoneyTopupsTopupIdRouteImport
+      parentRoute: typeof AppAdminMoneyTopupsRoute
+    }
+    '/_app/admin/money/wallets/$profileId': {
+      id: '/_app/admin/money/wallets/$profileId'
+      path: '/$profileId'
+      fullPath: '/admin/money/wallets/$profileId'
+      preLoaderRoute: typeof AppAdminMoneyWalletsProfileIdRouteImport
+      parentRoute: typeof AppAdminMoneyWalletsRoute
+    }
     '/_app/merchant/store/wallet/': {
       id: '/_app/merchant/store/wallet/'
       path: '/store/wallet'
@@ -1032,6 +1129,28 @@ const AppAdminTradesRouteWithChildren = AppAdminTradesRoute._addFileChildren(
   AppAdminTradesRouteChildren,
 )
 
+interface AppAdminMoneyTopupsRouteChildren {
+  AppAdminMoneyTopupsTopupIdRoute: typeof AppAdminMoneyTopupsTopupIdRoute
+}
+
+const AppAdminMoneyTopupsRouteChildren: AppAdminMoneyTopupsRouteChildren = {
+  AppAdminMoneyTopupsTopupIdRoute: AppAdminMoneyTopupsTopupIdRoute,
+}
+
+const AppAdminMoneyTopupsRouteWithChildren =
+  AppAdminMoneyTopupsRoute._addFileChildren(AppAdminMoneyTopupsRouteChildren)
+
+interface AppAdminMoneyWalletsRouteChildren {
+  AppAdminMoneyWalletsProfileIdRoute: typeof AppAdminMoneyWalletsProfileIdRoute
+}
+
+const AppAdminMoneyWalletsRouteChildren: AppAdminMoneyWalletsRouteChildren = {
+  AppAdminMoneyWalletsProfileIdRoute: AppAdminMoneyWalletsProfileIdRoute,
+}
+
+const AppAdminMoneyWalletsRouteWithChildren =
+  AppAdminMoneyWalletsRoute._addFileChildren(AppAdminMoneyWalletsRouteChildren)
+
 interface AppAdminRouteRouteChildren {
   AppAdminBannersRoute: typeof AppAdminBannersRouteWithChildren
   AppAdminMoreRoute: typeof AppAdminMoreRoute
@@ -1043,6 +1162,9 @@ interface AppAdminRouteRouteChildren {
   AppAdminSettingsRoute: typeof AppAdminSettingsRoute
   AppAdminTradesRoute: typeof AppAdminTradesRouteWithChildren
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminMoneyTopupsRoute: typeof AppAdminMoneyTopupsRouteWithChildren
+  AppAdminMoneyWalletsRoute: typeof AppAdminMoneyWalletsRouteWithChildren
+  AppAdminMoneyIndexRoute: typeof AppAdminMoneyIndexRoute
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
@@ -1056,6 +1178,9 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminSettingsRoute: AppAdminSettingsRoute,
   AppAdminTradesRoute: AppAdminTradesRouteWithChildren,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminMoneyTopupsRoute: AppAdminMoneyTopupsRouteWithChildren,
+  AppAdminMoneyWalletsRoute: AppAdminMoneyWalletsRouteWithChildren,
+  AppAdminMoneyIndexRoute: AppAdminMoneyIndexRoute,
 }
 
 const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(

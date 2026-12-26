@@ -30,7 +30,7 @@ beforeEach(() => {
     offer('d', 'صيدلية', { stopped_at: '2026-12-23T00:00:00Z' }), offer('e', 'خضار', { ends_at: '2026-12-22T22:00:00Z' }),
   ]
   const stub = createStubClient(({ path, body }) => {
-    if (path === 'partner_applications') return { headers: { 'content-range': '*/0' } }
+    if (path === 'partner_applications' || path === 'topup_requests') return { headers: { 'content-range': '*/0' } }
     if (path === 'rpc/stop_offer') {
       const { p_offer_id, p_stopped } = body as { p_offer_id: string; p_stopped: boolean }
       offers.find(({ id }) => id === p_offer_id)!.stopped_at = p_stopped ? '2026-12-24T12:00:00Z' : null

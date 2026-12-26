@@ -86,6 +86,7 @@ beforeEach(() => {
   })
   const json = { 'content-type': 'application/json' }
   const stub = createStubClient(({ method, path, query, body }) => {
+    if (path === 'topup_requests') return { headers: { 'content-range': '*/0' } }
     if (path === 'partner_applications') {
       const status = query['profile.status']?.replace('eq.', '')
       const found = server.people.filter((one) => one.status === status)
@@ -139,7 +140,7 @@ describe('the dashboard', () => {
   it('leads to every page', async () => {
     const page = await open('/admin')
     await heading('Orders', 1)
-    for (const [name, path] of [['Places', '/admin/places'], ['Sections and trades', '/admin/sections'], ['Banners', '/admin/banners'], ['Settings', '/admin/settings'], ['More', '/admin/more']] as const) {
+    for (const [name, path] of [['Money', '/admin/money/topups'], ['Places', '/admin/places'], ['Sections and trades', '/admin/sections'], ['Banners', '/admin/banners'], ['Settings', '/admin/settings'], ['More', '/admin/more']] as const) {
       await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name }))
       await heading(name, 1)
       expect(page.path()).toBe(path)
@@ -151,7 +152,7 @@ describe('the dashboard', () => {
     await open('/admin/more')
     await heading('More', 1)
     const main = within(screen.getByRole('main'))
-    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/sections', '/admin/offers', '/admin/banners', '/admin/settings'])
+    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/places', '/admin/sections', '/admin/offers', '/admin/banners', '/admin/settings'])
     expect(main.getByRole('button', { name: 'العربية' })).toBeTruthy()
     expect(main.getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })

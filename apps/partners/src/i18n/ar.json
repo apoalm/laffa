@@ -86,7 +86,8 @@
       "banners": "البانرات",
       "settings": "الإعدادات",
       "more": "المزيد",
-      "waiting": "{{count}} مستنيين"
+      "waiting": "{{count}} مستنيين",
+      "money": "الفلوس"
     },
     "partners": {
       "tabs": {
@@ -309,6 +310,12 @@
         "hour": "ساعة",
         "day": "يوم",
         "order": "أوردر"
+      },
+      "topup": {
+        "title": "أرقام الشحن",
+        "hint": "الشركاء بيحوّلوا عليها. الفاضي مبيظهرش ليهم.",
+        "instapay": "عنوان InstaPay",
+        "vodafone": "رقم فودافون كاش"
       }
     },
     "offers": {
@@ -439,6 +446,74 @@
       "emptyActive": "مفيش أوردرات شغالة",
       "emptyDone": "لسه مفيش أوردرات خلصت",
       "pick": "اختار أوردر من القايمة"
+    },
+    "money": {
+      "waiting_zero": "مفيش شحنات مستنية مراجعة",
+      "waiting_one": "شحنة واحدة مستنية مراجعة",
+      "waiting_two": "شحنتين مستنيين مراجعة",
+      "waiting_few": "{{count}} شحنات مستنية مراجعة",
+      "waiting_many": "{{count}} شحنة مستنية مراجعة",
+      "waiting_other": "{{count}} شحنة مستنية مراجعة",
+      "tabs": {
+        "topups": "الشحن",
+        "wallets": "المحافظ"
+      },
+      "written": "المبلغ اللي كتبه",
+      "method": "الطريقة",
+      "sentAt": "اتبعت",
+      "balanceNow": "رصيده دلوقتي",
+      "openReceipt": "كبّر صورة التحويل",
+      "last": "آخر شحنات ليه",
+      "lastHint": "قارنها بالصورة، عشان نفس التحويل ميتحسبش مرتين.",
+      "lastNone": "أول شحنة ليه.",
+      "approve": "وافق على {{amount}}",
+      "approveTitle": "الفلوس وصلت فعلًا؟",
+      "approveBody": "{{amount}} هينزلوا في محفظة {{name}}.",
+      "approveConfirm": "أيوه، وصلت",
+      "approved": "{{amount}} نزلوا في محفظة {{name}}.",
+      "reject": "ارفض",
+      "rejectTitle": "ترفض الشحنة ليه؟",
+      "reasons": {
+        "amount": "المبلغ مش زي الصورة",
+        "missing": "التحويل موصلش",
+        "repeated": "الصورة دي اتبعتت قبل كده"
+      },
+      "rejectConfirm": "ارفض الشحنة",
+      "rejected": "الشحنة اترفضت.",
+      "emptyTopups": "مفيش شحنات مستنية",
+      "search": "دوّر بالاسم أو الموبايل",
+      "filter": {
+        "owing": "عليهم فلوس",
+        "credit": "ليهم فلوس",
+        "all": "الكل"
+      },
+      "role": {
+        "customer": "عميل"
+      },
+      "owes": "عليه للفه",
+      "has": "ليه عند لفه",
+      "lastTopup": "آخر شحن {{date}}",
+      "neverTopup": "مشحنش قبل كده",
+      "emptyWallets": "مفيش محافظ هنا",
+      "noResults": "مفيش حد بالاسم أو الرقم ده",
+      "by": "سجّلها {{name}}",
+      "move": "حركة يدوية",
+      "moveHint": "بتتسجل باسمك ومبتتمسحش. لو غلط، سجّل عكسها.",
+      "add": "ضيف",
+      "take": "اخصم",
+      "amount": "المبلغ",
+      "reason": "السبب، وصاحب المحفظة هيشوفه",
+      "addConfirm": "ضيف {{amount}}",
+      "takeConfirm": "اخصم {{amount}}",
+      "moved": "الحركة اتسجلت.",
+      "payout": "سجّل تحويل ليه",
+      "payoutTitle": "حوّلت رصيده؟",
+      "payoutBody": "رصيد {{name}} {{balance}}. حوّله الأول، وبعدها سجّل هنا عشان يتخصم من محفظته.",
+      "payoutAmount": "حوّلت كام؟",
+      "payoutMax": "مينفعش أكتر من رصيده.",
+      "payoutConfirm": "سجّل التحويل",
+      "paidOut": "التحويل اتسجل.",
+      "pick": "اختار من القايمة"
     }
   },
   "dashboard": {

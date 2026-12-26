@@ -54,7 +54,7 @@ beforeEach(() => {
     banner(4, 'Old one', { ends_at: at(-1) }),
   ]
   const stub = createStubClient(({ method, path, query, body }) => {
-    if (path === 'partner_applications') return { headers: headers('content-range', '*/0') }
+    if (path === 'partner_applications' || path === 'topup_requests') return { headers: headers('content-range', '*/0') }
     if (path === '/functions/v1/upload-media') return { body: { path: 'banner_image/new.webp' }, headers: headers('content-type', 'application/json') }
     if (path === 'stores') return { body: stores }
     if (path === 'sections') return { body: [section(1, 'Pharmacies'), section(2, 'Restaurants'), section(3, 'Hidden one', false)] }
