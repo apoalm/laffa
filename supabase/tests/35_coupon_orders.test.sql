@@ -18,7 +18,7 @@ create function pg_temp.store() returns uuid language sql immutable as $$ select
 -- 1, 2, 6, 7 and 8 are customers, 3 owns the store, 4 is a driver whose free period is over, 5 an admin.
 insert into auth.users (id, phone) select pg_temp.person(n), (201000000000 + n)::text from generate_series(1, 8) as n;
 update public.profiles as p
-set full_name = 'Person', role = t.role::public.app_role
+set full_name = 'Person', role = t.role::public.app_role, status = 'active'
 from (values
   (1, 'customer'), (2, 'customer'), (3, 'merchant'), (4, 'driver'), (5, 'admin'), (6, 'customer'), (7, 'customer'), (8, 'customer')
 ) as t (n, role)
