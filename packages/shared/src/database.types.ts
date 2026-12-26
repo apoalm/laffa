@@ -1006,6 +1006,7 @@ export type Database = {
           order_id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           order_id: string
