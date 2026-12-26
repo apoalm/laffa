@@ -1141,6 +1141,7 @@ export type Database = {
           order_id: string
           pay_store_cents: number
           prep_minutes: number
+          ready_at: string
           store_name: string
           store_name_en: string | null
           store_zone_ar: string
@@ -1157,6 +1158,7 @@ export type Database = {
           order_id: string
           pay_store_cents: number
           prep_minutes: number
+          ready_at: string
           store_name: string
           store_name_en?: string | null
           store_zone_ar: string
@@ -1172,6 +1174,7 @@ export type Database = {
           order_id?: string
           pay_store_cents?: number
           prep_minutes?: number
+          ready_at?: string
           store_name?: string
           store_name_en?: string | null
           store_zone_ar?: string
@@ -3034,6 +3037,7 @@ export type Database = {
         Args: { p_role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
       }
+      claim_order: { Args: { p_order_id: string }; Returns: undefined }
       complete_registration: {
         Args: {
           p_full_name: string
@@ -3099,6 +3103,15 @@ export type Database = {
         Returns: undefined
       }
       grant_admin: { Args: { p_phone: string }; Returns: undefined }
+      mark_delivered: { Args: { p_order_id: string }; Returns: undefined }
+      mark_failed: {
+        Args: {
+          p_failure: Database["public"]["Enums"]["delivery_failure"]
+          p_order_id: string
+        }
+        Returns: undefined
+      }
+      mark_picked_up: { Args: { p_order_id: string }; Returns: undefined }
       move_test_order: {
         Args: {
           p_driver_phone?: string
@@ -3107,6 +3120,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      my_driving: { Args: never; Returns: Json }
       my_partner_application: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3306,6 +3320,7 @@ export type Database = {
       day_period: "morning" | "afternoon" | "evening"
       delivery_failure: "refused" | "absent" | "no_answer"
       discount_type: "percent" | "amount"
+      driver_state: "ready" | "off" | "full" | "low_balance"
       media_kind:
         | "store_logo"
         | "store_cover"
@@ -3519,6 +3534,7 @@ export const Constants = {
       day_period: ["morning", "afternoon", "evening"],
       delivery_failure: ["refused", "absent", "no_answer"],
       discount_type: ["percent", "amount"],
+      driver_state: ["ready", "off", "full", "low_balance"],
       media_kind: [
         "store_logo",
         "store_cover",
