@@ -425,7 +425,8 @@
       "emptyHelpHint": "If a store doesn’t answer or no driver accepts, you’ll find it here.",
       "emptyActive": "No orders in progress",
       "emptyDone": "No finished orders yet",
-      "pick": "Choose an order from the list"
+      "pick": "Choose an order from the list",
+      "laffaPays": "Laffa pays (coupon and balance)"
     },
     "money": {
       "waiting_one": "1 transfer to review",
@@ -824,7 +825,9 @@
       "full": "You have as many orders as allowed",
       "fullHint": "Once you deliver one, available orders show up here.",
       "lowBalance": "Your balance is too low",
-      "lowBalanceHint": "The fee is {{fee}} for each order, and your balance has to cover all the ones you have. Add money to see orders."
+      "lowBalanceHint": "The fee is {{fee}} for each order, and your balance has to cover all the ones you have. Add money to see orders.",
+      "laffaAdds": "Laffa adds {{amount}} to your wallet after delivery",
+      "askBodyFree": "You pay the store {{pay}} from your own money at pickup. The customer pays nothing, and Laffa adds {{add}} to your wallet."
     },
     "orders": {
       "tabs": {
@@ -899,7 +902,13 @@
       "emptyMine": "You have no orders",
       "emptyMineHint": "Accept one from “Available” and you’ll find it here.",
       "emptyDone": "No finished orders yet",
-      "pick": "Choose an order from the list"
+      "pick": "Choose an order from the list",
+      "collectNone": "Nothing to collect",
+      "collectNoneHint": "Laffa paid for it",
+      "laffaAdds": "Laffa adds to your wallet",
+      "laffaAdded": "Laffa added to your wallet",
+      "deliverTitleFree": "Did you hand over the items?",
+      "deliverBodyFree": "The customer pays nothing. You can’t undo it."
     },
     "account": {
       "name": "Name",

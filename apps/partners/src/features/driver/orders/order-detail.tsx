@@ -71,7 +71,9 @@ function OnTheWay({ order }: { order: DriverOrder }) {
   return (
     <>
       <Steps isAtCustomer={isAtCustomer} />
-      {isAtCustomer ? (
+      {isAtCustomer && order.collectCents === 0 ? (
+        <PayBox title={t('driver.orders.collectNone')} hint={t('driver.orders.collectNoneHint')} />
+      ) : isAtCustomer ? (
         <PayBox title={t('driver.orders.collect')} hint={t('driver.orders.cash')} cents={order.collectCents} />
       ) : (
         <PayBox title={t('driver.orders.payStore')} hint={t('driver.orders.payStoreHint')} cents={order.payCents} />
@@ -94,6 +96,7 @@ function OnTheWay({ order }: { order: DriverOrder }) {
         facts={[
           isAtCustomer ? [t('driver.orders.paidStore'), price(order.payCents)] : [t('driver.orders.collect'), price(order.collectCents)],
           [t('driver.orders.earn'), price(order.earnCents)],
+          [t('driver.orders.laffaAdds'), order.laffaCents > 0 && price(order.laffaCents)],
         ]}
       />
     </>
@@ -125,7 +128,8 @@ function Over({ order }: { order: DriverOrder }) {
           <StoreBox order={order} now={now} />
         </>
       ) : (
-        amount && (
+        amount &&
+        amount[1] !== null && (
           <div className="flex shrink-0 items-center justify-between gap-3 rounded-xl bg-teal-50 px-4 py-3 text-teal-700">
             <p className="font-extrabold">{t(`driver.orders.${amount[0]}`)}</p>
             <p className="text-h3">{price(amount[1])}</p>
@@ -140,6 +144,7 @@ function Over({ order }: { order: DriverOrder }) {
           [t('driver.orders.customerZone'), !isGoingBack && nameIn(locale, order.zone)],
           [t('driver.orders.paidStore'), !isCancelled && price(order.payCents)],
           [t('driver.orders.collected'), name === 'delivered' && price(order.collectCents)],
+          [t('driver.orders.laffaAdded'), name === 'delivered' && order.laffaCents > 0 && price(order.laffaCents)],
         ]}
       />
       <Items order={order} />
@@ -250,8 +255,8 @@ function OrderPanel({ order, onClose }: { order: DriverOrder; onClose(): void })
       <ConfirmSheet
         open={asking === 'deliver' && isToCustomer}
         onOpenChange={() => setAsking(null)}
-        title={t('driver.orders.deliverTitle', { amount: price(order.collectCents) })}
-        hint={t('driver.orders.deliverBody')}
+        title={order.collectCents === 0 ? t('driver.orders.deliverTitleFree') : t('driver.orders.deliverTitle', { amount: price(order.collectCents) })}
+        hint={t(order.collectCents === 0 ? 'driver.orders.deliverBodyFree' : 'driver.orders.deliverBody')}
         confirmLabel={t('driver.orders.deliverConfirm')}
         cancelLabel={t('driver.orders.notYet')}
         pending={step.isPending}

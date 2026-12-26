@@ -129,6 +129,26 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(document.body.textContent).not.toMatch(/منى|\+?2010000/)
   })
 
+  it('says what Laffa adds when the customer pays less, and not why', async () => {
+    driver.db.offers.push(offer(1, { collect_cents: 20_700 }), offer(2))
+    await openPage('/driver/orders')
+    expect(within(await card(1)).getByText(/^Laffa adds EGP\s60 to your wallet after delivery$/)).toBeTruthy()
+    expect(within(await card(2)).queryByText(/Laffa adds/)).toBeNull()
+    const sheet = await accept(1)
+    expect(plain(sheet.textContent)).toContain('and collect EGP 207 from the customer. Laffa adds EGP 60 to your wallet after delivery')
+    expect(document.body.textContent).not.toMatch(/coupon|discount|balance/i)
+  })
+
+  it('says that there is nothing to collect', async () => {
+    driver.db.offers.push(offer(1, { collect_cents: 0 }))
+    await openPage('/driver/orders')
+    await card(1)
+    const sheet = await accept(1)
+    expect(plain(sheet.textContent)).toContain(
+      'You pay the store EGP 252 from your own money at pickup. The customer pays nothing, and Laffa adds EGP 267 to your wallet.',
+    )
+  })
+
   it('takes an order after a question with the money in it', async () => {
     driver.db.offers.push(offer(1))
     const page = await openPage('/driver/orders')

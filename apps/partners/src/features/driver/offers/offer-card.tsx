@@ -5,7 +5,7 @@ import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { Clock } from 'lucide-react'
+import { Clock, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -55,6 +55,12 @@ export function OfferCard({ offer, now, onAccept }: { offer: DriverOffer; now: n
             </div>
           ))}
         </dl>
+        {offer.laffaCents > 0 && (
+          <p className="mt-2 flex items-center gap-2 rounded-xl bg-teal-50 px-2.5 py-2 text-small text-teal-700">
+            <Wallet aria-hidden className="size-4 shrink-0" />
+            {t('driver.offers.laffaAdds', { amount: formatPrice(offer.laffaCents, locale) })}
+          </p>
+        )}
         <Button type="button" block onClick={onAccept} className="mt-3">
           {t('driver.offers.accept')}
         </Button>

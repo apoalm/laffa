@@ -31,7 +31,7 @@ export function OrderRow({ order, tab }: { order: DriverOrderSummary; tab: Drive
         {amount && (
           <span className="flex flex-wrap items-center justify-between gap-x-2">
             <span className="text-small text-muted-foreground">{t(`driver.orders.${amount[0]}`)}</span>{' '}
-            <span className="font-extrabold">{formatPrice(amount[1], locale)}</span>
+            {amount[1] !== null && <span className="font-extrabold">{formatPrice(amount[1], locale)}</span>}
           </span>
         )}
       </Link>

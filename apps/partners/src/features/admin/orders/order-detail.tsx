@@ -188,6 +188,7 @@ function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOfflin
         [t('admin.orders.pays'), price(order.payCents)],
         [t('admin.orders.collects'), price(order.collectCents)],
         [t('admin.orders.deliveryFee'), price(order.feeCents)],
+        [t('admin.orders.laffaPays'), order.laffaCents > 0 && price(order.laffaCents)],
       ]}
     />
   )

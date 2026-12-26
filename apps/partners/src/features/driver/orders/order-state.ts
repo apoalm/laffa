@@ -14,14 +14,14 @@ export const mustGoBack = (order: Pick<DriverOrderSummary, 'status' | 'isReturna
   order.status === 'failed' && order.isReturnable && !order.returnedAt
 
 type Look = 'open' | 'closed' | 'paused' | 'soldout'
-type Amount = 'payStore' | 'collect' | 'storeRepays' | 'earned' | 'storeRepaid' | 'laffaRepays'
-type State = { name: 'toStore' | 'toCustomer' | 'toReturn' | 'delivered' | 'failed' | 'returned' | 'cancelled'; look: Look; amount: [Amount, number] | null }
+type Amount = 'payStore' | 'collect' | 'collectNone' | 'storeRepays' | 'earned' | 'storeRepaid' | 'laffaRepays'
+type State = { name: 'toStore' | 'toCustomer' | 'toReturn' | 'delivered' | 'failed' | 'returned' | 'cancelled'; look: Look; amount: [Amount, number | null] | null }
 
 /** Where an order stands for its driver, and the one amount that matters then. */
 export function orderState(order: DriverOrderSummary): State {
   switch (order.status) {
     case 'picked_up':
-      return { name: 'toCustomer', look: 'open', amount: ['collect', order.collectCents] }
+      return { name: 'toCustomer', look: 'open', amount: order.collectCents > 0 ? ['collect', order.collectCents] : ['collectNone', null] }
     case 'delivered':
       return { name: 'delivered', look: 'open', amount: ['earned', order.earnCents] }
     case 'cancelled':

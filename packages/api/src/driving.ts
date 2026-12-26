@@ -19,6 +19,8 @@ export type DriverOffer = {
   payCents: number
   collectCents: number
   earnCents: number
+  /** What the customer does not pay, and Laffa puts in the wallet of the driver after the delivery. */
+  laffaCents: number
   readyAt: string
 }
 
@@ -33,6 +35,8 @@ export type DriverOrderSummary = {
   payCents: number
   collectCents: number
   earnCents: number
+  /** What the customer does not pay, and Laffa puts in the wallet of the driver after the delivery. */
+  laffaCents: number
   isReturnable: boolean
   returnedAt: string | null
   failure: Failure | null
@@ -103,6 +107,7 @@ export function driverOffersQuery(client: LaffaClient) {
         payCents: row.pay_store_cents,
         collectCents: row.collect_cents,
         earnCents: row.earn_cents,
+        laffaCents: row.pay_store_cents + row.earn_cents - row.collect_cents,
         readyAt: row.ready_at,
       }))
     },
@@ -124,6 +129,8 @@ type SummaryRow = Pick<
 }
 
 function toSummary(row: SummaryRow, userId: string): DriverOrderSummary {
+  const totalCents = row.items_total_cents + row.delivery_fee_cents
+  const collectCents = row.payment?.cash_due_cents ?? totalCents
   const given = row.history.filter((one) => one.to_status === 'driver_assigned').toSorted((a, b) => a.id - b.id).at(-1)
   return {
     id: row.id,
@@ -133,8 +140,9 @@ function toSummary(row: SummaryRow, userId: string): DriverOrderSummary {
     storeNameEn: row.store_name_en,
     zone: { nameAr: row.zone_name_ar, nameEn: row.zone_name_en },
     payCents: row.items_total_cents,
-    collectCents: row.payment?.cash_due_cents ?? 0,
+    collectCents,
     earnCents: row.delivery_fee_cents,
+    laffaCents: totalCents - collectCents,
     isReturnable: row.is_returnable,
     returnedAt: row.returned_at,
     failure: row.failure,

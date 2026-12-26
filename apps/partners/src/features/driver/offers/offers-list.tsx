@@ -1,4 +1,4 @@
-import { claimOrder, driverOrderQuery, driverOrdersQuery, DRIVING_KEY } from '@laffa/api'
+import { claimOrder, type DriverOffer, driverOrderQuery, driverOrdersQuery, DRIVING_KEY } from '@laffa/api'
 import { AppError, formatPrice, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
@@ -95,6 +95,12 @@ export function OffersList() {
   if (offers.length === 0) {
     return <Nothing icon={Bike} title={t('driver.offers.empty')} description={t('driver.offers.emptyHint', { center: nameIn(locale, driving.center) })} />
   }
+  function askText({ payCents, collectCents, laffaCents }: DriverOffer) {
+    const [pay, collect, add] = [payCents, collectCents, laffaCents].map((cents) => formatPrice(cents, locale))
+    if (collectCents === 0) return t('driver.offers.askBodyFree', { pay, add })
+    const body = t('driver.offers.askBody', { pay, collect })
+    return laffaCents > 0 ? `${body} ${t('driver.offers.laffaAdds', { amount: add })}` : body
+  }
   return (
     <>
       <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
@@ -109,7 +115,7 @@ export function OffersList() {
           open
           onOpenChange={() => setAskingId(null)}
           title={t('driver.offers.askTitle')}
-          hint={t('driver.offers.askBody', { pay: formatPrice(asking.payCents, locale), collect: formatPrice(asking.collectCents, locale) })}
+          hint={askText(asking)}
           confirmLabel={t('driver.offers.askConfirm')}
           cancelLabel={t('common.back')}
           pending={claim.isPending}

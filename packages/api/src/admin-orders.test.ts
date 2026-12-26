@@ -81,7 +81,7 @@ describe('one order', () => {
     const { client } = stubOrder(full({ status: 'driver_assigned', driver_id: 'd-1', driver_name: 'محمود', driver_phone: '+201000000002' }))
     await expect(read(adminOrderQuery(client, ID))).resolves.toMatchObject({
       ...SUMMARY, status: 'driver_assigned', store: { phone: '0880000001', address: 'شارع الجيش' }, driver: { id: 'd-1', name: 'محمود', phone: '+201000000002' },
-      contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3' }, payCents: 25_200, collectCents: 26_700, feeCents: 1500,
+      contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3' }, payCents: 25_200, collectCents: 26_700, feeCents: 1500, laffaCents: 0,
       note: 'رنّ عليا', items: [{ id: 1, name: 'كفتة' }], failedBefore: 0,
     })
   })
