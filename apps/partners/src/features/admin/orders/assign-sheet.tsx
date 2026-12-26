@@ -27,7 +27,17 @@ export function AssignSheet({ order, pending, onAnswer, onClose }: AssignSheetPr
   const locale = useLocale()
   // Read again each time: who was free for the last order says nothing about this one.
   const query = useQuery({ ...centerDriversQuery(useSupabase(), order.center.id), gcTime: 0 })
-  const drivers = query.data?.drivers.filter(({ id }) => id !== order.driver?.id)
+  const drivers = query.data?.drivers.filter(({ id }) => id !== order.driver?.id) ?? []
+
+  // The best one first. What the others do is read again and again, and nobody may change places under a thumb.
+  const [places, setPlaces] = useState<string[]>([])
+  const added = drivers.filter(({ id }) => !places.includes(id)).map(({ id }) => id)
+  if (added.length > 0) setPlaces([...places, ...added])
+  const [chosenId, setChosenId] = useState<string | null>(null)
+  const [isMissing, setIsMissing] = useState(false)
+  // Gone if they were suspended in the meantime. Nobody takes their place without the admin.
+  const chosen = drivers.find(({ id }) => id === (chosenId ?? places[0]))
+
   const close = () => {
     if (!pending) onClose()
   }
@@ -37,9 +47,38 @@ export function AssignSheet({ order, pending, onAnswer, onClose }: AssignSheetPr
       onOpenChange={close}
       title={t('admin.orders.assignTitle')}
       hint={t('admin.orders.assignBody', { amount: formatPrice(order.payCents, locale) })}
+      // In sight under any number of drivers.
+      footer={
+        <div className="flex flex-col gap-2">
+          {drivers.length > 0 && (
+            <Button type="button" block loading={pending} onClick={() => (chosen ? onAnswer(chosen) : setIsMissing(true))}>
+              {t('admin.orders.assignConfirm')}
+            </Button>
+          )}
+          <Button type="button" variant="ghost" block onClick={close}>
+            {t('common.back')}
+          </Button>
+        </div>
+      }
     >
-      {query.data && drivers && drivers.length > 0 ? (
-        <DriverChoice drivers={drivers} maxOpenOrders={query.data.maxOpenOrders} pending={pending} onAnswer={onAnswer} />
+      {drivers.length > 0 ? (
+        <ChoiceList<string>
+          label={t('admin.orders.assignTitle')}
+          value={chosen?.id ?? null}
+          onChange={setChosenId}
+          rowClassName="py-2"
+          options={drivers
+            .toSorted((a, b) => places.indexOf(a.id) - places.indexOf(b.id))
+            .map(({ id, name, phone, isAvailable, openOrders }) => ({
+              value: id,
+              label: name,
+              hint: t(isAvailable ? 'admin.orders.available' : 'admin.orders.unavailable', { open: openOrders, max: query.data?.maxOpenOrders }),
+              // Whom they call is whom they mean. A link does not press the row that it is in.
+              extra: phone && (
+                <CallLink phone={phone} label={t('admin.orders.callFor', { name })} text={t('admin.orders.call')} onPress={() => setChosenId(id)} />
+              ),
+            }))}
+        />
       ) : query.data ? (
         <p className="py-4 text-center text-muted-foreground">{t('admin.orders.noDrivers')}</p>
       ) : query.isError ? (
@@ -47,48 +86,7 @@ export function AssignSheet({ order, pending, onAnswer, onClose }: AssignSheetPr
       ) : (
         <Loading />
       )}
-      <Button type="button" variant="ghost" block onClick={close}>
-        {t('common.back')}
-      </Button>
-    </Sheet>
-  )
-}
-
-type DriverChoiceProps = Pick<AssignSheetProps, 'pending' | 'onAnswer'> & { drivers: CenterDriver[]; maxOpenOrders: number }
-
-function DriverChoice({ drivers, maxOpenOrders, pending, onAnswer }: DriverChoiceProps) {
-  const { t } = useTranslation()
-  // The best one at first. What the others do is read again and again, and nobody may change places under a thumb.
-  const [places, setPlaces] = useState(() => drivers.map(({ id }) => id))
-  const added = drivers.filter(({ id }) => !places.includes(id)).map(({ id }) => id)
-  if (added.length > 0) setPlaces([...places, ...added])
-  const [chosenId, setChosenId] = useState(places[0])
-  const [isMissing, setIsMissing] = useState(false)
-  // Gone if they were suspended in the meantime. Nobody takes their place without the admin.
-  const chosen = drivers.find(({ id }) => id === chosenId)
-  return (
-    <>
-      <ChoiceList<string>
-        label={t('admin.orders.assignTitle')}
-        value={chosen?.id ?? null}
-        onChange={setChosenId}
-        rowClassName="py-2"
-        options={drivers
-          .toSorted((a, b) => places.indexOf(a.id) - places.indexOf(b.id))
-          .map(({ id, name, phone, isAvailable, openOrders }) => ({
-            value: id,
-            label: name,
-            hint: t(isAvailable ? 'admin.orders.available' : 'admin.orders.unavailable', { open: openOrders, max: maxOpenOrders }),
-            // Whom they call is whom they mean. A link does not press the row that it is in.
-            extra: phone && (
-              <CallLink phone={phone} label={t('admin.orders.callFor', { name })} text={t('admin.orders.call')} onPress={() => setChosenId(id)} />
-            ),
-          }))}
-      />
       {isMissing && !chosen && <FieldError id="driver-error">{t('errors.driver_not_available')}</FieldError>}
-      <Button type="button" block className="mt-2" loading={pending} onClick={() => (chosen ? onAnswer(chosen) : setIsMissing(true))}>
-        {t('admin.orders.assignConfirm')}
-      </Button>
-    </>
+    </Sheet>
   )
 }

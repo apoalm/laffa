@@ -375,6 +375,18 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(within(again).getAllByRole('radio')[1]?.getAttribute('aria-label')).toBe('عمر فتحي')
   })
 
+  it('keeps the answer in sight under a long list of drivers', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Assign a driver')
+    const sheet = await dialog('Assign to whom?')
+    const scrolls = (element: Element) => element.closest('.overflow-y-auto') !== null
+    expect(scrolls(await within(sheet).findByRole('radio', { name: 'عمر فتحي' }))).toBe(true)
+    expect(scrolls(within(sheet).getByRole('button', { name: 'Assign order' }))).toBe(false)
+    expect(scrolls(within(sheet).getByRole('button', { name: 'Back' }))).toBe(false)
+  })
+
   it('gives the focus back after the drivers', async () => {
     office.db.orders.push(order(1, 'accepted'))
     await open(1)

@@ -227,6 +227,8 @@ export const en = readTexts('en')
 
 export const PHONE = { width: 390, height: 844 }
 export const LAPTOP = { width: 1280, height: 800 }
+/** The narrowest window that has the column at the side. */
+export const NARROW = { width: 1024, height: 768 }
 export const fill = (text: string, values: Record<string, string | number>) => text.replace(/{{(\w+)}}/g, (_, name: string) => String(values[name]))
 
 /** What does not fit on the screen, in words. */
@@ -240,7 +242,11 @@ export const layoutProblems = (page: Page) =>
       const box = part.getBoundingClientRect()
       // Chips may scroll sideways.
       if (box.width < 2 || part.closest('[aria-hidden=true]') || part.matches('[role=radio]')) continue
-      if (box.left < -1 || box.right > clientWidth + 1) found.push(`outside: ${part.getAttribute('aria-label') ?? part.textContent}`)
+      const name = part.getAttribute('aria-label') ?? part.textContent
+      if (box.left < -1 || box.right > clientWidth + 1) found.push(`outside: ${name}`)
+      // A number is as long as it is, however narrow its card gets.
+      const card = part.matches('a[href^="tel:"]') && part.parentElement?.getBoundingClientRect()
+      if (card && (box.left < card.left - 1 || box.right > card.right + 1)) found.push(`outside its card: ${name}`)
     }
     return found
   })
