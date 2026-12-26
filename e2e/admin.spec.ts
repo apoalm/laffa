@@ -18,7 +18,7 @@ import {
   title,
 } from './helpers'
 
-const { admin, application, areas, pending, review } = ar.partners
+const { admin, application, pending, review } = ar.partners
 const texts = admin.partners
 
 /** Somebody at their own device. */
@@ -75,8 +75,8 @@ test('a driver is rejected, sends a better photo, is approved, and is suspended 
   await expect(row(boss, name)).toBeVisible()
 
   await press(driver, review.checkAgain)
-  await expect(title(driver, areas.driver)).toBeVisible()
-  await expect(driver).toHaveURL(`${PARTNERS}/driver`)
+  await expect(title(driver, ar.partners.driver.nav.orders)).toBeVisible()
+  await expect(driver).toHaveURL(`${PARTNERS}/driver/orders`)
 
   await row(boss, name).click()
   const freeUntil = field(boss, texts.terms.freeUntil)
@@ -97,7 +97,7 @@ test('a driver is rejected, sends a better photo, is approved, and is suspended 
   await press(boss, texts.restore)
   await expect(boss.getByRole('button', { name: texts.suspend, exact: true })).toBeVisible()
   await driver.reload()
-  await expect(title(driver, areas.driver)).toBeVisible()
+  await expect(title(driver, ar.partners.driver.nav.orders)).toBeVisible()
 })
 
 test('an admin opens a new center from nothing, and a new merchant finds it', async ({ browser }) => {
