@@ -2,7 +2,7 @@ import { Badge } from '@laffa/ui/components/badge'
 import { Card } from '@laffa/ui/components/card'
 import { ChoiceCards } from '@laffa/ui/components/choice-cards'
 import { Textarea } from '@laffa/ui/components/textarea'
-import { Banknote } from 'lucide-react'
+import { Banknote, Check } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -21,6 +21,22 @@ export function NoteField({ note }: { note: string }) {
         <Badge variant="closed">{t('common.optional')}</Badge>
       </div>
       <Textarea id={id} value={note} maxLength={500} placeholder={t('cart.notePlaceholder')} onChange={(event) => cartActions.setNote(event.target.value)} />
+    </Card>
+  )
+}
+
+/** In the place of the way to pay. */
+export function NothingToPay() {
+  const { t } = useTranslation()
+  return (
+    <Card className="flex items-center gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white">
+        <Check aria-hidden className="size-5" />
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-option font-extrabold">{t('cart.nothingToPay')}</h2>
+        <p className="text-small text-muted-foreground">{t('cart.nothingToPayHint')}</p>
+      </div>
     </Card>
   )
 }

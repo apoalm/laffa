@@ -51,6 +51,8 @@ export type AdminOrder = AdminOrderSummary & {
   payCents: number
   collectCents: number
   feeCents: number
+  /** What a coupon and the balance of the customer took off. */
+  laffaCents: number
   note: string | null
   items: OrderItem[]
   /** The oldest first. */
@@ -194,6 +196,7 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
         payCents: row.items_total_cents,
         collectCents: row.payment?.cash_due_cents ?? 0,
         feeCents: row.delivery_fee_cents,
+        laffaCents: row.payment ? row.items_total_cents + row.delivery_fee_cents - row.payment.cash_due_cents : 0,
         note: row.note,
         items: toOrderItems(row.items),
         events: toEvents(row.history, row.customer_id, row.cancel_reason?.reason ?? null),

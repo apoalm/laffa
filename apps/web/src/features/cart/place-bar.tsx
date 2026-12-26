@@ -28,7 +28,7 @@ type PlaceBarProps = {
 export function PlaceBar({ state, isGuest, isBlocked, isLoading, isPending, onPlace, children }: PlaceBarProps) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { quote, isOld } = state
+  const { quote, dueCents, isOld } = state
   if (isGuest) {
     return (
       <BottomBar>
@@ -51,7 +51,7 @@ export function PlaceBar({ state, isGuest, isBlocked, isLoading, isPending, onPl
     if (!quote) return t(isWaiting ? 'common.loading' : 'cart.title')
     if (quote.isBelowMin) return t('cart.belowMinButton', { missing: formatPrice(minOrderMissing(quote), locale) })
     // Without an area there is no total. The press leads to it.
-    return quote.deliveryFeeCents === null ? t('place.pickZone') : t('cart.place', { price: formatPrice(quote.totalCents, locale) })
+    return quote.deliveryFeeCents === null ? t('place.pickZone') : t('cart.place', { price: formatPrice(dueCents, locale) })
   }
 
   if (!quote && !isWaiting) return null

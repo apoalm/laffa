@@ -9,23 +9,32 @@ import type { NewOrder, PriceChange } from './use-place-order'
 
 type PriceDialogProps = { change: PriceChange | null; onConfirm(order: NewOrder): void; onClose(): void }
 
-/** Customers pay cash, so nobody orders at a price they did not see. */
+/** Nobody orders at a price they did not see, in cash or out of their balance. */
 export function PriceDialog({ change, onConfirm, onClose }: PriceDialogProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   if (!change) return null
-  const now = formatPrice(change.nowCents, locale)
+  const { order, now, isOfLaffa } = change
+  const price = (cents: number) => formatPrice(cents, locale)
+  const texts = []
+  if (now.totalCents !== order.totalCents) {
+    texts.push(t(isOfLaffa ? 'cart.priceBodyLaffa' : 'cart.priceBody', { now: price(now.totalCents), before: price(order.totalCents) }))
+  }
+  // The balance may pay for all of it, and then the cash says nothing.
+  if (now.walletCents !== order.walletCents) {
+    texts.push(t('cart.priceBodyWallet', { now: price(now.walletCents), before: price(order.walletCents) }))
+  }
   return (
     <ConfirmDialog
       open
       onOpenChange={(open) => !open && onClose()}
       icon={RefreshCw}
       title={t('cart.priceTitle')}
-      confirmLabel={t('cart.priceYes', { price: now })}
-      onConfirm={() => onConfirm({ ...change.order, totalCents: change.nowCents })}
+      confirmLabel={t('cart.priceYes', { price: price(now.totalCents) })}
+      onConfirm={() => onConfirm({ ...order, ...now })}
       cancelLabel={t('cart.priceNo')}
     >
-      {t('cart.priceBody', { now, before: formatPrice(change.order.totalCents, locale) })}
+      {texts.join(' ')}
     </ConfirmDialog>
   )
 }

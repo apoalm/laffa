@@ -3,7 +3,7 @@ import type { SessionProfile } from '@laffa/shared'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { BadgePercent, Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, ReceiptText, Settings, ShieldCheck, UserCheck, Wallet } from 'lucide-react'
+import { BadgePercent, Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, ReceiptText, Settings, ShieldCheck, TicketPercent, UserCheck, Wallet } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -46,6 +46,7 @@ function AdminFrame({ profile, stuck, waiting, topups, children }: AdminFramePro
       count: topups,
       countLabel: t('admin.money.waiting', { count: topups }),
     },
+    { to: '/admin/coupons', label: t('admin.nav.coupons'), icon: TicketPercent, only: 'wide' },
     { to: '/admin/places', label: t('admin.nav.places'), icon: MapPin, only: 'wide' },
     {
       to: '/admin/sections',
@@ -60,7 +61,7 @@ function AdminFrame({ profile, stuck, waiting, topups, children }: AdminFramePro
     // What has no room in the bar of a phone.
     {
       to: '/admin/more',
-      also: ['/admin/places', '/admin/sections', '/admin/trades', '/admin/offers', '/admin/banners', '/admin/settings'],
+      also: ['/admin/coupons', '/admin/places', '/admin/sections', '/admin/trades', '/admin/offers', '/admin/banners', '/admin/settings'],
       label: t('admin.nav.more'),
       icon: Ellipsis,
       only: 'phone',

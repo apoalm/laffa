@@ -3103,10 +3103,7 @@ export type Database = {
         Returns: undefined
       }
       claim_order: { Args: { p_order_id: string }; Returns: undefined }
-      close_test_month: {
-        Args: { p_merchant_phone: string }
-        Returns: number
-      }
+      close_test_month: { Args: { p_merchant_phone: string }; Returns: number }
       commission_month: {
         Args: { p_month: string }
         Returns: {
@@ -3153,6 +3150,15 @@ export type Database = {
       }
       confirm_media: { Args: { p_path: string }; Returns: undefined }
       confirm_return: { Args: { p_order_id: string }; Returns: undefined }
+      coupon_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cost_cents: number
+          coupon_id: number
+          sales_cents: number
+          uses: number
+        }[]
+      }
       create_media: {
         Args: {
           p_content_type: string
@@ -3264,16 +3270,28 @@ export type Database = {
       place_order: {
         Args: {
           p_address_id: string
+          p_coupon_code?: string
           p_items: Json
           p_note: string
           p_request_id: string
           p_store_id: string
           p_total_cents: number
+          p_wallet_cents?: number
         }
         Returns: string
       }
       quote_cart: {
         Args: { p_items: Json; p_store_id: string; p_zone_id?: number }
+        Returns: Json
+      }
+      quote_order: {
+        Args: {
+          p_coupon_code?: string
+          p_items: Json
+          p_store_id: string
+          p_use_wallet?: boolean
+          p_zone_id?: number
+        }
         Returns: Json
       }
       record_payout: {

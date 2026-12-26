@@ -90,6 +90,12 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await findRow('Order #1001')
   })
 
+  it('has what Laffa pays of it', async () => {
+    office.db.orders.push(order(1, 'driver_assigned', { payment: { cash_due_cents: 20_700 } }))
+    await open(1)
+    expect(plain((await screen.findByText('Laffa pays (coupon and balance)')).parentElement!)).toBe('Laffa pays (coupon and balance)EGP 60')
+  })
+
   it('finds an order by its number, in whatever tab it is', async () => {
     office.db.orders.push(untaken(1, 14), order(2, 'delivered'))
     const page = await openPage('/admin/orders')
@@ -136,6 +142,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     const text = plain(document.body)
     for (const part of ['On the way to the store', 'شارع الجيش', 'El Hamra, شارع المدارس, Floor 3', 'Landmark: قدام الصيدلية', 'رنّ عليا', '1 item']) expect(text).toContain(part)
     for (const part of ['The driver pays the storeEGP 252', 'The driver collectsEGP 267', 'Delivery feeEGP 15']) expect(text).toContain(part)
+    expect(text).not.toContain('Laffa pays')
     expect(events()).toEqual([
       expect.stringContaining('The customer ordered'),
       expect.stringContaining('The store accepted, 20 min to prepare'),

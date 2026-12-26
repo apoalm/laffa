@@ -13,13 +13,16 @@ import { useAddressText } from '../address/address-text'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { CartLines } from './cart-lines'
 import { CartNotices } from './cart-notices'
+import { useDiscount } from './cart-store'
 import { CartSummary } from './cart-summary'
+import { CouponBox } from './coupon-box'
 import { ClosedDialog, PriceDialog } from './order-dialogs'
-import { NoteField, PaymentBox } from './order-options'
+import { NoteField, NothingToPay, PaymentBox } from './order-options'
 import { PlaceBar } from './place-bar'
 import { useCartQuote } from './use-cart-quote'
 import { useCheckout } from './use-checkout'
 import { usePlaceOrder } from './use-place-order'
+import { WalletSwitch } from './wallet-switch'
 import { useWelcomeBack } from './welcome-back'
 
 /** A cart with something in it: what is in it, where it goes, what it costs, and the button. */
@@ -29,8 +32,9 @@ export function Checkout({ cart, onSent }: { cart: NonNullable<Cart>; onSent(ord
   const titleId = useId()
   const checkout = useCheckout(cart)
   const { customer, isUnknown, address, form, zoneId } = checkout
-  const state = useCartQuote(zoneId)
-  const { quote } = state
+  const state = useCartQuote({ zoneId, userId: customer?.id ?? null })
+  const { quote, laffa } = state
+  const discount = useDiscount()
   const { data: store } = useQuery(storeQuery(usePublicClient(), cart.storeId))
   const order = usePlaceOrder({ onSent, onAddressSaved: checkout.choose })
   const { zoneOf } = useAddressText()
@@ -48,10 +52,10 @@ export function Checkout({ cart, onSent }: { cart: NonNullable<Cart>; onSent(ord
 
   function place() {
     if (!customer) return
-    const common = { userId: customer.id, cart }
+    const common = { userId: customer.id, cart, ...discount }
     const send = (chosen: Parameters<typeof order.place>[0]['address'], toZoneId: number) => {
       if (quote && !state.isOld && quote.deliveryFeeCents !== null) {
-        order.place({ ...common, address: chosen, zoneId: toZoneId, totalCents: quote.totalCents })
+        order.place({ ...common, address: chosen, zoneId: toZoneId, totalCents: state.dueCents, cartCents: quote.totalCents, walletCents: laffa?.walletCents ?? 0 })
       }
     }
     if (address) send(address.id, address.zoneId)
@@ -74,13 +78,15 @@ export function Checkout({ cart, onSent }: { cart: NonNullable<Cart>; onSent(ord
         <NoteField note={cart.note} />
       </div>
       <div className="contents lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-3">
+        <CouponBox state={state} isGuest={!customer && !isUnknown} />
+        {laffa && <WalletSwitch quote={laffa} />}
         <section aria-labelledby={titleId} className="rounded-xl bg-card p-4 shadow-sm">
           <h2 id={titleId} className="mb-1 text-title font-extrabold">
             {t('cart.summary')}
           </h2>
           <CartSummary state={state} zone={zone} />
         </section>
-        <PaymentBox />
+        {laffa?.cashDueCents === 0 && laffa.deliveryFeeCents !== null ? <NothingToPay /> : <PaymentBox />}
         <PlaceBar
           state={state}
           isGuest={!customer && !isUnknown}

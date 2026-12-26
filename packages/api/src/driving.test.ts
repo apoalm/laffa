@@ -64,7 +64,7 @@ describe('offers', () => {
     })
     await expect(read(driverOffersQuery(client))).resolves.toEqual([{
       orderId: ID, storeName: 'مشويات', storeNameEn: 'Grills', storeZone: { nameAr: 'المحطة', nameEn: 'El Mahatta' }, zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
-      payCents: 25_200, collectCents: 26_700, earnCents: 1500, readyAt: '2026-12-24T10:20:00Z',
+      payCents: 25_200, collectCents: 26_700, earnCents: 1500, laffaCents: 0, readyAt: '2026-12-24T10:20:00Z',
     }])
     expect(calls[0]).toMatchObject({ path: 'order_offers', query: { order: 'created_at.asc,order_id.asc' } })
   })
@@ -75,7 +75,7 @@ describe('the orders of a driver', () => {
     const { client, calls } = createStubClient({ body: [row()] })
     await expect(read(driverOrdersQuery(client, 'user-1'))).resolves.toEqual([{
       id: ID, number: 1042, status: 'driver_assigned', storeName: 'مشويات', storeNameEn: null, zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
-      payCents: 25_200, collectCents: 26_700, earnCents: 1500, isReturnable: false, returnedAt: null, failure: null, readyAt: '2026-12-24T10:20:00.000Z',
+      payCents: 25_200, collectCents: 26_700, earnCents: 1500, laffaCents: 0, isReturnable: false, returnedAt: null, failure: null, readyAt: '2026-12-24T10:20:00.000Z',
       deliveredAt: null, createdAt: '2026-12-24T09:58:00Z', isAssignedByLaffa: false,
     }])
     expect(calls[0]?.query).toMatchObject({

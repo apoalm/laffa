@@ -25,6 +25,7 @@ const item = (id: number, name: string, more: object = {}) => ({
   id, product_id: name.toLowerCase(), name, name_en: null, pieces: 1, grams: null, unit_original_cents: 10_000, unit_price_cents: 10_000, options: [],
   line_total_cents: 10_000, position: id, ...more,
 })
+const pay = (cash: number, coupon = 0, wallet = 0) => ({ cash_due_cents: cash, coupon_id: coupon ? 1 : null, coupon_discount_cents: coupon, wallet_cents: wallet })
 const WAY: Status[] = ['pending', 'accepted', 'driver_assigned', 'picked_up', 'delivered']
 const TIMES = ['14:14', '14:50', '14:52', '14:55', '14:58']
 const past = (...statuses: Status[]) =>
@@ -35,7 +36,7 @@ const order = (status: Status, more: object = {}) => {
   const hasDriver = ['driver_assigned', 'picked_up', 'delivered'].includes(status)
   return {
     id: ID, number: 1042, status, store_id: storeId(1), store_name: 'مشويات', store_name_en: 'Grills', center_id: 7, created_at: at('14:14'),
-    store: { logo_path: null, section: { color: 'yellow', icon: 'utensils' } }, payment: { cash_due_cents: 11_500 }, items: [item(1, 'Chicken')],
+    store: { logo_path: null, section: { color: 'yellow', icon: 'utensils' } }, payment: pay(11_500), items: [item(1, 'Chicken')],
     customer_id: 'user-1', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', items_original_cents: 12_000, items_discount_cents: 2000,
     offer_discount_cents: 0, delivery_fee_cents: 1500, delivery_minutes: 10, prep_minutes: way.length > 1 ? 20 : null,
     accepted_at: way.includes('accepted') ? at('14:50') : null, driver_name: hasDriver ? 'أحمد' : null, driver_phone: hasDriver ? '+201000000002' : null,
@@ -222,6 +223,41 @@ describe('an order that went wrong', () => {
     network.answers.orders = answerOrders
     await press('Try again')
     await heading('Waiting for the store to accept')
+  })
+})
+
+describe('what Laffa took off', () => {
+  it('is in the details', async () => {
+    rows = [order('pending', { payment: pay(4500, 4000, 3000) })]
+    await open()
+    await press('Order details and address')
+    expect(screen.getByText('Discount · coupon 40 + wallet 30').parentElement?.textContent).toMatch(/− EGP\s70$/)
+    expect(screen.getByText('Total').parentElement?.textContent).toMatch(/EGP\s45$/)
+  })
+
+  it.each([
+    ['cancelled', pay(4500, 4000, 3000), 'Your wallet balance and coupon are back.'], ['cancelled', pay(8500, 0, 3000), 'Your wallet balance is back.'],
+    ['rejected', pay(7500, 4000), 'Your coupon is back.'], ['cancelled', pay(11_500), null],
+    // The coupon of an order that nobody took is used.
+    ['failed', pay(4500, 4000, 3000), 'Your wallet balance is back.'], ['failed', pay(7500, 4000), null], ['delivered', pay(4500, 4000, 3000), null],
+  ] as const)('comes back when the order is %s, or not', async (status, payment, text) => {
+    rows = [order(status, { payment, failure: status === 'failed' ? 'absent' : null })]
+    await open()
+    await heading('Order #1042', 1)
+    await screen.findByRole('list', { name: 'Order' })
+    expect(screen.queryByText(/(is|are) back\.$/)?.textContent ?? null).toBe(text)
+  })
+
+  it('may be all of it, and nobody is told to pay nothing', async () => {
+    rows = [order('picked_up', { payment: pay(0, 4000, 7500) })]
+    await open()
+    expect(await screen.findByText('Nothing to pay')).toBeTruthy()
+    expect(screen.queryByText(/You’ll pay the courier/)).toBeNull()
+    cleanup()
+    rows = [order('delivered', { payment: pay(0, 4000, 7500) })]
+    await open()
+    expect(await screen.findByText('Paid by your balance and discount')).toBeTruthy()
+    expect(screen.queryByText(/You paid|cash to/)).toBeNull()
   })
 })
 
@@ -461,7 +497,7 @@ describe('ordering again', () => {
     await waitFor(() => expect(page.href()).toBe('/cart'))
     expect(await screen.findAllByRole('button', { name: 'Remove item' })).toHaveLength(2)
     const nil = '00000000-0000-0000-0000-000000000000'
-    expect(written('rpc/quote_cart').at(-1)?.body).toMatchObject({ p_items: [{ product_id: nil, option_ids: [] }, { product_id: 'cola', option_ids: [nil] }] })
+    expect(written('rpc/quote_order').at(-1)?.body).toMatchObject({ p_items: [{ product_id: nil, option_ids: [] }, { product_id: 'cola', option_ids: [nil] }] })
   })
 
   it('asks before it takes the place of the cart from another store', async () => {

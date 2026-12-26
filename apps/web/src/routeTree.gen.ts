@@ -18,6 +18,7 @@ import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as TownIndexRouteImport } from './routes/_town/index'
 import { Route as TownSearchRouteImport } from './routes/_town/search'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
+import { Route as AccountWalletRouteImport } from './routes/account.wallet'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
 import { Route as OrdersIndexRouteImport } from './routes/orders.index'
 import { Route as OrdersOrderIdRouteImport } from './routes/orders.$orderId'
@@ -70,6 +71,11 @@ const TownSearchRoute = TownSearchRouteImport.update({
 const AccountIndexRoute = AccountIndexRouteImport.update({
   id: '/account/',
   path: '/account/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountWalletRoute = AccountWalletRouteImport.update({
+  id: '/account/wallet',
+  path: '/account/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevUiRoute = DevUiRouteImport.update({
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/search': typeof TownSearchRoute
+  '/account/wallet': typeof AccountWalletRoute
   '/dev/ui': typeof DevUiRoute
   '/orders/$orderId': typeof OrdersOrderIdRouteWithChildren
   '/account/': typeof AccountIndexRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/search': typeof TownSearchRoute
+  '/account/wallet': typeof AccountWalletRoute
   '/dev/ui': typeof DevUiRoute
   '/orders/$orderId': typeof OrdersOrderIdRouteWithChildren
   '/': typeof TownIndexRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/_town/search': typeof TownSearchRoute
+  '/account/wallet': typeof AccountWalletRoute
   '/dev/ui': typeof DevUiRoute
   '/orders/$orderId': typeof OrdersOrderIdRouteWithChildren
   '/_town/': typeof TownIndexRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/town'
     | '/wrong-app'
     | '/search'
+    | '/account/wallet'
     | '/dev/ui'
     | '/orders/$orderId'
     | '/account/'
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/town'
     | '/wrong-app'
     | '/search'
+    | '/account/wallet'
     | '/dev/ui'
     | '/orders/$orderId'
     | '/'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/town'
     | '/wrong-app'
     | '/_town/search'
+    | '/account/wallet'
     | '/dev/ui'
     | '/orders/$orderId'
     | '/_town/'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   SuspendedRoute: typeof SuspendedRoute
   TownRoute: typeof TownRoute
   WrongAppRoute: typeof WrongAppRoute
+  AccountWalletRoute: typeof AccountWalletRoute
   DevUiRoute: typeof DevUiRoute
   OrdersOrderIdRoute: typeof OrdersOrderIdRouteWithChildren
   AccountIndexRoute: typeof AccountIndexRoute
@@ -319,6 +332,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account/'
       preLoaderRoute: typeof AccountIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account/wallet': {
+      id: '/account/wallet'
+      path: '/account/wallet'
+      fullPath: '/account/wallet'
+      preLoaderRoute: typeof AccountWalletRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dev/ui': {
@@ -422,6 +442,7 @@ const rootRouteChildren: RootRouteChildren = {
   SuspendedRoute: SuspendedRoute,
   TownRoute: TownRoute,
   WrongAppRoute: WrongAppRoute,
+  AccountWalletRoute: AccountWalletRoute,
   DevUiRoute: DevUiRoute,
   OrdersOrderIdRoute: OrdersOrderIdRouteWithChildren,
   AccountIndexRoute: AccountIndexRoute,

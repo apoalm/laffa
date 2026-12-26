@@ -294,5 +294,10 @@
       "failed": "Not received",
       "commission": "{{rate}} of {{sales}} in sales"
     }
+  },
+  "coupon": {
+    "percent": "{{percent}} off",
+    "percentUpTo": "{{percent}} off, up to {{max}}",
+    "amount": "{{amount}} off"
   }
 }

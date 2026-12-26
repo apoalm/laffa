@@ -306,5 +306,10 @@
       "failed": "العميل مستلمش",
       "commission": "{{rate}} من مبيعات {{sales}}"
     }
+  },
+  "coupon": {
+    "percent": "خصم {{percent}}",
+    "percentUpTo": "خصم {{percent}}، لحد {{max}}",
+    "amount": "خصم {{amount}}"
   }
 }

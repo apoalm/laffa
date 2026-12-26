@@ -80,6 +80,37 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(screen.queryByText(/isn’t with you any more/)).toBeNull()
   })
 
+  it('says what Laffa adds, until it did', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned', { payment: { cash_due_cents: 20_700 } }))
+    await open(1)
+    await screen.findByText('Go to the store', { selector: 'section *' })
+    expect(plain(screen.getByText('Laffa adds to your wallet').parentElement)).toBe('Laffa adds to your walletEGP 60')
+    cleanup()
+    driver.db.orders[0] = order(1, 'delivered', { payment: { cash_due_cents: 20_700 } })
+    await open(1)
+    expect(plain((await screen.findByText('Laffa added to your wallet')).parentElement)).toBe('Laffa added to your walletEGP 60')
+    expect(document.body.textContent).not.toMatch(/coupon|discount/i)
+  })
+
+  it('collects nothing when Laffa pays for all of it', async () => {
+    driver.db.orders.push(order(1, 'picked_up', { payment: { cash_due_cents: 0 } }))
+    await open(1)
+    await screen.findByText('Deliver it', { selector: 'section *' })
+    expect(pay()).toBe('Nothing to collectLaffa paid for it')
+    await press('Delivered')
+    const sheet = await dialog('Did you hand over the items?')
+    expect(plain(sheet)).toContain('The customer pays nothing. You can’t undo it.')
+    await confirm(sheet, 'Yes, delivered')
+    await waitFor(() => expect(driver.writes().map(({ path }) => path)).toEqual(['rpc/mark_delivered']))
+  })
+
+  it('says nothing of Laffa when the customer pays all of it', async () => {
+    driver.db.orders.push(order(1, 'picked_up'))
+    await open(1)
+    await screen.findByText('Deliver it', { selector: 'section *' })
+    expect(screen.queryByText(/Laffa adds/)).toBeNull()
+  })
+
   it('shows what to get, what was asked for, and where to bring it', async () => {
     driver.db.orders.push(order(1, 'picked_up'))
     await open(1)
@@ -275,6 +306,14 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(plain(row('Order #1001'))).toMatch(/Go to the store.*Grills 1.*to El Hamra.*Pay the store.*EGP 252/)
     expect(plain(row('Order #1002'))).toMatch(/Deliver it.*Collect from the customer.*EGP 267/)
     expect(plain(row('Order #1003'))).toMatch(/Take the items back.*The store repays you.*EGP 252/)
+  })
+
+  it('has no amount in the list when there is nothing to collect', async () => {
+    driver.db.orders.push(order(1, 'picked_up', { payment: { cash_due_cents: 0 } }))
+    await openPage('/driver/orders?tab=mine')
+    await findRow('Order #1001')
+    expect(plain(row('Order #1001'))).toMatch(/Nothing to collect/)
+    expect(plain(row('Order #1001'))).not.toMatch(/EGP/)
   })
 
   it('lists what is over with what became of the money', async () => {

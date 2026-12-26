@@ -87,7 +87,8 @@
       "settings": "Settings",
       "more": "More",
       "waiting": "{{count}} waiting",
-      "money": "Money"
+      "money": "Money",
+      "coupons": "Coupons"
     },
     "partners": {
       "tabs": {
@@ -270,7 +271,10 @@
       "deleteTitle": "Delete this banner?",
       "deleteBody": "You can’t undo this. To only pause it, turn it off.",
       "deleted": "Banner deleted.",
-      "pick": "Choose a banner from the list."
+      "pick": "Choose a banner from the list.",
+      "opensCoupon": "Coupon",
+      "coupon": "Coupon",
+      "couponHint": "Customers see the code and its terms from the banner."
     },
     "settings": {
       "general": {
@@ -425,7 +429,8 @@
       "emptyHelpHint": "If a store doesn’t answer or no driver accepts, you’ll find it here.",
       "emptyActive": "No orders in progress",
       "emptyDone": "No finished orders yet",
-      "pick": "Choose an order from the list"
+      "pick": "Choose an order from the list",
+      "laffaPays": "Laffa pays (coupon and balance)"
     },
     "money": {
       "waiting_one": "1 transfer to review",
@@ -502,6 +507,42 @@
         "balance": "Balance now"
       },
       "emptyStatements": "No statements for this month."
+    },
+    "coupons": {
+      "new": "New coupon",
+      "state": {
+        "running": "Running",
+        "scheduled": "Not started",
+        "ended": "Ended",
+        "off": "Off"
+      },
+      "active": "Coupon is on",
+      "code": "Code",
+      "codeHint": "English letters and numbers, 3 to 20. It can’t change after the first use.",
+      "kind": "Discount type",
+      "percent": "Percent",
+      "amount": "Amount",
+      "value": "Discount",
+      "cap": "Maximum discount",
+      "min": "Minimum order",
+      "center": "Center",
+      "everyCenter": "Every center",
+      "section": "Section",
+      "everySection": "Every section",
+      "from": "From",
+      "to": "Until",
+      "maxUses": "Total uses",
+      "perCustomer": "Per customer",
+      "noLimit": "No limit",
+      "times": "times",
+      "first": "First order only",
+      "firstHint": "For customers who haven’t ordered before",
+      "used_one": "Used once",
+      "used_other": "Used {{count}} times",
+      "usedOf": "Used {{used}} of {{max}}",
+      "cost": "Cost Laffa",
+      "sales": "Sales of its orders",
+      "empty": "No coupons yet"
     }
   },
   "dashboard": {
@@ -824,7 +865,9 @@
       "full": "You have as many orders as allowed",
       "fullHint": "Once you deliver one, available orders show up here.",
       "lowBalance": "Your balance is too low",
-      "lowBalanceHint": "The fee is {{fee}} for each order, and your balance has to cover all the ones you have. Add money to see orders."
+      "lowBalanceHint": "The fee is {{fee}} for each order, and your balance has to cover all the ones you have. Add money to see orders.",
+      "laffaAdds": "Laffa adds {{amount}} to your wallet after delivery",
+      "askBodyFree": "You pay the store {{pay}} from your own money at pickup. The customer pays nothing, and Laffa adds {{add}} to your wallet."
     },
     "orders": {
       "tabs": {
@@ -899,7 +942,13 @@
       "emptyMine": "You have no orders",
       "emptyMineHint": "Accept one from “Available” and you’ll find it here.",
       "emptyDone": "No finished orders yet",
-      "pick": "Choose an order from the list"
+      "pick": "Choose an order from the list",
+      "collectNone": "Nothing to collect",
+      "collectNoneHint": "Laffa paid for it",
+      "laffaAdds": "Laffa adds to your wallet",
+      "laffaAdded": "Laffa added to your wallet",
+      "deliverTitleFree": "Did you hand over the items?",
+      "deliverBodyFree": "The customer pays nothing. You can’t undo it."
     },
     "account": {
       "name": "Name",

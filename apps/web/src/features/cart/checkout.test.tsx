@@ -8,7 +8,7 @@ import {
   address, bootstrapOf, choosePlace, customer, deviceOf, EVENING, heading, network, NOW, openPage, press, quote, refuse, type Reply, type Request,
   resetBrowser, storeAnswers, storeId, stubBrowser, written,
 } from '../../test-kit'
-import { cartActions, currentCart } from './cart-store'
+import { cartActions, currentCart, currentDiscount } from './cart-store'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn<() => Promise<unknown>>(), client: { current: null as unknown } }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -72,6 +72,8 @@ beforeEach(() => {
   })
   answerQuote()
   cartActions.clear()
+  cartActions.setCoupon(null)
+  cartActions.setUsesWallet(false)
   cartActions.add({ id: storeId(1), name: 'مشويات', nameEn: 'Grills', centerId: 7 }, {
     key: 'kofta', productId: 'kofta', optionIds: [], pieces: 1, name: 'Kofta', nameEn: null, optionNames: [], unitCents: 10_000, beforeCents: null,
   })
@@ -316,7 +318,7 @@ describe('the order', () => {
     expect(orders()).toEqual([
       {
         p_request_id: requestId, p_store_id: storeId(1), p_items: [{ product_id: 'kofta', option_ids: [], pieces: 1 }], p_address_id: 'home',
-        p_note: 'No chilli', p_total_cents: 11_500,
+        p_note: 'No chilli', p_total_cents: 11_500, p_wallet_cents: 0,
       },
     ])
     expect(currentCart()).toBeNull()
@@ -503,5 +505,296 @@ describe('the order', () => {
     await screen.findByText('This store is in El Qusiya')
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Loading' })).toBeNull())
     expect(screen.queryByRole('button', { name: /Place order/ })?.matches(':disabled') ?? true).toBe(true)
+  })
+})
+
+describe('what Laffa takes off', () => {
+  /** By code. Another one does not exist. */
+  let coupons: Record<string, { problem?: string; discount_cents?: number; min_order_cents?: number; missing_cents?: number }>
+  let balance: number
+  /** Items for 200 pounds and 15 for the delivery. */
+  let total: number
+
+  beforeEach(() => {
+    coupons = { LAFFA20: { discount_cents: 4000 } }
+    balance = 0
+    total = 21_500
+    answerQuote({ items_original_cents: 20_000, items_total_cents: 20_000, total_cents: total })
+    network.answers['rpc/quote_order'] = ({ body }: Request) => {
+      const { p_coupon_code: code, p_use_wallet: uses } = body as { p_coupon_code?: string; p_use_wallet: boolean }
+      const found = code === undefined ? null : (coupons[code] ?? { problem: 'not_found' })
+      const coupon = found && { code, problem: null, discount_cents: 0, min_order_cents: 0, missing_cents: 0, ...found }
+      const left = total - (coupon?.discount_cents ?? 0)
+      const wallet = uses ? Math.min(balance, left) : 0
+      return {
+        body: quote({
+          lines: [priced('kofta')], items_original_cents: 20_000, items_total_cents: 20_000, total_cents: total, coupon, wallet_balance_cents: balance,
+          wallet_cents: wallet, cash_due_cents: left - wallet,
+        }),
+      }
+    }
+  })
+
+  const field = () => screen.findByRole<HTMLInputElement>('textbox', { name: 'Coupon' })
+  const apply = async (code: string) => {
+    await userEvent.clear(await field())
+    await userEvent.type(await field(), code)
+    await press('Apply')
+  }
+  const row = (name: RegExp) => screen.queryByText(name, { selector: 'dt' })?.parentElement?.textContent
+  const asked = () => network.requests.filter(({ path }) => path === 'rpc/quote_order').map(({ body }) => (body as { p_coupon_code?: string }).p_coupon_code)
+
+  it('is a coupon, whatever way it is typed', async () => {
+    await openPage('/cart')
+    await apply(' laffa20 ')
+    expect(await screen.findByText(/^Applied · you saved EGP\s40$/, { selector: '[aria-hidden]' })).toBeTruthy()
+    expect(screen.getByText('LAFFA20')).toBeTruthy()
+    expect(row(/^Discount · coupon$/)).toMatch(/− EGP\s40$/)
+    await place(175)
+    await heading('Your order reached the store!')
+    expect(orders()).toMatchObject([{ p_coupon_code: 'LAFFA20', p_wallet_cents: 0, p_total_cents: 17_500 }])
+    expect(currentDiscount()).toEqual({ couponCode: null, usesWallet: false })
+  })
+
+  it.each([
+    ['not_found', {}, 'This coupon doesn’t exist. Check the letters.'], ['ended', {}, 'This coupon has expired.'],
+    ['used_up', {}, 'This coupon has run out.'], ['used', {}, 'You’ve already used this coupon.'],
+    ['first_only', {}, 'This coupon is for a first order only.'], ['place', {}, 'This coupon isn’t for this store.'],
+    ['min', { min_order_cents: 25_000, missing_cents: 5000 }, 'This coupon is for orders of EGP 250 or more. Add EGP 50 more.'],
+    ['too_many', {}, 'You’ve tried many codes. Wait an hour and try again.'],
+  ])('says that a coupon is no good: %s', async (problem, more, text) => {
+    coupons.BIG50 = { problem, ...more }
+    await openPage('/cart')
+    await apply('big50')
+    await waitFor(async () => expect((await field()).getAttribute('aria-invalid')).toBe('true'))
+    const hint = document.getElementById((await field()).getAttribute('aria-describedby') ?? '')
+    expect(hint?.textContent?.replaceAll('\u00a0', ' ')).toBe(text)
+    expect((await field()).value).toBe('BIG50')
+    expect(row(/^Discount/)).toBeUndefined()
+    // It does not stop the order.
+    await place(215)
+    await waitFor(() => expect(orders()).toMatchObject([{ p_total_cents: 21_500 }]))
+  })
+
+  it.each(['ab', 'خصم٢٠', ''])('asks nobody about %j, which cannot be a code', async (text) => {
+    await openPage('/cart')
+    if (text) await userEvent.type(await field(), text)
+    await placeButton(215)
+    await press('Apply')
+    expect(await screen.findByText('Enter a code of 3 to 20 English letters or numbers.')).toBeTruthy()
+    expect(asked().every((code) => code === undefined)).toBe(true)
+  })
+
+  it('tries another code after a wrong one, and forgets an old problem', async () => {
+    await openPage('/cart')
+    await apply('WRONG')
+    await screen.findByText('This coupon doesn’t exist. Check the letters.')
+    await userEvent.type(await field(), 'X')
+    expect(screen.queryByText('This coupon doesn’t exist. Check the letters.')).toBeNull()
+    await apply('LAFFA20')
+    expect(await screen.findByText(/^Applied/, { selector: '[aria-hidden]' })).toBeTruthy()
+  })
+
+  it('goes away with the coupon', async () => {
+    cartActions.setCoupon('LAFFA20')
+    await openPage('/cart')
+    await placeButton(175)
+    await press('Remove coupon')
+    await placeButton(215)
+    expect((await field()).value).toBe('')
+    await waitFor(async () => expect(document.activeElement).toBe(await field()))
+  })
+
+  it('leaves the focus where the next step is', async () => {
+    await openPage('/cart')
+    await userEvent.type(await field(), 'LAFFA20{Enter}')
+    await screen.findByText(/^Applied/, { selector: '[aria-hidden]' })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove coupon' })))
+    // Said in a place that was there before, or nobody hears it.
+    expect(screen.getAllByRole('status').some((one) => /Applied/.test(one.textContent ?? ''))).toBe(true)
+  })
+
+  it('does not take the focus when the coupon stops being good later', async () => {
+    cartActions.setCoupon('LAFFA20')
+    await openPage('/cart')
+    await placeButton(175)
+    await press('Remove coupon')
+    await waitFor(async () => expect(document.activeElement).toBe(await field()))
+    await apply('LAFFA20')
+    await screen.findByText(/^Applied/, { selector: '[aria-hidden]' })
+    coupons.LAFFA20 = { problem: 'min', min_order_cents: 30_000, missing_cents: 10_000 }
+    const note = screen.getByRole('textbox', { name: /Note for the store/ })
+    await userEvent.click(note)
+    act(() => void cartActions.setAmount('kofta', 2))
+    await screen.findByText(/^This coupon is for orders of/)
+    expect(document.activeElement).toBe(note)
+  })
+
+  it('shows a coupon that another tab took', async () => {
+    coupons.OTHER = { problem: 'place' }
+    await openPage('/cart')
+    await field()
+    act(() => void cartActions.setCoupon('OTHER'))
+    expect(await screen.findByText('This coupon isn’t for this store.')).toBeTruthy()
+    expect((await field()).value).toBe('OTHER')
+  })
+
+  it('keeps a wrong code out of the order once the field was emptied', async () => {
+    await openPage('/cart')
+    await apply('WRONG')
+    await screen.findByText('This coupon doesn’t exist. Check the letters.')
+    await userEvent.clear(await field())
+    await press('Apply')
+    await waitFor(() => expect(currentDiscount().couponCode).toBeNull())
+    expect(screen.queryByText('Enter a code of 3 to 20 English letters or numbers.')).toBeNull()
+  })
+
+  it('waits for a guest to sign in', async () => {
+    mocks.client.current = deviceOf(null)
+    mocks.getBootstrap.mockResolvedValue(bootstrapOf(null))
+    await openPage('/cart')
+    await apply('laffa20')
+    expect(await screen.findByText('We’ll check it after you sign in.')).toBeTruthy()
+    expect((await field()).value).toBe('LAFFA20')
+    expect(asked()).toEqual([])
+    expect(screen.queryByRole('switch')).toBeNull()
+    cleanup()
+    signIn()
+    await openPage('/cart')
+    expect(await screen.findByText(/^Applied/, { selector: '[aria-hidden]' })).toBeTruthy()
+    expect(await placeButton(175)).toBeTruthy()
+  })
+
+  it('has no wallet for somebody without a balance', async () => {
+    await openPage('/cart')
+    await placeButton(215)
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('takes the balance only if the customer says so', async () => {
+    balance = 3000
+    await openPage('/cart')
+    await placeButton(215)
+    const wallet = screen.getByRole('switch', { name: /^Use EGP\s30 from your balance$/ })
+    expect(wallet.getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByText(/^Your wallet balance: EGP\s30$/)).toBeTruthy()
+    await userEvent.click(wallet)
+    await place(185)
+    await heading('Your order reached the store!')
+    expect(orders()).toMatchObject([{ p_wallet_cents: 3000, p_total_cents: 18_500 }])
+    expect(orders()[0]).not.toHaveProperty('p_coupon_code')
+    expect(currentDiscount().usesWallet).toBe(false)
+  })
+
+  it('says how much of each when both are used', async () => {
+    balance = 3000
+    cartActions.setCoupon('LAFFA20')
+    cartActions.setUsesWallet(true)
+    await openPage('/cart')
+    await placeButton(145)
+    expect(row(/^Discount · coupon 40 \+ wallet 30$/)).toMatch(/− EGP\s70$/)
+    expect(screen.getByRole('radio', { name: /Cash on delivery/ })).toBeTruthy()
+  })
+
+  it('may cover all of it', async () => {
+    balance = 18_000
+    cartActions.setCoupon('LAFFA20')
+    cartActions.setUsesWallet(true)
+    network.answers.orders = ({ query }: Request) => ({ body: query.request_id ? [] : [{ ...SENT, payment: { cash_due_cents: 0 } }] })
+    await openPage('/cart')
+    await placeButton(0)
+    expect(screen.getByRole('switch', { name: /^Use EGP\s175 from your balance$/ })).toBeTruthy()
+    expect(screen.getByText('Nothing to pay')).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: /Cash on delivery/ })).toBeNull()
+    await place(0)
+    await heading('Your order reached the store!')
+    expect(orders()).toMatchObject([{ p_total_cents: 0, p_wallet_cents: 17_500 }])
+    expect(await screen.findByText('Nothing to pay')).toBeTruthy()
+    expect(screen.queryByText(/cash to the courier/)).toBeNull()
+  })
+
+  it('is asked about again when it changed at the last moment', async () => {
+    cartActions.setCoupon('LAFFA20')
+    network.answers['rpc/place_order'] = refuse('price_changed')
+    await openPage('/cart')
+    await placeButton(175)
+    coupons.LAFFA20 = { problem: 'used_up' }
+    await place(175)
+    const dialog = await screen.findByRole('alertdialog', { name: 'The price changed' })
+    expect(dialog.textContent).toMatch(/Your coupon or balance changed. The total is now EGP\s215 instead of EGP\s175./)
+    network.answers['rpc/place_order'] = { body: 'order-1' }
+    await userEvent.click(within(dialog).getByRole('button', { name: /Confirm EGP\s215/ }))
+    await heading('Your order reached the store!')
+    expect(orders().map(({ p_total_cents }) => p_total_cents)).toEqual([17_500, 21_500])
+  })
+
+  it('is not blamed for a price of the store', async () => {
+    cartActions.setCoupon('LAFFA20')
+    network.answers['rpc/place_order'] = refuse('price_changed')
+    await openPage('/cart')
+    await placeButton(175)
+    total = 23_000
+    await place(175)
+    const dialog = await screen.findByRole('alertdialog', { name: 'The price changed' })
+    expect(dialog.textContent).not.toContain('Your coupon or balance changed')
+    expect(dialog.textContent).toMatch(/now EGP\s190 instead of EGP\s175/)
+  })
+
+  it('asks before it takes more out of the balance, when there is no cash to compare', async () => {
+    balance = 50_000
+    cartActions.setUsesWallet(true)
+    network.answers['rpc/place_order'] = refuse('price_changed')
+    await openPage('/cart')
+    await placeButton(0)
+    total = 26_500
+    await place(0)
+    const dialog = await screen.findByRole('alertdialog', { name: 'The price changed' })
+    expect(dialog.textContent).toMatch(/EGP\s265 will come out of your balance instead of EGP\s215\./)
+    // Nothing is said about cash that did not change.
+    expect(dialog.textContent).not.toMatch(/now EGP\s0/)
+    network.answers['rpc/place_order'] = { body: 'order-1' }
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Confirm/ }))
+    await heading('Your order reached the store!')
+    expect(orders()).toMatchObject([{ p_total_cents: 0, p_wallet_cents: 21_500 }, { p_total_cents: 0, p_wallet_cents: 26_500 }])
+  })
+
+  it('says both when the cash and the balance change', async () => {
+    balance = 21_000
+    cartActions.setUsesWallet(true)
+    network.answers['rpc/place_order'] = refuse('price_changed')
+    await openPage('/cart')
+    await placeButton(5)
+    balance = 20_000
+    await place(5)
+    const dialog = await screen.findByRole('alertdialog', { name: 'The price changed' })
+    expect(dialog.textContent).toMatch(/now EGP\s15 instead of EGP\s5\./)
+    expect(dialog.textContent).toMatch(/EGP\s200 will come out of your balance instead of EGP\s210\./)
+  })
+
+  it('is the same order when the answer got lost', async () => {
+    cartActions.setCoupon('LAFFA20')
+    network.answers['rpc/place_order'] = { status: 503, body: {} }
+    await openPage('/cart')
+    await place(175)
+    await screen.findByText(/We’re not sure/)
+    made[String(orders()[0]?.p_request_id)] = 'order-0'
+    // Its coupon is used by that very order.
+    coupons.LAFFA20 = { problem: 'used' }
+    await place(175)
+    await heading('Your order reached the store!')
+    expect(orders()).toHaveLength(1)
+    expect(currentDiscount().couponCode).toBeNull()
+  })
+
+  it('leaves when somebody signs out', async () => {
+    cartActions.setCoupon('LAFFA20')
+    await openPage('/cart')
+    await placeButton(175)
+    cleanup()
+    mocks.client.current = deviceOf(null)
+    mocks.getBootstrap.mockResolvedValue(bootstrapOf(null))
+    await openPage('/')
+    await waitFor(() => expect(currentDiscount().couponCode).toBeNull())
+    expect(currentCart()?.lines).toHaveLength(1)
   })
 })

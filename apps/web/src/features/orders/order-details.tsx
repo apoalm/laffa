@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { OwnText } from '../../components/own-text'
 import { ownName } from '../../lib/names'
 import { useAddressText } from '../address/address-text'
-import { SumRow, TotalRow } from '../cart/cart-summary'
+import { LaffaDiscountRow, SumRow, TotalRow } from '../cart/cart-summary'
 
 function Item({ item }: { item: MyOrderItem }) {
   const { t } = useTranslation()
@@ -65,7 +65,8 @@ export function OrderDetails({ order }: { order: MyOrder }) {
         {order.itemsDiscountCents > 0 && <SumRow label={t('cart.itemDiscounts')} isDiscount>{`− ${price(order.itemsDiscountCents)}`}</SumRow>}
         {order.orderDiscountCents > 0 && <SumRow label={t('cart.orderDiscount')} isDiscount>{`− ${price(order.orderDiscountCents)}`}</SumRow>}
         <SumRow label={t('cart.delivery')}>{price(order.deliveryFeeCents)}</SumRow>
-        <TotalRow>{price(order.cashCents)}</TotalRow>
+        <LaffaDiscountRow couponCents={order.payment.couponCents} walletCents={order.payment.walletCents} />
+        <TotalRow>{price(order.payment.cashCents)}</TotalRow>
       </dl>
       {address && (
         <Fact icon={MapPin} title={t('order.address')}>

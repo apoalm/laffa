@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 
 import {
-  afterSettingsSchema, bannerSchema, centerLimitsSchema, generalSettingsSchema, limitsSettingsSchema,
+  afterSettingsSchema, bannerSchema, centerLimitsSchema, couponSchema, generalSettingsSchema, limitsSettingsSchema,
   moneySettingsSchema, namesSchema, rejectionSchema, sectionSchema, termsSchema, tradeSchema, zoneSchema,
 } from './admin'
 
@@ -53,6 +53,41 @@ describe('sections and trades', () => {
   })
 })
 
+describe('couponSchema', () => {
+  const coupon = {
+    code: ' laffa20 ', kind: 'percent', value: '20', cap: '40', min: '100', centerId: null, sectionId: 3, from: '2026-12-01', to: '2026-12-31',
+    maxUses: '100', perCustomer: '1', isFirstOnly: false, isActive: true,
+  }
+
+  it('gives what the database stores', () => {
+    expect(couponSchema.parse(coupon)).toEqual({
+      code: 'LAFFA20', discount_type: 'percent', percent: 20, amount_cents: null, max_discount_cents: 4000, min_order_cents: 10_000, center_id: null,
+      section_id: 3, starts_at: '2026-11-30T22:00:00.000Z', ends_at: '2026-12-31T22:00:00.000Z', max_uses: 100, max_uses_per_customer: 1,
+      first_order_only: false, is_active: true,
+    })
+  })
+
+  it('has no limit on an amount, and reads empty fields as none', () => {
+    expect(couponSchema.parse({ ...coupon, kind: 'amount', value: '25.5', min: '', to: '', maxUses: '' })).toMatchObject({
+      discount_type: 'amount', percent: null, amount_cents: 2550, max_discount_cents: null, min_order_cents: 0, ends_at: null, max_uses: null,
+    })
+    expect(couponSchema.parse({ ...coupon, cap: '' })).toMatchObject({ max_discount_cents: null })
+    // What was typed before the kind changed is not looked at.
+    expect(errors(couponSchema, { ...coupon, kind: 'amount', cap: 'x' })).toEqual({})
+  })
+
+  it('says what is wrong', () => {
+    expect(errors(couponSchema, { ...coupon, code: 'ab', value: '101', cap: '0', min: 'x', maxUses: '0', perCustomer: '' })).toEqual({
+      code: 'coupon_code_invalid', value: 'number_invalid', cap: 'price_invalid', min: 'price_invalid', maxUses: 'number_invalid',
+      perCustomer: 'number_invalid',
+    })
+    expect(errors(couponSchema, { ...coupon, value: '100' })).toEqual({})
+    expect(errors(couponSchema, { ...coupon, kind: 'amount', value: '0' })).toEqual({ value: 'price_invalid' })
+    expect(errors(couponSchema, { ...coupon, from: '', to: '2026-13-01' })).toEqual({ from: 'date_invalid', to: 'date_invalid' })
+    expect(errors(couponSchema, { ...coupon, to: '2026-11-30' })).toEqual({ to: 'date_order_invalid' })
+  })
+})
+
 describe('bannerSchema', () => {
   const banner = {
     titleAr: 'مشويات', titleEn: 'Grill', subtitleAr: '', subtitleEn: ' ', badgeAr: 'جديد', badgeEn: 'New', buttonAr: '', buttonEn: '',
@@ -64,11 +99,16 @@ describe('bannerSchema', () => {
     expect(bannerSchema.parse(banner)).toEqual({
       title_ar: 'مشويات', title_en: 'Grill', subtitle_ar: null, subtitle_en: null, badge_ar: 'جديد', badge_en: 'New',
       button_ar: null, button_en: null, color: 'yellow', icon: 'soup', image_path: null, target: 'section', store_id: null,
-      section_id: 3, center_id: null, starts_at: '2026-12-23T22:00:00.000Z', ends_at: '2026-12-31T22:00:00.000Z', is_active: true,
+      section_id: 3, coupon_id: null, center_id: null, starts_at: '2026-12-23T22:00:00.000Z', ends_at: '2026-12-31T22:00:00.000Z', is_active: true,
     })
     expect(bannerSchema.parse({ ...banner, inside: 'image', target: 'store', to: '' })).toMatchObject({
       icon: null, image_path: 'banner_image/old.webp', store_id: 'store-1', section_id: null, ends_at: null,
     })
+  })
+
+  it('may open a coupon', () => {
+    expect(bannerSchema.parse({ ...banner, target: 'coupon', couponId: 5 })).toMatchObject({ target: 'coupon', coupon_id: 5, store_id: null, section_id: null })
+    expect(errors(bannerSchema, { ...banner, target: 'coupon' })).toEqual({ couponId: 'choice_required' })
   })
 
   it('needs every text in both languages', () => {

@@ -221,6 +221,7 @@
 | `cart.nothingToPay` | مش هتدفع حاجة | Nothing to pay |
 | `cart.nothingToPayHint` | رصيدك والخصم غطّوا الطلب. استلمه من المندوب بس. | Your balance and discount cover it. Just take it from the courier. |
 | `cart.priceBodyLaffa` | الكوبون أو رصيدك اتغيّر. الإجمالي بقى {{now}} بدل {{before}}. | Your coupon or balance changed. The total is now {{now}} instead of {{before}}. |
+| `cart.priceBodyWallet` | هيتاخد من رصيدك {{now}} بدل {{before}}. | {{now}} will come out of your balance instead of {{before}}. |
 | `order.payNothing` | مش هتدفع حاجة | Nothing to pay |
 | `order.paidNothing` | الطلب اتدفع من رصيدك والخصم | Paid by your balance and discount |
 | `order.returned.both` | رصيدك والكوبون رجعولك. | Your wallet balance and coupon are back. |

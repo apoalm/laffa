@@ -14,6 +14,7 @@ import { LanguageRow } from '../features/account/language-row'
 import { AddressesRow, AddressesSection } from '../features/account/my-addresses'
 import { TownRow } from '../features/account/town-row'
 import { ShopShell, TitleBar } from '../features/shell/shop-shell'
+import { WalletRow } from '../features/wallet/wallet-page'
 import { pageTitle } from '../lib/head'
 
 export const Route = createFileRoute('/account/')({
@@ -36,6 +37,7 @@ function AccountPage() {
       <div className="flex min-w-0 flex-col gap-3">
         {profile ? <CustomerCard profile={profile} /> : <GuestCard />}
         <Card className="divide-y divide-sand-200 p-0">
+          {profile && <WalletRow userId={profile.id} />}
           {profile && <AddressesRow userId={profile.id} className="lg:hidden" />}
           <TownRow />
           <LanguageRow />

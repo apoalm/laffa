@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type Banner, BANNERS_KEY, bannersQuery, bannerStoresQuery, placesQuery, reorder, saveBanner, sectionsQuery } from '@laffa/api'
+import { type Banner, BANNERS_KEY, bannersQuery, bannerStoresQuery, couponsQuery, couponState, placesQuery, reorder, saveBanner, sectionsQuery } from '@laffa/api'
 import {
   BANNER_COLORS,
   bannerSchema,
@@ -83,9 +83,10 @@ function valuesOf(banner: Banner | undefined, now: number): Partial<Fields> {
     inside: banner.image_path ? 'image' : 'icon',
     icon: (banner.icon ?? undefined) as Fields['icon'],
     imagePath: banner.image_path ?? undefined,
-    target: banner.target === 'store' ? 'store' : 'section',
+    target: banner.target,
     storeId: banner.store_id ?? undefined,
     sectionId: banner.section_id ?? undefined,
+    couponId: banner.coupon_id ?? undefined,
     centerId: banner.center_id,
     from: cairoDayOf(banner.starts_at),
     to: banner.ends_at ? cairoLastDayOf(banner.ends_at) : '',
@@ -108,7 +109,10 @@ function BannerForm({ banner, banners, onClose }: { banner?: Banner; banners: Ba
   const { data: sections = [] } = useQuery(sectionsQuery(client))
   const { data: places = [] } = useQuery(placesQuery(client))
 
-  const [defaultValues] = useState(() => valuesOf(banner, Date.now()))
+  const { data: coupons = [] } = useQuery(couponsQuery(client))
+
+  const [now] = useState(() => Date.now())
+  const [defaultValues] = useState(() => valuesOf(banner, now))
   const { control, register, setValue, setFocus, handleSubmit, formState } = useForm<Fields, unknown, Values>({
     resolver: zodResolver(bannerSchema),
     shouldFocusError: false,
@@ -116,7 +120,7 @@ function BannerForm({ banner, banners, onClose }: { banner?: Banner; banners: Ba
   })
   const { errors } = formState
   const values = useWatch({ control })
-  const { color = 'yellow', inside = 'icon', icon, imagePath, target = 'store', storeId, sectionId, centerId, isActive = true } = values
+  const { color = 'yellow', inside = 'icon', icon, imagePath, target = 'store', storeId, sectionId, couponId, centerId, isActive = true } = values
   const set = <Name extends keyof Fields>(name: Name, value: Fields[Name]) =>
     setValue(name, value as never, { shouldValidate: formState.isSubmitted })
 
@@ -305,6 +309,7 @@ function BannerForm({ banner, banners, onClose }: { banner?: Banner; banners: Ba
                 options={[
                   { value: 'store', label: t('admin.banners.opensStore') },
                   { value: 'section', label: t('admin.banners.opensSection') },
+                  { value: 'coupon', label: t('admin.banners.opensCoupon') },
                 ]}
                 onChange={(next) => set('target', next)}
               />
@@ -319,6 +324,24 @@ function BannerForm({ banner, banners, onClose }: { banner?: Banner; banners: Ba
                     .map((section) => ({ value: section.id, label: nameIn(locale, section) }))}
                   placeholder={t('application.store.sectionPick')}
                   title={t('admin.banners.section')}
+                  closeLabel={t('common.close')}
+                />
+              </Field>
+            ) : target === 'coupon' ? (
+              <Field label={t('admin.banners.coupon')} hint={t('admin.banners.couponHint')} error={fieldError(errors.couponId)}>
+                <SelectField
+                  value={couponId}
+                  onChange={(next) => {
+                    set('couponId', next)
+                    // Customers of another center could not use it.
+                    const coupon = coupons.find(({ id }) => id === next)
+                    if (coupon?.center_id) set('centerId', coupon.center_id)
+                  }}
+                  options={coupons
+                    .filter((coupon) => couponState(coupon, now) !== 'ended' || coupon.id === couponId)
+                    .map((coupon) => ({ value: coupon.id, label: coupon.code }))}
+                  placeholder={t('errors.choice_required')}
+                  title={t('admin.banners.coupon')}
                   closeLabel={t('common.close')}
                 />
               </Field>
