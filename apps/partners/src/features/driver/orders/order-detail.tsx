@@ -39,11 +39,15 @@ function Items({ order }: { order: DriverOrder }) {
       ))}
     </ul>
   )
+  const count = <Badge variant="rx">{t('merchant.orders.items', { count: order.items.length })}</Badge>
   // At the store the driver checks them one by one. Later they are only there to look up.
-  if (order.status !== 'driver_assigned') return <Disclosure title={t('driver.orders.items')}>{list}</Disclosure>
+  if (order.status !== 'driver_assigned') return <Disclosure title={t('driver.orders.items')} badge={count}>{list}</Disclosure>
   return (
     <Box>
-      <h3 className="pb-3 text-option font-extrabold">{t('driver.orders.items')}</h3>
+      <div className="flex items-center justify-between gap-2 pb-3">
+        <h3 className="text-option font-extrabold">{t('driver.orders.items')}</h3>
+        {count}
+      </div>
       {list}
     </Box>
   )
@@ -66,9 +70,11 @@ function OnTheWay({ order }: { order: DriverOrder }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const now = useNow()
+  const isWide = useIsWide()
   const isAtCustomer = order.status === 'picked_up'
   const store = <StoreBox order={order} now={now} />
   const customer = order.contact && <CustomerBox order={order} contact={order.contact} />
+  const note = order.note && <Note text={order.note} />
   const price = (cents: number) => formatPrice(cents, locale)
   return (
     <>
@@ -79,12 +85,19 @@ function OnTheWay({ order }: { order: DriverOrder }) {
         <PayBox title={t('driver.orders.payStore')} hint={t('driver.orders.payStoreHint')} cents={order.payCents} />
       )}
       {/* The next place comes first. A driver may have to call the other one all the same. */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
-        {isAtCustomer ? customer : store}
-        {isAtCustomer ? store : customer}
-      </div>
-      {order.note && <Note text={order.note} />}
+      {isWide ? (
+        <div className="grid grid-cols-2 gap-4">
+          {isAtCustomer ? customer : store}
+          {isAtCustomer ? store : customer}
+        </div>
+      ) : (
+        (isAtCustomer ? customer : store)
+      )}
+      {/* The store hands over the items, and the customer opens the door. */}
+      {isAtCustomer && note}
       <Items order={order} />
+      {!isAtCustomer && note}
+      {!isWide && (isAtCustomer ? store : customer)}
       <Facts
         facts={[
           isAtCustomer ? [t('driver.orders.paidStore'), price(order.payCents)] : [t('driver.orders.collect'), price(order.collectCents)],

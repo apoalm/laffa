@@ -92,6 +92,16 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(map).toMatchObject({ target: '_blank', rel: 'noreferrer' })
   })
 
+  it('puts what the store hands over before the customer, where there is room for one column', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    const item = await screen.findByText('كفتة')
+    const customer = screen.getByText('منى أحمد')
+    const isBefore = Boolean(item.compareDocumentPosition(customer) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(isBefore).toBe(!isWide)
+    expect(screen.getByText('1 item')).toBeTruthy()
+  })
+
   it('has no map if the customer did not share a place', async () => {
     driver.db.orders.push(order(1, 'picked_up', { contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: null, floor: null, latitude: null, longitude: null } }))
     await open(1)
