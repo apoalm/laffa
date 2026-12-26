@@ -18,7 +18,7 @@ import { Route as SuspendedRouteImport } from './routes/suspended'
 import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
 import { Route as AppCraftsmanRouteImport } from './routes/_app/craftsman'
-import { Route as AppDriverRouteImport } from './routes/_app/driver'
+import { Route as AppDriverRouteRouteImport } from './routes/_app/driver/route'
 import { Route as AppMerchantRouteRouteImport } from './routes/_app/merchant/route'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminBannersRouteImport } from './routes/_app/admin/banners'
@@ -29,6 +29,9 @@ import { Route as AppAdminPlacesRouteImport } from './routes/_app/admin/places'
 import { Route as AppAdminSectionsRouteImport } from './routes/_app/admin/sections'
 import { Route as AppAdminSettingsRouteImport } from './routes/_app/admin/settings'
 import { Route as AppAdminTradesRouteImport } from './routes/_app/admin/trades'
+import { Route as AppDriverIndexRouteImport } from './routes/_app/driver/index'
+import { Route as AppDriverAccountRouteImport } from './routes/_app/driver/account'
+import { Route as AppDriverOrdersRouteImport } from './routes/_app/driver/orders'
 import { Route as AppMerchantIndexRouteImport } from './routes/_app/merchant/index'
 import { Route as AppMerchantCategoriesRouteImport } from './routes/_app/merchant/categories'
 import { Route as AppMerchantItemsRouteImport } from './routes/_app/merchant/items'
@@ -40,6 +43,7 @@ import { Route as AppAdminPartnersPartnerIdRouteImport } from './routes/_app/adm
 import { Route as AppAdminPlacesCenterIdRouteImport } from './routes/_app/admin/places.$centerId'
 import { Route as AppAdminSectionsSectionIdRouteImport } from './routes/_app/admin/sections.$sectionId'
 import { Route as AppAdminTradesTradeIdRouteImport } from './routes/_app/admin/trades.$tradeId'
+import { Route as AppDriverOrdersOrderIdRouteImport } from './routes/_app/driver/orders.$orderId'
 import { Route as AppMerchantItemsProductIdRouteImport } from './routes/_app/merchant/items.$productId'
 import { Route as AppMerchantOffersOfferIdRouteImport } from './routes/_app/merchant/offers.$offerId'
 import { Route as AppMerchantOrdersOrderIdRouteImport } from './routes/_app/merchant/orders.$orderId'
@@ -92,7 +96,7 @@ const AppCraftsmanRoute = AppCraftsmanRouteImport.update({
   path: '/craftsman',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppDriverRoute = AppDriverRouteImport.update({
+const AppDriverRouteRoute = AppDriverRouteRouteImport.update({
   id: '/driver',
   path: '/driver',
   getParentRoute: () => AppRouteRoute,
@@ -146,6 +150,21 @@ const AppAdminTradesRoute = AppAdminTradesRouteImport.update({
   id: '/trades',
   path: '/trades',
   getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppDriverIndexRoute = AppDriverIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppDriverRouteRoute,
+} as any)
+const AppDriverAccountRoute = AppDriverAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppDriverRouteRoute,
+} as any)
+const AppDriverOrdersRoute = AppDriverOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AppDriverRouteRoute,
 } as any)
 const AppMerchantIndexRoute = AppMerchantIndexRouteImport.update({
   id: '/',
@@ -204,6 +223,11 @@ const AppAdminTradesTradeIdRoute = AppAdminTradesTradeIdRouteImport.update({
   path: '/$tradeId',
   getParentRoute: () => AppAdminTradesRoute,
 } as any)
+const AppDriverOrdersOrderIdRoute = AppDriverOrdersOrderIdRouteImport.update({
+  id: '/$orderId',
+  path: '/$orderId',
+  getParentRoute: () => AppDriverOrdersRoute,
+} as any)
 const AppMerchantItemsProductIdRoute =
   AppMerchantItemsProductIdRouteImport.update({
     id: '/$productId',
@@ -251,9 +275,9 @@ export interface FileRoutesByFullPath {
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
   '/admin': typeof AppAdminRouteRouteWithChildren
+  '/driver': typeof AppDriverRouteRouteWithChildren
   '/merchant': typeof AppMerchantRouteRouteWithChildren
   '/craftsman': typeof AppCraftsmanRoute
-  '/driver': typeof AppDriverRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/offers': typeof AppAdminOffersRouteWithChildren
@@ -262,11 +286,14 @@ export interface FileRoutesByFullPath {
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/driver/account': typeof AppDriverAccountRoute
+  '/driver/orders': typeof AppDriverOrdersRouteWithChildren
   '/merchant/categories': typeof AppMerchantCategoriesRoute
   '/merchant/items': typeof AppMerchantItemsRouteWithChildren
   '/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/merchant/orders': typeof AppMerchantOrdersRouteWithChildren
   '/admin/': typeof AppAdminIndexRoute
+  '/driver/': typeof AppDriverIndexRoute
   '/merchant/': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
@@ -274,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/driver/orders/$orderId': typeof AppDriverOrdersOrderIdRoute
   '/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
   '/merchant/offers/$offerId': typeof AppMerchantOffersOfferIdRoute
   '/merchant/orders/$orderId': typeof AppMerchantOrdersOrderIdRoute
@@ -290,7 +318,6 @@ export interface FileRoutesByTo {
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
   '/craftsman': typeof AppCraftsmanRoute
-  '/driver': typeof AppDriverRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/offers': typeof AppAdminOffersRouteWithChildren
@@ -299,11 +326,14 @@ export interface FileRoutesByTo {
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/driver/account': typeof AppDriverAccountRoute
+  '/driver/orders': typeof AppDriverOrdersRouteWithChildren
   '/merchant/categories': typeof AppMerchantCategoriesRoute
   '/merchant/items': typeof AppMerchantItemsRouteWithChildren
   '/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/merchant/orders': typeof AppMerchantOrdersRouteWithChildren
   '/admin': typeof AppAdminIndexRoute
+  '/driver': typeof AppDriverIndexRoute
   '/merchant': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
@@ -311,6 +341,7 @@ export interface FileRoutesByTo {
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/driver/orders/$orderId': typeof AppDriverOrdersOrderIdRoute
   '/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
   '/merchant/offers/$offerId': typeof AppMerchantOffersOfferIdRoute
   '/merchant/orders/$orderId': typeof AppMerchantOrdersOrderIdRoute
@@ -329,9 +360,9 @@ export interface FileRoutesById {
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
   '/_app/admin': typeof AppAdminRouteRouteWithChildren
+  '/_app/driver': typeof AppDriverRouteRouteWithChildren
   '/_app/merchant': typeof AppMerchantRouteRouteWithChildren
   '/_app/craftsman': typeof AppCraftsmanRoute
-  '/_app/driver': typeof AppDriverRoute
   '/_app/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/_app/admin/more': typeof AppAdminMoreRoute
   '/_app/admin/offers': typeof AppAdminOffersRouteWithChildren
@@ -340,11 +371,14 @@ export interface FileRoutesById {
   '/_app/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/_app/admin/settings': typeof AppAdminSettingsRoute
   '/_app/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/_app/driver/account': typeof AppDriverAccountRoute
+  '/_app/driver/orders': typeof AppDriverOrdersRouteWithChildren
   '/_app/merchant/categories': typeof AppMerchantCategoriesRoute
   '/_app/merchant/items': typeof AppMerchantItemsRouteWithChildren
   '/_app/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/_app/merchant/orders': typeof AppMerchantOrdersRouteWithChildren
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/driver/': typeof AppDriverIndexRoute
   '/_app/merchant/': typeof AppMerchantIndexRoute
   '/_app/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/_app/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
@@ -352,6 +386,7 @@ export interface FileRoutesById {
   '/_app/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/_app/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
   '/_app/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/_app/driver/orders/$orderId': typeof AppDriverOrdersOrderIdRoute
   '/_app/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
   '/_app/merchant/offers/$offerId': typeof AppMerchantOffersOfferIdRoute
   '/_app/merchant/orders/$orderId': typeof AppMerchantOrdersOrderIdRoute
@@ -370,9 +405,9 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/wrong-app'
     | '/admin'
+    | '/driver'
     | '/merchant'
     | '/craftsman'
-    | '/driver'
     | '/admin/banners'
     | '/admin/more'
     | '/admin/offers'
@@ -381,11 +416,14 @@ export interface FileRouteTypes {
     | '/admin/sections'
     | '/admin/settings'
     | '/admin/trades'
+    | '/driver/account'
+    | '/driver/orders'
     | '/merchant/categories'
     | '/merchant/items'
     | '/merchant/offers'
     | '/merchant/orders'
     | '/admin/'
+    | '/driver/'
     | '/merchant/'
     | '/admin/banners/$bannerId'
     | '/admin/offers/$offerId'
@@ -393,6 +431,7 @@ export interface FileRouteTypes {
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
     | '/admin/trades/$tradeId'
+    | '/driver/orders/$orderId'
     | '/merchant/items/$productId'
     | '/merchant/offers/$offerId'
     | '/merchant/orders/$orderId'
@@ -409,7 +448,6 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/wrong-app'
     | '/craftsman'
-    | '/driver'
     | '/admin/banners'
     | '/admin/more'
     | '/admin/offers'
@@ -418,11 +456,14 @@ export interface FileRouteTypes {
     | '/admin/sections'
     | '/admin/settings'
     | '/admin/trades'
+    | '/driver/account'
+    | '/driver/orders'
     | '/merchant/categories'
     | '/merchant/items'
     | '/merchant/offers'
     | '/merchant/orders'
     | '/admin'
+    | '/driver'
     | '/merchant'
     | '/admin/banners/$bannerId'
     | '/admin/offers/$offerId'
@@ -430,6 +471,7 @@ export interface FileRouteTypes {
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
     | '/admin/trades/$tradeId'
+    | '/driver/orders/$orderId'
     | '/merchant/items/$productId'
     | '/merchant/offers/$offerId'
     | '/merchant/orders/$orderId'
@@ -447,9 +489,9 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/wrong-app'
     | '/_app/admin'
+    | '/_app/driver'
     | '/_app/merchant'
     | '/_app/craftsman'
-    | '/_app/driver'
     | '/_app/admin/banners'
     | '/_app/admin/more'
     | '/_app/admin/offers'
@@ -458,11 +500,14 @@ export interface FileRouteTypes {
     | '/_app/admin/sections'
     | '/_app/admin/settings'
     | '/_app/admin/trades'
+    | '/_app/driver/account'
+    | '/_app/driver/orders'
     | '/_app/merchant/categories'
     | '/_app/merchant/items'
     | '/_app/merchant/offers'
     | '/_app/merchant/orders'
     | '/_app/admin/'
+    | '/_app/driver/'
     | '/_app/merchant/'
     | '/_app/admin/banners/$bannerId'
     | '/_app/admin/offers/$offerId'
@@ -470,6 +515,7 @@ export interface FileRouteTypes {
     | '/_app/admin/places/$centerId'
     | '/_app/admin/sections/$sectionId'
     | '/_app/admin/trades/$tradeId'
+    | '/_app/driver/orders/$orderId'
     | '/_app/merchant/items/$productId'
     | '/_app/merchant/offers/$offerId'
     | '/_app/merchant/orders/$orderId'
@@ -558,7 +604,7 @@ declare module '@tanstack/react-router' {
       id: '/_app/driver'
       path: '/driver'
       fullPath: '/driver'
-      preLoaderRoute: typeof AppDriverRouteImport
+      preLoaderRoute: typeof AppDriverRouteRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/merchant': {
@@ -630,6 +676,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/trades'
       preLoaderRoute: typeof AppAdminTradesRouteImport
       parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/driver/': {
+      id: '/_app/driver/'
+      path: '/'
+      fullPath: '/driver/'
+      preLoaderRoute: typeof AppDriverIndexRouteImport
+      parentRoute: typeof AppDriverRouteRoute
+    }
+    '/_app/driver/account': {
+      id: '/_app/driver/account'
+      path: '/account'
+      fullPath: '/driver/account'
+      preLoaderRoute: typeof AppDriverAccountRouteImport
+      parentRoute: typeof AppDriverRouteRoute
+    }
+    '/_app/driver/orders': {
+      id: '/_app/driver/orders'
+      path: '/orders'
+      fullPath: '/driver/orders'
+      preLoaderRoute: typeof AppDriverOrdersRouteImport
+      parentRoute: typeof AppDriverRouteRoute
     }
     '/_app/merchant/': {
       id: '/_app/merchant/'
@@ -707,6 +774,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/trades/$tradeId'
       preLoaderRoute: typeof AppAdminTradesTradeIdRouteImport
       parentRoute: typeof AppAdminTradesRoute
+    }
+    '/_app/driver/orders/$orderId': {
+      id: '/_app/driver/orders/$orderId'
+      path: '/$orderId'
+      fullPath: '/driver/orders/$orderId'
+      preLoaderRoute: typeof AppDriverOrdersOrderIdRouteImport
+      parentRoute: typeof AppDriverOrdersRoute
     }
     '/_app/merchant/items/$productId': {
       id: '/_app/merchant/items/$productId'
@@ -858,6 +932,34 @@ const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
   AppAdminRouteRouteChildren,
 )
 
+interface AppDriverOrdersRouteChildren {
+  AppDriverOrdersOrderIdRoute: typeof AppDriverOrdersOrderIdRoute
+}
+
+const AppDriverOrdersRouteChildren: AppDriverOrdersRouteChildren = {
+  AppDriverOrdersOrderIdRoute: AppDriverOrdersOrderIdRoute,
+}
+
+const AppDriverOrdersRouteWithChildren = AppDriverOrdersRoute._addFileChildren(
+  AppDriverOrdersRouteChildren,
+)
+
+interface AppDriverRouteRouteChildren {
+  AppDriverAccountRoute: typeof AppDriverAccountRoute
+  AppDriverOrdersRoute: typeof AppDriverOrdersRouteWithChildren
+  AppDriverIndexRoute: typeof AppDriverIndexRoute
+}
+
+const AppDriverRouteRouteChildren: AppDriverRouteRouteChildren = {
+  AppDriverAccountRoute: AppDriverAccountRoute,
+  AppDriverOrdersRoute: AppDriverOrdersRouteWithChildren,
+  AppDriverIndexRoute: AppDriverIndexRoute,
+}
+
+const AppDriverRouteRouteWithChildren = AppDriverRouteRoute._addFileChildren(
+  AppDriverRouteRouteChildren,
+)
+
 interface AppMerchantItemsRouteChildren {
   AppMerchantItemsProductIdRoute: typeof AppMerchantItemsProductIdRoute
 }
@@ -920,16 +1022,16 @@ const AppMerchantRouteRouteWithChildren =
 
 interface AppRouteRouteChildren {
   AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
+  AppDriverRouteRoute: typeof AppDriverRouteRouteWithChildren
   AppMerchantRouteRoute: typeof AppMerchantRouteRouteWithChildren
   AppCraftsmanRoute: typeof AppCraftsmanRoute
-  AppDriverRoute: typeof AppDriverRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
+  AppDriverRouteRoute: AppDriverRouteRouteWithChildren,
   AppMerchantRouteRoute: AppMerchantRouteRouteWithChildren,
   AppCraftsmanRoute: AppCraftsmanRoute,
-  AppDriverRoute: AppDriverRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

@@ -16,6 +16,9 @@ const EMPTY = { data: [], error: null, status: 200 }
 const STORE = {
   id: 's', name: 'منى سعيد', zone_id: 1, center_id: 1, center: null, section: null, hours: [], min_order_cents: 0, is_paused: false,
 }
+const DRIVING = {
+  state: 'ready', open_orders: 0, max_open_orders: 2, fee_cents: 300, free_until: null, center: { id: 1, name_ar: 'القوصية', name_en: 'El Qusiya' },
+}
 /** Answers the reads of a partner who waits, in a country without centers, and those of a merchant with an empty store. */
 function answerReads(application: object[] = [SENT]) {
   // Whatever a request asks for, it finds nothing. Only the store of the merchant is there.
@@ -26,7 +29,8 @@ function answerReads(application: object[] = [SENT]) {
     },
   })
   mocks.from.mockReturnValue(table)
-  mocks.rpc.mockImplementation(async (name: string) => (name === 'my_partner_application' ? { ...EMPTY, data: application } : EMPTY))
+  const answers: Record<string, unknown> = { my_partner_application: application, my_driving: DRIVING }
+  mocks.rpc.mockImplementation(async (name: string) => ({ ...EMPTY, data: answers[name] ?? EMPTY.data }))
 }
 
 const channel = { on: () => channel, subscribe: () => channel }
@@ -74,12 +78,12 @@ const supportLink = () => screen.queryByRole('link', { name: 'Contact customer s
 
 const AREAS = [
   ['merchant', 'Orders'],
-  ['driver', 'Driver dashboard'],
+  ['driver', 'Orders'],
   ['craftsman', 'Craftsman dashboard'],
   ['admin', 'Registrations'],
 ] as const
 /** Where the start page of a role ends up. */
-const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/partners?tab=waiting', merchant: '/merchant/orders?tab=new' }
+const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/partners?tab=waiting', merchant: '/merchant/orders?tab=new', driver: '/driver/orders' }
 const homeOf = (role: AppRole) => HOMES[role] ?? `/${role}`
 
 beforeAll(() => {
@@ -158,8 +162,8 @@ describe('the areas', () => {
     await waitFor(() => expect(mocks.auth.onAuthStateChange).toHaveBeenCalled())
     mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'active', 'user-2')))
     await act(async () => mocks.auth.onAuthStateChange.mock.lastCall?.[0]('SIGNED_IN', { user: { id: 'user-2' } }))
-    await title('Driver dashboard')
-    expect(href()).toBe('/driver')
+    await title('Orders')
+    expect(href()).toBe('/driver/orders')
   })
 })
 
@@ -202,7 +206,7 @@ describe('the status pages', () => {
 
     mocks.getBootstrap.mockResolvedValue(answer(account('driver', 'active')))
     await press('Check again')
-    await title('Driver dashboard')
+    await title('Orders')
   })
 
   it('moves a partner who was approved while the tab was hidden', async () => {
@@ -214,8 +218,8 @@ describe('the status pages', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000)
     await act(async () => mocks.auth.onAuthStateChange.mock.lastCall?.[0]('SIGNED_IN', { user: { id: 'user-1' } }))
     now.mockRestore()
-    await title('Driver dashboard')
-    expect(href()).toBe('/driver')
+    await title('Orders')
+    expect(href()).toBe('/driver/orders')
   })
 
   it('does not blame the connection for the settings', async () => {
@@ -326,9 +330,9 @@ describe('/login', () => {
 
   it.each([
     ['/merchant', account('merchant', 'active'), 'Orders', '/merchant/orders?tab=new'],
-    ['/driver?tab=1&q=new%20ones', account('driver', 'active'), 'Driver dashboard', '/driver?tab=1&q=new+ones'],
+    ['/craftsman?tab=1&q=new%20ones', account('craftsman', 'active'), 'Craftsman dashboard', '/craftsman?tab=1&q=new+ones'],
     ['/Login', account('merchant', 'active'), 'Orders', '/merchant/orders?tab=new'],
-    ['/admin', account('driver', 'active'), 'Driver dashboard', '/driver'],
+    ['/admin', account('driver', 'active'), 'Orders', '/driver/orders'],
     ['/merchant', account('merchant', 'pending'), 'Your account is under review', '/pending'],
   ])('leads from %s to the page of the account: %o', async (path, profile, heading, expected) => {
     const { href } = await signIn(path, profile)

@@ -1,0 +1,103 @@
+import { claimOrder, driverOrdersQuery, DRIVING_KEY } from '@laffa/api'
+import { AppError, formatPrice, nameIn } from '@laffa/shared'
+import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
+import { EmptyState } from '@laffa/ui/components/empty-state'
+import { toast } from '@laffa/ui/components/toaster'
+import { Loading } from '@laffa/web-core/components/loading'
+import { useSupabase } from '@laffa/web-core/lib/use-supabase'
+import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { Bike, type LucideIcon, PackageCheck, Wallet } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { useNow } from '../../../lib/use-now'
+import { useChange } from '../../dashboard/use-change'
+import { useShift } from '../shift/shift'
+import { OfferCard } from './offer-card'
+
+const Nothing = (props: { icon: LucideIcon; title: string; description: string }) => (
+  <div className="py-8 lg:col-span-full">
+    <EmptyState {...props} />
+  </div>
+)
+
+/** The orders that the driver may take, or why there are none. */
+export function OffersList() {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const client = useSupabase()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const now = useNow()
+  const { userId, driving, offers, orders } = useShift()
+  const [askingId, setAskingId] = useState<string | null>(null)
+  const claim = useChange(DRIVING_KEY, (id: string) => claimOrder(client, id), { quiet: true })
+  const asking = offers?.find(({ orderId }) => orderId === askingId)
+
+  function finish(id: string): boolean {
+    const mine = queryClient.getQueryData(driverOrdersQuery(client, userId).queryKey)?.find((order) => order.id === id)
+    if (!mine) return false
+    setAskingId(null)
+    toast.success(t('driver.offers.accepted', { number: `#${mine.number}` }))
+    void navigate({ to: '/driver/orders/$orderId', params: { orderId: id }, search: { tab: 'mine' } })
+    return true
+  }
+  const take = (id: string) =>
+    claim.mutate(id, {
+      onSuccess: () => void finish(id),
+      onError(error) {
+        // Only the answer may have got lost. The list was read again, and knows.
+        if (finish(id)) return
+        const code = error instanceof AppError ? error.code : 'unknown'
+        toast.error(t(`errors.${code}`))
+        // Everything else is an answer, so there is nothing left to ask.
+        if (code !== 'network') setAskingId(null)
+      },
+    })
+
+  // Somebody else takes it while the driver still thinks.
+  const isGone = askingId !== null && !claim.isPending && offers !== undefined && !asking && !orders.some(({ id }) => id === askingId)
+  useEffect(() => {
+    if (!isGone) return
+    setAskingId(null)
+    toast.error(t('errors.order_taken'))
+  }, [isGone, t])
+
+  if (driving.state === 'off') return null
+  if (driving.state === 'full') return <Nothing icon={PackageCheck} title={t('driver.offers.full')} description={t('driver.offers.fullHint')} />
+  if (driving.state === 'low_balance') {
+    const fee = formatPrice(driving.feeCents, locale)
+    return <Nothing icon={Wallet} title={t('driver.offers.lowBalance')} description={t('driver.offers.lowBalanceHint', { fee })} />
+  }
+  if (!offers) return <Loading />
+  if (offers.length === 0) {
+    return <Nothing icon={Bike} title={t('driver.offers.empty')} description={t('driver.offers.emptyHint', { center: nameIn(locale, driving.center) })} />
+  }
+  return (
+    <>
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+        {offers.map((offer) => (
+          <li key={offer.orderId}>
+            <OfferCard offer={offer} now={now} onAccept={() => setAskingId(offer.orderId)} />
+          </li>
+        ))}
+      </ul>
+      {asking && (
+        <ConfirmSheet
+          open
+          onOpenChange={() => setAskingId(null)}
+          title={t('driver.offers.askTitle')}
+          hint={t('driver.offers.askBody', { pay: formatPrice(asking.payCents, locale), collect: formatPrice(asking.collectCents, locale) })}
+          confirmLabel={t('driver.offers.askConfirm')}
+          cancelLabel={t('common.back')}
+          pending={claim.isPending}
+          onConfirm={() => take(asking.orderId)}
+        >
+          <p className="text-hint text-muted-foreground">{t('driver.offers.askWarning')}</p>
+        </ConfirmSheet>
+      )}
+    </>
+  )
+}
