@@ -24,6 +24,7 @@ import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminBannersRouteImport } from './routes/_app/admin/banners'
 import { Route as AppAdminMoreRouteImport } from './routes/_app/admin/more'
 import { Route as AppAdminOffersRouteImport } from './routes/_app/admin/offers'
+import { Route as AppAdminOrdersRouteImport } from './routes/_app/admin/orders'
 import { Route as AppAdminPartnersRouteImport } from './routes/_app/admin/partners'
 import { Route as AppAdminPlacesRouteImport } from './routes/_app/admin/places'
 import { Route as AppAdminSectionsRouteImport } from './routes/_app/admin/sections'
@@ -39,6 +40,7 @@ import { Route as AppMerchantOffersRouteImport } from './routes/_app/merchant/of
 import { Route as AppMerchantOrdersRouteImport } from './routes/_app/merchant/orders'
 import { Route as AppAdminBannersBannerIdRouteImport } from './routes/_app/admin/banners.$bannerId'
 import { Route as AppAdminOffersOfferIdRouteImport } from './routes/_app/admin/offers.$offerId'
+import { Route as AppAdminOrdersOrderIdRouteImport } from './routes/_app/admin/orders.$orderId'
 import { Route as AppAdminPartnersPartnerIdRouteImport } from './routes/_app/admin/partners.$partnerId'
 import { Route as AppAdminPlacesCenterIdRouteImport } from './routes/_app/admin/places.$centerId'
 import { Route as AppAdminSectionsSectionIdRouteImport } from './routes/_app/admin/sections.$sectionId'
@@ -126,6 +128,11 @@ const AppAdminOffersRoute = AppAdminOffersRouteImport.update({
   path: '/offers',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminOrdersRoute = AppAdminOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminPartnersRoute = AppAdminPartnersRouteImport.update({
   id: '/partners',
   path: '/partners',
@@ -200,6 +207,11 @@ const AppAdminOffersOfferIdRoute = AppAdminOffersOfferIdRouteImport.update({
   id: '/$offerId',
   path: '/$offerId',
   getParentRoute: () => AppAdminOffersRoute,
+} as any)
+const AppAdminOrdersOrderIdRoute = AppAdminOrdersOrderIdRouteImport.update({
+  id: '/$orderId',
+  path: '/$orderId',
+  getParentRoute: () => AppAdminOrdersRoute,
 } as any)
 const AppAdminPartnersPartnerIdRoute =
   AppAdminPartnersPartnerIdRouteImport.update({
@@ -281,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/offers': typeof AppAdminOffersRouteWithChildren
+  '/admin/orders': typeof AppAdminOrdersRouteWithChildren
   '/admin/partners': typeof AppAdminPartnersRouteWithChildren
   '/admin/places': typeof AppAdminPlacesRouteWithChildren
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
@@ -297,6 +310,7 @@ export interface FileRoutesByFullPath {
   '/merchant/': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
+  '/admin/orders/$orderId': typeof AppAdminOrdersOrderIdRoute
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
@@ -321,6 +335,7 @@ export interface FileRoutesByTo {
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/offers': typeof AppAdminOffersRouteWithChildren
+  '/admin/orders': typeof AppAdminOrdersRouteWithChildren
   '/admin/partners': typeof AppAdminPartnersRouteWithChildren
   '/admin/places': typeof AppAdminPlacesRouteWithChildren
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
@@ -337,6 +352,7 @@ export interface FileRoutesByTo {
   '/merchant': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
+  '/admin/orders/$orderId': typeof AppAdminOrdersOrderIdRoute
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
@@ -366,6 +382,7 @@ export interface FileRoutesById {
   '/_app/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/_app/admin/more': typeof AppAdminMoreRoute
   '/_app/admin/offers': typeof AppAdminOffersRouteWithChildren
+  '/_app/admin/orders': typeof AppAdminOrdersRouteWithChildren
   '/_app/admin/partners': typeof AppAdminPartnersRouteWithChildren
   '/_app/admin/places': typeof AppAdminPlacesRouteWithChildren
   '/_app/admin/sections': typeof AppAdminSectionsRouteWithChildren
@@ -382,6 +399,7 @@ export interface FileRoutesById {
   '/_app/merchant/': typeof AppMerchantIndexRoute
   '/_app/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
   '/_app/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
+  '/_app/admin/orders/$orderId': typeof AppAdminOrdersOrderIdRoute
   '/_app/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/_app/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/_app/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
@@ -411,6 +429,7 @@ export interface FileRouteTypes {
     | '/admin/banners'
     | '/admin/more'
     | '/admin/offers'
+    | '/admin/orders'
     | '/admin/partners'
     | '/admin/places'
     | '/admin/sections'
@@ -427,6 +446,7 @@ export interface FileRouteTypes {
     | '/merchant/'
     | '/admin/banners/$bannerId'
     | '/admin/offers/$offerId'
+    | '/admin/orders/$orderId'
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
@@ -451,6 +471,7 @@ export interface FileRouteTypes {
     | '/admin/banners'
     | '/admin/more'
     | '/admin/offers'
+    | '/admin/orders'
     | '/admin/partners'
     | '/admin/places'
     | '/admin/sections'
@@ -467,6 +488,7 @@ export interface FileRouteTypes {
     | '/merchant'
     | '/admin/banners/$bannerId'
     | '/admin/offers/$offerId'
+    | '/admin/orders/$orderId'
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
@@ -495,6 +517,7 @@ export interface FileRouteTypes {
     | '/_app/admin/banners'
     | '/_app/admin/more'
     | '/_app/admin/offers'
+    | '/_app/admin/orders'
     | '/_app/admin/partners'
     | '/_app/admin/places'
     | '/_app/admin/sections'
@@ -511,6 +534,7 @@ export interface FileRouteTypes {
     | '/_app/merchant/'
     | '/_app/admin/banners/$bannerId'
     | '/_app/admin/offers/$offerId'
+    | '/_app/admin/orders/$orderId'
     | '/_app/admin/partners/$partnerId'
     | '/_app/admin/places/$centerId'
     | '/_app/admin/sections/$sectionId'
@@ -642,6 +666,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminOffersRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/orders': {
+      id: '/_app/admin/orders'
+      path: '/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AppAdminOrdersRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/partners': {
       id: '/_app/admin/partners'
       path: '/partners'
@@ -746,6 +777,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/offers/$offerId'
       preLoaderRoute: typeof AppAdminOffersOfferIdRouteImport
       parentRoute: typeof AppAdminOffersRoute
+    }
+    '/_app/admin/orders/$orderId': {
+      id: '/_app/admin/orders/$orderId'
+      path: '/$orderId'
+      fullPath: '/admin/orders/$orderId'
+      preLoaderRoute: typeof AppAdminOrdersOrderIdRouteImport
+      parentRoute: typeof AppAdminOrdersRoute
     }
     '/_app/admin/partners/$partnerId': {
       id: '/_app/admin/partners/$partnerId'
@@ -858,6 +896,18 @@ const AppAdminOffersRouteWithChildren = AppAdminOffersRoute._addFileChildren(
   AppAdminOffersRouteChildren,
 )
 
+interface AppAdminOrdersRouteChildren {
+  AppAdminOrdersOrderIdRoute: typeof AppAdminOrdersOrderIdRoute
+}
+
+const AppAdminOrdersRouteChildren: AppAdminOrdersRouteChildren = {
+  AppAdminOrdersOrderIdRoute: AppAdminOrdersOrderIdRoute,
+}
+
+const AppAdminOrdersRouteWithChildren = AppAdminOrdersRoute._addFileChildren(
+  AppAdminOrdersRouteChildren,
+)
+
 interface AppAdminPartnersRouteChildren {
   AppAdminPartnersPartnerIdRoute: typeof AppAdminPartnersPartnerIdRoute
 }
@@ -908,6 +958,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminBannersRoute: typeof AppAdminBannersRouteWithChildren
   AppAdminMoreRoute: typeof AppAdminMoreRoute
   AppAdminOffersRoute: typeof AppAdminOffersRouteWithChildren
+  AppAdminOrdersRoute: typeof AppAdminOrdersRouteWithChildren
   AppAdminPartnersRoute: typeof AppAdminPartnersRouteWithChildren
   AppAdminPlacesRoute: typeof AppAdminPlacesRouteWithChildren
   AppAdminSectionsRoute: typeof AppAdminSectionsRouteWithChildren
@@ -920,6 +971,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminBannersRoute: AppAdminBannersRouteWithChildren,
   AppAdminMoreRoute: AppAdminMoreRoute,
   AppAdminOffersRoute: AppAdminOffersRouteWithChildren,
+  AppAdminOrdersRoute: AppAdminOrdersRouteWithChildren,
   AppAdminPartnersRoute: AppAdminPartnersRouteWithChildren,
   AppAdminPlacesRoute: AppAdminPlacesRouteWithChildren,
   AppAdminSectionsRoute: AppAdminSectionsRouteWithChildren,

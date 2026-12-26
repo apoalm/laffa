@@ -14,8 +14,6 @@ export type NavItem = {
   /** Other paths that belong to it. */
   also?: readonly string[]
   label: string
-  /** For a phone, if the label is long. */
-  shortLabel?: string
   icon: LucideIcon
   /** A phone has room for four. */
   only?: 'phone' | 'wide'
@@ -25,7 +23,7 @@ export type NavItem = {
   countLabel?: string
 }
 
-function NavLink({ to, also = [], label, shortLabel, icon: Icon, only, count = 0, countLabel }: NavItem) {
+function NavLink({ to, also = [], label, icon: Icon, only, count = 0, countLabel }: NavItem) {
   const locale = useLocale()
   const isAlso = useLocation({ select: ({ pathname }) => also.some((path) => pathname.startsWith(path)) })
   return (
@@ -44,14 +42,7 @@ function NavLink({ to, also = [], label, shortLabel, icon: Icon, only, count = 0
           className="absolute inset-y-3 start-0 hidden w-0.75 rounded-full bg-orange-500 lg:group-aria-[current=page]:block"
         />
         <Icon aria-hidden className="size-6 shrink-0 group-aria-[current=page]:fill-navy-100 lg:size-5 lg:group-aria-[current=page]:fill-none" />
-        {shortLabel ? (
-          <>
-            <span className="lg:hidden">{shortLabel}</span>
-            <span className="max-lg:hidden">{label}</span>
-          </>
-        ) : (
-          label
-        )}
+        {label}
         {count > 0 && (
           <span className="absolute start-1/2 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-white bg-primary px-1 text-caption text-white lg:static lg:ms-auto lg:h-6 lg:min-w-6">
             <span aria-hidden>{formatNumber(count, locale)}</span>

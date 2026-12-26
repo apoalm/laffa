@@ -86,7 +86,8 @@ describe('the list', () => {
     expect(page.path()).toBe('/admin/trades')
     expect(order()).toEqual(['Plumber', 'Painter'])
     const current = within(screen.getByRole('navigation')).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
-    expect(current.map((link) => link.getAttribute('href'))).toEqual(['/admin/sections'])
+    // The second is what a phone shows in the place of the first.
+    expect(current.map((link) => link.getAttribute('href'))).toEqual(['/admin/sections', '/admin/more'])
     expect(button('Add trade')).toBeTruthy()
   })
 

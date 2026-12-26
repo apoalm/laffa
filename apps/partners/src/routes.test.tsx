@@ -80,10 +80,10 @@ const AREAS = [
   ['merchant', 'Orders'],
   ['driver', 'Orders'],
   ['craftsman', 'Craftsman dashboard'],
-  ['admin', 'Registrations'],
+  ['admin', 'Orders'],
 ] as const
 /** Where the start page of a role ends up. */
-const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/partners?tab=waiting', merchant: '/merchant/orders?tab=new', driver: '/driver/orders' }
+const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/orders?tab=help', merchant: '/merchant/orders?tab=new', driver: '/driver/orders' }
 const homeOf = (role: AppRole) => HOMES[role] ?? `/${role}`
 
 beforeAll(() => {
@@ -252,7 +252,7 @@ describe('the status pages', () => {
 })
 
 describe('an account that did not load', () => {
-  it.each(['/', '/merchant/orders?tab=new', '/admin/partners?tab=waiting', '/pending', '/rejected', '/suspended', '/wrong-app'])(
+  it.each(['/', '/merchant/orders?tab=new', '/admin/orders?tab=help', '/pending', '/rejected', '/suspended', '/wrong-app'])(
     'is not taken for a guest on %s',
     async (path) => {
       mocks.getBootstrap.mockResolvedValue(unknown)

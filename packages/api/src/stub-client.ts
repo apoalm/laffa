@@ -34,6 +34,9 @@ export function createStubClient(reply: Reply | ((call: Call) => Reply | Promise
       },
     },
   })
+  // Without a test that wants to hear from it, realtime is a connection that never says a word.
+  const channel = { on: () => channel, subscribe: () => channel }
+  Object.assign(client, { channel: () => channel, removeChannel: async () => 'ok' })
   const session = user && { user: { id: user }, access_token: 'token' }
   client.auth.getSession = (async () => ({ data: { session }, error: null })) as never
   return { client, calls }

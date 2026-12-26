@@ -125,21 +125,21 @@ afterEach(() => {
 })
 
 describe('the dashboard', () => {
-  it('starts with the registrations', async () => {
-    const page = await open('/')
+  it('says how many wait', async () => {
+    const page = await open('/admin/partners')
     await heading('Registrations', 1)
     expect(page.path()).toBe('/admin/partners')
     const nav = screen.getByRole('navigation', { name: 'Admin dashboard' })
     const current = within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
     expect(current.map((link) => link.textContent)).toEqual([expect.stringContaining('Registrations')])
-    expect(within(nav).getByText('3 waiting')).toBeTruthy()
+    expect(await within(nav).findByText('3 waiting')).toBeTruthy()
     expect(screen.getByText('Hoda').tagName).toBe('BDI')
   })
 
   it('leads to every page', async () => {
     const page = await open('/admin')
-    await heading('Registrations', 1)
-    for (const [name, path] of [['Places', '/admin/places'], ['Banners', '/admin/banners'], ['Settings', '/admin/settings'], ['More', '/admin/more']] as const) {
+    await heading('Orders', 1)
+    for (const [name, path] of [['Places', '/admin/places'], ['Sections and trades', '/admin/sections'], ['Banners', '/admin/banners'], ['Settings', '/admin/settings'], ['More', '/admin/more']] as const) {
       await userEvent.click(within(screen.getByRole('navigation')).getByRole('link', { name }))
       await heading(name, 1)
       expect(page.path()).toBe(path)
@@ -151,7 +151,7 @@ describe('the dashboard', () => {
     await open('/admin/more')
     await heading('More', 1)
     const main = within(screen.getByRole('main'))
-    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/offers', '/admin/banners', '/admin/settings'])
+    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/sections', '/admin/offers', '/admin/banners', '/admin/settings'])
     expect(main.getByRole('button', { name: 'العربية' })).toBeTruthy()
     expect(main.getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })
@@ -268,9 +268,11 @@ describe('one registration', () => {
     expect(screen.queryByText(/Customers see it after approval/)).toBeNull()
     cleanup()
     server.freeMonths = 0
+    const reads = () => calls.filter((call) => call.path === 'platform_settings').length
+    const before = reads()
     await open('/admin/partners/p-1')
     await heading('Mohamed', 2)
-    await waitFor(() => expect(calls.filter((call) => call.path === 'platform_settings')).toHaveLength(2))
+    await waitFor(() => expect(reads()).toBeGreaterThan(before))
     expect(facts()).not.toHaveProperty('If you approve, free until')
   })
 

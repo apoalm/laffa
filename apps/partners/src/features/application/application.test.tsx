@@ -120,7 +120,8 @@ describe('which page a partner gets', () => {
   it('is the form until something was sent', async () => {
     await open('driver')
     await heading('Your work details')
-    expect(screen.getByRole('button', { name: 'Send for review' })).toBeTruthy()
+    // The title is there before the form.
+    expect(await screen.findByRole('button', { name: 'Send for review' })).toBeTruthy()
   })
 
   it('is the waiting page afterwards', async () => {
@@ -149,7 +150,7 @@ describe('which page a partner gets', () => {
     server.application = [{ ...REJECTED, store_name: 'مشويات', store_phone: '0882345678', store_address: 'شارع الجيش', section_id: 1, zone_id: 12 }]
     await open('merchant', 'rejected')
     await heading('Your store details')
-    expect(screen.getByText('The ID card photo isn’t clear.')).toBeTruthy()
+    expect(await screen.findByText('The ID card photo isn’t clear.')).toBeTruthy()
     expect(screen.getByLabelText<HTMLInputElement>('Store name').value).toBe('مشويات')
     expect(screen.getByText('El Mahatta')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Send again' })).toBeTruthy()
