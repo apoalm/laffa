@@ -1,7 +1,7 @@
 -- an admin steps in when an order is stuck.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(60);
 
 -- 1 is a customer, 2 an admin, 3 owns store 3 (a restaurant), 4 store 4 (a supermarket).
 -- 5 and 6 are drivers, 7 is a driver of another center, 8 a suspended driver, 9 a suspended admin.
@@ -83,8 +83,17 @@ create function pg_temp.assign(n integer, driver integer, was_with integer defau
   select public.assign_order(pg_temp.order_id(n), pg_temp.person(driver), case when was_with is not null then pg_temp.person(was_with) end) $$;
 create function pg_temp.release(n integer, driver integer) returns void language sql as $$
   select public.release_order(pg_temp.order_id(n), pg_temp.person(driver)) $$;
-create function pg_temp.cancel(n integer, reason text default 'مفيش مندوب متاح') returns void language sql as $$
-  select public.admin_cancel_order(pg_temp.order_id(n), reason) $$;
+-- the admin saw the order as it is, or as the test says.
+create function pg_temp.cancel(n integer, reason text default 'مفيش مندوب متاح', saw public.order_status default null, saw_driver integer default null)
+returns void language sql as $$
+  select public.admin_cancel_order(
+    pg_temp.order_id(n), reason,
+    coalesce(saw, (select o.status from public.orders as o where o.id = pg_temp.order_id(n))),
+    case
+      when saw is null then (select o.driver_id from public.orders as o where o.id = pg_temp.order_id(n))
+      when saw_driver is not null then pg_temp.person(saw_driver)
+    end
+  ) $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 -- how many orders and contacts of an order somebody reads.
 create function pg_temp.reads(who integer, n integer) returns text language plpgsql as $$
@@ -96,6 +105,17 @@ begin
   perform set_config('role', 'authenticated', true);
   select format('orders %s, contacts %s', (select count(*) from public.orders where id = target), (select count(*) from public.order_contacts where order_id = target))
   into answer;
+  perform set_config('role', 'postgres', true);
+  return answer;
+end;
+$$;
+create function pg_temp.reads_reason(who integer, n integer) returns bigint language plpgsql as $$
+declare
+  answer bigint;
+begin
+  perform pg_temp.sign_in(who);
+  perform set_config('role', 'authenticated', true);
+  select count(*) into answer from public.order_cancel_reasons where order_id = pg_temp.order_id(n);
   perform set_config('role', 'postgres', true);
   return answer;
 end;
@@ -154,6 +174,7 @@ select is(
   (select ready_at from public.order_offers where order_id = pg_temp.order_id(2)), now() - interval '20 minutes',
   'it is offered again, and the time of the store does not start again'
 );
+select is((select created_at from public.order_offers where order_id = pg_temp.order_id(2)), now(), 'the time of the drivers does');
 select lives_ok('select pg_temp.release(2, 5)', 'pressing again is no error');
 select throws_ok('select pg_temp.release(6, 5)', 'P0001', 'order_changed', 'not after the store was paid');
 select throws_ok('select pg_temp.release(1, 5)', 'P0001', 'order_changed', 'nor before the store accepts');
@@ -166,26 +187,40 @@ select throws_ok('select pg_temp.cancel(1, null)', 'P0001', 'reason_invalid', 'n
 select throws_ok($$select pg_temp.cancel(1, repeat('ا', 301))$$, 'P0001', 'reason_invalid', 'a reason that is too long');
 select lives_ok($$select pg_temp.cancel(1, '  المحل مبيردش ')$$, 'before the store answers');
 select results_eq(
-  'select status::text, status_reason from public.orders where id = pg_temp.order_id(1)',
+  'select o.status::text, r.reason from public.orders as o join public.order_cancel_reasons as r on r.order_id = o.id where o.id = pg_temp.order_id(1)',
   $$values ('cancelled'::text, 'المحل مبيردش'::text)$$, 'the reason is stored without the spaces'
 );
 select lives_ok($$select pg_temp.cancel(1, 'المحل مبيردش')$$, 'pressing again is no error');
 select throws_ok('select pg_temp.cancel(1)', 'P0001', 'order_changed', 'the reason does not change');
+select throws_ok($$select pg_temp.cancel(4, 'المحل مبيردش', 'pending')$$, 'P0001', 'order_changed', 'the store accepted while the admin was still writing');
 select lives_ok('select pg_temp.cancel(4)', 'while it waits for a driver');
 select is_empty('select 1 from public.order_offers where order_id = pg_temp.order_id(4)', 'nobody is offered it any more');
 reset role;
 select pg_temp.hand_over(7, 5);
 set local role authenticated;
+select throws_ok($$select pg_temp.cancel(7, 'مفيش مندوب متاح', 'accepted')$$, 'P0001', 'order_changed', 'a driver took it in the meantime');
+select throws_ok($$select pg_temp.cancel(7, 'مفيش مندوب متاح', 'driver_assigned', 6)$$, 'P0001', 'order_changed', 'or another one than the admin knows');
+select is((select status::text from public.orders where id = pg_temp.order_id(7)), 'driver_assigned', 'and keeps it');
 select lives_ok('select pg_temp.cancel(7)', 'and while the driver is on the way to the store');
 select throws_ok('select pg_temp.cancel(6)', 'P0001', 'order_changed', 'not after the driver paid');
 select throws_ok('select pg_temp.cancel(9)', 'P0001', 'order_changed', 'the customer was faster');
 select throws_ok('select pg_temp.cancel(99)', 'P0001', 'order_not_found', 'an order that does not exist');
 reset role;
 select is(pg_temp.reads(5, 7), 'orders 1, contacts 0', 'the driver sees that it is cancelled, and no phone or address');
+-- the customer and the driver read the order and its history, and the reason may be about one of them.
 select results_eq(
-  'select actor_id, reason from public.order_status_history where order_id = pg_temp.order_id(7) order by id desc limit 1',
-  $$values (pg_temp.person(2), 'مفيش مندوب متاح'::text)$$, 'the history says who and why'
+  'select o.status_reason, h.actor_id, h.reason from public.orders as o join public.order_status_history as h on h.order_id = o.id where o.id = pg_temp.order_id(7) order by h.id desc limit 1',
+  $$values (null::text, pg_temp.person(2), null::text)$$, 'the history says who, and not why'
 );
+select is(pg_temp.reads_reason(3, 7), 1::bigint, 'the store reads why');
+select is(pg_temp.reads_reason(2, 7), 1::bigint, 'and an admin');
+select is(pg_temp.reads_reason(1, 7), 0::bigint, 'the customer does not');
+select is(pg_temp.reads_reason(5, 7), 0::bigint, 'nor the driver');
+select is(pg_temp.reads_reason(4, 7), 0::bigint, 'nor another store');
+set local role authenticated;
+select pg_temp.sign_in(2);
+select throws_ok($$insert into public.order_cancel_reasons (order_id, reason) values (pg_temp.order_id(8), 'لأ')$$, '42501', null, 'nobody writes a reason past the function');
+reset role;
 
 -- who
 
@@ -215,7 +250,7 @@ select is(pg_temp.try_all(9), array['not_allowed', 'not_allowed', 'not_allowed']
 set local role anon;
 select throws_ok('select pg_temp.assign(8, 6)', '42501', null, 'guests assign nothing');
 select throws_ok('select pg_temp.release(3, 6)', '42501', null, 'nor take back');
-select throws_ok('select pg_temp.cancel(8)', '42501', null, 'nor cancel');
+select throws_ok($$select public.admin_cancel_order(pg_temp.order_id(8), 'سبب', 'accepted')$$, '42501', null, 'nor cancel');
 reset role;
 
 select * from finish();
