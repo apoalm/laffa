@@ -3,7 +3,7 @@ import type { z } from 'zod'
 
 import {
   afterSettingsSchema, bannerSchema, centerLimitsSchema, couponSchema, generalSettingsSchema, limitsSettingsSchema,
-  moneySettingsSchema, namesSchema, rejectionSchema, sectionSchema, termsSchema, tradeSchema, zoneSchema,
+  moneySettingsSchema, namesSchema, rejectionSchema, rewardRuleSchema, sectionSchema, termsSchema, tradeSchema, zoneSchema,
 } from './admin'
 
 function errors(schema: z.ZodType, values: object) {
@@ -50,6 +50,33 @@ describe('sections and trades', () => {
       color: 'choice_required', icon: 'choice_required',
     })
     expect(errors(tradeSchema, { nameAr: 'أ', nameEn: 'a', isActive: true })).toEqual({ icon: 'choice_required' })
+  })
+})
+
+describe('rewardRuleSchema', () => {
+  const rule = { kind: 'monthly_orders', count: '10', reward: '100', min: '120', limit: '', from: '2026-12-01', to: '', isActive: true }
+
+  it('gives what the database stores', () => {
+    expect(rewardRuleSchema.parse(rule)).toEqual({
+      kind: 'monthly_orders', orders_count: 10, reward_cents: 10_000, min_order_cents: 12_000, monthly_limit: null,
+      starts_at: '2026-11-30T22:00:00.000Z', ends_at: null, is_active: true,
+    })
+    expect(rewardRuleSchema.parse({ ...rule, min: '0', to: '2026-12-31' })).toMatchObject({ min_order_cents: 0, ends_at: '2026-12-31T22:00:00.000Z' })
+  })
+
+  it('counts the first order of a friend, up to a limit that only friends have', () => {
+    const referral = { ...rule, kind: 'referral', count: 'x', limit: '10' }
+    expect(rewardRuleSchema.parse(referral)).toMatchObject({ kind: 'referral', orders_count: 1, monthly_limit: 10 })
+    expect(rewardRuleSchema.parse({ ...referral, limit: '' })).toMatchObject({ monthly_limit: null })
+    expect(rewardRuleSchema.parse({ ...rule, limit: 'x' })).toMatchObject({ monthly_limit: null })
+  })
+
+  it('says what is wrong', () => {
+    expect(errors(rewardRuleSchema, { ...rule, count: '0', reward: '0', min: '', from: '', to: 'x' })).toEqual({
+      count: 'number_invalid', reward: 'price_invalid', min: 'price_invalid', from: 'date_invalid', to: 'date_invalid',
+    })
+    expect(errors(rewardRuleSchema, { ...rule, kind: 'referral', limit: '0' })).toEqual({ limit: 'number_invalid' })
+    expect(errors(rewardRuleSchema, { ...rule, to: '2026-11-30' })).toEqual({ to: 'date_order_invalid' })
   })
 })
 

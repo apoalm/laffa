@@ -4,6 +4,7 @@ import { couponCodeOf } from '../coupons'
 import { cairoDayEnd, cairoDayStart } from '../dates'
 import type { AppErrorCode } from '../errors'
 import { ICON_NAMES } from '../icons'
+import { REWARD_KINDS } from '../rewards'
 import type { PartnerRole } from './application'
 import { code, count, id, optional, percent, price, servicePhone, text } from './fields'
 
@@ -46,6 +47,28 @@ export const tradeSchema = namesSchema.extend({ icon, isActive: z.boolean() })
 const line = () => z.string().trim().max(80, code('text_required')).default('')
 const day = z.string().default('')
 const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
+
+/** For a form whose fields depend on a choice in it. It says everything that is wrong at once. */
+function fieldsOf<Values extends { from: string; to: string }>(values: Values, ctx: z.RefinementCtx) {
+  const refuse = (path: keyof Values & string, message: AppErrorCode) => ctx.addIssue({ code: 'custom', path: [path], message })
+  /** The value, or null after saying what is wrong with it. */
+  function read<T>(path: keyof Values & string, schema: z.ZodType<T>, error: AppErrorCode): T | null {
+    const result = schema.safeParse(values[path])
+    if (result.success) return result.data
+    refuse(path, error)
+    return null
+  }
+  /** From a day on, and until the end of another one if there is one. */
+  function readDays() {
+    const { from, to } = values
+    if (!isDay(from)) refuse('from', 'date_invalid')
+    if (to && !isDay(to)) refuse('to', 'date_invalid')
+    else if (to && isDay(from) && to < from) refuse('to', 'date_order_invalid')
+    else if (isDay(from)) return { starts_at: cairoDayStart(from), ends_at: to ? cairoDayEnd(to) : null }
+    return null
+  }
+  return { refuse, read, readDays }
+}
 
 export const bannerSchema = z
   .object({
@@ -124,14 +147,7 @@ export const couponSchema = z
     isActive: z.boolean(),
   })
   .transform((coupon, ctx) => {
-    const refuse = (path: keyof typeof coupon, message: AppErrorCode) => ctx.addIssue({ code: 'custom', path: [path], message })
-    /** The value, or null after saying what is wrong with it. */
-    const read = <T>(path: keyof typeof coupon, schema: z.ZodType<T>, error: AppErrorCode): T | null => {
-      const result = schema.safeParse(coupon[path])
-      if (result.success) return result.data
-      refuse(path, error)
-      return null
-    }
+    const { refuse, read, readDays } = fieldsOf(coupon, ctx)
     const isPercent = coupon.kind === 'percent'
     const couponCode = couponCodeOf(coupon.code)
     if (couponCode === null) refuse('code', 'coupon_code_invalid')
@@ -142,10 +158,8 @@ export const couponSchema = z
     const min = read('min', optional(price()), 'price_invalid')
     const maxUses = read('maxUses', optional(count()), 'number_invalid')
     const perCustomer = read('perCustomer', count(), 'number_invalid')
-    if (!isDay(coupon.from)) refuse('from', 'date_invalid')
-    if (coupon.to && !isDay(coupon.to)) refuse('to', 'date_invalid')
-    else if (coupon.to && isDay(coupon.from) && coupon.to < coupon.from) refuse('to', 'date_order_invalid')
-    if (ctx.issues.length > 0 || couponCode === null || perCustomer === null) return z.NEVER
+    const days = readDays()
+    if (!days || ctx.issues.length > 0 || couponCode === null || perCustomer === null) return z.NEVER
 
     return {
       code: couponCode,
@@ -156,12 +170,40 @@ export const couponSchema = z
       min_order_cents: min ?? 0,
       center_id: coupon.centerId,
       section_id: coupon.sectionId,
-      starts_at: cairoDayStart(coupon.from),
-      ends_at: coupon.to ? cairoDayEnd(coupon.to) : null,
+      ...days,
       max_uses: maxUses,
       max_uses_per_customer: perCustomer,
       first_order_only: coupon.isFirstOnly,
       is_active: coupon.isActive,
+    }
+  })
+
+// Rewards
+
+export const rewardRuleSchema = z
+  .object({
+    kind: z.enum(REWARD_KINDS, code('choice_required')),
+    count: z.string().default(''),
+    reward: z.string().default(''),
+    min: z.string().default(''),
+    limit: z.string().default(''),
+    from: day,
+    to: day,
+    isActive: z.boolean(),
+  })
+  .transform((rule, ctx) => {
+    const { read, readDays } = fieldsOf(rule, ctx)
+    const isReferral = rule.kind === 'referral'
+    // A friend counts with their first order, and only friends have a limit.
+    const orders = isReferral ? 1 : read('count', count(), 'number_invalid')
+    const limit = isReferral ? read('limit', optional(count()), 'number_invalid') : null
+    const reward = read('reward', price(1), 'price_invalid')
+    const min = read('min', price(), 'price_invalid')
+    const days = readDays()
+    if (!days || orders === null || reward === null || min === null || ctx.issues.length > 0) return z.NEVER
+
+    return {
+      kind: rule.kind, orders_count: orders, reward_cents: reward, min_order_cents: min, monthly_limit: limit, ...days, is_active: rule.isActive,
     }
   })
 

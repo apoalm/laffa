@@ -296,6 +296,7 @@
 | `min` | بيتحسب الطلب من {{min}} وطالع. | Orders from {{min}} count. |
 | `invite` | ادعي حد | Invite someone |
 | `inviteHint` | لما يسجّل بكودك ويستلم أول طلب من {{min}} وطالع. | When they sign up with your code and get a first order of {{min}} or more. |
+| `inviteHintAny` | لما يسجّل بكودك ويستلم أول طلب. | When they sign up with your code and get their first order. |
 
 ### الأدمن (`admin.rewards`، و`admin.nav.rewards` = المكافآت / Rewards)
 

@@ -449,5 +449,26 @@
   "wallet": {
     "hint": "استخدمه من السلة في أي طلب من المحلات. مش بيتسحب كاش، ومش لطلبات الصنايعية.",
     "emptyHint": "المكافآت والفلوس اللي بترجعلك هتظهر هنا."
+  },
+  "rewards": {
+    "title": "مكافآتك",
+    "monthly_zero": "كمّل {{count}} طلب في {{month}}",
+    "monthly_one": "كمّل طلب واحد في {{month}}",
+    "monthly_two": "كمّل طلبين في {{month}}",
+    "monthly_few": "كمّل {{count}} طلبات في {{month}}",
+    "monthly_many": "كمّل {{count}} طلب في {{month}}",
+    "monthly_other": "كمّل {{count}} طلب في {{month}}",
+    "lifetime_zero": "كل {{count}} طلب على لفه",
+    "lifetime_one": "كل طلب على لفه",
+    "lifetime_two": "كل طلبين على لفه",
+    "lifetime_few": "كل {{count}} طلبات على لفه",
+    "lifetime_many": "كل {{count}} طلب على لفه",
+    "lifetime_other": "كل {{count}} طلب على لفه",
+    "progress": "كمّلت {{done}}، فاضل {{left}}.",
+    "reached": "خدتها الشهر ده. بتبدأ من الأول الشهر الجاي.",
+    "min": "بيتحسب الطلب من {{min}} وطالع.",
+    "invite": "ادعي حد",
+    "inviteHint": "لما يسجّل بكودك ويستلم أول طلب من {{min}} وطالع.",
+    "inviteHintAny": "لما يسجّل بكودك ويستلم أول طلب."
   }
 }

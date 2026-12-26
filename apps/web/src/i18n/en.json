@@ -397,5 +397,18 @@
   "wallet": {
     "hint": "Use it in the cart for any store order. It can’t be cashed out or used for home services.",
     "emptyHint": "Rewards and refunds show up here."
+  },
+  "rewards": {
+    "title": "Your rewards",
+    "monthly_one": "Complete {{count}} order in {{month}}",
+    "monthly_other": "Complete {{count}} orders in {{month}}",
+    "lifetime_one": "Every order on Laffa",
+    "lifetime_other": "Every {{count}} orders on Laffa",
+    "progress": "{{done}} done, {{left}} to go.",
+    "reached": "You got it this month. It starts over next month.",
+    "min": "Orders from {{min}} count.",
+    "invite": "Invite someone",
+    "inviteHint": "When they sign up with your code and get a first order of {{min}} or more.",
+    "inviteHintAny": "When they sign up with your code and get their first order."
   }
 }
