@@ -15,10 +15,11 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { Bike, Check, Undo2 } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Detail, Facts } from '../../dashboard/detail'
+import { OfflineNotice } from '../../dashboard/offline-notice'
 import { useChange } from '../../dashboard/use-change'
 import { AddressLines } from '../../orders/address-lines'
 import { Box } from '../../orders/box'
@@ -119,11 +120,12 @@ function ActionButton({ action, onPress }: { action: Action; onPress(): void }) 
 type Step =
   | { action: 'assign'; driver: CenterDriver; fromDriverId: string | null }
   | { action: 'release'; fromDriverId: string }
-  | { action: 'cancel'; reason: string }
+  | { action: 'cancel'; reason: string; from: Asked }
   | { action: 'deliver' }
   | { action: 'fail'; failure: Failure }
 
-function OrderPanel({ order, onClose }: { order: AdminOrder; onClose(): void }) {
+/** `isOffline` says that the order could not be read the last time. */
+function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOffline: boolean; onClose(): void }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const isWide = useIsWide()
@@ -131,7 +133,7 @@ function OrderPanel({ order, onClose }: { order: AdminOrder; onClose(): void }) 
   const alert = useAlertOf()?.(order)
   const [asked, setAsked] = useState<Asked | null>(null)
   const actions = ACTIONS[order.status] ?? []
-  const asking = isStillAsked(asked, order) ? asked : null
+  const asking = asked && isStillAsked(asked, order) ? asked : null
   const price = (cents: number) => formatPrice(cents, locale)
 
   const step = useChange(
@@ -143,14 +145,15 @@ function OrderPanel({ order, onClose }: { order: AdminOrder; onClose(): void }) 
         case 'release':
           return releaseOrder(client, order.id, next.fromDriverId)
         case 'cancel':
-          return adminCancelOrder(client, order.id, next.reason)
+          return adminCancelOrder(client, { orderId: order.id, reason: next.reason, fromStatus: next.from.status, fromDriverId: next.from.driverId })
         case 'deliver':
           return markDelivered(client, order.id)
         case 'fail':
           return markFailed(client, order.id, next.failure)
       }
     },
-    { quiet: true },
+    // Said here and not with the answer, which would never come if the admin leaves the page before.
+    { onDone: (done) => toast.success(doneText(done)) },
   )
   const doneText = (done: Step) => {
     if (done.action === 'assign') return t('admin.orders.assigned', { driver: `\u2068${done.driver.name}\u2069` })
@@ -159,19 +162,22 @@ function OrderPanel({ order, onClose }: { order: AdminOrder; onClose(): void }) 
   }
   const send = (next: Step) =>
     step.mutate(next, {
-      onSuccess() {
-        setAsked(null)
-        toast.success(doneText(next))
-      },
+      onSuccess: () => setAsked(null),
       onError(error) {
         const code = error instanceof AppError ? error.code : 'unknown'
-        toast.error(t(`errors.${code}`))
         // The same question can be answered again, with another driver or when the connection is back.
         if (code !== 'network' && code !== 'driver_not_available') setAsked(null)
       },
     })
   const close = () => setAsked(null)
   const pending = step.isPending
+  // Somebody else was faster: a driver, the store or another admin. What the admin does themselves is no surprise.
+  const isOutdated = asked !== null && !asking && !pending
+  useEffect(() => {
+    if (!isOutdated) return
+    toast.error(t('errors.order_changed'))
+    setAsked(null)
+  }, [isOutdated, t])
 
   const people = <People order={order} />
   const history = <OrderHistory order={order} />
@@ -207,13 +213,15 @@ function OrderPanel({ order, onClose }: { order: AdminOrder; onClose(): void }) 
         actions.length > 0 && (
           <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
             {actions.map((action) => (
-              <ActionButton key={action} action={action} onPress={() => setAsked({ action, driverId: order.driver?.id ?? null })} />
+              <ActionButton key={action} action={action} onPress={() => setAsked({ action, status: order.status, driverId: order.driver?.id ?? null })} />
             ))}
           </div>
         )
       }
       onClose={onClose}
     >
+      {/* A wide screen says it above the list. */}
+      {isOffline && !isWide && <OfflineNotice />}
       {alert && (
         <Notice tone="warning">
           {t(`admin.orders.${alert.kind}`, { count: alert.minutes })}. {t(`admin.orders.${alert.kind}Hint`)}
@@ -244,7 +252,7 @@ function OrderPanel({ order, onClose }: { order: AdminOrder; onClose(): void }) 
         />
       )}
       {asking?.action === 'cancel' && (
-        <CancelSheet order={order} pending={pending} onAnswer={(reason) => send({ action: 'cancel', reason })} onClose={close} />
+        <CancelSheet order={order} pending={pending} onAnswer={(reason) => send({ action: 'cancel', reason, from: asking })} onClose={close} />
       )}
       {asking?.action === 'fail' && <FailSheet pending={pending} onAnswer={(failure) => send({ action: 'fail', failure })} onClose={close} />}
       <ConfirmSheet
@@ -274,7 +282,7 @@ function OrderPanel({ order, onClose }: { order: AdminOrder; onClose(): void }) 
 /** The order that is open in the list. */
 export function AdminOrderDetail({ id, onClose }: { id: string; onClose(): void }) {
   const { data: order, error, isFetching, refetch } = useQuery(adminOrderQuery(useSupabase(), id))
-  if (order) return <OrderPanel order={order} onClose={onClose} />
+  if (order) return <OrderPanel order={order} isOffline={error !== null} onClose={onClose} />
   return (
     <Detail onClose={onClose}>
       {error ? <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} /> : <Loading />}

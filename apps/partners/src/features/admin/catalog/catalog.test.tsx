@@ -91,6 +91,14 @@ describe('the list', () => {
     expect(button('Add trade')).toBeTruthy()
   })
 
+  it('leads back to More on a phone', async () => {
+    screenSize.isWide = false
+    const page = await openPage('/admin/sections')
+    await findRow('Restaurants')
+    await userEvent.click(button('Back')!)
+    await waitFor(() => expect(page.path()).toBe('/admin/more'))
+  })
+
   it('says so when it does not load, and tries again', async () => {
     isDown = true
     await openPage('/admin/sections')

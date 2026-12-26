@@ -29,7 +29,7 @@ export function order(n: number, status: string, more: Row = {}): Row {
     zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: ago(1), center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' },
     offer: status === 'accepted' ? { created_at: ago(1) } : null, driver_id: null, driver_name: null, driver_phone: null, ...(hasDriver && withDriver('d-1')),
     store_phone: '0880000001', store_address: 'شارع الجيش', note: null, failure: status === 'failed' ? 'absent' : null, is_returnable: false, prep_minutes: 20,
-    items_total_cents: 25_200, delivery_fee_cents: 1500, payment: { cash_due_cents: 26_700 },
+    cancel_reason: null, items_total_cents: 25_200, delivery_fee_cents: 1500, payment: { cash_due_cents: 26_700 },
     contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3' },
     items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [], line_total_cents: 25_200, position: 1 }], history, ...more,
   }
@@ -51,6 +51,8 @@ export function createOffice() {
     answer: null as ((path: string) => Reply | undefined) | null,
     /** Reads that fail, by path. */
     broken: [] as string[],
+    /** Holds back the answers to writes, until a test lets them go. */
+    hold: null as Promise<void> | null,
   }
 
   function read(path: string, query: Record<string, string>): Reply {
@@ -79,19 +81,21 @@ export function createOffice() {
       if (path === 'rpc/assign_order') to('driver_assigned', withDriver(String(body.p_driver_id)))
     }
     if (path === 'rpc/admin_cancel_order') {
+      if (target.status !== body.p_from_status || target.driver_id !== (body.p_from_driver_id ?? null)) return refuse('order_changed')
       if (target.status === 'picked_up' || !OPEN.includes(String(target.status))) return refuse('order_changed')
-      to('cancelled', { driver_phone: null }, { reason: body.p_reason })
+      to('cancelled', { driver_phone: null, cancel_reason: { reason: body.p_reason } })
     }
     if (path === 'rpc/mark_delivered') to('delivered', { driver_phone: null })
     if (path === 'rpc/mark_failed') to('failed', { driver_phone: null, failure: body.p_failure })
     return { status: 204 }
   }
 
-  const stub = createStubClient(({ method, path, query, body }) => {
+  const stub = createStubClient(async ({ method, path, query, body }) => {
     if (path === 'partner_applications') return { headers: { 'content-range': '*/0' } }
     if (db.broken.includes(path)) return { status: 400, body: { code: 'XX000', message: 'broken' } }
     if (method === 'HEAD') return { headers: { 'content-range': `*/${db.failedBefore}` } }
     if (method === 'GET') return read(path, query)
+    await db.hold
     return db.answer?.(path) ?? write(path, body as Row)
   })
   /** Calls the listeners of realtime, as when any order comes or changes. */
@@ -105,6 +109,7 @@ export function createOffice() {
     db,
     client: stub.client,
     change: () => listeners.forEach((listener) => listener()),
+    reads: (path: string) => stub.calls.filter((call) => call.method === 'GET' && call.path === path).length,
     writes: () => stub.calls.filter(({ method, path }) => method === 'POST' && path.startsWith('rpc/')).map(({ path, body }) => ({ path, body })),
   }
 }

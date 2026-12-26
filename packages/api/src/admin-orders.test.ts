@@ -25,7 +25,7 @@ const step = (id: number, from_status: string | null, to_status: string, more: o
 })
 const full = (more: object = {}) => row({
   customer_id: 'c-1', driver_id: null, store_phone: '0880000001', store_address: 'شارع الجيش', driver_name: null, driver_phone: null, note: 'رنّ عليا', failure: null,
-  is_returnable: false, status_reason: null, prep_minutes: 20, items_total_cents: 25_200, delivery_fee_cents: 1500, payment: { cash_due_cents: 26_700 },
+  is_returnable: false, cancel_reason: null, prep_minutes: 20, items_total_cents: 25_200, delivery_fee_cents: 1500, payment: { cash_due_cents: 26_700 },
   contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3' },
   items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [], line_total_cents: 25_200, position: 1 }],
   history: [step(2, 'pending', 'accepted', { actor_id: 'm-1' }), step(1, null, 'pending', { actor_id: 'c-1' })],
@@ -42,6 +42,15 @@ describe('the orders of every store', () => {
     expect(calls[0]).toMatchObject({
       path: 'orders', query: { status: 'in.(pending,accepted,driver_assigned,picked_up)', order: 'created_at.asc,id.asc' },
     })
+  })
+
+  it('asks about an open order again, and not about one that is over', () => {
+    const every = (status: string) => {
+      const { refetchInterval } = adminOrderQuery(createStubClient().client, ID)
+      return typeof refetchInterval === 'function' && refetchInterval({ state: { data: { status } } } as never)
+    }
+    expect(['pending', 'accepted', 'driver_assigned', 'picked_up'].map(every)).toEqual([15_000, 15_000, 15_000, 15_000])
+    expect(['delivered', 'rejected', 'cancelled', 'failed'].map(every)).toEqual([false, false, false, false])
   })
 
   it('asks again by itself', () => {
@@ -77,10 +86,10 @@ describe('one order', () => {
     })
   })
 
-  it('counts what the customer did not take before, without this one', async () => {
+  it('counts what the customer did not take before this one', async () => {
     const { client, calls } = stubOrder(full(), 3)
     await expect(read(adminOrderQuery(client, ID))).resolves.toMatchObject({ failedBefore: 3 })
-    expect(calls.find(({ method }) => method === 'HEAD')?.query).toMatchObject({ customer_id: 'eq.c-1', status: 'eq.failed', id: `neq.${ID}` })
+    expect(calls.find(({ method }) => method === 'HEAD')?.query).toMatchObject({ customer_id: 'eq.c-1', status: 'eq.failed', created_at: 'lt.2026-12-24T10:00:00Z' })
   })
 
   it('says that there is no such order, also for a link that was cut short', async () => {
@@ -120,7 +129,7 @@ describe('one order', () => {
 
   it('knows who called it off, and why', async () => {
     expect(await events([step(1, 'pending', 'cancelled', { actor_id: 'c-1' })])).toMatchObject([{ kind: 'cancelledByCustomer', reason: null }])
-    expect(await events([step(1, 'pending', 'cancelled', { actor_id: 'admin', reason: 'المحل مبيردش' })])).toMatchObject([
+    expect(await events([step(1, 'pending', 'cancelled', { actor_id: 'admin' })], { cancel_reason: { reason: 'المحل مبيردش' } })).toMatchObject([
       { kind: 'cancelledByLaffa', reason: 'المحل مبيردش' },
     ])
     expect(await events([step(1, 'pending', 'rejected', { actor_id: 'm-1', reason: 'المحل بيقفل' })])).toMatchObject([{ kind: 'rejected', reason: 'المحل بيقفل' }])
@@ -155,12 +164,12 @@ it('steps in through the database, with the driver whom the admin saw', async ()
   await assignOrder(client, { orderId: 'o', driverId: 'd-2', fromDriverId: 'd-1' })
   await assignOrder(client, { orderId: 'o', driverId: 'd-2', fromDriverId: null })
   await releaseOrder(client, 'o', 'd-1')
-  await adminCancelOrder(client, 'o', 'المحل مبيردش')
+  await adminCancelOrder(client, { orderId: 'o', reason: 'المحل مبيردش', fromStatus: 'pending', fromDriverId: null })
   expect(calls.map(({ path, body }) => [path, body])).toEqual([
     ['rpc/assign_order', { p_order_id: 'o', p_driver_id: 'd-2', p_from_driver_id: 'd-1' }],
     ['rpc/assign_order', { p_order_id: 'o', p_driver_id: 'd-2' }],
     ['rpc/release_order', { p_order_id: 'o', p_from_driver_id: 'd-1' }],
-    ['rpc/admin_cancel_order', { p_order_id: 'o', p_reason: 'المحل مبيردش' }],
+    ['rpc/admin_cancel_order', { p_order_id: 'o', p_reason: 'المحل مبيردش', p_from_status: 'pending' }],
   ])
 })
 

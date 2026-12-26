@@ -236,9 +236,10 @@ export const layoutProblems = (page: Page) =>
     const found: string[] = []
     if (scrollWidth > clientWidth) found.push(`the page is ${scrollWidth - clientWidth}px wider than the screen`)
     if (clientWidth >= 1024 && scrollHeight > innerHeight) found.push(`the whole page scrolls by ${scrollHeight - innerHeight}px`)
-    for (const part of document.querySelectorAll<HTMLElement>('main button, main a, main dd, [role=dialog] button')) {
+    for (const part of document.querySelectorAll<HTMLElement>('main button, main a, main dd, [role=dialog] button, [role=dialog] a')) {
       const box = part.getBoundingClientRect()
-      if (box.width < 2 || part.closest('[aria-hidden=true]') || part.closest('[role=radiogroup]')) continue
+      // Chips may scroll sideways.
+      if (box.width < 2 || part.closest('[aria-hidden=true]') || part.matches('[role=radio]')) continue
       if (box.left < -1 || box.right > clientWidth + 1) found.push(`outside: ${part.getAttribute('aria-label') ?? part.textContent}`)
     }
     return found

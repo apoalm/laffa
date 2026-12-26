@@ -59,8 +59,13 @@ for (const [device, viewport, phones] of [
     await expect(one.getByText(given, { exact: true })).toBeVisible()
     await expect(page.getByText(texts.toStore, { exact: true })).toBeVisible()
 
+    // Whom the admin calls is whom they mean.
     await press(page, texts.move)
-    await assignTo(page, second)
+    const choices = page.getByRole('dialog')
+    await choices.getByRole('link', { name: fill(texts.callFor, { name: second }), exact: true }).click()
+    await expect(choices.getByRole('radio', { name: second, exact: true })).toBeChecked()
+    await press(page, texts.assignConfirm)
+    await expect(choices).toHaveCount(0)
     await expect(two.getByText(given, { exact: true })).toBeVisible({ timeout: 20_000 })
     // Realtime cannot tell the first one, who may not read it any more. Their page asks by itself.
     await expect(one.getByText(fill(driver.orders.goneToast, { number: `#${number}` }), { exact: true })).toBeVisible({ timeout: 25_000 })
@@ -119,6 +124,9 @@ test('an admin cancels an order, and everybody hears of it', async ({ browser })
   await expect(page.getByText(texts.reasons.customer)).toHaveCount(0)
   expect(await asCustomer('GET', `order_contacts?select=order_id&order_id=eq.${id}`)).toHaveLength(1)
   expect(await asDriver('GET', `order_contacts?select=order_id&order_id=eq.${id}`)).toEqual([])
+  const why = `order_cancel_reasons?select=reason&order_id=eq.${id}`
+  expect(await call('GET', why)).toEqual([{ reason: texts.reasons.customer }])
+  for (const other of [asCustomer, asDriver]) expect(await other('GET', why)).toEqual([])
 })
 
 for (const [locale, merchantPhone, customer, driverPhone, boss] of [

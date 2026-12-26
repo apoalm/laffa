@@ -25,9 +25,9 @@ export const ACTIONS: Partial<Record<OrderStatus, readonly Action[]>> = {
   picked_up: ['deliver', 'fail'],
 }
 
-/** A question, with who had the order when it was asked. */
-export type Asked = { action: Action; driverId: string | null }
+/** A question, with what the admin saw when it was asked. */
+export type Asked = { action: Action; status: OrderStatus; driverId: string | null }
 
 /** The question still makes sense: a driver may have taken the order, or picked it up, while the admin was on the phone. */
-export const isStillAsked = (asked: Asked | null, order: Pick<AdminOrder, 'status' | 'driver'>): asked is Asked =>
-  asked !== null && asked.driverId === (order.driver?.id ?? null) && Boolean(ACTIONS[order.status]?.includes(asked.action))
+export const isStillAsked = (asked: Asked, order: Pick<AdminOrder, 'status' | 'driver'>) =>
+  asked.status === order.status && asked.driverId === (order.driver?.id ?? null)

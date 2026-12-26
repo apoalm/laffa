@@ -1,6 +1,26 @@
 -- an admin steps in when an order is stuck: gives it to a driver, takes it back, or calls it off.
 -- closing one that is on its way is mark_delivered and mark_failed, which let an admin in.
 
+create table public.order_cancel_reasons (
+  order_id uuid primary key references public.orders (id),
+  reason text not null check (char_length(reason) between 3 and 300),
+  created_at timestamptz not null default now()
+);
+
+comment on table public.order_cancel_reasons is
+  'why laffa called an order off. not in orders.status_reason or the history: the customer and the driver read those, and the reason may be about one of them.';
+
+alter table public.order_cancel_reasons enable row level security;
+grant select on public.order_cancel_reasons to authenticated;
+
+create policy "the store reads why laffa cancelled its order, or all as admin"
+on public.order_cancel_reasons for select
+to authenticated
+using (
+  exists (select 1 from public.orders as o where o.id = order_id and o.store_id = (select private.my_store_id()))
+  or (select private.has_role('admin'))
+);
+
 create function public.assign_order(p_order_id uuid, p_driver_id uuid, p_from_driver_id uuid default null)
 returns void
 language plpgsql
@@ -90,7 +110,12 @@ $$;
 comment on function public.release_order(uuid, uuid) is
   'an admin takes an order from the driver they know of, before the store is paid. every available driver is offered it again.';
 
-create function public.admin_cancel_order(p_order_id uuid, p_reason text)
+create function public.admin_cancel_order(
+  p_order_id uuid,
+  p_reason text,
+  p_from_status public.order_status,
+  p_from_driver_id uuid default null
+)
 returns void
 language plpgsql
 security definer
@@ -113,21 +138,28 @@ begin
     raise exception 'reason_invalid' using errcode = 'P0001';
   end if;
 
-  if target.status = 'cancelled' and target.status_reason = clean_reason then
+  if target.status = 'cancelled'
+    and exists (select 1 from public.order_cancel_reasons as r where r.order_id = target.id and r.reason = clean_reason)
+  then
     return;
   end if;
-  -- after that the driver has paid the store.
-  if target.status not in ('pending', 'accepted', 'driver_assigned') then
+  -- after these the driver has paid the store. and the store may have accepted, or a driver taken it, while the admin was
+  -- still writing that nobody answers.
+  if target.status not in ('pending', 'accepted', 'driver_assigned')
+    or target.status is distinct from p_from_status
+    or target.driver_id is distinct from p_from_driver_id
+  then
     raise exception 'order_changed' using errcode = 'P0001';
   end if;
 
-  update public.orders as o set status = 'cancelled', status_reason = clean_reason where o.id = target.id;
+  update public.orders as o set status = 'cancelled' where o.id = target.id;
+  insert into public.order_cancel_reasons (order_id, reason) values (target.id, clean_reason);
 end;
 $$;
 
-comment on function public.admin_cancel_order(uuid, text) is
-  'an admin calls an order off before the store is paid. the store reads the reason. giving back the coupon and the wallet comes with the settlements.';
+comment on function public.admin_cancel_order(uuid, text, public.order_status, uuid) is
+  'an admin calls an order off before the store is paid, if it is still as they saw it. only the store reads the reason. giving back the coupon and the wallet comes with the settlements.';
 
 grant execute on function public.assign_order(uuid, uuid, uuid) to authenticated;
 grant execute on function public.release_order(uuid, uuid) to authenticated;
-grant execute on function public.admin_cancel_order(uuid, text) to authenticated;
+grant execute on function public.admin_cancel_order(uuid, text, public.order_status, uuid) to authenticated;

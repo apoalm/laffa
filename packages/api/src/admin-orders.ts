@@ -63,6 +63,10 @@ export const ADMIN_ORDERS_KEY = ['admin-orders']
 const SUMMARY = `id, number, status, store_name, store_name_en, customer_name, zone_name_ar, zone_name_en, created_at, center:centers(${CHOICE}),
   offer:order_offers(created_at)` as const
 
+const OPEN: OrderStatus[] = ['pending', 'accepted', 'driver_assigned', 'picked_up']
+/** Realtime may lose its connection without noticing. */
+const OFTEN = 15_000
+
 type SummaryRow = Pick<
   Tables['orders']['Row'],
   'id' | 'number' | 'status' | 'store_name' | 'store_name_en' | 'customer_name' | 'zone_name_ar' | 'zone_name_en' | 'created_at'
@@ -90,14 +94,14 @@ export function adminOpenOrdersQuery(client: LaffaClient) {
         client
           .from('orders')
           .select(SUMMARY)
-          .in('status', ['pending', 'accepted', 'driver_assigned', 'picked_up'])
+          .in('status', OPEN)
           .order('created_at')
           .order('id')
           .range(from, to),
       )
       return rows.map(toSummary)
     },
-    refetchInterval: 15_000,
+    refetchInterval: OFTEN,
   })
 }
 
@@ -126,6 +130,7 @@ export function adminOrderByNumberQuery(client: LaffaClient, number: number) {
       const { data } = await send(client.from('orders').select(SUMMARY).eq('number', number))
       return (data ?? []).map(toSummary)
     },
+    refetchInterval: OFTEN,
   })
 }
 
@@ -140,7 +145,7 @@ function eventKind({ from_status, to_status, driver_id, actor_id }: HistoryRow, 
   return to_status
 }
 
-const toEvents = (rows: readonly HistoryRow[], customerId: string): AdminOrderEvent[] =>
+const toEvents = (rows: readonly HistoryRow[], customerId: string, cancelReason: string | null): AdminOrderEvent[] =>
   rows
     .toSorted((a, b) => a.id - b.id)
     .map((row) => ({
@@ -149,7 +154,8 @@ const toEvents = (rows: readonly HistoryRow[], customerId: string): AdminOrderEv
       at: row.created_at,
       driverName: row.driver?.full_name ?? null,
       isByLaffa: (row.to_status === 'delivered' || row.to_status === 'failed') && row.actor_id !== row.driver_id,
-      reason: row.reason,
+      // Why Laffa cancelled is kept apart: the customer and the driver read the history too.
+      reason: row.to_status === 'cancelled' ? cancelReason : row.reason,
     }))
 
 export function adminOrderQuery(client: LaffaClient, id: string) {
@@ -162,6 +168,7 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
           .from('orders')
           .select(
             `${SUMMARY}, customer_id, driver_id, store_phone, store_address, driver_name, driver_phone, note, failure, is_returnable, prep_minutes,
+             cancel_reason:order_cancel_reasons(reason),
              items_total_cents, delivery_fee_cents, payment:order_payments(cash_due_cents),
              contact:order_contacts(phone, street, landmark, floor),
              items:order_items(id, name, pieces, grams, options, line_total_cents, position),
@@ -173,7 +180,7 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
       )
       if (!row) throw new AppError('order_not_found')
       const { count } = await send(
-        client.from('orders').select('id', { count: 'exact', head: true }).eq('customer_id', row.customer_id).eq('status', 'failed').neq('id', id),
+        client.from('orders').select('id', { count: 'exact', head: true }).eq('customer_id', row.customer_id).eq('status', 'failed').lt('created_at', row.created_at),
       )
       return {
         ...toSummary(row),
@@ -189,9 +196,11 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
         feeCents: row.delivery_fee_cents,
         note: row.note,
         items: toOrderItems(row.items),
-        events: toEvents(row.history, row.customer_id),
+        events: toEvents(row.history, row.customer_id, row.cancel_reason?.reason ?? null),
       }
     },
+    // An order that is over does not change any more.
+    refetchInterval: ({ state: { data } }) => (data && OPEN.includes(data.status) ? OFTEN : false),
   })
 }
 
@@ -253,9 +262,16 @@ export async function releaseOrder(client: LaffaClient, id: string, fromDriverId
   await send(client.rpc('release_order', { p_order_id: id, p_from_driver_id: fromDriverId }))
 }
 
-/** The store will read the reason. */
-export async function adminCancelOrder(client: LaffaClient, id: string, reason: string): Promise<void> {
-  await send(client.rpc('admin_cancel_order', { p_order_id: id, p_reason: reason }))
+/** The store will read the reason. The status and the driver are what the admin saw: order_changed if that is not so any more. */
+export async function adminCancelOrder(
+  client: LaffaClient,
+  { orderId, reason, fromStatus, fromDriverId }: { orderId: string; reason: string; fromStatus: OrderStatus; fromDriverId: string | null },
+): Promise<void> {
+  await send(
+    client.rpc('admin_cancel_order', {
+      p_order_id: orderId, p_reason: reason, p_from_status: fromStatus, p_from_driver_id: fromDriverId ?? undefined,
+    }),
+  )
 }
 
 let watchers = 0

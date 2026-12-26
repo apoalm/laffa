@@ -8,7 +8,7 @@ import { Loading } from '@laffa/web-core/components/loading'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useParams } from '@tanstack/react-router'
 import { ReceiptText, SearchX } from 'lucide-react'
 import { type ReactNode, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -115,9 +115,14 @@ export function AdminOrdersPage({ tab, number, detail }: AdminOrdersPageProps) {
     const label = t(`admin.orders.tabs.${value}`)
     return { value, label: counts[value] > 0 ? `${label} ${formatNumber(counts[value], locale)}` : label }
   })
+  const { orderId } = useParams({ strict: false })
+  // What is open stays open: it would close under somebody who types while they read.
   const search = useCallback(
-    (next: number | undefined) => void navigate({ to: '/admin/orders', search: { tab, number: next }, replace: true }),
-    [navigate, tab],
+    (next: number | undefined) =>
+      void (orderId
+        ? navigate({ to: '/admin/orders/$orderId', params: { orderId }, search: { tab, number: next }, replace: true })
+        : navigate({ to: '/admin/orders', search: { tab, number: next }, replace: true })),
+    [navigate, tab, orderId],
   )
   return (
     <Split
@@ -126,7 +131,7 @@ export function AdminOrdersPage({ tab, number, detail }: AdminOrdersPageProps) {
         <>
           {error && stuck && <OfflineNotice />}
           <div className="flex shrink-0 flex-col gap-3 lg:max-w-6xl lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-4">
-            <NumberSearch number={number} onChange={search} />
+            <NumberSearch number={number} place={`${tab} ${orderId}`} onChange={search} />
             <ChoiceRow
               look="chips"
               label={t('admin.nav.orders')}

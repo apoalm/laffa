@@ -9,11 +9,23 @@ const PAUSE_MS = 250
 /** More digits than any order will have. */
 const MAX_DIGITS = 12
 
+type NumberSearchProps = {
+  number: number | undefined
+  /** What else is chosen on the page. When it changes, somebody pressed something, and that counts more than half a number. */
+  place: string
+  onChange(number: number | undefined): void
+}
+
 /** Finds one order. The number is in the address, a moment behind the typing. */
-export function NumberSearch({ number, onChange }: { number: number | undefined; onChange(number: number | undefined): void }) {
+export function NumberSearch({ number, place, onChange }: NumberSearchProps) {
   const { t } = useTranslation()
   // What is typed and not in the address yet.
   const [draft, setDraft] = useState<string | null>(null)
+  const [lastPlace, setLastPlace] = useState(place)
+  if (place !== lastPlace) {
+    setLastPlace(place)
+    setDraft(null)
+  }
   const known = number === undefined ? '' : String(number)
 
   useEffect(() => {

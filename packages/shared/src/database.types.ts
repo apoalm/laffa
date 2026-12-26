@@ -1000,6 +1000,32 @@ export type Database = {
           },
         ]
       }
+      order_cancel_reasons: {
+        Row: {
+          created_at: string
+          order_id: string
+          reason: string
+        }
+        Insert: {
+          created_at?: string
+          order_id: string
+          reason: string
+        }
+        Update: {
+          created_at?: string
+          order_id?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_cancel_reasons_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_contacts: {
         Row: {
           address_label: string
@@ -3032,7 +3058,12 @@ export type Database = {
         Returns: undefined
       }
       admin_cancel_order: {
-        Args: { p_order_id: string; p_reason: string }
+        Args: {
+          p_from_driver_id?: string
+          p_from_status: Database["public"]["Enums"]["order_status"]
+          p_order_id: string
+          p_reason: string
+        }
         Returns: undefined
       }
       assign_order: {

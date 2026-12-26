@@ -52,12 +52,13 @@ export const ORDERS_KEY = ['orders']
 export const OPEN_ORDERS_KEY = [...ORDERS_KEY, 'open']
 
 const COLUMNS = `id, number, status, customer_name, zone_name_ar, zone_name_en, items_total_cents, created_at, accepted_at, prep_minutes,
-  driver_name, driver_phone, is_returnable, returned_at, failure, status_reason` as const
+  driver_name, driver_phone, is_returnable, returned_at, failure, status_reason,
+  cancel_reason:order_cancel_reasons(reason)` as const
 type Row = Pick<
   Database['public']['Tables']['orders']['Row'],
   | 'id' | 'number' | 'status' | 'customer_name' | 'zone_name_ar' | 'zone_name_en' | 'items_total_cents' | 'created_at' | 'accepted_at'
   | 'prep_minutes' | 'driver_name' | 'driver_phone' | 'is_returnable' | 'returned_at' | 'failure' | 'status_reason'
->
+> & { cancel_reason: { reason: string } | null }
 
 const toOrder = (row: Row, itemCount: number): OrderSummary => ({
   id: row.id,
@@ -74,7 +75,7 @@ const toOrder = (row: Row, itemCount: number): OrderSummary => ({
   isReturnable: row.is_returnable,
   returnedAt: row.returned_at,
   failure: row.failure,
-  reason: row.status_reason,
+  reason: row.status_reason ?? row.cancel_reason?.reason ?? null,
 })
 
 /** A failed order that has to come back is still work for the store. */
