@@ -3169,11 +3169,7 @@ export type Database = {
       }
       grant_admin: { Args: { p_phone: string }; Returns: undefined }
       list_wallets: {
-        Args: {
-          p_offset?: number
-          p_query: string
-          p_side: string
-        }
+        Args: { p_offset?: number; p_query: string; p_side: string }
         Returns: {
           balance_cents: number
           center_ar: string
@@ -3312,11 +3308,7 @@ export type Database = {
         Returns: undefined
       }
       review_topup: {
-        Args: {
-          p_approve: boolean
-          p_reason?: string
-          p_topup_id: string
-        }
+        Args: { p_approve: boolean; p_reason?: string; p_topup_id: string }
         Returns: undefined
       }
       save_product: {
