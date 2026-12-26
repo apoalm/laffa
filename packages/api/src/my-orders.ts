@@ -79,7 +79,13 @@ export type MyOrderSummary = {
   store: { logoPath: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> } | null
   /** The town of the store. */
   centerId: number
-  cashCents: number
+  payment: {
+    cashCents: number
+    /** What Laffa took off. */
+    couponCents: number
+    walletCents: number
+    hasCoupon: boolean
+  }
   createdAt: string
   items: MyOrderItem[]
 }
@@ -125,7 +131,7 @@ export const isOnItsWay = (status: OrderStatus) => (OPEN as readonly OrderStatus
 const ASK_AGAIN = 30_000
 
 const SUMMARY = `id, request_id, number, status, store_id, store_name, store_name_en, center_id, created_at,
-  store:stores(logo_path, section:sections(color, icon)), payment:order_payments(cash_due_cents),
+  store:stores(logo_path, section:sections(color, icon)), payment:order_payments(cash_due_cents, coupon_id, coupon_discount_cents, wallet_cents),
   items:order_items(id, product_id, name, name_en, pieces, grams, unit_original_cents, unit_price_cents, options, line_total_cents, position)` as const
 
 type ItemRow = Pick<
@@ -139,7 +145,7 @@ type SummaryRow = Pick<
 > & {
   // The policies of stores hide some of them.
   store: { logo_path: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> | null } | null
-  payment: { cash_due_cents: number } | null
+  payment: Pick<Tables['order_payments']['Row'], 'cash_due_cents' | 'coupon_id' | 'coupon_discount_cents' | 'wallet_cents'> | null
   items: ItemRow[]
 }
 
@@ -177,7 +183,12 @@ const toMyOrder = (row: SummaryRow): MyOrderSummary => ({
   storeNameEn: row.store_name_en,
   store: row.store?.section ? { logoPath: row.store.logo_path, section: row.store.section } : null,
   centerId: row.center_id,
-  cashCents: row.payment?.cash_due_cents ?? 0,
+  payment: {
+    cashCents: row.payment?.cash_due_cents ?? 0,
+    couponCents: row.payment?.coupon_discount_cents ?? 0,
+    walletCents: row.payment?.wallet_cents ?? 0,
+    hasCoupon: (row.payment?.coupon_id ?? null) !== null,
+  },
   createdAt: row.created_at,
   items: row.items.toSorted((a, b) => a.position - b.position || a.id - b.id).map(toItem),
 })

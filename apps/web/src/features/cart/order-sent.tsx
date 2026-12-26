@@ -62,7 +62,7 @@ export function OrderSent({ orderId }: { orderId: string }) {
                     {` · ${nameIn(locale, order.zone)}`}
                   </Row>
                 )}
-                {order.cashCents !== null && <Row label={t('cart.payment')}>{t('order.payLine', { price: formatPrice(order.cashCents, locale) })}</Row>}
+                {order.cashCents !== null && <Row label={t('cart.payment')}>{order.cashCents === 0 ? t('order.payNothing') : t('order.payLine', { price: formatPrice(order.cashCents, locale) })}</Row>}
               </dl>
             </Card>
           </>

@@ -208,7 +208,17 @@
     "priceNo": "Back to cart",
     "pendingBody": "Wait for an answer or cancel one, then go on. Your cart is saved.",
     "openOrders": "Open my orders",
-    "offline": "We’re not sure your order got through. Press again, it won’t be sent twice."
+    "offline": "We’re not sure your order got through. Press again, it won’t be sent twice.",
+    "useWallet": "Use {{amount}} from your balance",
+    "walletBalance": "Your wallet balance: {{amount}}",
+    "laffaDiscount": {
+      "coupon": "Discount · coupon",
+      "wallet": "Discount · Wallet balance",
+      "both": "Discount · coupon {{coupon}} + wallet {{wallet}}"
+    },
+    "nothingToPay": "Nothing to pay",
+    "nothingToPayHint": "Your balance and discount cover it. Just take it from the courier.",
+    "priceBodyLaffa": "Your coupon or balance changed. The total is now {{now}} instead of {{before}}."
   },
   "review": {
     "star_one": "{{count}} star",
@@ -321,7 +331,14 @@
     "cancelNo": "No, keep it",
     "again": "Order again",
     "otherStore": "Order from another store",
-    "support": "Contact support"
+    "support": "Contact support",
+    "payNothing": "Nothing to pay",
+    "paidNothing": "Paid by your balance and discount",
+    "returned": {
+      "both": "Your wallet balance and coupon are back.",
+      "wallet": "Your wallet balance is back.",
+      "coupon": "Your coupon is back."
+    }
   },
   "complaint": {
     "ask": "Problem with your order?",
@@ -343,5 +360,44 @@
     "rejected": "Closed",
     "waiting": "We’ll answer you here on this page.",
     "answer": "Laffa’s answer"
+  },
+  "coupon": {
+    "title": "Coupon",
+    "placeholder": "LAFFA20",
+    "apply": "Apply",
+    "applied": "Applied · you saved {{amount}}",
+    "remove": "Remove coupon",
+    "guest": "We’ll check it after you sign in.",
+    "problem": {
+      "not_found": "This coupon doesn’t exist. Check the letters.",
+      "ended": "This coupon has expired.",
+      "used_up": "This coupon has run out.",
+      "used": "You’ve already used this coupon.",
+      "first_only": "This coupon is for a first order only.",
+      "place": "This coupon isn’t for this store.",
+      "min": "This coupon is for orders of {{min}} or more. Add {{missing}} more.",
+      "too_many": "You’ve tried many codes. Wait an hour and try again."
+    },
+    "sheet": {
+      "percent": "{{percent}} off",
+      "percentUpTo": "{{percent}} off, up to {{max}}",
+      "amount": "{{amount}} off",
+      "min": "Minimum order",
+      "until": "Until",
+      "uses": "Use",
+      "usesValue_one": "Once per customer",
+      "usesValue_other": "{{count}} times per customer",
+      "first": "First order only",
+      "use": "Use it in the cart",
+      "copy": "Copy code",
+      "saved": "The coupon will apply in your cart."
+    }
+  },
+  "account": {
+    "wallet": "My wallet"
+  },
+  "wallet": {
+    "hint": "Use it in the cart for any store order. It can’t be cashed out or used for home services.",
+    "emptyHint": "Rewards and refunds show up here."
   }
 }

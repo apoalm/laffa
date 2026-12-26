@@ -104,6 +104,15 @@ export type Reply = { status?: number; body?: unknown }
 export type Request = { method: string; path: string; query: Record<string, string>; body: unknown }
 type Answer = Reply | ((request: Request) => Reply | Promise<Reply>)
 
+/** What quote_order answers: the numbers of quote_cart, for somebody without a coupon and a balance. */
+async function orderQuote(request: Request): Promise<Reply> {
+  const answer = network.answers['rpc/quote_cart']
+  const { body, ...rest } = typeof answer === 'function' ? await answer(request) : (answer ?? {})
+  if (rest.status) return { ...rest, body }
+  const { total_cents } = body as { total_cents: number }
+  return { body: { coupon: null, wallet_balance_cents: 0, wallet_cents: 0, cash_due_cents: total_cents, ...(body as object) } }
+}
+
 /** What the data API answers, by table or function. A test changes it, also while a page is open. */
 export const network = {
   answers: {} as Record<string, Answer>,
@@ -150,7 +159,7 @@ export const written = (path: string) => network.requests.filter((one) => one.pa
 
 /** Call it before each test. */
 export function resetBrowser(answers: Record<string, Answer> = {}) {
-  network.answers = { governorates: { body: PLACES }, sections: { body: SECTIONS }, 'rpc/quote_cart': { body: quote() }, ...answers }
+  network.answers = { governorates: { body: PLACES }, sections: { body: SECTIONS }, 'rpc/quote_cart': { body: quote() }, 'rpc/quote_order': orderQuote, ...answers }
   network.requests = []
   live.channels = []
   document.cookie = 'laffa_place=; path=/; max-age=0'

@@ -76,7 +76,7 @@ export function OrderRow({ order }: { order: MyOrderSummary }) {
         </div>
         <Items items={order.items} />
         <p className="text-small text-muted-foreground">
-          {when} · <span className="font-extrabold text-foreground">{formatPrice(order.cashCents, locale)}</span>
+          {when} · <span className="font-extrabold text-foreground">{formatPrice(order.payment.cashCents, locale)}</span>
         </p>
         {canOrderAgain(order) && (
           <Button

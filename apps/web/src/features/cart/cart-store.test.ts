@@ -10,9 +10,9 @@ const shop = { id: 's1', name: 'Grills', nameEn: null, centerId: 7 }
 /** Each tab runs its own copy of the module. */
 async function openTab() {
   vi.resetModules()
-  const { cartActions, currentCart, followCart } = await import('./cart-store')
+  const { cartActions, currentCart, currentDiscount, followCart } = await import('./cart-store')
   const stop = followCart()
-  return { ...cartActions, cart: currentCart, stop }
+  return { ...cartActions, cart: currentCart, discount: currentDiscount, stop }
 }
 const saved = () => JSON.parse(localStorage.getItem('laffa-cart') ?? 'null') as { version: number; cart: unknown } | null
 
@@ -123,5 +123,78 @@ describe('the cart on the device', () => {
     expect(tab.cart()?.lines.map(({ pieces }) => pieces)).toEqual([1, 1])
     tab.takeBack('kofta', 1)
     expect(tab.cart()?.lines.map(({ productId }) => productId)).toEqual(['cola'])
+  })
+})
+
+describe('the coupon and the wallet', () => {
+  const NONE = { couponCode: null, usesWallet: false }
+
+  it('are there again after a reload, also without a cart', async () => {
+    const first = await openTab()
+    expect(first.discount()).toEqual(NONE)
+    first.setCoupon('LAFFA20')
+    first.setUsesWallet(true)
+    const second = await openTab()
+    expect(second.discount()).toEqual({ couponCode: 'LAFFA20', usesWallet: true })
+    expect(second.cart()).toBeNull()
+    second.add(shop, line('kofta'))
+    second.setAmount('kofta', 0)
+    expect(second.discount().couponCode).toBe('LAFFA20')
+  })
+
+  it('make another order of the same cart', async () => {
+    const tab = await openTab()
+    tab.add(shop, line('kofta'))
+    const ids = [tab.cart()?.requestId]
+    tab.setCoupon('LAFFA20')
+    ids.push(tab.cart()?.requestId)
+    tab.setUsesWallet(true)
+    ids.push(tab.cart()?.requestId)
+    tab.setCoupon(null)
+    ids.push(tab.cart()?.requestId)
+    expect(new Set(ids).size).toBe(4)
+    expect(tab.cart()?.lines).toHaveLength(1)
+  })
+
+  it('are not in a cart that an older version of the site saved', async () => {
+    const first = await openTab()
+    first.add(shop, line('kofta'))
+    localStorage.setItem('laffa-cart', JSON.stringify({ version: 1, cart: first.cart() }))
+    const second = await openTab()
+    expect(second.cart()?.lines).toHaveLength(1)
+    expect(second.discount()).toEqual(NONE)
+  })
+
+  it('are used up by the order', async () => {
+    const tab = await openTab()
+    tab.add(shop, line('kofta'))
+    tab.setCoupon('LAFFA20')
+    tab.setUsesWallet(true)
+    tab.takeOut(tab.cart()!)
+    expect(tab.discount()).toEqual(NONE)
+    expect(saved()).toBeNull()
+  })
+
+  it('leave with their owner, and come along when a guest signs in', async () => {
+    const guest = await openTab()
+    guest.belongTo(null)
+    guest.add(shop, line('kofta'))
+    guest.setCoupon('LAFFA20')
+    // The page is loaded again on the way.
+    const tab = await openTab()
+    tab.belongTo('user-1')
+    expect(tab.discount().couponCode).toBe('LAFFA20')
+    tab.setUsesWallet(true)
+    const later = await openTab()
+    later.belongTo('user-1')
+    expect(later.discount()).toEqual({ couponCode: 'LAFFA20', usesWallet: true })
+    later.belongTo(null)
+    expect(later.discount()).toEqual(NONE)
+    expect(later.cart()?.lines).toHaveLength(1)
+    later.setCoupon('OTHER')
+    later.belongTo('user-2')
+    expect(later.discount().couponCode).toBe('OTHER')
+    later.belongTo('user-3')
+    expect(later.discount()).toEqual(NONE)
   })
 })

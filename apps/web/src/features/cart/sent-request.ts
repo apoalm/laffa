@@ -38,5 +38,6 @@ export function settleSent(userId: string, orders: readonly { requestId: string 
   const sent = lastSent(userId)
   if (!sent || !orders.some(({ requestId }) => requestId === sent.requestId)) return
   forgetSent()
-  if (currentCart()?.requestId === sent.requestId) cartActions.clear()
+  const cart = currentCart()
+  if (cart?.requestId === sent.requestId) cartActions.takeOut(cart)
 }

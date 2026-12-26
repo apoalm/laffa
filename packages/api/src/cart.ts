@@ -1,4 +1,4 @@
-import { AppError, type OrderStatus, type Quote, type QuoteItem, quoteSchema } from '@laffa/shared'
+import { AppError, type OrderStatus, type OrderQuote, orderQuoteSchema, type Quote, type QuoteItem, quoteSchema } from '@laffa/shared'
 import { queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, requireUser, send } from './client'
@@ -25,6 +25,37 @@ export function quoteQuery(
   })
 }
 
+type WantedOrder = {
+  /** Who is ordering, as the page knows it. */
+  userId: string
+  storeId: string
+  items: QuoteItem[]
+  zoneId: number | null
+  couponCode: string | null
+  usesWallet: boolean
+}
+
+/** The same for a customer, with what their coupon and their balance take off. */
+export function orderQuoteQuery(client: LaffaClient, { userId, storeId, items, zoneId, couponCode, usesWallet }: WantedOrder) {
+  return queryOptions({
+    queryKey: [...QUOTE_KEY, storeId, items, zoneId, userId, couponCode, usesWallet],
+    async queryFn(): Promise<OrderQuote> {
+      const { data } = await send(
+        client.rpc('quote_order', {
+          p_store_id: storeId,
+          p_items: items.map(toItem),
+          p_use_wallet: usesWallet,
+          ...(zoneId !== null && { p_zone_id: zoneId }),
+          ...(couponCode !== null && { p_coupon_code: couponCode }),
+        }),
+      )
+      const quote = orderQuoteSchema.safeParse(data)
+      if (!quote.success) throw new AppError('unknown', { cause: quote.error })
+      return quote.data
+    },
+  })
+}
+
 type NewOrder = {
   /** Who is ordering, as the page knows it. */
   userId: string
@@ -34,7 +65,9 @@ type NewOrder = {
   items: QuoteItem[]
   addressId: string
   note: string
-  /** What the customer saw and agreed to. The database refuses with "price_changed" if it is another amount by now. */
+  couponCode: string | null
+  usesWallet: boolean
+  /** The cash that the customer saw and agreed to. The database refuses with "price_changed" if it is another amount by now. */
   totalCents: number
 }
 
@@ -49,6 +82,8 @@ export async function placeOrder(client: LaffaClient, order: NewOrder): Promise<
       p_address_id: order.addressId,
       p_note: order.note,
       p_total_cents: order.totalCents,
+      p_use_wallet: order.usesWallet,
+      ...(order.couponCode !== null && { p_coupon_code: order.couponCode }),
     }),
   )
   return data as string

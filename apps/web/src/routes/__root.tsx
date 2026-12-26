@@ -9,6 +9,7 @@ import { type ReactNode, useEffect } from 'react'
 
 import { useOwnDraftOnly } from '../features/address/address-draft'
 import { followCart } from '../features/cart/cart-store'
+import { useOwnDiscount } from '../features/cart/use-own-discount'
 import { readPlace } from '../features/place/place-cookie'
 import { createAppI18n } from '../lib/i18n'
 
@@ -35,5 +36,6 @@ function Root() {
   useFollowSession()
   useEffect(followCart, [])
   useOwnDraftOnly()
+  useOwnDiscount()
   return <Outlet />
 }

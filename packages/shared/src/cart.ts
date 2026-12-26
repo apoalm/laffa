@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { COUPON_PROBLEMS } from './coupons'
+
 // The cart on the device. Its prices are only for the screen: quote_cart and place_order work out their own.
 
 /** What the database takes in one order. */
@@ -186,47 +188,81 @@ const quoteLine = z
     totalCents: line.total_cents,
   }))
 
+const quoteAnswer = z.object({
+  state: z.enum(['open', 'closed', 'paused']),
+  lines: z.array(quoteLine),
+  items_original_cents: cents,
+  items_discount_cents: cents,
+  offer_discount_cents: cents,
+  items_total_cents: cents,
+  delivery_fee_cents: cents.nullable(),
+  total_cents: cents,
+  min_order_cents: cents,
+  max_order_cents: cents,
+  is_below_min: z.boolean(),
+  is_over_max: z.boolean(),
+  next_offer: z
+    .object({ missing_cents: cents, min_order_cents: cents, percent: z.number().nullable(), amount_cents: cents.nullable() })
+    .transform((offer) => ({
+      missingCents: offer.missing_cents,
+      minOrderCents: offer.min_order_cents,
+      percent: offer.percent,
+      amountCents: offer.amount_cents,
+    }))
+    .nullable(),
+})
+
+const toQuote = (quote: z.output<typeof quoteAnswer>) => ({
+  state: quote.state,
+  lines: quote.lines,
+  itemsOriginalCents: quote.items_original_cents,
+  itemsDiscountCents: quote.items_discount_cents,
+  orderDiscountCents: quote.offer_discount_cents,
+  /** What the store gets. */
+  itemsTotalCents: quote.items_total_cents,
+  /** Null until an area is chosen. */
+  deliveryFeeCents: quote.delivery_fee_cents,
+  /** Before what Laffa takes off. */
+  totalCents: quote.total_cents,
+  minOrderCents: quote.min_order_cents,
+  maxOrderCents: quote.max_order_cents,
+  isBelowMin: quote.is_below_min,
+  isOverMax: quote.is_over_max,
+  nextOffer: quote.next_offer,
+})
+
 /** Reads what quote_cart answers. A number that is missing must never reach the screen as a price. */
-export const quoteSchema = z
-  .object({
-    state: z.enum(['open', 'closed', 'paused']),
-    lines: z.array(quoteLine),
-    items_original_cents: cents,
-    items_discount_cents: cents,
-    offer_discount_cents: cents,
-    items_total_cents: cents,
-    delivery_fee_cents: cents.nullable(),
-    total_cents: cents,
-    min_order_cents: cents,
-    max_order_cents: cents,
-    is_below_min: z.boolean(),
-    is_over_max: z.boolean(),
-    next_offer: z
-      .object({ missing_cents: cents, min_order_cents: cents, percent: z.number().nullable(), amount_cents: cents.nullable() })
-      .transform((offer) => ({
-        missingCents: offer.missing_cents,
-        minOrderCents: offer.min_order_cents,
-        percent: offer.percent,
-        amountCents: offer.amount_cents,
+export const quoteSchema = quoteAnswer.transform(toQuote)
+export type Quote = z.output<typeof quoteSchema>
+
+/** Reads what quote_order answers: the same for a customer, with what Laffa takes off. */
+export const orderQuoteSchema = quoteAnswer
+  .extend({
+    coupon: z
+      .object({
+        code: z.string(), problem: z.enum(COUPON_PROBLEMS).nullable(), discount_cents: cents, min_order_cents: cents, missing_cents: cents,
+      })
+      .transform((coupon) => ({
+        code: coupon.code,
+        /** Why it takes nothing off. */
+        problem: coupon.problem,
+        discountCents: coupon.discount_cents,
+        minOrderCents: coupon.min_order_cents,
+        missingCents: coupon.missing_cents,
       }))
       .nullable(),
+    wallet_balance_cents: cents,
+    wallet_cents: cents,
+    cash_due_cents: cents,
   })
   .transform((quote) => ({
-    state: quote.state,
-    lines: quote.lines,
-    itemsOriginalCents: quote.items_original_cents,
-    itemsDiscountCents: quote.items_discount_cents,
-    orderDiscountCents: quote.offer_discount_cents,
-    /** What the store gets. */
-    itemsTotalCents: quote.items_total_cents,
-    /** Null until an area is chosen. */
-    deliveryFeeCents: quote.delivery_fee_cents,
-    totalCents: quote.total_cents,
-    minOrderCents: quote.min_order_cents,
-    maxOrderCents: quote.max_order_cents,
-    isBelowMin: quote.is_below_min,
-    isOverMax: quote.is_over_max,
-    nextOffer: quote.next_offer,
+    ...toQuote(quote),
+    coupon: quote.coupon,
+    walletBalanceCents: quote.wallet_balance_cents,
+    /** What the wallet pays of this order. */
+    walletCents: quote.wallet_cents,
+    /** What is left for the courier to collect. */
+    cashDueCents: quote.cash_due_cents,
   }))
 
-export type Quote = z.output<typeof quoteSchema>
+export type OrderQuote = z.output<typeof orderQuoteSchema>

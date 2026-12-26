@@ -1,6 +1,7 @@
 import { addLines, amountOf, type Cart, type CartLine, cartSchema, type CartStore, setAmount, setNote } from '@laffa/shared'
 import { newId } from '@laffa/web-core/lib/new-id'
 import { create } from 'zustand'
+import { z } from 'zod'
 
 // The cart belongs to this device, and all its tabs share it. The server renders for everybody at once, so
 // nothing here may run there: the first picture has no cart, and it is read right after.
@@ -8,48 +9,75 @@ import { create } from 'zustand'
 const KEY = 'laffa-cart'
 const VERSION = 1
 
-type State = {
+/** What the customer wants Laffa to take off. It stays without a cart: a banner gives a coupon before there is one. */
+type Discount = { couponCode: string | null; usesWallet: boolean }
+const NONE: Discount = { couponCode: null, usesWallet: false }
+
+type Saved = {
   cart: Cart
+  discount: Discount
+  /** Whose coupon it is. Null for a guest, who takes it along when they sign in. */
+  owner: string | null
+}
+
+// Older versions of the site saved a cart alone.
+const discountSchema = z.object({ couponCode: z.string().nullable(), usesWallet: z.boolean() })
+
+type State = Saved & {
   /** False until the cart was read, so that nobody is told that theirs is empty. */
   isReady: boolean
   /** What waits for an answer, because the cart is from another store: an item, or all of an old order. */
   waiting: { store: CartStore; lines: readonly CartLine[]; isOrder: boolean } | null
 }
 
-const useCartStore = create<State>(() => ({ cart: null, isReady: false, waiting: null }))
+const useCartStore = create<State>(() => ({ cart: null, discount: NONE, owner: null, isReady: false, waiting: null }))
 
 /** Some browsers refuse to store anything. Then the cart lasts until the page is closed. */
 let isInMemory = false
 
-function read(): Cart {
-  const { cart } = useCartStore.getState()
-  if (isInMemory) return cart
+function readAll(): Saved {
+  const { cart, discount, owner } = useCartStore.getState()
+  const nothing: Saved = { cart: null, discount: NONE, owner }
+  if (isInMemory) return { cart, discount, owner }
   try {
     const text = localStorage.getItem(KEY)
-    if (text === null) return null
-    const saved = JSON.parse(text) as { version?: unknown; cart?: unknown } | null
-    const parsed = saved?.version === VERSION ? cartSchema.safeParse(saved.cart) : null
-    return parsed?.success ? parsed.data : null
+    if (text === null) return nothing
+    const saved = JSON.parse(text) as { version?: unknown; cart?: unknown; discount?: unknown; owner?: unknown } | null
+    if (saved?.version !== VERSION) return nothing
+    return {
+      cart: cartSchema.safeParse(saved.cart).data ?? null,
+      discount: discountSchema.safeParse(saved.discount).data ?? NONE,
+      owner: typeof saved.owner === 'string' ? saved.owner : null,
+    }
   } catch (error) {
     // What is stored makes no sense, or nothing can be stored.
-    if (error instanceof SyntaxError) return null
+    if (error instanceof SyntaxError) return nothing
     isInMemory = true
-    return cart
+    return { cart, discount, owner }
   }
 }
+const read = () => readAll().cart
 
-function write(cart: Cart) {
-  useCartStore.setState({ cart })
+function writeAll(next: Saved) {
+  useCartStore.setState(next)
   if (isInMemory) return
   try {
-    if (cart) localStorage.setItem(KEY, JSON.stringify({ version: VERSION, cart }))
-    else localStorage.removeItem(KEY)
+    if (next.cart || next.discount.couponCode !== null || next.discount.usesWallet) {
+      localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...next }))
+    } else localStorage.removeItem(KEY)
   } catch {
     isInMemory = true
   }
 }
+const write = (cart: Cart) => writeAll({ ...readAll(), cart })
 
-const refresh = () => useCartStore.setState({ cart: read(), isReady: true })
+/** The same cart with another price is another order. */
+function change(discount: Partial<Discount>) {
+  const saved = readAll()
+  writeAll({ ...saved, cart: saved.cart && { ...saved.cart, requestId: newId() }, discount: { ...saved.discount, ...discount } })
+}
+
+const refresh = () => useCartStore.setState({ ...readAll(), isReady: true })
 
 /** Reads the cart, and keeps up with the other tabs. Returns what ends it. */
 export function followCart(): () => void {
@@ -99,10 +127,19 @@ export const cartActions = {
     const line = cart?.lines.find((one) => one.key === key)
     if (line) write(setAmount(cart, key, amountOf(line) - amount, newId))
   },
+  setCoupon: (couponCode: string | null) => change({ couponCode }),
+  setUsesWallet: (usesWallet: boolean) => change({ usesWallet }),
+  /** Says who is here now. What somebody else left behind is gone. */
+  belongTo(userId: string | null) {
+    const saved = readAll()
+    if (saved.owner === userId) return
+    writeAll({ ...saved, owner: userId, discount: saved.owner === null ? saved.discount : NONE })
+  },
   setNote: (note: string) => write(setNote(read(), note, newId)),
   clear: () => write(null),
   /** After its order. What came in while it was sent stays. */
   takeOut(sent: NonNullable<Cart>) {
+    writeAll({ ...readAll(), discount: NONE })
     const cart = read()
     if (cart?.requestId === sent.requestId) return write(null)
     if (cart?.storeId !== sent.storeId) return
@@ -122,6 +159,8 @@ export const cartActions = {
 }
 
 export const currentCart = () => useCartStore.getState().cart
+export const currentDiscount = () => useCartStore.getState().discount
 
 export const useCart = () => ({ cart: useCartStore((state) => state.cart), isReady: useCartStore((state) => state.isReady) })
+export const useDiscount = () => useCartStore((state) => state.discount)
 export const useWaitingItem = () => useCartStore((state) => state.waiting)

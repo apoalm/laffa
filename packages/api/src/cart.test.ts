@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 
-import { findOrderByRequest, placeOrder, quoteQuery } from './cart'
+import { findOrderByRequest, orderQuoteQuery, placeOrder, quoteQuery } from './cart'
 import { createStubClient } from './stub-client'
 
 const answer = {
@@ -38,8 +38,45 @@ it('passes on why there is no price', async () => {
   await expect(new QueryClient().fetchQuery(quoteQuery(client, cart))).rejects.toMatchObject({ code: 'store_not_available' })
 })
 
+describe('what a customer pays', () => {
+  const laffa = {
+    ...answer, coupon: { code: 'LAFFA20', problem: null, discount_cents: 500, min_order_cents: 0, missing_cents: 0 }, wallet_balance_cents: 3000,
+    wallet_cents: 3000, cash_due_cents: 500,
+  }
+  const wanted = { ...cart, userId: 'user-1', couponCode: 'LAFFA20', usesWallet: true }
+
+  it('is asked with the coupon and the wallet', async () => {
+    const { client, calls } = createStubClient({ body: laffa })
+    await expect(new QueryClient().fetchQuery(orderQuoteQuery(client, wanted))).resolves.toMatchObject({
+      totalCents: 4000, coupon: { code: 'LAFFA20', problem: null, discountCents: 500, minOrderCents: 0, missingCents: 0 }, walletBalanceCents: 3000,
+      walletCents: 3000, cashDueCents: 500,
+    })
+    expect(calls).toMatchObject([{ path: 'rpc/quote_order', body: { p_store_id: 's', p_zone_id: 3, p_coupon_code: 'LAFFA20', p_use_wallet: true } }])
+  })
+
+  it('may be without both', async () => {
+    const { client, calls } = createStubClient({ body: { ...laffa, coupon: null, wallet_cents: 0, cash_due_cents: 4000 } })
+    const quote = await new QueryClient().fetchQuery(orderQuoteQuery(client, { ...wanted, couponCode: null, usesWallet: false, zoneId: null }))
+    expect(quote.coupon).toBeNull()
+    expect(calls[0]?.body).toEqual({ p_store_id: 's', p_items: expect.any(Array), p_use_wallet: false })
+  })
+
+  it.each([['cash_due_cents', undefined], ['coupon', { ...laffa.coupon, problem: 'something_new' }]])('is not guessed when %s makes no sense', async (key, value) => {
+    const { client } = createStubClient({ body: { ...laffa, [key]: value } })
+    await expect(new QueryClient().fetchQuery(orderQuoteQuery(client, wanted))).rejects.toMatchObject({ code: 'unknown' })
+  })
+
+  it('is another answer for each code, and for each customer', () => {
+    const { client } = createStubClient({ body: laffa })
+    const keys = [wanted, { ...wanted, couponCode: null }, { ...wanted, usesWallet: false }, { ...wanted, userId: 'user-2' }]
+    expect(new Set(keys.map((one) => JSON.stringify(orderQuoteQuery(client, one).queryKey))).size).toBe(4)
+  })
+})
+
 describe('placing an order', () => {
-  const order = { ...cart, userId: 'user-1', requestId: 'r', addressId: 'a', note: 'بسرعة', totalCents: 4000 }
+  const order = {
+    ...cart, userId: 'user-1', requestId: 'r', addressId: 'a', note: 'بسرعة', totalCents: 4000, couponCode: null, usesWallet: false,
+  }
 
   it('sends the total that the customer saw, and no other price', async () => {
     const { client, calls } = createStubClient({ body: 'order-1' })
@@ -48,11 +85,17 @@ describe('placing an order', () => {
       expect.objectContaining({
         path: 'rpc/place_order',
         body: {
-          p_request_id: 'r', p_store_id: 's', p_address_id: 'a', p_note: 'بسرعة', p_total_cents: 4000,
+          p_request_id: 'r', p_store_id: 's', p_address_id: 'a', p_note: 'بسرعة', p_total_cents: 4000, p_use_wallet: false,
           p_items: [{ product_id: 'p', option_ids: ['o'], pieces: 2 }, { product_id: 'q', option_ids: [], grams: 250 }],
         },
       }),
     ])
+  })
+
+  it('sends the coupon and the wallet along', async () => {
+    const { client, calls } = createStubClient({ body: 'order-1' })
+    await placeOrder(client, { ...order, couponCode: 'LAFFA20', usesWallet: true, totalCents: 500 })
+    expect(calls[0]?.body).toMatchObject({ p_coupon_code: 'LAFFA20', p_use_wallet: true, p_total_cents: 500 })
   })
 
   it('never orders for the next person at this device', async () => {

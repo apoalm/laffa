@@ -22,10 +22,10 @@ export function PriceDialog({ change, onConfirm, onClose }: PriceDialogProps) {
       icon={RefreshCw}
       title={t('cart.priceTitle')}
       confirmLabel={t('cart.priceYes', { price: now })}
-      onConfirm={() => onConfirm({ ...change.order, totalCents: change.nowCents })}
+      onConfirm={() => onConfirm({ ...change.order, totalCents: change.nowCents, cartCents: change.nowCartCents })}
       cancelLabel={t('cart.priceNo')}
     >
-      {t('cart.priceBody', { now, before: formatPrice(change.order.totalCents, locale) })}
+      {t(change.isOfLaffa ? 'cart.priceBodyLaffa' : 'cart.priceBody', { now, before: formatPrice(change.order.totalCents, locale) })}
     </ConfirmDialog>
   )
 }

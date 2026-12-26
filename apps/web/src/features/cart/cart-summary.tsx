@@ -1,4 +1,4 @@
-import { AppError, formatPrice, type Quote } from '@laffa/shared'
+import { AppError, formatNumber, formatPrice, type Quote } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
 import { Loading } from '@laffa/web-core/components/loading'
@@ -20,6 +20,20 @@ export function SumRow({ label, isDiscount, action, children }: { label: string;
   )
 }
 
+/** What Laffa pays, and the store never hears of. */
+export function LaffaDiscountRow({ couponCents, walletCents }: { couponCents: number; walletCents: number }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  if (couponCents + walletCents === 0) return null
+  const kind = walletCents === 0 ? 'coupon' : couponCents === 0 ? 'wallet' : 'both'
+  const amount = (cents: number) => formatNumber(cents / 100, locale)
+  return (
+    <SumRow label={t(`cart.laffaDiscount.${kind}`, { coupon: amount(couponCents), wallet: amount(walletCents) })} isDiscount>
+      {`− ${formatPrice(couponCents + walletCents, locale)}`}
+    </SumRow>
+  )
+}
+
 export function TotalRow({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   return (
@@ -31,9 +45,10 @@ export function TotalRow({ children }: { children: ReactNode }) {
 }
 
 /** The numbers of the database, and never our own. Pale while they are old. */
-function Rows({ quote, isOld, zone, pickZone }: { quote: Quote; isOld: boolean; zone: string | null; pickZone?: ReactNode }) {
+function Rows({ state, quote, zone, pickZone }: { state: CartQuote; quote: Quote; zone: string | null; pickZone?: ReactNode }) {
   const { t } = useTranslation()
   const locale = useLocale()
+  const { laffa, dueCents, isOld } = state
   const price = (cents: number) => formatPrice(cents, locale)
   const minus = (cents: number) => `− ${price(cents)}`
   return (
@@ -52,13 +67,12 @@ function Rows({ quote, isOld, zone, pickZone }: { quote: Quote; isOld: boolean; 
       {quote.deliveryFeeCents === null ? (
         <SumRow label={t('cart.delivery')}>{pickZone ?? '—'}</SumRow>
       ) : (
-        <>
-          <SumRow label={zone ? t('cart.deliveryTo', { zone }) : t('cart.delivery')} action={pickZone}>
-            {price(quote.deliveryFeeCents)}
-          </SumRow>
-          <TotalRow>{price(quote.totalCents)}</TotalRow>
-        </>
+        <SumRow label={zone ? t('cart.deliveryTo', { zone }) : t('cart.delivery')} action={pickZone}>
+          {price(quote.deliveryFeeCents)}
+        </SumRow>
       )}
+      {laffa && <LaffaDiscountRow couponCents={laffa.coupon?.discountCents ?? 0} walletCents={laffa.walletCents} />}
+      {quote.deliveryFeeCents !== null && <TotalRow>{price(dueCents)}</TotalRow>}
     </dl>
   )
 }
@@ -66,7 +80,7 @@ function Rows({ quote, isOld, zone, pickZone }: { quote: Quote; isOld: boolean; 
 /** What the cart costs, or why nobody can say. `pickZone` is for a page without an address. */
 export function CartSummary({ state, zone, pickZone }: { state: CartQuote; zone: string | null; pickZone?: ReactNode }) {
   const { t } = useTranslation()
-  const { quote, isOld, isGone, failure } = state
+  const { quote, isGone, failure } = state
   if (!quote && !failure) return <Loading rows={2} />
   return (
     <>
@@ -84,7 +98,7 @@ export function CartSummary({ state, zone, pickZone }: { state: CartQuote; zone:
           )}
         </div>
       )}
-      {quote && <Rows quote={quote} isOld={isOld} zone={zone} pickZone={pickZone} />}
+      {quote && <Rows state={state} quote={quote} zone={zone} pickZone={pickZone} />}
     </>
   )
 }

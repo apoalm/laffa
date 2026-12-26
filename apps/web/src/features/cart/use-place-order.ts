@@ -1,4 +1,4 @@
-import { ADDRESSES_KEY, findOrderByRequest, isOnItsWay, MY_ORDERS_KEY, placeOrder, PLACES_KEY, QUOTE_KEY, quoteQuery, storeQuery } from '@laffa/api'
+import { ADDRESSES_KEY, findOrderByRequest, isOnItsWay, MY_ORDERS_KEY, placeOrder, orderQuoteQuery, PLACES_KEY, QUOTE_KEY, storeQuery, WALLET_KEY } from '@laffa/api'
 import { type AddressValues, AppError, type AppErrorCode, type Cart, toQuoteItems } from '@laffa/shared'
 import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
@@ -16,11 +16,21 @@ export type NewOrder = {
   /** The id of a saved one, or a new one. */
   address: string | AddressValues
   zoneId: number
-  /** What the customer sees and agrees to. */
+  couponCode: string | null
+  usesWallet: boolean
+  /** The cash that the customer sees and agrees to. */
   totalCents: number
+  /** The same before what Laffa takes off. */
+  cartCents: number
 }
 /** The order with the price that the database asks for now. */
-export type PriceChange = { order: NewOrder; nowCents: number }
+export type PriceChange = {
+  order: NewOrder
+  nowCents: number
+  nowCartCents: number
+  /** The store asks for what it did before: the coupon or the balance is another one. */
+  isOfLaffa: boolean
+}
 
 /** With the cart as it was sent. */
 type Result = { orderId: string; cart: NonNullable<Cart> } | { change: PriceChange }
@@ -84,17 +94,29 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
     const items = toQuoteItems(cart)
     rememberSent(userId, { requestId, storeId })
     try {
-      const orderId = await placeOrder(client, { userId, requestId, storeId, items, addressId, note, totalCents: order.totalCents })
+      const { totalCents, couponCode, usesWallet } = order
+      const orderId = await placeOrder(client, { userId, requestId, storeId, items, addressId, note, totalCents, couponCode, usesWallet })
       return { orderId, cart }
     } catch (error) {
       const code = codeOf(error)
       if (!isUnsure(code)) forgetSent()
       if (code !== 'price_changed') throw error
-      const quote = await queryClient.fetchQuery({ ...quoteQuery(publicClient, { storeId, items, zoneId: order.zoneId }), staleTime: 0 })
+      const { zoneId, couponCode, usesWallet } = order
+      const quote = await queryClient.fetchQuery({
+        ...orderQuoteQuery(client, { userId, storeId, items, zoneId, couponCode, usesWallet }),
+        staleTime: 0,
+      })
       const isFine = quote.state === 'open' && !quote.isBelowMin && !quote.isOverMax && quote.lines.every(({ problem }) => problem === null)
       // Otherwise the page says what is wrong, or the price is the old one again.
-      if (!isFine || quote.totalCents === order.totalCents) throw error
-      return { change: { order: { ...order, cart, address: addressId }, nowCents: quote.totalCents } }
+      if (!isFine || quote.cashDueCents === order.totalCents) throw error
+      return {
+        change: {
+          order: { ...order, cart, address: addressId },
+          nowCents: quote.cashDueCents,
+          nowCartCents: quote.totalCents,
+          isOfLaffa: quote.totalCents === order.cartCents,
+        },
+      }
     }
   }
 
@@ -106,6 +128,7 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
       cartActions.takeOut(result.cart)
       clearDraft()
       void queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
+      void queryClient.invalidateQueries({ queryKey: WALLET_KEY })
       onSent(result.orderId)
     },
     // The button waits for these, so that the page already says what is wrong.

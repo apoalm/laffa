@@ -1,4 +1,4 @@
-import { cancelOrder, isOnItsWay, MY_ORDERS_KEY, type MyOrder, myOrderQuery, orderActionsQuery } from '@laffa/api'
+import { cancelOrder, isOnItsWay, MY_ORDERS_KEY, type MyOrder, myOrderQuery, orderActionsQuery, WALLET_KEY } from '@laffa/api'
 import { AppError, formatPrice } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
@@ -12,7 +12,7 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { toast } from '@laffa/ui/components/toaster'
-import { Banknote, ClipboardList, Phone, X } from 'lucide-react'
+import { Banknote, ClipboardList, Phone, Undo2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -70,12 +70,13 @@ function Courier({ driver }: { driver: NonNullable<MyOrder['driver']> }) {
 /** What to have ready, or what was paid. Nothing is paid for an order that did not arrive. */
 function PayBox({ order }: { order: MyOrder }) {
   const { t } = useTranslation()
-  const price = formatPrice(order.cashCents, useLocale())
+  const { cashCents } = order.payment
+  const price = formatPrice(cashCents, useLocale())
   if (order.status === 'delivered') {
     return (
       <p className="flex items-center gap-3 rounded-xl bg-sand-200 p-4 text-option font-extrabold">
         <Banknote aria-hidden className="size-5 shrink-0 text-teal-700" />
-        {t('order.paid', { price })}
+        {cashCents === 0 ? t('order.paidNothing') : t('order.paid', { price })}
       </p>
     )
   }
@@ -84,12 +85,33 @@ function PayBox({ order }: { order: MyOrder }) {
     <div className="flex items-center gap-3 rounded-xl bg-navy-800 p-4 text-white">
       <Banknote aria-hidden className="size-5 shrink-0 text-yellow-300" />
       <div className="min-w-0">
-        <p className="text-option font-extrabold">
-          <Trans t={t} i18nKey="order.pay" values={{ price }} components={{ price: <span className="text-h3 text-yellow-300" /> }} />
-        </p>
-        <p className="text-hint">{t('order.payHint')}</p>
+        {cashCents === 0 ? (
+          <p className="text-option font-extrabold">{t('order.payNothing')}</p>
+        ) : (
+          <>
+            <p className="text-option font-extrabold">
+              <Trans t={t} i18nKey="order.pay" values={{ price }} components={{ price: <span className="text-h3 text-yellow-300" /> }} />
+            </p>
+            <p className="text-hint">{t('order.payHint')}</p>
+          </>
+        )}
       </div>
     </div>
+  )
+}
+
+/** What the customer has again. The coupon of an order that nobody took is used. */
+function Returned({ order: { status, payment } }: { order: MyOrder }) {
+  const { t } = useTranslation()
+  if (status !== 'cancelled' && status !== 'rejected' && status !== 'failed') return null
+  const hasWallet = payment.walletCents > 0
+  const hasCoupon = payment.hasCoupon && status !== 'failed'
+  if (!hasWallet && !hasCoupon) return null
+  return (
+    <p className="flex items-center gap-2 rounded-xl bg-teal-50 p-4 text-small font-extrabold text-teal-700">
+      <Undo2 aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
+      {t(`order.returned.${hasWallet && hasCoupon ? 'both' : hasWallet ? 'wallet' : 'coupon'}`)}
+    </p>
   )
 }
 
@@ -128,6 +150,7 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
     mutationFn: () => cancelOrder(client, order.id),
     // Also after a failure: the store may have been faster. The question stays until the page shows what became of it.
     onSettled: async () => {
+      void queryClient.invalidateQueries({ queryKey: WALLET_KEY })
       await queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
       setFoundStatus(queryClient.getQueryData(myOrderQuery(client, order.id).queryKey)?.status ?? null)
       setIsAsking(false)
@@ -172,6 +195,7 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
             </OwnText>
           </Card>
         )}
+        <Returned order={order} />
         {hasDriver && order.driver && <Courier driver={order.driver} />}
         {isDelivered && actions.data?.canReview && <ReviewCard order={order} review={review} />}
         {order.complaints.map((one) => (
