@@ -45,7 +45,8 @@ export function StatementList() {
   const client = useSupabase()
   const now = useNow()
   const titleId = useId()
-  const queries = [useQuery(statementsQuery(client, useMyStore().id)), useQuery(mySalesQuery(client))] as const
+  const thisMonth = monthOf(new Date(now).toISOString())
+  const queries = [useQuery(statementsQuery(client, useMyStore().id)), useQuery(mySalesQuery(client, thisMonth))] as const
   const [statements, sales] = queries
   if (!statements.data || !sales.data) {
     const failed = queries.find((query) => query.isError && !query.data)
@@ -58,7 +59,6 @@ export function StatementList() {
       />
     )
   }
-  const thisMonth = monthOf(new Date(now).toISOString())
   const nameOf = (month: string) => formatMonth(month, now, locale)
   return (
     <Card>

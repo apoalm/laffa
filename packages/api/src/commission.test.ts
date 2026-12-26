@@ -19,7 +19,7 @@ describe('the statements of a store', () => {
 
   it('have no line for this month, which is counted now', async () => {
     const { client, calls } = createStubClient({ body: [{ orders_count: 38, sales_cents: 520_000, commission_bps: 1000, commission_cents: 52_000 }] })
-    await expect(read(mySalesQuery(client))).resolves.toEqual({ ordersCount: 38, salesCents: 520_000, rateBps: 1000, commissionCents: 52_000 })
+    await expect(read(mySalesQuery(client, '2026-12'))).resolves.toEqual({ ordersCount: 38, salesCents: 520_000, rateBps: 1000, commissionCents: 52_000 })
     expect(calls[0]).toMatchObject({ method: 'GET', path: 'rpc/my_sales' })
   })
 })

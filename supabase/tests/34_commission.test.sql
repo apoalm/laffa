@@ -1,9 +1,10 @@
 -- what a month of a store costs, once the month is over.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(40);
 
 -- 1 is a customer, 2 an admin, 7 a driver. 3 to 6 own the stores 3 to 6: the usual commission, 7%, none at all, and no orders.
+-- 8 owns store 8, and is suspended.
 insert into auth.users (id, phone)
 select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, (201000000000 + n)::text
 from generate_series(1, 8) as n;
@@ -19,12 +20,16 @@ select id, 'منطقة', 'test-zone', 1500 from public.centers where slug = 'el-
 insert into public.stores (id, merchant_id, section_id, center_id, zone_id, name, phone, address)
 select format('00000000-0000-4000-9000-00000000000%s', n)::uuid, format('00000000-0000-4000-8000-00000000000%s', n)::uuid,
   s.id, z.center_id, z.id, 'Store ' || n, '01012345678', 'شارع الجيش'
-from unnest(array[3, 4, 5, 6]) as n
+from unnest(array[3, 4, 5, 6, 8]) as n
 cross join public.sections as s cross join public.zones as z
 where s.slug = 'restaurants' and z.name_en = 'test-zone';
 insert into public.drivers (profile_id, center_id, is_available, free_until)
 select '00000000-0000-4000-8000-000000000007', id, true, '2100-01-01 00:00+00' from public.centers where slug = 'el-qusiya';
 update public.platform_settings set default_commission_bps = 1000;
+insert into public.store_categories (id, store_id, name)
+values ('00000000-0000-4000-a000-000000000003', '00000000-0000-4000-9000-000000000003', 'فئة');
+insert into public.products (store_id, category_id, name, sale_unit, price_cents)
+values ('00000000-0000-4000-9000-000000000003', '00000000-0000-4000-a000-000000000003', 'كفتة', 'piece', 12000);
 insert into public.store_terms (store_id, commission_bps) values
   ('00000000-0000-4000-9000-000000000004', 700), ('00000000-0000-4000-9000-000000000005', 0);
 insert into public.coupons (id, code, discount_type, amount_cents, max_uses_per_customer) overriding system value
@@ -102,6 +107,9 @@ select results_eq(
   $$values ('commission'::text, -3400, '2025-11-01'::date)$$, 'the commission leaves the wallet of the merchant'
 );
 select is(pg_temp.balance(3), -3400::bigint, 'which may go below zero');
+select ok(
+  '00000000-0000-4000-9000-000000000003' in (select private.public_store_ids()), 'and the store stays open to customers'
+);
 select is((select count(*) from public.wallet_entries where profile_id = pg_temp.person(5)), 0::bigint, 'nothing is written for nothing');
 select is(private.issue_statements('2025-12-01 00:00+00'), 0, 'a month is charged once');
 select is(pg_temp.balance(3), -3400::bigint, 'and only once');
@@ -157,6 +165,39 @@ select is_empty($$select * from public.commission_month('2024-01-01')$$, 'and no
 select throws_ok('select private.issue_statements()', '42501', null, 'not even an admin issues them by hand');
 reset role;
 
+-- a month of summer ends an hour earlier in utc, and a suspended merchant still pays for what they sold
+
+select pg_temp.add_order(8, 10000, 'delivered', '2025-06-30 20:59:59+00');
+select pg_temp.add_order(8, 20000, 'delivered', '2025-06-30 21:00:00+00');
+select is(private.issue_statements('2025-06-30 20:59:59+00'), 0, 'june is not over in cairo');
+select is(private.issue_statements('2025-06-30 21:00:00+00'), 1, 'a second later it is');
+select is(pg_temp.statements(8), '2025-06-01: 1 orders, 10000 at 1200 = 1200', 'with what was delivered before midnight');
+select is(pg_temp.balance(8), -1200::bigint, 'the suspended merchant owes it');
+
+-- this month starts at midnight in cairo as well
+
+create temp table edge as select private.cairo_month(now())::timestamp at time zone 'Africa/Cairo' as at;
+select pg_temp.add_order(6, 10000, 'delivered', edge.at - interval '1 microsecond') from edge;
+select pg_temp.add_order(6, 20000, 'delivered', edge.at) from edge;
+set local role authenticated;
+select pg_temp.sign_in(6);
+select results_eq('select orders_count, sales_cents from public.my_sales()', 'values (1, 20000::bigint)', 'what came a moment before belongs to the last month');
+reset role;
+
+-- the function of test-months.sql. half past midnight on the first is still the day before in utc.
+
+select pg_temp.add_order(4, 7000, 'delivered', edge.at + interval '30 minutes') from edge;
+select is(public.close_test_month('+201000000004') > 0, true, 'a test month is closed');
+select is(
+  (
+    select format('%s orders, %s', s.orders_count, s.sales_cents) from public.commission_statements as s, edge
+    where s.store_id = pg_temp.store_id(4) and s.month = (private.cairo_month(now()) - interval '1 month')::date
+  ),
+  '2 orders, 12000', 'everything of this month is in the last one'
+);
+select pg_temp.add_order(4, 9000, 'delivered');
+select throws_ok($$select public.close_test_month('+201000000004')$$, 'P0001', 'month_is_closed', 'a second time would leave orders that nobody is charged for');
+
 set local role anon;
 select throws_ok('select * from public.my_sales()', '42501', null, 'guests see no sales');
 select throws_ok($$select * from public.commission_month('2025-11-01')$$, '42501', null, 'nor commissions');
@@ -164,7 +205,7 @@ reset role;
 
 select results_eq(
   $$select schedule, command from cron.job where jobname = 'issue-statements'$$,
-  $$values ('30 0 * * *'::text, 'select private.issue_statements()'::text)$$, 'it runs every day, soon after midnight in cairo'
+  $$values ('5 0,21,22 * * *'::text, 'select private.issue_statements()'::text)$$, 'it runs five minutes after midnight in cairo, in summer and in winter, and once more later'
 );
 
 select * from finish();

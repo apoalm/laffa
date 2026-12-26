@@ -85,7 +85,7 @@ export function StatementPage({ month }: { month: string }) {
   const now = useNow()
   const store = useMyStore()
   const isRunning = month === monthOf(new Date(now).toISOString())
-  const sales = useQuery({ ...mySalesQuery(client), enabled: isRunning })
+  const sales = useQuery({ ...mySalesQuery(client, month), enabled: isRunning })
   const statements = useQuery({ ...statementsQuery(client, store.id), enabled: !isRunning })
   const query = isRunning ? sales : statements
   const found = isRunning ? sales.data : statements.data?.find((statement) => statement.month === month)

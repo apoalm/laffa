@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -46,6 +46,16 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
       'December 20251 order, EGP 100 in salesEGP 10',
     ]))
     expect(screen.getByRole('link', { name: /^November/ }).getAttribute('href')).toBe('/merchant/store/statements/2026-11')
+  })
+
+  it('starts again at midnight on a page that stays open', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: Date.parse('2026-12-31T21:59:50Z') })
+    store.wallet.sales = { orders_count: 38, sales_cents: 520_000, commission_bps: 1000, commission_cents: 52_000 }
+    await openPage('/merchant/store/wallet')
+    await waitFor(() => expect(months()).toEqual(['December so far38 orders, EGP 5,200 in salesEGP 520']))
+    store.wallet.sales = { orders_count: 0, sales_cents: 0, commission_bps: 1000, commission_cents: 0 }
+    await act(async () => void vi.advanceTimersByTime(60_000))
+    await waitFor(() => expect(months()).toEqual(['January so far0 orders, EGP 0 in salesEGP 0']))
   })
 
   it('tells a new store when the first one comes', async () => {

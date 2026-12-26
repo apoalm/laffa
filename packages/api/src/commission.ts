@@ -40,10 +40,10 @@ export function statementsQuery(client: LaffaClient, storeId: string) {
   })
 }
 
-/** This month so far, for the merchant who is signed in. */
-export function mySalesQuery(client: LaffaClient) {
+/** This month so far, for the merchant who is signed in. `month` is the one that runs: at midnight the old numbers are not those of the new one. */
+export function mySalesQuery(client: LaffaClient, month: string) {
   return queryOptions({
-    queryKey: [...WALLET_KEY, 'sales'],
+    queryKey: [...WALLET_KEY, 'sales', month],
     async queryFn(): Promise<Sales> {
       const { data } = await send(client.rpc('my_sales', {}, { get: true }))
       const row = data?.[0]
