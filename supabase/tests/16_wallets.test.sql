@@ -118,6 +118,8 @@ select throws_ok(
 
 -- rewards, commissions and coupons
 
+-- the rules that laffa starts with are in 36_rewards.
+delete from public.reward_rules;
 insert into public.reward_rules (id, kind, orders_count, reward_cents, min_order_cents, starts_at, ends_at, is_active)
 overriding system value values
   (1001, 'monthly_orders', 10, 10000, 5000, now() - interval '1 day', null, true),
