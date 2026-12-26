@@ -119,6 +119,32 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(page.href()).toContain('query=')
   })
 
+  it('keeps the space between two names, however slowly they are typed', async () => {
+    await openPage('/admin/money/wallets')
+    const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search by name or phone' })
+    await userEvent.type(box, 'محمود ')
+    await waitFor(() => expect(names()).toEqual(['محمود سيد']))
+    // Longer than the pause after which it is asked for.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await userEvent.type(box, 'سيد')
+    expect(box.value).toBe('محمود سيد')
+    await waitFor(() => expect(names()).toEqual(['محمود سيد']))
+  })
+
+  it('compares with another transfer that waits too, and says if it cannot', async () => {
+    till.db.topups = [topup(1, 'driver'), topup(2, 'driver')]
+    await openPage(`/admin/money/topups/${uuid(1)}`)
+    const last = await screen.findByText('Their last transfers')
+    await waitFor(() => expect(plain(last.closest('section'))).toContain('In review'))
+    expect(screen.queryByText('Their first transfer.')).toBeNull()
+    cleanup()
+    till.db.broken = ['topup_requests?profile_id', 'wallet_balances']
+    await openPage(`/admin/money/topups/${uuid(1)}`)
+    await screen.findByText('Amount they entered')
+    // One for the transfers, and one in the place of the balance.
+    await waitFor(() => expect(screen.getAllByText('We couldn’t load this.')).toHaveLength(2))
+  })
+
   it('says that nobody was found', async () => {
     await openPage('/admin/money/wallets?query=xyz')
     await heading('Nobody has this name or number')
@@ -140,10 +166,15 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await within(sheet).findByText('We couldn’t connect. Check your connection and try again.')
     // Another amount under the same name would be lost without a word.
     expect(within(sheet).getByLabelText<HTMLInputElement>('Amount').readOnly).toBe(true)
+    // Another answer does not say what became of the first try.
+    till.db.answer = () => refuse('not_allowed')
+    await inside(sheet, /^Add EGP\s50$/)
+    await within(sheet).findByText('You’re not allowed to do this.')
+    expect(within(sheet).getByLabelText<HTMLInputElement>('Amount').readOnly).toBe(true)
     till.db.answer = null
     await inside(sheet, /^Add EGP\s50$/)
     await screen.findByText('Entry recorded.')
-    const [first, second] = till.writes()
+    const [first, , second] = till.writes()
     expect(first).toEqual(second)
     expect(first?.body).toMatchObject({ p_profile_id: people.merchant.id, p_amount_cents: 5000, p_reason: 'تعويض' })
     await waitFor(() => expect(plain(document.querySelector('[data-balance]'))).toContain('EGP 370'))
@@ -156,9 +187,9 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await userEvent.type(within(again).getByLabelText('Amount'), '10')
     await userEvent.type(within(again).getByLabelText('Reason. The owner of the wallet sees it'), 'غلطة')
     await inside(again, /^Deduct EGP\s10$/)
-    await waitFor(() => expect(till.writes()).toHaveLength(3))
-    expect(till.writes()[2]?.body.p_amount_cents).toBe(-1000)
-    expect(till.writes()[2]?.body.p_request_id).not.toBe(first?.body.p_request_id)
+    await waitFor(() => expect(till.writes()).toHaveLength(4))
+    expect(till.writes()[3]?.body.p_amount_cents).toBe(-1000)
+    expect(till.writes()[3]?.body.p_request_id).not.toBe(first?.body.p_request_id)
   })
 
   it('records a payout of the whole balance or less', async () => {

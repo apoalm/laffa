@@ -30,6 +30,8 @@ export function createTill() {
     entries: [] as Row[],
     /** What the database answers to a write in the place of doing it. */
     answer: null as ((path: string) => Reply | undefined) | null,
+    /** Reads that fail, by path and the column they look at. */
+    broken: [] as string[],
   }
   const whoIs = (id: unknown) => (Object.keys(people) as Who[]).find((who) => people[who].id === id)!
 
@@ -46,11 +48,14 @@ export function createTill() {
   }
 
   function read(path: string, query: Record<string, string>): (Reply & { headers?: Record<string, string> }) | undefined {
+    if (db.broken.some((one) => one === path || Object.keys(query).some((column) => one === `${path}?${column}`))) {
+      return { status: 400, body: { code: 'XX000', message: 'broken' } }
+    }
     const waiting = db.topups.filter(({ status }) => status === 'pending')
     if (path === 'topup_requests') {
       if (query.id?.startsWith('eq.')) return { body: db.topups.find(({ id }) => query.id === `eq.${String(id)}`) ?? null }
       if (query.profile_id) {
-        return { body: db.topups.filter((row) => row.status === 'approved' && query.profile_id === `eq.${String((row.profile as Row).id)}`) }
+        return { body: db.topups.filter((row) => query.id !== `neq.${String(row.id)}` && query.profile_id === `eq.${String((row.profile as Row).id)}`) }
       }
       return { body: waiting, headers: { 'content-range': `*/${waiting.length}` } }
     }

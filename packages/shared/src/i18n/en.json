@@ -178,6 +178,7 @@
     "topup_changed": "This transfer was already answered.",
     "wallet_not_found": "This wallet doesn’t exist.",
     "balance_too_low": "The amount is more than the balance.",
+    "entry_exists": "This entry was already recorded with other values. Close this and check the wallet.",
     "coupon_code_invalid": "Enter a code of 3 to 20 English letters or numbers.",
     "coupon_code_taken": "This code already exists.",
     "coupon_used": "The coupon has been used, so its code can’t change.",

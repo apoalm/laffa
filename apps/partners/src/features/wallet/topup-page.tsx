@@ -12,6 +12,7 @@ import { useFieldError } from '@laffa/ui/lib/use-field-error'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
 import { SupportButton } from '@laffa/web-core/components/support-button'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { usePhotoUpload } from '@laffa/web-core/lib/use-photo-upload'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery } from '@tanstack/react-query'
@@ -25,6 +26,7 @@ import { UploadPhotoField } from '../../components/upload-photo-field'
 import { showFirstError } from '../../lib/show-first-error'
 import { DashboardPage } from '../dashboard/page'
 import { useChange } from '../dashboard/use-change'
+import { useLostAnswer } from '../dashboard/use-lost-answer'
 
 /** The address or the number of Laffa, to copy into the app of the bank. */
 function Account({ account }: { account: string }) {
@@ -72,6 +74,8 @@ function TopupForm({ accounts, onDone }: { accounts: TopupAccounts; onDone(): vo
     onChange: (paths) => setValue('receiptPath', paths?.[0] as string, { shouldValidate: isSubmitted }),
   })
   const save = useChange(WALLET_KEY, (topup: z.output<typeof topupSchema>) => requestTopup(client, topup))
+  // The first request stands, whatever is sent with the same photo.
+  const isLocked = useLostAnswer(save.error) || save.isPending
   const submit = handleSubmit(
     (topup) =>
       save.mutate(topup, {
@@ -101,6 +105,7 @@ function TopupForm({ accounts, onDone }: { accounts: TopupAccounts; onDone(): vo
             value={method}
             options={methods.map((value) => ({ value, label: t(`wallet.method.${value}`) }))}
             onChange={(next) => setValue('method', next)}
+            disabled={isLocked}
           />
         )}
         {account && <Account key={account} account={account} />}
@@ -108,7 +113,7 @@ function TopupForm({ accounts, onDone }: { accounts: TopupAccounts; onDone(): vo
       <Card className="flex flex-col gap-4">
         <h2 className="text-title font-extrabold">{t('wallet.step2')}</h2>
         <Field label={t('wallet.amount')} error={fieldError(errors.amount)}>
-          <UnitInput unit={t('common.currency')} {...register('amount')} readOnly={save.isPending} />
+          <UnitInput unit={t('common.currency')} {...register('amount')} readOnly={isLocked} />
         </Field>
         <UploadPhotoField
           label={t('wallet.receipt')}
@@ -141,6 +146,7 @@ function TopupForm({ accounts, onDone }: { accounts: TopupAccounts; onDone(): vo
 export function TopupPage({ backTo, supportPhone }: { backTo: '/driver/wallet' | '/merchant/store/wallet'; supportPhone: string | null }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const isWide = useIsWide()
   const { data: accounts, error, isFetching, refetch } = useQuery(topupAccountsQuery(useSupabase()))
   const back = () => void navigate({ to: backTo })
   return (
@@ -153,6 +159,12 @@ export function TopupPage({ backTo, supportPhone }: { backTo: '/driver/wallet' |
           <div className="flex flex-col gap-3 lg:max-w-3xl">
             <Notice tone="info">{t('wallet.noAccounts')}</Notice>
             <SupportButton phone={supportPhone} variant="secondary" />
+            {/* A phone has it in the header. */}
+            {isWide && (
+              <Button type="button" variant="ghost" onClick={back}>
+                {t('common.back')}
+              </Button>
+            )}
           </div>
         ))}
     </DashboardPage>

@@ -45,10 +45,11 @@ describe('transfers to review', () => {
     expect(calls).toEqual([])
   })
 
-  it('compare with the last ones that were approved', async () => {
+  it('compare with the others of the same person, whatever became of them', async () => {
     const { client, calls } = createStubClient({ body: [topup({ status: 'approved' })] })
     await expect(read(lastTopupsQuery(client, { profileId: 'd', exceptId: 'x' }))).resolves.toMatchObject([{ cents: 10_000, method: 'instapay' }])
-    expect(calls[0]?.query).toMatchObject({ profile_id: 'eq.d', status: 'eq.approved', id: 'neq.x', order: 'created_at.desc', limit: '5' })
+    expect(calls[0]?.query).not.toHaveProperty('status')
+    expect(calls[0]?.query).toMatchObject({ profile_id: 'eq.d', id: 'neq.x', order: 'created_at.desc', limit: '5' })
   })
 
   it('are answered', async () => {

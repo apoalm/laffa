@@ -90,6 +90,7 @@ export const APP_ERROR_CODES = [
   'topup_changed',
   'wallet_not_found',
   'balance_too_low',
+  'entry_exists',
   'coupon_code_invalid',
   'coupon_code_taken',
   'coupon_used',

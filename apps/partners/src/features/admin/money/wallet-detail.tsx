@@ -1,5 +1,5 @@
 import { adjustWallet, ADMIN_MONEY_KEY, balanceQuery, recordPayout, WALLET_KEY, type WalletOwner, walletOwnerQuery } from '@laffa/api'
-import { AppError, formatPrice, moveSchema, parsePrice, PAYOUT_METHODS, payoutSchema, priceText } from '@laffa/shared'
+import { formatPrice, moveSchema, parsePrice, PAYOUT_METHODS, payoutSchema, priceText } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { ChoiceRow } from '@laffa/ui/components/choice-row'
 import { Field } from '@laffa/ui/components/field'
@@ -27,6 +27,7 @@ import type { z } from 'zod'
 import { Detail } from '../../dashboard/detail'
 import { FormSheet } from '../../dashboard/form-sheet'
 import { useChange } from '../../dashboard/use-change'
+import { useLostAnswer } from '../../dashboard/use-lost-answer'
 import { CallLink } from '../../orders/call-link'
 import { OwnerBadge } from './money-parts'
 import type { WalletSearch } from './wallets-page'
@@ -45,9 +46,8 @@ function useOnce<T>(change: (requestId: string, value: T) => Promise<void>, onDo
       onDone()
     },
   })
-  const code = write.error instanceof AppError ? write.error.code : 'unknown'
-  const isUnsure = write.isError && (code === 'network' || code === 'unknown')
-  return { ...write, isLocked: write.isPending || isUnsure }
+  const isLost = useLostAnswer(write.error)
+  return { ...write, isLocked: write.isPending || isLost }
 }
 
 type SheetProps = { owner: WalletOwner; onClose(): void }

@@ -90,7 +90,7 @@ export function adminTopupQuery(client: LaffaClient, id: string) {
   })
 }
 
-/** The last transfers of somebody that arrived, to see whether a photo is sent for the second time. */
+/** The other transfers of somebody, whatever became of them, to see whether a photo is sent for the second time. */
 export function lastTopupsQuery(client: LaffaClient, { profileId, exceptId }: { profileId: string; exceptId: string }) {
   return queryOptions({
     queryKey: [...ADMIN_MONEY_KEY, 'last-topups', profileId, exceptId],
@@ -100,7 +100,6 @@ export function lastTopupsQuery(client: LaffaClient, { profileId, exceptId }: { 
           .from('topup_requests')
           .select(TOPUP)
           .eq('profile_id', profileId)
-          .eq('status', 'approved')
           .neq('id', exceptId)
           .order('created_at', { ascending: false })
           .limit(5),

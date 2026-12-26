@@ -17,6 +17,7 @@
 | `topup_changed` | 1 | الشحنة دي اترد عليها قبل كده. | This transfer was already answered. |
 | `wallet_not_found` | 1 | المحفظة دي مش موجودة. | This wallet doesn’t exist. |
 | `balance_too_low` | 1 | المبلغ أكبر من الرصيد. | The amount is more than the balance. |
+| `entry_exists` | 1 | الحركة دي اتسجلت قبل كده بقيم تانية. اقفل الشاشة وراجع المحفظة. | This entry was already recorded with other values. Close this and check the wallet. |
 | `coupon_code_invalid` | 3 | اكتب كود من 3 لـ 20 حرف إنجليزي أو رقم. | Enter a code of 3 to 20 English letters or numbers. |
 | `coupon_code_taken` | 3 | الكود ده موجود قبل كده. | This code already exists. |
 | `coupon_used` | 3 | الكوبون اتستخدم، فالكود مبيتغيرش. | The coupon has been used, so its code can’t change. |

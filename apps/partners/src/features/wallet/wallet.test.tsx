@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { toast } from '@laffa/ui/components/toaster'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { resetSound, stubSound } from '../dashboard/sound-kit'
 import { bootstrapFor, heading, openPage, press, refuse, resize, screenSize, stubBrowser } from '../dashboard/test-kit'
-import { createDriver, order } from '../driver/test-kit'
+import { BROKEN, createDriver, order } from '../driver/test-kit'
 import { createStore } from '../merchant/test-kit'
 import { entry, topup } from './test-kit'
 
@@ -163,10 +163,34 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await press('Send for review')
     await screen.findByText('We couldn’t connect. Check your connection and try again.')
     expect(page.path()).toBe('/driver/wallet/add')
+    // It may have arrived, and the first one counts: another amount would be lost without a word.
+    expect(field('How much did you send?').readOnly).toBe(true)
+    expect(screen.getByRole<HTMLButtonElement>('radio', { name: 'Vodafone Cash' }).disabled).toBe(true)
     await press('Send for review')
     await waitFor(() => expect(page.path()).toBe('/driver/wallet'))
     expect(requests()).toHaveLength(2)
     expect(requests()[0]).toEqual(requests()[1])
+  })
+
+  it('shows the money as soon as an admin approves, while the page is open', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: Date.parse('2026-12-26T14:00:00Z') })
+    driver.wallet.topups = [topup('a', 'pending')]
+    await openPage('/driver/wallet')
+    await screen.findByText('In review')
+    driver.wallet.topups = [topup('a', 'approved')]
+    driver.wallet.balance = 10_000
+    driver.wallet.entries = [entry(1, 'topup', 10_000, { topup: { method: 'instapay' } })]
+    await act(async () => void vi.advanceTimersByTime(60_000))
+    await waitFor(() => expect(screen.queryByText('In review')).toBeNull())
+    await waitFor(() => expect(balance()).toContain('EGP 100'))
+    await waitFor(() => expect(entries()).toHaveLength(1))
+  })
+
+  it('does not hide that the transfers did not load', async () => {
+    driver.db.answerRead = (path) => (path === 'topup_requests' ? BROKEN : undefined)
+    await openPage('/driver/wallet')
+    await screen.findByText('We couldn’t load this.')
+    expect(balance()).toContain('EGP 0')
   })
 
   it('says that three are enough', async () => {
@@ -191,6 +215,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await screen.findByText('You can’t add money here right now. Call customer service.')
     expect(screen.queryByRole('button', { name: 'Send for review' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Contact customer support' }).getAttribute('href')).toBe('tel:19000')
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
   })
 
   it('says why a transfer was rejected', async () => {

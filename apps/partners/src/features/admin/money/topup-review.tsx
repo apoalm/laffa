@@ -1,5 +1,6 @@
 import { ADMIN_MONEY_KEY, type AdminTopup, adminTopupQuery, adminTopupsQuery, balanceQuery, lastTopupsQuery, reviewTopup, WALLET_KEY } from '@laffa/api'
 import { AppError, formatDateTime, formatPrice } from '@laffa/shared'
+import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
 import { Notice } from '@laffa/ui/components/notice'
@@ -26,8 +27,9 @@ function LastTopups({ topup }: { topup: AdminTopup }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const titleId = useId()
-  const { data } = useQuery(lastTopupsQuery(useSupabase(), { profileId: topup.person.id, exceptId: topup.id }))
-  if (!data) return null
+  const { data, error, isFetching, refetch } = useQuery(lastTopupsQuery(useSupabase(), { profileId: topup.person.id, exceptId: topup.id }))
+  // Nobody may approve without knowing that there was something to compare.
+  if (!data) return error ? <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} /> : <Loading />
   return (
     <Box>
       <section aria-labelledby={titleId}>
@@ -40,8 +42,10 @@ function LastTopups({ topup }: { topup: AdminTopup }) {
           <>
             <ul className="divide-y divide-sand-200">
               {data.map((one) => (
-                <li key={one.id} className="flex justify-between gap-3 py-2 text-small">
-                  <span className="text-muted-foreground">{`${formatDateTime(one.at, locale)} · ${t(`wallet.method.${one.method}`)}`}</span>{' '}
+                <li key={one.id} className="flex items-center gap-3 py-2 text-small">
+                  <span className="min-w-0 flex-1 text-muted-foreground">{`${formatDateTime(one.at, locale)} · ${t(`wallet.method.${one.method}`)}`}</span>{' '}
+                  {one.status === 'pending' && <Badge variant="soon">{t('wallet.reviewing')}</Badge>}
+                  {one.status === 'rejected' && <Badge variant="soldout">{t('admin.partners.tabs.rejected')}</Badge>}{' '}
                   <span className="shrink-0 font-extrabold">{formatPrice(one.cents, locale)}</span>
                 </li>
               ))}
@@ -66,7 +70,7 @@ function Review({ topup, onClose }: { topup: AdminTopup; onClose(): void }) {
   const isWide = useIsWide()
   const [asking, setAsking] = useState<'approve' | 'reject' | null>(null)
   const { person } = topup
-  const { data: balance } = useQuery(balanceQuery(client, person.id))
+  const { data: balance, isError: isBalanceMissing } = useQuery(balanceQuery(client, person.id))
   const amount = formatPrice(topup.cents, locale)
   const name = `\u2068${person.name}\u2069`
 
@@ -128,7 +132,7 @@ function Review({ topup, onClose }: { topup: AdminTopup; onClose(): void }) {
             [t('admin.money.written'), <span key="amount" className="text-title font-extrabold">{amount}</span>],
             [t('admin.money.method'), t(`wallet.method.${topup.method}`)],
             [t('admin.money.sentAt'), formatDateTime(topup.at, locale)],
-            [t('admin.money.balanceNow'), balance !== undefined && formatPrice(balance, locale)],
+            [t('admin.money.balanceNow'), balance !== undefined ? formatPrice(balance, locale) : isBalanceMissing && t('common.loadFailed')],
           ]}
         />
       </div>

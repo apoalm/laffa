@@ -1,7 +1,7 @@
 -- what the end of an order writes in the wallets, and how money comes in and goes out by hand.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(104);
+select plan(114);
 
 -- 1 and 9 are customers, 2 an admin, 3 owns store 3 (a restaurant), 4 store 4 (a supermarket).
 -- 5 and 6 are drivers, 7 a craftsman, 8 a suspended driver.
@@ -130,6 +130,13 @@ reset role;
 select is(pg_temp.entries(4), 'nothing', 'a fee of nothing writes nothing');
 update public.platform_settings set driver_fee_cents = 300;
 
+-- no free period at all
+select pg_temp.add_order(9, 3);
+select pg_temp.accept(9), pg_temp.hand_over(9, 6), pg_temp.pick_up(9);
+update public.drivers set free_until = null where profile_id = pg_temp.person(6);
+update public.orders set status = 'delivered', delivered_at = now() where id = pg_temp.order_id(9);
+select is(pg_temp.entries(9), '6 order_fee -300', 'a driver without a free period pays from the first order');
+
 set local role authenticated;
 select public.mark_delivered(pg_temp.order_id(5));
 reset role;
@@ -203,6 +210,13 @@ select is(
   'food that nobody took: the driver has the price of the items back, without a fee, and the customer the balance'
 );
 select is(pg_temp.entries(15), '1 order_payment_return 3000', 'a supermarket repays the driver itself');
+select pg_temp.add_order(17, 3);
+select pg_temp.accept(17), pg_temp.hand_over(17, 5), pg_temp.pick_up(17);
+set local role authenticated;
+select pg_temp.sign_in(2);
+select public.mark_failed(pg_temp.order_id(17), 'no_answer');
+reset role;
+select is(pg_temp.entries(17), '5 failed_order_compensation 20000', 'an admin who closes it writes to the driver, and not to themselves');
 select is(
   (select count(*) from public.coupon_redemptions where released_at is null and order_id in (pg_temp.order_id(14), pg_temp.order_id(15))),
   2::bigint, 'the coupon of an order that the customer did not take is used'
@@ -213,13 +227,15 @@ select is(
 select is(pg_temp.state_of(6), 'ready', 'a driver with money and no orders is ready');
 select pg_temp.put_in(6, 300 - pg_temp.balance(6)::integer);
 select is(pg_temp.state_of(6), 'ready', 'one fee is enough for the first order');
-select pg_temp.add_order(21, 3);
-select pg_temp.accept(21), pg_temp.hand_over(21, 6);
+select pg_temp.add_order(21, 3), pg_temp.add_order(22, 3);
+select pg_temp.accept(21), pg_temp.hand_over(21, 6), pg_temp.accept(22);
 select is(pg_temp.state_of(6), 'low_balance', 'but not for a second one');
 select pg_temp.put_in(6, 299);
 select is(pg_temp.state_of(6), 'low_balance', 'nor is a piaster less than two fees');
+select is(pg_temp.try_as(6, 'select public.claim_order(pg_temp.order_id(22))'), 'driver_low_balance', 'and taking the second one is refused');
 select pg_temp.put_in(6, 1);
 select is(pg_temp.state_of(6), 'ready', 'two fees are');
+select is(pg_temp.try_as(6, 'select public.claim_order(pg_temp.order_id(22))'), 'done', 'and then it is taken');
 
 -- money in: a partner sends a receipt
 
@@ -344,6 +360,9 @@ select results_eq(
   $$values (-5000, 'instapay'::text, pg_temp.person(2))$$, 'it is written once, with who and how'
 );
 select is(pg_temp.balance(5), 3000::bigint, 'and the rest stays');
+select is(pg_temp.try_as(2, 'select pg_temp.pay(1, 5, 2000)'), 'entry_exists', 'another amount under the same name is not lost without a word');
+select is(pg_temp.try_as(2, 'select pg_temp.pay(1, 8, 1000)'), 'entry_exists', 'nor another wallet');
+select is(pg_temp.try_as(2, 'select pg_temp.adjust(1, 5, -5000)'), 'entry_exists', 'nor another kind of entry');
 
 -- by hand
 
@@ -362,6 +381,7 @@ select results_eq(
   $$select type::text, amount_cents, reason, created_by from public.wallet_entries where profile_id = pg_temp.person(9)$$,
   $$values ('gift'::text, 5000, 'سبب واضح'::text, pg_temp.person(2))$$, 'what a customer is given is a gift, once'
 );
+select is(pg_temp.try_as(2, $$select pg_temp.adjust(2, 9, 5000, 'سبب تاني')$$), 'entry_exists', 'nor another reason');
 select results_eq(
   $$select type::text, amount_cents from public.wallet_entries where profile_id = pg_temp.person(4)$$,
   $$values ('adjustment'::text, -3000)$$, 'a partner can owe laffa'
@@ -405,6 +425,16 @@ select results_eq(
   $$select role::text, phone, center_en, last_topup_at is not null from public.list_wallets('credit', 'أحمد')$$,
   $$values ('driver'::text, '+201000000005'::text, 'El Qusiya'::text, true)$$, 'with where they work and when they last paid in'
 );
+reset role;
+insert into auth.users (id, phone)
+select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid, (201000000000 + n)::text from generate_series(101, 151) as n;
+update public.profiles set full_name = 'Page ' || right(id::text, 3), role = 'customer', status = 'active'
+where id in (select pg_temp.person(n) from generate_series(101, 151) as n);
+set local role authenticated;
+select results_eq(
+  $$select count(*), min(name), max(name) from public.list_wallets('all', 'Page')$$, $$values (50::bigint, 'Page 101'::text, 'Page 150'::text)$$, 'fifty at a time'
+);
+select results_eq($$select name from public.list_wallets('all', 'Page', 50)$$, $$values ('Page 151'::text)$$, 'and the rest after them');
 select throws_ok($$select * from public.list_wallets('sideways', '')$$, 'P0001', 'choice_required', 'one of the three lists');
 reset role;
 select is(pg_temp.try_as(5, $$select * from public.list_wallets('all', '')$$), 'not_allowed', 'a driver looks for nobody');

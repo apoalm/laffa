@@ -309,6 +309,33 @@ begin
 end;
 $$;
 
+create function private.is_written(p_request_id uuid, p_entry public.wallet_entries)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  written public.wallet_entries;
+begin
+  select e.* into written from public.wallet_entries as e where e.request_id = p_request_id;
+  if not found then
+    return false;
+  end if;
+  if (written.profile_id, written.type, written.amount_cents) is distinct from (p_entry.profile_id, p_entry.type, p_entry.amount_cents)
+    or written.payout_method is distinct from p_entry.payout_method
+    or written.reason is distinct from p_entry.reason
+  then
+    raise exception 'entry_exists' using errcode = 'P0001';
+  end if;
+  return true;
+end;
+$$;
+
+comment on function private.is_written(uuid, public.wallet_entries) is
+  'whether an entry by hand is there already under this name. another one under the same name is refused, or it would be lost without a word.';
+
 comment on function private.wallet_to_change(uuid) is
   'locks a wallet for an admin, and refuses everybody else. a suspended account keeps its money, so its status does not count.';
 
@@ -325,12 +352,17 @@ set search_path = ''
 as $$
 declare
   owner constant public.profiles := private.wallet_to_change(p_profile_id);
+  entry public.wallet_entries;
 begin
   -- what a customer has is for orders only.
   if owner.role = 'customer' or p_request_id is null then
     raise exception 'not_allowed' using errcode = 'P0001';
   end if;
-  if exists (select 1 from public.wallet_entries as e where e.request_id = p_request_id and e.profile_id = owner.id) then
+  entry.profile_id := owner.id;
+  entry.type := 'payout';
+  entry.amount_cents := -p_amount_cents;
+  entry.payout_method := p_method;
+  if private.is_written(p_request_id, entry) then
     return;
   end if;
 
@@ -345,7 +377,7 @@ begin
   end if;
 
   insert into public.wallet_entries (profile_id, type, amount_cents, payout_method, request_id, created_by)
-  values (owner.id, 'payout', -p_amount_cents, p_method, p_request_id, (select auth.uid()));
+  values (entry.profile_id, entry.type, entry.amount_cents, entry.payout_method, p_request_id, (select auth.uid()));
 end;
 $$;
 
@@ -361,11 +393,16 @@ as $$
 declare
   owner constant public.profiles := private.wallet_to_change(p_profile_id);
   clean_reason constant text := private.trim_whitespace(p_reason);
+  entry public.wallet_entries;
 begin
   if p_request_id is null then
     raise exception 'not_allowed' using errcode = 'P0001';
   end if;
-  if exists (select 1 from public.wallet_entries as e where e.request_id = p_request_id and e.profile_id = owner.id) then
+  entry.profile_id := owner.id;
+  entry.type := case when owner.role = 'customer' and p_amount_cents > 0 then 'gift' else 'adjustment' end::public.wallet_entry_type;
+  entry.amount_cents := p_amount_cents;
+  entry.reason := clean_reason;
+  if private.is_written(p_request_id, entry) then
     return;
   end if;
 
@@ -381,11 +418,7 @@ begin
   end if;
 
   insert into public.wallet_entries (profile_id, type, amount_cents, reason, request_id, created_by)
-  values (
-    owner.id,
-    case when owner.role = 'customer' and p_amount_cents > 0 then 'gift' else 'adjustment' end::public.wallet_entry_type,
-    p_amount_cents, clean_reason, p_request_id, (select auth.uid())
-  );
+  values (entry.profile_id, entry.type, entry.amount_cents, entry.reason, p_request_id, (select auth.uid()));
 end;
 $$;
 

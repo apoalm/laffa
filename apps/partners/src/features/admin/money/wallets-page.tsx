@@ -82,13 +82,21 @@ const PAUSE_MS = 250
 /** The text is in the address, a moment behind the typing. */
 function WalletSearchField({ query, onChange }: { query: string | undefined; onChange(query: string | undefined): void }) {
   const { t } = useTranslation()
-  // What is typed and not in the address yet.
+  // What is typed, as it is typed: the address has it without the space that may still be followed by a name.
   const [draft, setDraft] = useState<string | null>(null)
+  const [sent, setSent] = useState(query)
+  const [seen, setSeen] = useState(query)
+  if (query !== seen) {
+    setSeen(query)
+    // Somebody pressed something else, or went back. The address decides.
+    if (query !== sent) setDraft(null)
+  }
   useEffect(() => {
     if (draft === null) return
     const timer = setTimeout(() => {
-      onChange(draft.trim() || undefined)
-      setDraft(null)
+      const next = draft.trim() || undefined
+      setSent(next)
+      onChange(next)
     }, PAUSE_MS)
     return () => clearTimeout(timer)
   }, [draft, onChange])
