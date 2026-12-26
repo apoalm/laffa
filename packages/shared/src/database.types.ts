@@ -3120,7 +3120,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      my_driving: { Args: never; Returns: Json }
+      my_driving: { Args: Record<PropertyKey, never>; Returns: Json }
       my_partner_application: {
         Args: Record<PropertyKey, never>
         Returns: {
