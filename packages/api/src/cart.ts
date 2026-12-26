@@ -66,8 +66,9 @@ type NewOrder = {
   addressId: string
   note: string
   couponCode: string | null
-  usesWallet: boolean
-  /** The cash that the customer saw and agreed to. The database refuses with "price_changed" if it is another amount by now. */
+  /** What the customer saw come out of their balance, or nothing. */
+  walletCents: number
+  /** The cash that they saw. The database refuses with "price_changed" if one of the two is another amount by now. */
   totalCents: number
 }
 
@@ -82,7 +83,7 @@ export async function placeOrder(client: LaffaClient, order: NewOrder): Promise<
       p_address_id: order.addressId,
       p_note: order.note,
       p_total_cents: order.totalCents,
-      p_use_wallet: order.usesWallet,
+      p_wallet_cents: order.walletCents,
       ...(order.couponCode !== null && { p_coupon_code: order.couponCode }),
     }),
   )

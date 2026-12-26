@@ -5,7 +5,7 @@ import { FieldError } from '@laffa/ui/components/field-error'
 import { Input } from '@laffa/ui/components/input'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { TicketPercent, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cartActions, useDiscount } from './cart-store'
@@ -17,33 +17,61 @@ export function CouponBox({ state, isGuest }: { state: CartQuote; isGuest: boole
   const locale = useLocale()
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
+  const remove = useRef<HTMLButtonElement>(null)
   const { couponCode } = useDiscount()
   const [text, setText] = useState(couponCode ?? '')
   const [isInvalid, setIsInvalid] = useState(false)
-  const [wasRemoved, setWasRemoved] = useState(false)
+  // A banner in another tab may give one while this page is open.
+  const [lastCode, setLastCode] = useState(couponCode)
+  if (couponCode !== lastCode) {
+    setLastCode(couponCode)
+    setText(couponCode ?? '')
+  }
 
   const answer = state.laffa?.coupon
   const coupon = couponCode !== null && answer?.code === couponCode ? answer : null
-  if (coupon && coupon.problem === null) {
+  const isApplied = coupon !== null && coupon.problem === null
+  const said = isApplied ? t('coupon.applied', { amount: formatPrice(coupon.discountCents, locale) }) : ''
+
+  // What had the focus is gone after the coupon was applied or removed. Only then does it move: the coupon may also
+  // come and go while somebody is busy elsewhere.
+  const wasPressed = useRef(false)
+  const hasProblem = Boolean(coupon?.problem)
+  useEffect(() => {
+    if (!wasPressed.current) return
+    if (document.activeElement === document.body) (isApplied ? remove : input).current?.focus()
+    if (isApplied || hasProblem || couponCode === null) wasPressed.current = false
+  }, [isApplied, hasProblem, couponCode])
+
+  // It is there before there is anything to say, or screen readers would miss it.
+  const live = (
+    <p role="status" className="sr-only">
+      {said}
+    </p>
+  )
+  if (isApplied) {
     return (
       <Card className="flex flex-col gap-3">
+        {live}
         <h2 className="text-title font-extrabold">{t('coupon.title')}</h2>
         <div className="flex items-center gap-3 rounded-xl border border-dashed border-teal-500 bg-teal-50 py-2 ps-4 pe-2 text-teal-700">
           <TicketPercent aria-hidden className="size-5 shrink-0" />
-          <div role="status" className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1">
             <p className="font-extrabold wrap-anywhere">
               <bdi dir="ltr">{coupon.code}</bdi>
             </p>
-            <p className="text-small">{t('coupon.applied', { amount: formatPrice(coupon.discountCents, locale) })}</p>
+            <p aria-hidden className="text-small">
+              {said}
+            </p>
           </div>
           <Button
+            ref={remove}
             type="button"
             variant="ghost"
             size="icon-sm"
             aria-label={t('coupon.remove')}
             onClick={() => {
-              setText('')
-              setWasRemoved(true)
+              wasPressed.current = true
               cartActions.setCoupon(null)
             }}
           >
@@ -72,11 +100,13 @@ export function CouponBox({ state, isGuest }: { state: CartQuote; isGuest: boole
       return
     }
     setText(code ?? '')
+    wasPressed.current = true
     if (code !== couponCode) cartActions.setCoupon(code)
   }
 
   return (
-    <Card>
+    <Card className="flex flex-col">
+      {live}
       <form
         noValidate
         className="flex flex-col gap-2"
@@ -100,7 +130,6 @@ export function CouponBox({ state, isGuest }: { state: CartQuote; isGuest: boole
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="done"
-            autoFocus={wasRemoved}
             aria-invalid={error !== null}
             aria-describedby={error || hint ? `${id}-message` : undefined}
             onChange={(event) => {

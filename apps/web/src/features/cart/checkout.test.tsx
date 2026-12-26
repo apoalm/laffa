@@ -318,7 +318,7 @@ describe('the order', () => {
     expect(orders()).toEqual([
       {
         p_request_id: requestId, p_store_id: storeId(1), p_items: [{ product_id: 'kofta', option_ids: [], pieces: 1 }], p_address_id: 'home',
-        p_note: 'No chilli', p_total_cents: 11_500, p_use_wallet: false,
+        p_note: 'No chilli', p_total_cents: 11_500, p_wallet_cents: 0,
       },
     ])
     expect(currentCart()).toBeNull()
@@ -547,12 +547,12 @@ describe('what Laffa takes off', () => {
   it('is a coupon, whatever way it is typed', async () => {
     await openPage('/cart')
     await apply(' laffa20 ')
-    expect(await screen.findByText(/^Applied · you saved EGP\s40$/)).toBeTruthy()
+    expect(await screen.findByText(/^Applied · you saved EGP\s40$/, { selector: '[aria-hidden]' })).toBeTruthy()
     expect(screen.getByText('LAFFA20')).toBeTruthy()
     expect(row(/^Discount · coupon$/)).toMatch(/− EGP\s40$/)
     await place(175)
     await heading('Your order reached the store!')
-    expect(orders()).toMatchObject([{ p_coupon_code: 'LAFFA20', p_use_wallet: false, p_total_cents: 17_500 }])
+    expect(orders()).toMatchObject([{ p_coupon_code: 'LAFFA20', p_wallet_cents: 0, p_total_cents: 17_500 }])
     expect(currentDiscount()).toEqual({ couponCode: null, usesWallet: false })
   })
 
@@ -592,7 +592,7 @@ describe('what Laffa takes off', () => {
     await userEvent.type(await field(), 'X')
     expect(screen.queryByText('This coupon doesn’t exist. Check the letters.')).toBeNull()
     await apply('LAFFA20')
-    expect(await screen.findByText(/^Applied/)).toBeTruthy()
+    expect(await screen.findByText(/^Applied/, { selector: '[aria-hidden]' })).toBeTruthy()
   })
 
   it('goes away with the coupon', async () => {
@@ -603,6 +603,40 @@ describe('what Laffa takes off', () => {
     await placeButton(215)
     expect((await field()).value).toBe('')
     await waitFor(async () => expect(document.activeElement).toBe(await field()))
+  })
+
+  it('leaves the focus where the next step is', async () => {
+    await openPage('/cart')
+    await userEvent.type(await field(), 'LAFFA20{Enter}')
+    await screen.findByText(/^Applied/, { selector: '[aria-hidden]' })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove coupon' })))
+    // Said in a place that was there before, or nobody hears it.
+    expect(screen.getAllByRole('status').some((one) => /Applied/.test(one.textContent ?? ''))).toBe(true)
+  })
+
+  it('does not take the focus when the coupon stops being good later', async () => {
+    cartActions.setCoupon('LAFFA20')
+    await openPage('/cart')
+    await placeButton(175)
+    await press('Remove coupon')
+    await waitFor(async () => expect(document.activeElement).toBe(await field()))
+    await apply('LAFFA20')
+    await screen.findByText(/^Applied/, { selector: '[aria-hidden]' })
+    coupons.LAFFA20 = { problem: 'min', min_order_cents: 30_000, missing_cents: 10_000 }
+    const note = screen.getByRole('textbox', { name: /Note for the store/ })
+    await userEvent.click(note)
+    act(() => void cartActions.setAmount('kofta', 2))
+    await screen.findByText(/^This coupon is for orders of/)
+    expect(document.activeElement).toBe(note)
+  })
+
+  it('shows a coupon that another tab took', async () => {
+    coupons.OTHER = { problem: 'place' }
+    await openPage('/cart')
+    await field()
+    act(() => void cartActions.setCoupon('OTHER'))
+    expect(await screen.findByText('This coupon isn’t for this store.')).toBeTruthy()
+    expect((await field()).value).toBe('OTHER')
   })
 
   it('keeps a wrong code out of the order once the field was emptied', async () => {
@@ -627,7 +661,7 @@ describe('what Laffa takes off', () => {
     cleanup()
     signIn()
     await openPage('/cart')
-    expect(await screen.findByText(/^Applied/)).toBeTruthy()
+    expect(await screen.findByText(/^Applied/, { selector: '[aria-hidden]' })).toBeTruthy()
     expect(await placeButton(175)).toBeTruthy()
   })
 
@@ -647,7 +681,7 @@ describe('what Laffa takes off', () => {
     await userEvent.click(wallet)
     await place(185)
     await heading('Your order reached the store!')
-    expect(orders()).toMatchObject([{ p_use_wallet: true, p_total_cents: 18_500 }])
+    expect(orders()).toMatchObject([{ p_wallet_cents: 3000, p_total_cents: 18_500 }])
     expect(orders()[0]).not.toHaveProperty('p_coupon_code')
     expect(currentDiscount().usesWallet).toBe(false)
   })
@@ -674,7 +708,7 @@ describe('what Laffa takes off', () => {
     expect(screen.queryByRole('radio', { name: /Cash on delivery/ })).toBeNull()
     await place(0)
     await heading('Your order reached the store!')
-    expect(orders()).toMatchObject([{ p_total_cents: 0 }])
+    expect(orders()).toMatchObject([{ p_total_cents: 0, p_wallet_cents: 17_500 }])
     expect(await screen.findByText('Nothing to pay')).toBeTruthy()
     expect(screen.queryByText(/cash to the courier/)).toBeNull()
   })
@@ -704,6 +738,37 @@ describe('what Laffa takes off', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'The price changed' })
     expect(dialog.textContent).not.toContain('Your coupon or balance changed')
     expect(dialog.textContent).toMatch(/now EGP\s190 instead of EGP\s175/)
+  })
+
+  it('asks before it takes more out of the balance, when there is no cash to compare', async () => {
+    balance = 50_000
+    cartActions.setUsesWallet(true)
+    network.answers['rpc/place_order'] = refuse('price_changed')
+    await openPage('/cart')
+    await placeButton(0)
+    total = 26_500
+    await place(0)
+    const dialog = await screen.findByRole('alertdialog', { name: 'The price changed' })
+    expect(dialog.textContent).toMatch(/EGP\s265 will come out of your balance instead of EGP\s215\./)
+    // Nothing is said about cash that did not change.
+    expect(dialog.textContent).not.toMatch(/now EGP\s0/)
+    network.answers['rpc/place_order'] = { body: 'order-1' }
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Confirm/ }))
+    await heading('Your order reached the store!')
+    expect(orders()).toMatchObject([{ p_total_cents: 0, p_wallet_cents: 21_500 }, { p_total_cents: 0, p_wallet_cents: 26_500 }])
+  })
+
+  it('says both when the cash and the balance change', async () => {
+    balance = 21_000
+    cartActions.setUsesWallet(true)
+    network.answers['rpc/place_order'] = refuse('price_changed')
+    await openPage('/cart')
+    await placeButton(5)
+    balance = 20_000
+    await place(5)
+    const dialog = await screen.findByRole('alertdialog', { name: 'The price changed' })
+    expect(dialog.textContent).toMatch(/now EGP\s15 instead of EGP\s5\./)
+    expect(dialog.textContent).toMatch(/EGP\s200 will come out of your balance instead of EGP\s210\./)
   })
 
   it('is the same order when the answer got lost', async () => {

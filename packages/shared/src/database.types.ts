@@ -3276,7 +3276,7 @@ export type Database = {
           p_request_id: string
           p_store_id: string
           p_total_cents: number
-          p_use_wallet?: boolean
+          p_wallet_cents?: number
         }
         Returns: string
       }

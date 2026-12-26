@@ -218,7 +218,8 @@
     },
     "nothingToPay": "Nothing to pay",
     "nothingToPayHint": "Your balance and discount cover it. Just take it from the courier.",
-    "priceBodyLaffa": "Your coupon or balance changed. The total is now {{now}} instead of {{before}}."
+    "priceBodyLaffa": "Your coupon or balance changed. The total is now {{now}} instead of {{before}}.",
+    "priceBodyWallet": "{{now}} will come out of your balance instead of {{before}}."
   },
   "review": {
     "star_one": "{{count}} star",

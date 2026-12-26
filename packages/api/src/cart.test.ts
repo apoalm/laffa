@@ -75,7 +75,7 @@ describe('what a customer pays', () => {
 
 describe('placing an order', () => {
   const order = {
-    ...cart, userId: 'user-1', requestId: 'r', addressId: 'a', note: 'بسرعة', totalCents: 4000, couponCode: null, usesWallet: false,
+    ...cart, userId: 'user-1', requestId: 'r', addressId: 'a', note: 'بسرعة', totalCents: 4000, couponCode: null, walletCents: 0,
   }
 
   it('sends the total that the customer saw, and no other price', async () => {
@@ -85,7 +85,7 @@ describe('placing an order', () => {
       expect.objectContaining({
         path: 'rpc/place_order',
         body: {
-          p_request_id: 'r', p_store_id: 's', p_address_id: 'a', p_note: 'بسرعة', p_total_cents: 4000, p_use_wallet: false,
+          p_request_id: 'r', p_store_id: 's', p_address_id: 'a', p_note: 'بسرعة', p_total_cents: 4000, p_wallet_cents: 0,
           p_items: [{ product_id: 'p', option_ids: ['o'], pieces: 2 }, { product_id: 'q', option_ids: [], grams: 250 }],
         },
       }),
@@ -94,8 +94,8 @@ describe('placing an order', () => {
 
   it('sends the coupon and the wallet along', async () => {
     const { client, calls } = createStubClient({ body: 'order-1' })
-    await placeOrder(client, { ...order, couponCode: 'LAFFA20', usesWallet: true, totalCents: 500 })
-    expect(calls[0]?.body).toMatchObject({ p_coupon_code: 'LAFFA20', p_use_wallet: true, p_total_cents: 500 })
+    await placeOrder(client, { ...order, couponCode: 'LAFFA20', walletCents: 3000, totalCents: 500 })
+    expect(calls[0]?.body).toMatchObject({ p_coupon_code: 'LAFFA20', p_wallet_cents: 3000, p_total_cents: 500 })
   })
 
   it('never orders for the next person at this device', async () => {

@@ -246,7 +246,8 @@
     },
     "nothingToPay": "مش هتدفع حاجة",
     "nothingToPayHint": "رصيدك والخصم غطّوا الطلب. استلمه من المندوب بس.",
-    "priceBodyLaffa": "الكوبون أو رصيدك اتغيّر. الإجمالي بقى {{now}} بدل {{before}}."
+    "priceBodyLaffa": "الكوبون أو رصيدك اتغيّر. الإجمالي بقى {{now}} بدل {{before}}.",
+    "priceBodyWallet": "هيتاخد من رصيدك {{now}} بدل {{before}}."
   },
   "review": {
     "star_zero": "من غير نجوم",

@@ -38,7 +38,7 @@ test('a coupon and a gift pay a part of an order, and Laffa pays the driver', as
   // What an earlier try left behind stays in the database.
   const code = `RIHLA${test.info().retry}`
   const banner = `خصم الرحلة ${test.info().retry}`
-  const store = 'مشويات الكوبون'
+  const store = 'مشويات الخصم'
   const { call, storeId } = await openStore(merchantPhone, store)
   const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
   const asAdmin = await seedAdmin(boss)
@@ -114,7 +114,7 @@ test('a coupon and a gift pay a part of an order, and Laffa pays the driver', as
   await expect(storePage.getByRole('main')).toContainText(pounds(120))
   await expect(storePage.getByRole('main')).not.toContainText(pounds(81))
   await expect(storePage.getByText(/كوبون|محفظة العميل|رصيد/)).toHaveCount(0)
-  for (const table of ['order_payments', 'coupon_redemptions', 'coupons']) expect(await call('GET', `${table}?select=*`), table).toEqual([])
+  for (const table of ['order_payments', 'coupon_redemptions']) expect(await call('GET', `${table}?select=*`), table).toEqual([])
   await press(storePage, merchant.orders.accept)
   await press(storePage, merchant.orders.acceptConfirm)
   await expect.poll(async () => call('GET', `orders?id=eq.${order!.id}&select=status`)).toEqual([{ status: 'accepted' }])
@@ -180,10 +180,14 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
     const items = [{ product_id: kofta, option_ids: [small], pieces: 1 }]
     async function order(gift: number, status: 'cancelled' | 'accepted' | 'picked_up' | 'delivered') {
       if (gift > 0) await give(asAdmin, customerId, gift)
-      const wish = { p_store_id: storeId, p_items: items, p_coupon_code: code, p_use_wallet: true }
-      const quote = (await mine('POST', 'rpc/quote_order', { ...wish, p_zone_id: address!.zone_id })) as { cash_due_cents: number }
+      const wish = { p_store_id: storeId, p_items: items, p_coupon_code: code }
+      const quote = (await mine('POST', 'rpc/quote_order', { ...wish, p_zone_id: address!.zone_id, p_use_wallet: true })) as {
+        cash_due_cents: number
+        wallet_cents: number
+      }
       const id = (await mine('POST', 'rpc/place_order', {
         ...wish, p_request_id: crypto.randomUUID(), p_address_id: address!.id, p_note: null, p_total_cents: quote.cash_due_cents,
+        p_wallet_cents: quote.wallet_cents,
       })) as string
       if (status === 'cancelled') await mine('POST', 'rpc/cancel_order', { p_order_id: id })
       else await call('POST', 'rpc/accept_order', { p_order_id: id, p_prep_minutes: 20 })

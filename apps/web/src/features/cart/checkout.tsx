@@ -55,7 +55,7 @@ export function Checkout({ cart, onSent }: { cart: NonNullable<Cart>; onSent(ord
     const common = { userId: customer.id, cart, ...discount }
     const send = (chosen: Parameters<typeof order.place>[0]['address'], toZoneId: number) => {
       if (quote && !state.isOld && quote.deliveryFeeCents !== null) {
-        order.place({ ...common, address: chosen, zoneId: toZoneId, totalCents: state.dueCents, cartCents: quote.totalCents })
+        order.place({ ...common, address: chosen, zoneId: toZoneId, totalCents: state.dueCents, cartCents: quote.totalCents, walletCents: laffa?.walletCents ?? 0 })
       }
     }
     if (address) send(address.id, address.zoneId)

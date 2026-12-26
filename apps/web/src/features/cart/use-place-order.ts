@@ -22,12 +22,14 @@ export type NewOrder = {
   totalCents: number
   /** The same before what Laffa takes off. */
   cartCents: number
+  /** What comes out of their balance. */
+  walletCents: number
 }
 /** The order with the price that the database asks for now. */
 export type PriceChange = {
+  /** What the customer saw. */
   order: NewOrder
-  nowCents: number
-  nowCartCents: number
+  now: Pick<NewOrder, 'totalCents' | 'cartCents' | 'walletCents'>
   /** The store asks for what it did before: the coupon or the balance is another one. */
   isOfLaffa: boolean
 }
@@ -94,8 +96,8 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
     const items = toQuoteItems(cart)
     rememberSent(userId, { requestId, storeId })
     try {
-      const { totalCents, couponCode, usesWallet } = order
-      const orderId = await placeOrder(client, { userId, requestId, storeId, items, addressId, note, totalCents, couponCode, usesWallet })
+      const { totalCents, couponCode, walletCents } = order
+      const orderId = await placeOrder(client, { userId, requestId, storeId, items, addressId, note, totalCents, couponCode, walletCents })
       return { orderId, cart }
     } catch (error) {
       const code = codeOf(error)
@@ -108,13 +110,13 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
       })
       const isFine = quote.state === 'open' && !quote.isBelowMin && !quote.isOverMax && quote.lines.every(({ problem }) => problem === null)
       // Otherwise the page says what is wrong, or the price is the old one again.
-      if (!isFine || quote.cashDueCents === order.totalCents) throw error
+      const now = { totalCents: quote.cashDueCents, cartCents: quote.totalCents, walletCents: quote.walletCents }
+      if (!isFine || (now.totalCents === order.totalCents && now.walletCents === order.walletCents)) throw error
       return {
         change: {
           order: { ...order, cart, address: addressId },
-          nowCents: quote.cashDueCents,
-          nowCartCents: quote.totalCents,
-          isOfLaffa: quote.totalCents === order.cartCents,
+          now,
+          isOfLaffa: now.cartCents === order.cartCents,
         },
       }
     }
