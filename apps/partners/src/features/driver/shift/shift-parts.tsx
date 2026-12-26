@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 import { OfflineNotice } from '../../dashboard/offline-notice'
 import { StartBand } from '../../dashboard/start-band'
-import { routeText } from '../orders/order-state'
+import { routeText } from '../../orders/route-text'
 import { useShift } from './shift'
 
 function PressButton({ label, onPress, className }: { label: string; onPress(): Promise<void>; className?: string }) {

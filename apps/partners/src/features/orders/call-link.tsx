@@ -9,13 +9,15 @@ type CallLinkProps = {
   /** In the place of the number. */
   text?: string
   className?: string
+  onPress?(): void
 }
 
-export function CallLink({ phone, label, text, className }: CallLinkProps) {
+export function CallLink({ phone, label, text, className, onPress }: CallLinkProps) {
   return (
     <a
       href={`tel:${phone}`}
       aria-label={label}
+      onClick={onPress}
       className={cn(
         'flex h-11 shrink-0 items-center gap-2 rounded-full bg-teal-50 px-4 text-small font-semibold text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
         className,

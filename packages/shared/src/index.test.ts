@@ -79,6 +79,7 @@ describe('package entry', () => {
       'offerSchema',
       'opensText',
       'optionGroupSchema',
+      'orderAlert',
       'orderSteps',
       'otpSchema',
       'parseCount',

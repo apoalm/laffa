@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next'
 
 /**
  * A write of an admin. It is pending until what it changed is read again, so a switch does not jump back
- * in between. Pass `quiet` if the form itself says what went wrong.
+ * in between. Pass `quiet` if the form itself says what went wrong. `onDone` runs also after the page is gone.
  */
-export function useChange<T, Result>(queryKey: QueryKey, change: (value: T) => Promise<Result>, { quiet }: { quiet?: boolean } = {}) {
+export function useChange<T, Result>(queryKey: QueryKey, change: (value: T) => Promise<Result>, { quiet, onDone }: { quiet?: boolean; onDone?(value: T): void } = {},
+) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   return useMutation({
@@ -19,6 +20,7 @@ export function useChange<T, Result>(queryKey: QueryKey, change: (value: T) => P
         await queryClient.invalidateQueries({ queryKey })
       }
     },
+    onSuccess: (_, value) => onDone?.(value),
     onError(error) {
       if (!quiet) toast.error(t(`errors.${error instanceof AppError ? error.code : 'unknown'}`))
     },

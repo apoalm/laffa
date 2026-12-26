@@ -1,13 +1,14 @@
 import type { SessionProfile } from '@laffa/shared'
 import { Card } from '@laffa/ui/components/card'
 import { Link } from '@tanstack/react-router'
-import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Settings, ShieldCheck } from 'lucide-react'
+import { BadgePercent, ChevronRight, GalleryHorizontalEnd, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardPage } from '../../dashboard/page'
 import { SignOutButton } from '../../dashboard/sign-out-button'
 
 const LINKS = [
+  { to: '/admin/sections', name: 'sections', icon: LayoutGrid },
   { to: '/admin/offers', name: 'offers', icon: BadgePercent },
   { to: '/admin/banners', name: 'banners', icon: GalleryHorizontalEnd },
   { to: '/admin/settings', name: 'settings', icon: Settings },

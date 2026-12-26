@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
-  ar, type Call, changeAccount, createTestOrder, en, fill, LAPTOP, listen, moveTestOrder, openStore, PARTNERS, PHONE, press, seedAdmin, seedCustomer, seedDriver,
+  ar, type Call, changeAccount, createTestOrder, en, fill, LAPTOP, layoutProblems, listen, moveTestOrder, openStore, PARTNERS, PHONE, press, seedAdmin, seedCustomer, seedDriver,
   signInPartner, title,
 } from './helpers'
 
@@ -153,18 +153,7 @@ for (const [locale, merchantPhone, customer, busy, free, boss] of [
           await expect(page.getByRole('status', { name: words.shared.common.loading })).toHaveCount(0)
           await prepare?.(page)
           await page.evaluate(() => document.fonts.ready)
-          const problems = await page.evaluate(() => {
-            const { clientWidth, scrollWidth, scrollHeight } = document.documentElement
-            const found: string[] = []
-            if (scrollWidth > clientWidth) found.push(`the page is ${scrollWidth - clientWidth}px wider than the screen`)
-            if (clientWidth >= 1024 && scrollHeight > innerHeight) found.push(`the whole page scrolls by ${scrollHeight - innerHeight}px`)
-            for (const part of document.querySelectorAll<HTMLElement>('main button, main a, main dd, [role=dialog] button')) {
-              const box = part.getBoundingClientRect()
-              if (box.width < 2 || part.closest('[aria-hidden=true]') || part.closest('[role=radiogroup]')) continue
-              if (box.left < -1 || box.right > clientWidth + 1) found.push(`outside: ${part.getAttribute('aria-label') ?? part.textContent}`)
-            }
-            return found
-          })
+          const problems = await layoutProblems(page)
           expect.soft(problems, `${prefix}${name} at ${viewport.width}`).toEqual([])
           if (viewport.width !== 360 || locale === 'en') {
             await page.screenshot({ path: fileURLToPath(new URL(`./screens/driver-${locale}-${viewport.width}-${prefix}${name}.png`, import.meta.url)), fullPage: viewport !== LAPTOP })

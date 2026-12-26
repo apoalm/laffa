@@ -147,7 +147,7 @@ pnpm supabase db push --remote                # يطبّق الـ migrations ع�
 pnpm db:types                                 # يحدّث packages/shared/src/database.types.ts من laffa-dev
 pnpm admin:grant +201XXXXXXXXX                # يخلي حساب متسجل أدمن. المفتاح في .env.admin
 pnpm supabase db push --remote --include-seed # ومعاه البيانات التجريبية. laffa-dev بس. كل ملف seed بيتنفذ مرة واحدة
-pnpm order:test new <تاجر> <عميل>             # أوردر وهمي على laffa-dev، و move بيمشّيه مكان المندوب لحد المرحلة 6
+pnpm order:test new <تاجر> <عميل>             # أوردر وهمي على laffa-dev. و move بيمشّيه من غير شاشة المندوب، للتجربة
 pnpm supabase functions deploy <name> --use-api    # من غير Docker
 pnpm lint && pnpm typecheck && pnpm test
 ```

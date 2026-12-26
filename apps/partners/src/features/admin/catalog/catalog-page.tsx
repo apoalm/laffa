@@ -74,6 +74,7 @@ export function CatalogPage({ list, detail }: { list: ListName; detail: ReactNod
   return (
     <Split
       title={t('admin.nav.sections')}
+      onBack={() => void navigate({ to: '/admin/more' })}
       action={
         isWide && (
           <Button variant="secondary" onClick={() => void navigate(add)}>

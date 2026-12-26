@@ -15,18 +15,21 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, Headset, MessageSquareText, PackageCheck } from 'lucide-react'
+import { Check, Headset, PackageCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useNow } from '../../../lib/use-now'
 import { Detail, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
+import { Box } from '../../orders/box'
+import { type Failure, FailSheet } from '../../orders/fail-sheet'
 import { ItemLine } from '../../orders/item-line'
+import { OrderNote } from '../../orders/order-note'
+import { storeName } from '../../orders/route-text'
 import { useShift } from '../shift/shift'
-import { type Failure, FailSheet } from './fail-sheet'
-import { Box, CustomerBox, PayBox, Steps, StoreBox } from './order-parts'
-import { mustGoBack, orderState, storeName } from './order-state'
+import { CustomerBox, PayBox, Steps, StoreBox } from './order-parts'
+import { mustGoBack, orderState } from './order-state'
 
 type Step = { kind: 'pickUp' } | { kind: 'deliver' } | { kind: 'fail'; failure: Failure }
 
@@ -53,18 +56,6 @@ function Items({ order }: { order: DriverOrder }) {
   )
 }
 
-function Note({ text }: { text: string }) {
-  const { t } = useTranslation()
-  return (
-    <p className="flex items-start gap-3 rounded-xl bg-yellow-100 px-4 py-3 text-small text-yellow-900">
-      <MessageSquareText aria-hidden className="mt-0.5 size-5 shrink-0" />
-      <span className="min-w-0 wrap-anywhere">
-        <span className="font-extrabold">{t('merchant.orders.note')}</span> <bdi>{text}</bdi>
-      </span>
-    </p>
-  )
-}
-
 /** The way to the store and to the customer, with one amount and one button at a time. */
 function OnTheWay({ order }: { order: DriverOrder }) {
   const { t } = useTranslation()
@@ -74,7 +65,7 @@ function OnTheWay({ order }: { order: DriverOrder }) {
   const isAtCustomer = order.status === 'picked_up'
   const store = <StoreBox order={order} now={now} />
   const customer = order.contact && <CustomerBox order={order} contact={order.contact} />
-  const note = order.note && <Note text={order.note} />
+  const note = order.note && <OrderNote text={order.note} />
   const price = (cents: number) => formatPrice(cents, locale)
   return (
     <>
@@ -266,7 +257,9 @@ function OrderPanel({ order, onClose }: { order: DriverOrder; onClose(): void })
         onConfirm={() => send({ kind: 'deliver' })}
       />
       {asking === 'fail' && isToCustomer && (
-        <FailSheet order={order} pending={step.isPending} onAnswer={(failure) => send({ kind: 'fail', failure })} onClose={() => setAsking(null)} />
+        <FailSheet pending={step.isPending} onAnswer={(failure) => send({ kind: 'fail', failure })} onClose={() => setAsking(null)}>
+          <Notice tone="info">{t(order.isReturnable ? 'driver.orders.failReturns' : 'driver.orders.failKept', { amount: price(order.payCents) })}</Notice>
+        </FailSheet>
       )}
       <Sheet open={asking === 'cannot' && isToStore} onOpenChange={() => setAsking(null)} title={t('driver.orders.cannotTitle')} hint={t('driver.orders.cannotBody')}>
         <div className="flex flex-col gap-2 pt-2">

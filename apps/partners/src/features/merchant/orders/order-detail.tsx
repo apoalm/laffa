@@ -9,7 +9,7 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Bike, Check, MessageSquareText, PackageCheck } from 'lucide-react'
+import { Bike, Check, PackageCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -20,6 +20,7 @@ import { useNow } from '../../../lib/use-now'
 import { Detail, DetailPart, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
 import { ItemLine } from '../../orders/item-line'
+import { OrderNote } from '../../orders/order-note'
 import { useReception } from '../reception/reception'
 import { AcceptSheet } from './accept-sheet'
 import { CallDriver, OrderAge } from './order-card'
@@ -121,14 +122,7 @@ function OrderPanel({ order, onClose }: { order: Order; onClose(): void }) {
           ))}
         </ul>
       </DetailPart>
-      {order.note && (
-        <p className="flex items-start gap-3 rounded-xl bg-yellow-100 px-4 py-3 text-small text-yellow-900">
-          <MessageSquareText aria-hidden className="mt-0.5 size-5 shrink-0" />
-          <span className="min-w-0 wrap-anywhere">
-            <span className="font-extrabold">{t('merchant.orders.note')}</span> <bdi>{order.note}</bdi>
-          </span>
-        </p>
-      )}
+      {order.note && <OrderNote text={order.note} />}
       <Facts
         facts={[
           [t('merchant.orders.customer'), <bdi key="customer">{order.customerName}</bdi>],

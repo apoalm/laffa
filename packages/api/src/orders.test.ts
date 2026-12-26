@@ -50,6 +50,14 @@ describe('reading orders', () => {
     })
   })
 
+  it('says why the store or Laffa called it off', async () => {
+    const reasonOf = async (more: object) =>
+      (await read<{ reason: string | null }>(orderQuery(createStubClient({ body: row({ items: [], ...more }) }).client, 'o'))).reason
+    await expect(reasonOf({ status: 'rejected', status_reason: 'الأصناف خلصت', cancel_reason: null })).resolves.toBe('الأصناف خلصت')
+    await expect(reasonOf({ status: 'cancelled', cancel_reason: { reason: 'مفيش مندوب متاح' } })).resolves.toBe('مفيش مندوب متاح')
+    await expect(reasonOf({ status: 'cancelled', cancel_reason: null })).resolves.toBeNull()
+  })
+
   it('never asks for what a merchant may not see', async () => {
     const { client, calls } = createStubClient({ body: [] })
     await read(openOrdersQuery(client, 's'))

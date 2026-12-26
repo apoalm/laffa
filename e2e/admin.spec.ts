@@ -44,6 +44,9 @@ test('a driver is rejected, sends a better photo, is approved, and is suspended 
 
   // On a phone.
   const boss = await signIn(browser, { phone: '+201100000014', name: 'أدمن الرحلة', role: 'admin' })
+  await expect(title(boss, admin.nav.orders)).toBeVisible()
+  // Its name has the number of those who wait.
+  await boss.getByRole('navigation').getByRole('link', { name: admin.nav.partners }).click()
   await expect(title(boss, admin.nav.partners)).toBeVisible()
   await row(boss, name).click()
   await expect(title(boss, name)).toBeVisible()
@@ -107,7 +110,7 @@ test('an admin opens a new center from nothing, and a new merchant finds it', as
   const id = Date.now().toString(36)
   const [governorate, center, zone] = [`محافظة ${id}`, `مركز ${id}`, `منطقة ${id}`]
   const boss = await signIn(browser, { phone: '+201100000016', name: 'أدمن المكان', role: 'admin' })
-  await expect(title(boss, admin.nav.partners)).toBeVisible()
+  await expect(title(boss, admin.nav.orders)).toBeVisible()
   await follow(boss, admin.nav.places)
 
   const sheet = boss.getByRole('dialog')
@@ -163,8 +166,9 @@ test('an admin adds a trade, and moves it up', async ({ browser }) => {
   // Trades are never deleted, so a second try needs a name of its own.
   const name = `صنعة ${Date.now().toString(36)}`
   const boss = await signIn(browser, { phone: '+201100000018', name: 'أدمن الصنايع', role: 'admin' })
-  await expect(title(boss, admin.nav.partners)).toBeVisible()
-  await follow(boss, admin.nav.sectionsShort)
+  await expect(title(boss, admin.nav.orders)).toBeVisible()
+  await follow(boss, admin.nav.more)
+  await boss.getByRole('main').getByRole('link', { name: admin.nav.sections, exact: true }).click()
   await boss.getByRole('radio', { name: sections.trades, exact: true }).click()
   await press(boss, sections.addTrade)
   await expect(title(boss, sections.newTrade)).toBeVisible()
@@ -192,7 +196,7 @@ test('an admin adds a banner with a photo, and deletes it', async ({ browser }) 
   const { banners, sections } = admin
   const name = `بانر ${Date.now().toString(36)}`
   const boss = await signIn(browser, { phone: '+201100000019', name: 'أدمن البانرات', role: 'admin' })
-  await expect(title(boss, admin.nav.partners)).toBeVisible()
+  await expect(title(boss, admin.nav.orders)).toBeVisible()
   await follow(boss, admin.nav.more)
   await boss.getByRole('main').getByRole('link', { name: admin.nav.banners, exact: true }).click()
   await expect(title(boss, admin.nav.banners)).toBeVisible()
@@ -225,7 +229,7 @@ test('an admin adds a banner with a photo, and deletes it', async ({ browser }) 
 test('an admin changes a setting, and it stays', async ({ browser }) => {
   const { settings } = admin
   const boss = await signIn(browser, { phone: '+201100000020', name: 'أدمن الإعدادات', role: 'admin' })
-  await expect(title(boss, admin.nav.partners)).toBeVisible()
+  await expect(title(boss, admin.nav.orders)).toBeVisible()
   await open(boss, `${PARTNERS}/admin/settings`)
   // The settings are the same for every test, and no other test looks at this one.
   const card = boss.getByRole('form', { name: settings.after.title, exact: true })
@@ -240,7 +244,7 @@ test('an admin changes a setting, and it stays', async ({ browser }) => {
 
 test('the bar at the bottom of a phone is a column on a wide screen, in both directions', async ({ browser }) => {
   const page = await signIn(browser, { phone: '+201100000015', name: 'أدمن الشاشات', role: 'admin' })
-  await expect(title(page, admin.nav.partners)).toBeVisible()
+  await expect(title(page, admin.nav.orders)).toBeVisible()
   const nav = page.getByRole('navigation')
   const link = (name: string) => nav.getByRole('link', { name, exact: true })
   const boxOf = async () => (await nav.boundingBox())!

@@ -1,20 +1,35 @@
-import { waitingCountQuery } from '@laffa/api'
+import { ADMIN_ORDERS_KEY, waitingCountQuery, watchAllOrders } from '@laffa/api'
 import type { SessionProfile } from '@laffa/shared'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { BadgePercent, Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, Settings, ShieldCheck, UserCheck } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { BadgePercent, Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, ReceiptText, Settings, ShieldCheck, UserCheck } from 'lucide-react'
+import { type ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Loading } from '@laffa/web-core/components/loading'
 import { DashboardFrame, type NavItem } from '../../dashboard/frame'
+import { useOpenOrders } from '../orders/use-open-orders'
 
-type AdminFrameProps = { profile: SessionProfile | null; waiting: number; children: ReactNode }
+type AdminFrameProps = {
+  profile: SessionProfile | null
+  /** Orders that are stuck. */
+  stuck: number
+  /** People who asked to work with Laffa. */
+  waiting: number
+  children: ReactNode
+}
 
-function AdminFrame({ profile, waiting, children }: AdminFrameProps) {
+function AdminFrame({ profile, stuck, waiting, children }: AdminFrameProps) {
   const { t } = useTranslation()
   const items: NavItem[] = [
+    {
+      to: '/admin/orders',
+      label: t('admin.nav.orders'),
+      icon: ReceiptText,
+      count: stuck,
+      countLabel: t('admin.orders.waiting', { count: stuck }),
+    },
     {
       to: '/admin/partners',
       label: t('admin.nav.partners'),
@@ -27,14 +42,20 @@ function AdminFrame({ profile, waiting, children }: AdminFrameProps) {
       to: '/admin/sections',
       also: ['/admin/trades'],
       label: t('admin.nav.sections'),
-      shortLabel: t('admin.nav.sectionsShort'),
       icon: LayoutGrid,
+      only: 'wide',
     },
     { to: '/admin/offers', label: t('admin.nav.offers'), icon: BadgePercent, only: 'wide' },
     { to: '/admin/banners', label: t('admin.nav.banners'), icon: GalleryHorizontalEnd, only: 'wide' },
     { to: '/admin/settings', label: t('admin.nav.settings'), icon: Settings, only: 'wide' },
     // What has no room in the bar of a phone.
-    { to: '/admin/more', also: ['/admin/offers', '/admin/banners', '/admin/settings'], label: t('admin.nav.more'), icon: Ellipsis, only: 'phone' },
+    {
+      to: '/admin/more',
+      also: ['/admin/sections', '/admin/trades', '/admin/offers', '/admin/banners', '/admin/settings'],
+      label: t('admin.nav.more'),
+      icon: Ellipsis,
+      only: 'phone',
+    },
   ]
   return (
     <DashboardFrame
@@ -48,15 +69,20 @@ function AdminFrame({ profile, waiting, children }: AdminFrameProps) {
   )
 }
 
-export function AdminShell(props: Omit<AdminFrameProps, 'waiting'>) {
-  const { data: waiting = 0 } = useQuery(waitingCountQuery(useSupabase()))
-  return <AdminFrame {...props} waiting={waiting} />
+export function AdminShell(props: Omit<AdminFrameProps, 'stuck' | 'waiting'>) {
+  const client = useSupabase()
+  const queryClient = useQueryClient()
+  const { data: waiting = 0 } = useQuery(waitingCountQuery(client))
+  const { stuck } = useOpenOrders()
+  // Here and not on the page of the orders: the number in the navigation is for every page.
+  useEffect(() => watchAllOrders(client, () => void queryClient.invalidateQueries({ queryKey: ADMIN_ORDERS_KEY })), [client, queryClient])
+  return <AdminFrame {...props} stuck={stuck?.length ?? 0} waiting={waiting} />
 }
 
 /** What the server sends: it does not read the data of the dashboard. */
 export function AdminSkeleton({ profile }: { profile: SessionProfile | null }) {
   return (
-    <AdminFrame profile={profile} waiting={0}>
+    <AdminFrame profile={profile} stuck={0} waiting={0}>
       <main className="mx-auto max-w-phone p-5 lg:max-w-none lg:p-6">
         <Loading />
       </main>

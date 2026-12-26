@@ -1,0 +1,504 @@
+// @vitest-environment jsdom
+import { toast } from '@laffa/ui/components/toaster'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { adminBootstrap, findRow, openPage, press, refuse, row, screenSize, stubBrowser } from '../../dashboard/test-kit'
+import { ADMIN, ago, createOffice, order, step, untaken, uuid } from './test-kit'
+
+const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
+vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
+vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () => mocks.client.current }))
+
+let office: ReturnType<typeof createOffice>
+/** Something that happens elsewhere. */
+const change = (work: () => void) =>
+  act(async () => {
+    work()
+    office.change()
+  })
+
+beforeAll(stubBrowser)
+beforeEach(() => {
+  screenSize.isWide = true
+  office = createOffice()
+  mocks.client.current = office.client
+  mocks.getBootstrap.mockResolvedValue(adminBootstrap)
+})
+afterEach(() => {
+  vi.useRealTimers()
+  cleanup()
+  toast.dismiss()
+})
+
+/** Without what keeps a price on one line, and a name apart from the text around it. */
+const plain = (element: Element | null | undefined) => element?.textContent?.replaceAll('\u00A0', ' ').replace(/[\u2068\u2069]/g, '')
+const open = (n: number) => openPage(`/admin/orders/${uuid(n)}`)
+const button = (name: string) => screen.queryByRole('button', { name })
+const dialog = (name: string) => screen.findByRole('dialog', { name })
+const inside = (sheet: HTMLElement, name: string) => userEvent.click(within(sheet).getByRole('button', { name }))
+const tab = (name: string) => screen.getByRole('radio', { name })
+const rows = () => screen.queryAllByRole('link', { name: /^Order #/ }).map((link) => plain(link)?.match(/#\d+/)?.[0])
+const events = () => [...document.querySelectorAll('[data-event]')].map((one) => plain(one))
+
+describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, isWide) => {
+  beforeEach(() => {
+    screenSize.isWide = isWide
+  })
+
+  it('opens with the orders that need an admin, and counts them in the navigation', async () => {
+    office.db.orders.push(untaken(1, 14), order(2, 'pending', { created_at: ago(11) }), order(3, 'pending'), order(4, 'picked_up'), order(5, 'delivered'))
+    const page = await openPage('/admin')
+    await waitFor(() => expect(rows()).toEqual(['#1001', '#1002']))
+    expect(page.href()).toBe('/admin/orders?tab=help')
+    expect(plain(row('Order #1001'))).toContain('No driver for 14 min')
+    expect(plain(row('Order #1001'))).toContain('Grills 1 to El Hamra')
+    expect(plain(row('Order #1001'))).toContain('منى أحمد · El Qusiya')
+    expect(plain(row('Order #1002'))).toContain('No answer from the store for 11 min')
+    expect(tab('Need you 2').getAttribute('aria-checked')).toBe('true')
+    expect(within(screen.getByRole('navigation')).getByRole('link', { name: /^Orders ?2 orders need you$/ })).toBeTruthy()
+
+    await userEvent.click(tab('In progress 2'))
+    await waitFor(() => expect(rows()).toEqual(['#1003', '#1004']))
+    await userEvent.click(tab('Finished'))
+    await waitFor(() => expect(rows()).toEqual(['#1005']))
+    expect(plain(row('Order #1005'))).toContain('Delivered')
+  })
+
+  it('shows an order as soon as it waited too long, without a reload', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    office.db.orders.push(order(1, 'pending', { created_at: ago(9.2) }))
+    await openPage('/admin/orders')
+    await screen.findByText('Nothing needs you')
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    await findRow('Order #1001')
+    expect(tab('Need you 1')).toBeTruthy()
+  })
+
+  it('counts from the time when drivers were offered it again', async () => {
+    office.db.orders.push(order(1, 'accepted', { created_at: ago(90), offer: { created_at: ago(3) } }))
+    await openPage('/admin/orders?tab=active')
+    expect(plain(await findRow('Order #1001'))).toContain('Waiting for a driver')
+    expect(tab('Need you')).toBeTruthy()
+  })
+
+  it('hears of a new order', async () => {
+    await openPage('/admin/orders?tab=active')
+    await screen.findByText('No orders in progress')
+    await change(() => office.db.orders.push(order(1, 'pending')))
+    await findRow('Order #1001')
+  })
+
+  it('finds an order by its number, in whatever tab it is', async () => {
+    office.db.orders.push(untaken(1, 14), order(2, 'delivered'))
+    const page = await openPage('/admin/orders')
+    await findRow('Order #1001')
+    const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search by order number' })
+    // Letters are not taken, and Arabic digits are.
+    await userEvent.type(box, '#١0a02')
+    expect(box.value).toBe('1002')
+    await findRow('Order #1002')
+    expect(rows()).toEqual(['#1002'])
+    expect(page.href()).toContain('number=1002')
+    await userEvent.clear(box)
+    await findRow('Order #1001')
+    await userEvent.type(box, '77')
+    await screen.findByText('No order has this number')
+    // A tab ends the search.
+    await userEvent.click(tab('Finished'))
+    await findRow('Order #1002')
+    expect(box.value).toBe('')
+  })
+
+  it.each([
+    ['pending', ['Cancel order']],
+    ['accepted', ['Assign a driver', 'Cancel order']],
+    ['driver_assigned', ['Give it back to the drivers', 'Move it to another driver', 'Cancel order']],
+    ['picked_up', ['Delivered to the customer', 'Customer didn’t receive it']],
+    ['delivered', []], ['failed', []], ['cancelled', []], ['rejected', []],
+  ])('offers what an admin may do with an order that is %s', async (status, expected) => {
+    office.db.orders.push(order(1, status))
+    await open(1)
+    await screen.findByText('What happened')
+    const all = ['Assign a driver', 'Give it back to the drivers', 'Move it to another driver', 'Cancel order', 'Delivered to the customer', 'Customer didn’t receive it']
+    expect(all.filter(button)).toEqual(expected)
+  })
+
+  it('has everybody to call, the money and what happened', async () => {
+    office.db.orders.push(order(1, 'driver_assigned', { note: 'رنّ عليا' }))
+    await open(1)
+    await screen.findByText('What happened')
+    const call = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
+    expect(call('Call the store, Grills 1')).toBe('tel:0880000001')
+    expect(call('Call the customer, منى أحمد')).toBe('tel:+201000000001')
+    expect(call('Call the driver, محمود سيد')).toBe('tel:+201000000002')
+    const text = plain(document.body)
+    for (const part of ['On the way to the store', 'شارع الجيش', 'El Hamra, شارع المدارس, Floor 3', 'Landmark: قدام الصيدلية', 'رنّ عليا', '1 item']) expect(text).toContain(part)
+    for (const part of ['The driver pays the storeEGP 252', 'The driver collectsEGP 267', 'Delivery feeEGP 15']) expect(text).toContain(part)
+    expect(events()).toEqual([
+      expect.stringContaining('The customer ordered'),
+      expect.stringContaining('The store accepted, 20 min to prepare'),
+      expect.stringContaining('محمود سيد took the order'),
+    ])
+  })
+
+  it('says what to do about an order that nobody takes', async () => {
+    office.db.orders.push(untaken(1, 14))
+    await open(1)
+    expect(plain(await screen.findByRole('note'))).toBe('No driver for 14 min. Call a driver and assign it.')
+  })
+
+  it('says what to do about a store that does not answer', async () => {
+    office.db.orders.push(order(1, 'pending', { created_at: ago(11) }))
+    await open(1)
+    expect(plain(await screen.findByRole('note'))).toBe('No answer from the store for 11 min. Call the store. If it won’t answer, cancel the order.')
+  })
+
+  it.each([[3, true], [2, false]])('marks a customer who did not take %i orders: %s', async (failed, isMarked) => {
+    office.db.failedBefore = failed
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await waitFor(() => expect(Boolean(screen.queryByText('Didn’t receive 3 orders before'))).toBe(isMarked))
+  })
+
+  it('gives an order to a driver', async () => {
+    office.db.orders.push(untaken(1, 14))
+    office.db.orders.push(order(2, 'picked_up'), order(3, 'driver_assigned'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Assign a driver')
+    const sheet = await dialog('Assign to whom?')
+    expect(plain(sheet)).toContain('pay the store EGP 252 from their own money.')
+    await within(sheet).findByRole('radio', { name: 'حسن علي' })
+    const drivers = within(sheet).getAllByRole('radio')
+    expect(drivers.map((one) => one.getAttribute('aria-label'))).toEqual(['حسن علي', 'محمود سيد', 'عمر فتحي'])
+    // Also one who is not available, or who has enough to do: the admin called them.
+    expect(plain(sheet)).toContain('Available, has 0 of 2')
+    expect(plain(sheet)).toContain('Available, has 2 of 2')
+    expect(plain(sheet)).toContain('Not available, has 0 of 2')
+    expect(within(sheet).getByRole('link', { name: 'Call عمر فتحي' }).getAttribute('href')).toBe('tel:+201000000002')
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'عمر فتحي' }))
+    await inside(sheet, 'Assign order')
+    await screen.findByText(/عمر فتحي.? has the order now\./)
+    expect(office.writes()).toEqual([{ path: 'rpc/assign_order', body: { p_order_id: uuid(1), p_driver_id: 'd-3' } }])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(events().at(-1)).toContain('Laffa assigned it to عمر فتحي'))
+  })
+
+  it('reads the drivers again when one cannot take it any more', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Assign a driver')
+    const sheet = await dialog('Assign to whom?')
+    await userEvent.click(await within(sheet).findByRole('radio', { name: 'محمود سيد' }))
+    office.db.answer = () => refuse('driver_not_available')
+    office.db.drivers = office.db.drivers.filter(({ profile }) => profile.id !== 'd-1')
+    await inside(sheet, 'Assign order')
+    await screen.findByText('This driver can’t take the order. Choose another one.')
+    await waitFor(() => expect(within(sheet).queryByRole('radio', { name: 'محمود سيد' })).toBeNull())
+    // Nobody is chosen for the admin in their place.
+    office.db.answer = null
+    await inside(sheet, 'Assign order')
+    expect(office.writes()).toHaveLength(1)
+  })
+
+  it('says when a center has nobody to give it to', async () => {
+    office.db.drivers = []
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Assign a driver')
+    const sheet = await dialog('Assign to whom?')
+    await within(sheet).findByText('This center has no active drivers.')
+    expect(within(sheet).queryByRole('button', { name: 'Assign order' })).toBeNull()
+  })
+
+  it('moves an order to another driver', async () => {
+    office.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Move it to another driver')
+    const sheet = await dialog('Assign to whom?')
+    await userEvent.click(await within(sheet).findByRole('radio', { name: 'حسن علي' }))
+    // The one who has it is no choice.
+    expect(within(sheet).queryByRole('radio', { name: 'محمود سيد' })).toBeNull()
+    await inside(sheet, 'Assign order')
+    await screen.findByText(/حسن علي.? has the order now\./)
+    expect(office.writes()).toEqual([{ path: 'rpc/assign_order', body: { p_order_id: uuid(1), p_driver_id: 'd-2', p_from_driver_id: 'd-1' } }])
+    await waitFor(() => expect(events().slice(-2)).toEqual([
+      expect.stringContaining('Laffa took it back from محمود سيد'), expect.stringContaining('Laffa assigned it to حسن علي'),
+    ]))
+  })
+
+  it('gives an order back to the drivers', async () => {
+    office.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Give it back to the drivers')
+    const sheet = await screen.findByRole('dialog')
+    expect(plain(sheet)).toContain('Take the order from محمود سيد?')
+    await inside(sheet, 'Give it back to the drivers')
+    await screen.findByText('The order is back with the drivers.')
+    expect(office.writes()).toEqual([{ path: 'rpc/release_order', body: { p_order_id: uuid(1), p_from_driver_id: 'd-1' } }])
+    await waitFor(() => expect(button('Assign a driver')).toBeTruthy())
+  })
+
+  it.each([['pending', 'The store doesn’t answer'], ['accepted', 'No driver is available']])(
+    'cancels an order that is %s with a reason, and proposes the one that fits',
+    async (status, reason) => {
+      office.db.orders.push(order(1, status))
+      await open(1)
+      await screen.findByText('What happened')
+      await press('Cancel order')
+      const sheet = await dialog('Why cancel this order?')
+      expect(within(sheet).getByRole('radio', { name: reason }).getAttribute('aria-checked')).toBe('true')
+      await inside(sheet, 'Cancel order')
+      await screen.findByText('Order cancelled.')
+      expect(office.writes()).toEqual([{ path: 'rpc/admin_cancel_order', body: { p_order_id: uuid(1), p_reason: reason, p_from_status: status } }])
+      await waitFor(() => expect(events().at(-1)).toContain(`Laffa cancelledReason: ${reason}`))
+    },
+  )
+
+  it('wants a whole reason if it is another one', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Cancel order')
+    const sheet = await dialog('Why cancel this order?')
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Another reason' }))
+    const box = within(sheet).getByLabelText('Write the reason')
+    fireEvent.change(box, { target: { value: 'لأ' } })
+    await inside(sheet, 'Cancel order')
+    await within(sheet).findByText('Write a reason, 3 to 300 letters.')
+    expect(office.writes()).toEqual([])
+    fireEvent.change(box, { target: { value: 'الأصناف خلصت' } })
+    await inside(sheet, 'Cancel order')
+    await screen.findByText('Order cancelled.')
+    expect(office.writes()[0]?.body).toMatchObject({ p_reason: 'الأصناف خلصت' })
+  })
+
+  it('closes an order for a driver who cannot', async () => {
+    office.db.orders.push(order(1, 'picked_up'))
+    await open(1)
+    expect(plain(await screen.findByRole('note'))).toMatch(/^The driver paid the store, so it can’t be cancelled\./)
+    await press('Delivered to the customer')
+    const sheet = await dialog('Was the order really delivered?')
+    await inside(sheet, 'Yes, delivered')
+    await screen.findByText('Order closed.')
+    expect(office.writes()).toEqual([{ path: 'rpc/mark_delivered', body: { p_order_id: uuid(1) } }])
+    await waitFor(() => expect(events().at(-1)).toContain('Delivered to the customerRecorded by an admin'))
+    // Their phone goes away with the order.
+    expect(screen.queryByRole('link', { name: /^Call the driver/ })).toBeNull()
+  })
+
+  it('records that the customer did not take it, with the reason', async () => {
+    office.db.orders.push(order(1, 'picked_up'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Customer didn’t receive it')
+    const sheet = await dialog('Why didn’t the customer receive it?')
+    // What a driver is told about their money is not for the admin.
+    expect(plain(sheet)).not.toContain('repays you')
+    await inside(sheet, 'Confirm not received')
+    await within(sheet).findByText('Choose the reason.')
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'The customer refused it' }))
+    await inside(sheet, 'Confirm not received')
+    await screen.findByText('Order closed.')
+    expect(office.writes()).toEqual([{ path: 'rpc/mark_failed', body: { p_order_id: uuid(1), p_failure: 'refused' } }])
+    await waitFor(() => expect(events().at(-1)).toContain('Reason: The customer refused itRecorded by an admin'))
+  })
+
+  it('lets go of a question when the order changed in the meantime', async () => {
+    office.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Cancel order')
+    const sheet = await dialog('Why cancel this order?')
+    // The driver picked it up, and nobody heard of it.
+    office.db.orders[0]!.status = 'picked_up'
+    await inside(sheet, 'Cancel order')
+    await screen.findByText('This order has changed. Check its new status.')
+    await waitFor(() => expect(button('Delivered to the customer')).toBeTruthy())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('does not take an order from a driver whom the admin did not see', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Assign a driver')
+    await dialog('Assign to whom?')
+    await change(() => Object.assign(office.db.orders[0]!, order(1, 'driver_assigned')))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(button('Move it to another driver')).toBeTruthy()
+    expect(office.writes()).toEqual([])
+  })
+
+  it('chooses the driver whom the admin calls', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Assign a driver')
+    const sheet = await dialog('Assign to whom?')
+    const call = await within(sheet).findByRole('link', { name: 'Call حسن علي' })
+    // A browser does not press the radio when somebody presses a link inside its label, and jsdom does.
+    call.closest('label')!.addEventListener('click', (event) => event.preventDefault())
+    fireEvent.click(call)
+    await inside(sheet, 'Assign order')
+    await waitFor(() => expect(office.writes()[0]?.body).toMatchObject({ p_driver_id: 'd-2' }))
+  })
+
+  it('leaves the drivers where they are while the admin chooses', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Assign a driver')
+    const sheet = await dialog('Assign to whom?')
+    await within(sheet).findByRole('radio', { name: 'محمود سيد' })
+    const names = () => within(sheet).getAllByRole('radio').map((one) => one.getAttribute('aria-label'))
+    expect(names()).toEqual(['محمود سيد', 'حسن علي', 'عمر فتحي'])
+    // Mahmoud takes another order, so he would be the last of the two now.
+    await change(() => office.db.orders.push(order(2, 'driver_assigned')))
+    await waitFor(() => expect(plain(sheet)).toContain('Available, has 1 of 2'))
+    expect(names()).toEqual(['محمود سيد', 'حسن علي', 'عمر فتحي'])
+    expect(within(sheet).getByRole('radio', { name: 'محمود سيد' }).getAttribute('aria-checked')).toBe('true')
+
+    // The next time the best one is first, and nobody is proposed out of what was read before.
+    await inside(sheet, 'Back')
+    office.db.drivers.find(({ profile }) => profile.id === 'd-2')!.is_available = false
+    await press('Assign a driver')
+    const again = await dialog('Assign to whom?')
+    await waitFor(() => expect(within(again).getByRole('radio', { name: 'محمود سيد' }).getAttribute('aria-checked')).toBe('true'))
+    expect(within(again).getAllByRole('radio')[1]?.getAttribute('aria-label')).toBe('عمر فتحي')
+  })
+
+  it('gives the focus back after the drivers', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Assign a driver')
+    const sheet = await dialog('Assign to whom?')
+    await within(sheet).findByRole('radio', { name: 'محمود سيد' })
+    await inside(sheet, 'Back')
+    await waitFor(() => expect(document.activeElement).toBe(button('Assign a driver')))
+  })
+
+  it('does not cancel an order that the store accepted in the meantime', async () => {
+    office.db.orders.push(order(1, 'pending'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Cancel order')
+    await dialog('Why cancel this order?')
+    await change(() => Object.assign(office.db.orders[0]!, order(1, 'accepted')))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await screen.findByText('This order has changed. Check its new status.')
+    expect(office.writes()).toEqual([])
+    // The question does not come back by itself.
+    await change(() => Object.assign(office.db.orders[0]!, order(1, 'pending')))
+    await waitFor(() => expect(button('Assign a driver')).toBeNull())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('names what the admin saw, for a change that nobody heard of yet', async () => {
+    office.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Cancel order')
+    await inside(await dialog('Why cancel this order?'), 'Cancel order')
+    await waitFor(() => expect(office.writes()[0]?.body).toMatchObject({ p_from_status: 'driver_assigned', p_from_driver_id: 'd-1' }))
+    // Its own change is no surprise.
+    await screen.findByText('Order cancelled.')
+    expect(screen.queryByText('This order has changed. Check its new status.')).toBeNull()
+  })
+
+  it('lets a press win over a number that is still being typed', async () => {
+    office.db.orders.push(untaken(1, 14), order(2, 'delivered'))
+    const page = await openPage('/admin/orders')
+    await findRow('Order #1001')
+    const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search by order number' })
+    fireEvent.change(box, { target: { value: '1001' } })
+    await userEvent.click(tab('Finished'))
+    await findRow('Order #1002')
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    expect(page.href()).toBe('/admin/orders?tab=done')
+    fireEvent.change(box, { target: { value: '1001' } })
+    await userEvent.click(row('Order #1002'))
+    await screen.findByText('What happened')
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    expect(page.path()).toBe(`/admin/orders/${uuid(2)}`)
+  })
+
+  it('asks about the open order again by itself, and says when it cannot', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    // Realtime says nothing.
+    Object.assign(office.db.orders[0]!, order(1, 'driver_assigned'))
+    await act(() => vi.advanceTimersByTimeAsync(16_000))
+    await waitFor(() => expect(button('Move it to another driver')).toBeTruthy())
+    office.db.broken = ['orders']
+    await act(() => vi.advanceTimersByTimeAsync(16_000))
+    await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0))
+  })
+
+  it('says what became of a write after the admin left the order', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    let letGo = () => {}
+    office.db.hold = new Promise((resolve) => (letGo = resolve))
+    office.db.answer = () => refuse('order_changed')
+    await press('Cancel order')
+    await inside(await dialog('Why cancel this order?'), 'Cancel order')
+    await waitFor(() => expect(office.writes()).toHaveLength(1))
+    cleanup()
+    await openPage('/admin/more')
+    letGo()
+    await screen.findByText('This order has changed. Check its new status.')
+  })
+
+  it('keeps the question while the connection is away', async () => {
+    office.db.orders.push(order(1, 'accepted'))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Cancel order')
+    const sheet = await dialog('Why cancel this order?')
+    office.db.answer = () => ({ status: 500, body: {} })
+    await inside(sheet, 'Cancel order')
+    await waitFor(() => expect(office.writes()).toHaveLength(1))
+    expect(await dialog('Why cancel this order?')).toBeTruthy()
+  })
+
+  it('tells about an order that drivers and admins passed on', async () => {
+    const history = [
+      step(null, 'pending', { actor_id: 'c-1' }),
+      step('pending', 'cancelled', { actor_id: 'c-1' }),
+    ]
+    office.db.orders.push(order(1, 'cancelled', { history }), order(2, 'failed', { history: [step('picked_up', 'failed', { driver_id: 'd-1', actor_id: ADMIN })] }))
+    await open(1)
+    await waitFor(() => expect(events().at(-1)).toContain('The customer cancelled'))
+    cleanup()
+    await open(2)
+    await waitFor(() => expect(events().at(-1)).toContain('The customer didn’t receive itReason: The customer wasn’t thereRecorded by an admin'))
+  })
+
+  it('says that there is no such order', async () => {
+    await open(9)
+    await screen.findByText('This order doesn’t exist.')
+  })
+
+  it.each(['orders', 'platform_settings'])('does not say that nothing needs an admin if %s could not be read', async (path) => {
+    office.db.orders.push(untaken(1, 14))
+    office.db.broken = [path]
+    await openPage('/admin/orders')
+    await waitFor(() => expect(button('Try again')).toBeTruthy())
+    expect(screen.queryByText('Nothing needs you')).toBeNull()
+    office.db.broken = []
+    await press('Try again')
+    await findRow('Order #1001')
+  })
+})
