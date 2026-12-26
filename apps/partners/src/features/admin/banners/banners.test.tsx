@@ -23,6 +23,9 @@ const banner = (id: number, title: string, more: object = {}): Row => ({
   color: 'teal', icon: 'pill', image_path: null, target: 'section', store_id: null, section_id: 1, coupon_id: null, center_id: null,
   starts_at: at(-2), ends_at: null, is_active: true, position: id, ...more,
 })
+const coupon = (id: number, code: string, center_id: number | null, ends_at: string | null = null) => ({
+  id, code, center_id, ends_at, is_active: true, starts_at: at(-2),
+})
 const center = (id: number, en: string) => ({
   ...names(id, en), governorate_id: 1, status: 'active', position: id, max_order_cents: 1, max_open_orders_per_driver: 1, max_open_now_jobs: 1, zones: [], center_sections: [],
 })
@@ -33,6 +36,7 @@ const section = (id: number, en: string, is_active = true) => ({
 /** The database, as far as these pages know it. */
 let banners: Row[]
 let stores: object[]
+let coupons: object[]
 /** What it answers to a write in the place of doing it. */
 let answer: (() => Reply) | null
 let calls: ReturnType<typeof createStubClient>['calls']
@@ -47,6 +51,7 @@ beforeEach(() => {
   screenSize.isWide = true
   answer = null
   stores = [{ id: 's-1', name: 'Grill House', center_id: 2, merchant: { status: 'active' } }, { id: 's-2', name: 'Pharma', center_id: 1, merchant: { status: 'active' } }]
+  coupons = [coupon(1, 'LAFFA20', 2), coupon(2, 'EID2026', null, at(-1))]
   banners = [
     banner(1, 'All pharmacies', { subtitle_ar: 'سطر', subtitle_en: 'In one place', center_id: 1, ends_at: '2030-12-31T22:00:00+00:00' }),
     banner(2, 'New year', { starts_at: '2030-01-01T09:00:00+00:00', color: 'yellow' }),
@@ -57,6 +62,8 @@ beforeEach(() => {
     if (path === 'partner_applications' || path === 'topup_requests') return { headers: headers('content-range', '*/0') }
     if (path === '/functions/v1/upload-media') return { body: { path: 'banner_image/new.webp' }, headers: headers('content-type', 'application/json') }
     if (path === 'stores') return { body: stores }
+    if (path === 'coupons') return { body: coupons }
+    if (path === 'rpc/coupon_stats') return { body: [] }
     if (path === 'sections') return { body: [section(1, 'Pharmacies'), section(2, 'Restaurants'), section(3, 'Hidden one', false)] }
     if (path === 'governorates') return { body: [{ ...names(1, 'Assiut'), position: 1, centers: [center(1, 'El Qusiya'), center(2, 'Manfalut')] }] }
     if (method === 'GET') return { body: [...banners].sort((a, b) => a.position - b.position) }
@@ -167,7 +174,7 @@ describe('a new banner', () => {
     expect(writes().map(({ body }) => body)).toEqual([
       {
         title_ar: 'مشويات', title_en: 'Grill', subtitle_ar: null, subtitle_en: null, badge_ar: null, badge_en: null, button_ar: null, button_en: null,
-        color: 'yellow', icon: 'soup', image_path: null, target: 'store', store_id: 's-1', section_id: null, center_id: 2,
+        color: 'yellow', icon: 'soup', image_path: null, target: 'store', store_id: 's-1', section_id: null, coupon_id: null, center_id: 2,
         starts_at: '2026-12-23T22:00:00.000Z', ends_at: '2026-12-31T22:00:00.000Z', is_active: true, position: 5,
       },
     ])
@@ -203,6 +210,27 @@ describe('a new banner', () => {
     await press('Save')
     await screen.findByText('Saved.')
     expect(writes()[0]?.body).toMatchObject({ target: 'section', store_id: null, section_id: 2, center_id: null, ends_at: null })
+  })
+
+  it('can open a coupon, for the customers who may use it', async () => {
+    await open('new')
+    await fill({ Title: 'أ' })
+    await texts('English text')
+    await fill({ Title: 'A' })
+    await userEvent.click(radio('soup'))
+    await userEvent.click(radio('Coupon'))
+    expect(screen.getByText('Customers see the code and its terms from the banner.')).toBeTruthy()
+    await press('Save')
+    await screen.findByText('Choose from the list.', { selector: '[role=alert]' })
+    expect(writes()).toEqual([])
+    await press('Coupon')
+    const offered = within(screen.getByRole('dialog')).getAllByRole('radio').map((one) => one.closest('label')?.textContent)
+    // One that ended helps nobody.
+    expect(offered).toEqual(['LAFFA20'])
+    await userEvent.click(screen.getByText('LAFFA20'))
+    await press('Save')
+    await screen.findByText('Saved.')
+    expect(writes()[0]?.body).toMatchObject({ target: 'coupon', coupon_id: 1, store_id: null, section_id: null, center_id: 2 })
   })
 
   it('cannot end before it starts', async () => {

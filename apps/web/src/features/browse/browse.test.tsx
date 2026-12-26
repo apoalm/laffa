@@ -3,6 +3,7 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { cartActions, currentCart, currentDiscount } from '../cart/cart-store'
 import {
   bootstrapOf, choosePlace, EVENING, heading, network, NOW, offer, openPage, press, refuse, resetBrowser, store, storeId, stubBrowser, UNTIL_FOUR,
 } from '../../test-kit'
@@ -129,7 +130,7 @@ describe('the banners', () => {
   it.each([
     ['there is none', []],
     ['it is for another town', [banner(1, { center_id: 8 })]],
-    ['it opens a coupon, which nobody can use yet', [banner(1, { target: 'coupon', store_id: null, coupon_id: 1 })]],
+    ['nobody knows its coupon', [banner(1, { target: 'coupon', store_id: null, coupon_id: 1 })]],
     ['its store does not show', [banner(1, { store_id: storeId(99) })]],
     ['its section has no stores', [banner(1, { target: 'section', store_id: null, section_id: 3 })]],
     ['it ended while the page was cached', [banner(1, { ends_at: '2026-12-24T10:00:00Z' })]],
@@ -233,3 +234,77 @@ describe('the search', () => {
     await screen.findByRole('alert')
   })
 })
+
+describe('the banner of a coupon', () => {
+  const coupon = (more: object = {}) => ({
+    id: 1, code: 'LAFFA20', discount_type: 'percent', percent: 20, amount_cents: null, max_discount_cents: 4000, min_order_cents: 10_000,
+    starts_at: '2026-12-01T00:00:00Z', ends_at: '2026-12-31T22:00:00Z', max_uses: 100, max_uses_per_customer: 1, first_order_only: false, center_id: null,
+    section_id: null, is_active: true, ...more,
+  })
+  const slides = () => screen.queryAllByRole('group', { name: /^Highlight/ })
+  const plain = (element: Element) => element.textContent?.replaceAll('\u00a0', ' ')
+  const open = async () => {
+    await openPage('/')
+    await waitFor(() => expect(slides()).toHaveLength(1))
+    await userEvent.click(within(slides()[0]!).getByRole('button'))
+    return screen.findByRole('dialog')
+  }
+
+  beforeEach(() => {
+    cartActions.clear()
+    cartActions.setCoupon(null)
+    network.answers.banners = { body: [banner(1, { target: 'coupon', store_id: null, coupon_id: 1 })] }
+    network.answers.coupons = { body: [coupon()] }
+  })
+
+  it('says the code and its terms', async () => {
+    const sheet = await open()
+    expect(plain(within(sheet).getByRole('heading'))).toBe('20% off, up to EGP 40')
+    for (const text of ['LAFFA20', 'Minimum orderEGP 100', 'UseOnce per customer']) expect(plain(sheet)).toContain(text)
+    // The last day, and not the midnight after it.
+    expect(plain(sheet)).toMatch(/Until[^\d]*31 Dec/)
+    expect(plain(sheet)).not.toContain('First order only')
+  })
+
+  it('leaves out what there is no rule for', async () => {
+    network.answers.coupons = { body: [coupon({ min_order_cents: 0, ends_at: null, max_uses_per_customer: 3, first_order_only: true })] }
+    const sheet = await open()
+    expect(plain(sheet)).not.toMatch(/Minimum order|Until/)
+    expect(plain(sheet)).toMatch(/Use3 times per customer/)
+    expect(plain(sheet)).toContain('First order only')
+  })
+
+  it('keeps the coupon for the cart, which may come later', async () => {
+    const sheet = await open()
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Use it in the cart' }))
+    expect(await screen.findByText('The coupon will apply in your cart.')).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(currentDiscount().couponCode).toBe('LAFFA20')
+    act(() => void cartActions.add({ id: storeId(1), name: 'x', nameEn: null, centerId: 7 }, {
+      key: 'kofta', productId: 'kofta', optionIds: [], pieces: 1, name: 'Kofta', nameEn: null, optionNames: [], unitCents: 10_000, beforeCents: null,
+    }))
+    expect(currentCart()?.lines).toHaveLength(1)
+    expect(currentDiscount().couponCode).toBe('LAFFA20')
+  })
+
+  it('copies the code', async () => {
+    const user = userEvent.setup()
+    await openPage('/')
+    await waitFor(() => expect(slides()).toHaveLength(1))
+    await user.click(within(slides()[0]!).getByRole('button'))
+    await user.click(await screen.findByRole('button', { name: 'Copy code' }))
+    await expect(navigator.clipboard.readText()).resolves.toBe('LAFFA20')
+  })
+
+  it.each([
+    ['ended', { ends_at: '2026-12-24T10:00:00Z' }], ['did not start', { starts_at: '2026-12-30T00:00:00Z' }], ['is switched off', { is_active: false }],
+    ['is for another town', { center_id: 8 }], ['is for a section without stores here', { section_id: 3 }],
+  ])('is not there when the coupon %s', async (_, more) => {
+    network.answers.coupons = { body: [coupon(more)] }
+    await openPage('/')
+    await storesUnder('Open now')
+    await waitFor(() => expect(network.requests.some(({ path }) => path === 'coupons')).toBe(true))
+    expect(slides()).toHaveLength(0)
+  })
+})
+

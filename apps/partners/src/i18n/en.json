@@ -87,7 +87,8 @@
       "settings": "Settings",
       "more": "More",
       "waiting": "{{count}} waiting",
-      "money": "Money"
+      "money": "Money",
+      "coupons": "Coupons"
     },
     "partners": {
       "tabs": {
@@ -270,7 +271,10 @@
       "deleteTitle": "Delete this banner?",
       "deleteBody": "You can’t undo this. To only pause it, turn it off.",
       "deleted": "Banner deleted.",
-      "pick": "Choose a banner from the list."
+      "pick": "Choose a banner from the list.",
+      "opensCoupon": "Coupon",
+      "coupon": "Coupon",
+      "couponHint": "Customers see the code and its terms from the banner."
     },
     "settings": {
       "general": {
@@ -503,6 +507,42 @@
         "balance": "Balance now"
       },
       "emptyStatements": "No statements for this month."
+    },
+    "coupons": {
+      "new": "New coupon",
+      "state": {
+        "running": "Running",
+        "scheduled": "Not started",
+        "ended": "Ended",
+        "off": "Off"
+      },
+      "active": "Coupon is on",
+      "code": "Code",
+      "codeHint": "English letters and numbers, 3 to 20. It can’t change after the first use.",
+      "kind": "Discount type",
+      "percent": "Percent",
+      "amount": "Amount",
+      "value": "Discount",
+      "cap": "Maximum discount",
+      "min": "Minimum order",
+      "center": "Center",
+      "everyCenter": "Every center",
+      "section": "Section",
+      "everySection": "Every section",
+      "from": "From",
+      "to": "Until",
+      "maxUses": "Total uses",
+      "perCustomer": "Per customer",
+      "noLimit": "No limit",
+      "times": "times",
+      "first": "First order only",
+      "firstHint": "For customers who haven’t ordered before",
+      "used_one": "Used once",
+      "used_other": "Used {{count}} times",
+      "usedOf": "Used {{used}} of {{max}}",
+      "cost": "Cost Laffa",
+      "sales": "Sales of its orders",
+      "empty": "No coupons yet"
     }
   },
   "dashboard": {

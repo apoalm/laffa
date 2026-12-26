@@ -1,25 +1,34 @@
-import { type Banner, bannersQuery, bannerState, type Section, type StoreSummary } from '@laffa/api'
+import { type Banner, bannerCouponsQuery, bannersQuery, bannerState, type Coupon, couponState, type Section, type StoreSummary } from '@laffa/api'
 import { BannerSlide } from '@laffa/ui/components/banner-slide'
 import { Carousel } from '@laffa/ui/components/carousel'
 import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { imageUrl } from '../../env'
 import { usePlace } from '../place/use-place'
+import { CouponSheet } from './coupon-sheet'
 
 type BannersProps = { stores: readonly StoreSummary[]; sections: readonly Section[]; now: number }
 
 const LOOK = 'block rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white'
 
-/** The slides that lead somewhere from this town. Coupons come with the cart that can take them. */
+/** The slides that lead somewhere from this town. */
 export function Banners({ stores, sections, now }: BannersProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { center } = usePlace()
   const { data = [] } = useQuery({ ...bannersQuery(usePublicClient()), staleTime: 60_000 })
+
+  const { data: coupons = [] } = useQuery({
+    ...bannerCouponsQuery(usePublicClient()),
+    enabled: data.some(({ target }) => target === 'coupon'),
+    staleTime: 60_000,
+  })
+  const [opened, setOpened] = useState<Coupon | null>(null)
 
   const used = new Set(stores.map(({ sectionId }) => sectionId))
   const slides = data.flatMap((banner) => {
@@ -34,6 +43,17 @@ export function Banners({ stores, sections, now }: BannersProps) {
         </Link>,
       ]
     }
+    if (banner.target === 'coupon') {
+      const coupon = coupons.find(({ id }) => id === banner.coupon_id)
+      if (!coupon || couponState(coupon, now) !== 'running') return []
+      if (coupon.center_id !== null && coupon.center_id !== center?.id) return []
+      if (coupon.section_id !== null && !used.has(coupon.section_id)) return []
+      return [
+        <button key={banner.id} type="button" onClick={() => setOpened(coupon)} className={`${LOOK} w-full text-start`}>
+          {picture}
+        </button>,
+      ]
+    }
     const section = banner.target === 'section' && sections.find(({ id }) => id === banner.section_id && used.has(id))
     if (!section) return []
     return [
@@ -45,14 +65,17 @@ export function Banners({ stores, sections, now }: BannersProps) {
 
   if (slides.length === 0) return null
   return (
-    <Carousel
-      label={t('browse.slides')}
-      slideLabel={(index) => t('browse.slide', { index, count: slides.length })}
-      previousLabel={t('browse.previous')}
-      nextLabel={t('browse.next')}
-    >
-      {slides}
-    </Carousel>
+    <>
+      <Carousel
+        label={t('browse.slides')}
+        slideLabel={(index) => t('browse.slide', { index, count: slides.length })}
+        previousLabel={t('browse.previous')}
+        nextLabel={t('browse.next')}
+      >
+        {slides}
+      </Carousel>
+      {opened && <CouponSheet coupon={opened} now={now} onClose={() => setOpened(null)} />}
+    </>
   )
 }
 

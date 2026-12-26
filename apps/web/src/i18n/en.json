@@ -379,9 +379,6 @@
       "too_many": "You’ve tried many codes. Wait an hour and try again."
     },
     "sheet": {
-      "percent": "{{percent}} off",
-      "percentUpTo": "{{percent}} off, up to {{max}}",
-      "amount": "{{amount}} off",
       "min": "Minimum order",
       "until": "Until",
       "uses": "Use",

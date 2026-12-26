@@ -427,9 +427,6 @@
       "too_many": "جرّبت أكواد كتير. استنى ساعة وجرّب تاني."
     },
     "sheet": {
-      "percent": "خصم {{percent}}",
-      "percentUpTo": "خصم {{percent}}، لحد {{max}}",
-      "amount": "خصم {{amount}}",
       "min": "أقل طلب",
       "until": "لحد",
       "uses": "الاستخدام",

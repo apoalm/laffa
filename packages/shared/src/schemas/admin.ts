@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { couponCodeOf } from '../coupons'
 import { cairoDayEnd, cairoDayStart } from '../dates'
 import type { AppErrorCode } from '../errors'
 import { ICON_NAMES } from '../icons'
@@ -54,10 +55,10 @@ export const bannerSchema = z
     inside: z.enum(['icon', 'image']),
     icon: icon.optional(),
     imagePath: z.string().optional(),
-    // A banner of a coupon comes with the coupons.
-    target: z.enum(['store', 'section']),
+    target: z.enum(['store', 'section', 'coupon']),
     storeId: z.string().optional(),
     sectionId: z.number().optional(),
+    couponId: z.number().optional(),
     centerId: z.number().nullable(),
     from: day,
     to: day,
@@ -76,6 +77,7 @@ export const bannerSchema = z
     if (banner.inside === 'image' && !banner.imagePath) refuse('imagePath', 'photos_missing')
     if (banner.target === 'store' && !banner.storeId) refuse('storeId', 'choice_required')
     if (banner.target === 'section' && !banner.sectionId) refuse('sectionId', 'choice_required')
+    if (banner.target === 'coupon' && !banner.couponId) refuse('couponId', 'choice_required')
     if (!isDay(banner.from)) refuse('from', 'date_invalid')
     if (banner.to && !isDay(banner.to)) refuse('to', 'date_invalid')
     else if (banner.to && isDay(banner.from) && banner.to < banner.from) refuse('to', 'date_order_invalid')
@@ -95,11 +97,73 @@ export const bannerSchema = z
     target: banner.target,
     store_id: banner.target === 'store' ? (banner.storeId ?? null) : null,
     section_id: banner.target === 'section' ? (banner.sectionId ?? null) : null,
+    coupon_id: banner.target === 'coupon' ? (banner.couponId ?? null) : null,
     center_id: banner.centerId,
     starts_at: cairoDayStart(banner.from),
     ends_at: banner.to ? cairoDayEnd(banner.to) : null,
     is_active: banner.isActive,
   }))
+
+// Coupons
+
+export const couponSchema = z
+  .object({
+    code: z.string().default(''),
+    kind: z.enum(['percent', 'amount']),
+    /** A percent or an amount, as the kind says. */
+    value: z.string().default(''),
+    cap: z.string().default(''),
+    min: z.string().default(''),
+    centerId: z.number().nullable(),
+    sectionId: z.number().nullable(),
+    from: day,
+    to: day,
+    maxUses: z.string().default(''),
+    perCustomer: z.string().default(''),
+    isFirstOnly: z.boolean(),
+    isActive: z.boolean(),
+  })
+  .transform((coupon, ctx) => {
+    const refuse = (path: keyof typeof coupon, message: AppErrorCode) => ctx.addIssue({ code: 'custom', path: [path], message })
+    /** The value, or null after saying what is wrong with it. */
+    const read = <T>(path: keyof typeof coupon, schema: z.ZodType<T>, error: AppErrorCode): T | null => {
+      const result = schema.safeParse(coupon[path])
+      if (result.success) return result.data
+      refuse(path, error)
+      return null
+    }
+    const isPercent = coupon.kind === 'percent'
+    const couponCode = couponCodeOf(coupon.code)
+    if (couponCode === null) refuse('code', 'coupon_code_invalid')
+    const percentOff = isPercent ? read('value', count().pipe(z.number().max(100)), 'number_invalid') : null
+    const amount = isPercent ? null : read('value', price(1), 'price_invalid')
+    // An amount is its own limit.
+    const cap = isPercent ? read('cap', optional(price(1)), 'price_invalid') : null
+    const min = read('min', optional(price()), 'price_invalid')
+    const maxUses = read('maxUses', optional(count()), 'number_invalid')
+    const perCustomer = read('perCustomer', count(), 'number_invalid')
+    if (!isDay(coupon.from)) refuse('from', 'date_invalid')
+    if (coupon.to && !isDay(coupon.to)) refuse('to', 'date_invalid')
+    else if (coupon.to && isDay(coupon.from) && coupon.to < coupon.from) refuse('to', 'date_order_invalid')
+    if (ctx.issues.length > 0 || couponCode === null || perCustomer === null) return z.NEVER
+
+    return {
+      code: couponCode,
+      discount_type: coupon.kind,
+      percent: percentOff,
+      amount_cents: amount,
+      max_discount_cents: cap,
+      min_order_cents: min ?? 0,
+      center_id: coupon.centerId,
+      section_id: coupon.sectionId,
+      starts_at: cairoDayStart(coupon.from),
+      ends_at: coupon.to ? cairoDayEnd(coupon.to) : null,
+      max_uses: maxUses,
+      max_uses_per_customer: perCustomer,
+      first_order_only: coupon.isFirstOnly,
+      is_active: coupon.isActive,
+    }
+  })
 
 // Settings, one schema for each card
 
