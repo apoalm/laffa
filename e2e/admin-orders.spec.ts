@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
-  ar, type Call, changeAccount, createTestOrder, en, enterPassword, enterPhone, fill, LAPTOP, layoutProblems, listen, open, openStore, PARTNERS, PHONE, press,
+  ar, type Call, changeAccount, createTestOrder, en, enterPassword, enterPhone, fill, LAPTOP, layoutProblems, listen, NARROW, open, openStore, PARTNERS, PHONE, press,
   seedAdmin, seedCustomer, seedDriver, signInPartner, title, WEB,
 } from './helpers'
 
@@ -182,6 +182,8 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
           await press(page, button)
           await expect(page.getByRole('dialog')).toBeVisible()
         }
+        // The other tests bring their drivers too, so the list is long.
+        if (name === 'ask-assign') await expect(page.getByRole('button', { name: own.assignConfirm, exact: true })).toBeInViewport({ ratio: 1 })
         await expect(page.getByRole('status', { name: words.shared.common.loading })).toHaveCount(0)
         await page.evaluate(() => document.fonts.ready)
         expect.soft(await layoutProblems(page), `${name} at ${viewport.width}`).toEqual([])
@@ -193,6 +195,10 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
         }
       }
     }
+    await page.setViewportSize(NARROW)
+    await page.goto(`${PARTNERS}/admin/orders/${assigned}`)
+    await expect(page.getByText(own.history, { exact: true })).toBeVisible()
+    expect(await layoutProblems(page)).toEqual([])
     // A page that differs from what the server sent says so here.
     expect(said).toEqual([])
   })

@@ -24,6 +24,7 @@ import { useChange } from '../../dashboard/use-change'
 import { AddressLines } from '../../orders/address-lines'
 import { Box } from '../../orders/box'
 import { CallLink } from '../../orders/call-link'
+import { Columns } from '../../orders/columns'
 import { type Failure, FailSheet } from '../../orders/fail-sheet'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
@@ -228,14 +229,14 @@ function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOfflin
         </Notice>
       )}
       {order.status === 'picked_up' && <Notice tone="info">{t('admin.orders.pickedUpNotice')}</Notice>}
-      {isWide ? <div className="grid grid-cols-2 gap-4">{people}</div> : people}
+      {isWide ? <Columns>{people}</Columns> : people}
       {note}
       {items}
       {isWide ? (
-        <div className="grid grid-cols-2 gap-4">
+        <Columns>
           {history}
           <Box>{money}</Box>
-        </div>
+        </Columns>
       ) : (
         <>
           {history}

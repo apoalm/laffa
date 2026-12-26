@@ -23,6 +23,7 @@ import { useNow } from '../../../lib/use-now'
 import { Detail, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
 import { Box } from '../../orders/box'
+import { Columns } from '../../orders/columns'
 import { type Failure, FailSheet } from '../../orders/fail-sheet'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
@@ -77,10 +78,10 @@ function OnTheWay({ order }: { order: DriverOrder }) {
       )}
       {/* The next place comes first. A driver may have to call the other one all the same. */}
       {isWide ? (
-        <div className="grid grid-cols-2 gap-4">
+        <Columns>
           {isAtCustomer ? customer : store}
           {isAtCustomer ? store : customer}
-        </div>
+        </Columns>
       ) : (
         (isAtCustomer ? customer : store)
       )}
