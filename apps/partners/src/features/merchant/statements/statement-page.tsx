@@ -61,14 +61,17 @@ function StatementView({ month, sales, isRunning }: { month: string; sales: Sale
   const locale = useLocale()
   return (
     <>
-      <Facts
-        facts={[
-          [t('merchant.statements.orders'), formatNumber(sales.ordersCount, locale)],
-          [t('merchant.statements.sales'), formatPrice(sales.salesCents, locale)],
-          [t('merchant.statements.rate'), <bdi key="rate" dir="ltr">{`${formatPercent(sales.rateBps)}%`}</bdi>],
-          [t(isRunning ? 'merchant.statements.soFar' : 'merchant.statements.taken'), formatPrice(sales.commissionCents, locale)],
-        ]}
-      />
+      {/* The facts are made for a panel, which this page does not have. */}
+      <div className="lg:rounded-xl lg:bg-card lg:p-4 lg:shadow-sm">
+        <Facts
+          facts={[
+            [t('merchant.statements.orders'), formatNumber(sales.ordersCount, locale)],
+            [t('merchant.statements.sales'), formatPrice(sales.salesCents, locale)],
+            [t('merchant.statements.rate'), <bdi key="rate" dir="ltr">{`${formatPercent(sales.rateBps)}%`}</bdi>],
+            [t(isRunning ? 'merchant.statements.soFar' : 'merchant.statements.taken'), formatPrice(sales.commissionCents, locale)],
+          ]}
+        />
+      </div>
       <p className="text-hint text-muted-foreground">{t('merchant.statements.delivery')}</p>
       <MonthOrders month={month} />
     </>
