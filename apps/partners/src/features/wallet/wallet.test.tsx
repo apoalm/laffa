@@ -131,6 +131,8 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await screen.findByText('Enter an amount from EGP 1 to 50,000.')
     await screen.findByText('Add a photo of the transfer.')
     expect(requests()).toEqual([])
+    // The first mistake gets the focus a moment later, which must not happen between two letters.
+    await waitFor(() => expect(document.activeElement).toBe(field('How much did you send?')))
 
     await userEvent.type(field('How much did you send?'), '100')
     await attach()

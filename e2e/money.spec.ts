@@ -109,6 +109,7 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
       asAdmin('POST', 'rpc/adjust_wallet', { p_request_id: crypto.randomUUID(), p_profile_id: id, p_amount_cents: cents, p_reason: reason })
     await move(driverId, 125_050, 'تعويض عن عطل في التطبيق يوم الجمعة بالليل')
     await move(merchantId, -1_150_000, 'فرق عمولة الشهر اللي فات')
+    await asDriver('PATCH', 'drivers?is_available=eq.false', { is_available: true })
     const orderId = await idOf(call, `orders?number=eq.${await createTestOrder(merchantPhone, customer)}`)
     await call('POST', 'rpc/accept_order', { p_order_id: orderId, p_prep_minutes: 20 })
     await bring(asDriver, orderId)
