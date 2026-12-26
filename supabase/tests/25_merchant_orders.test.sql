@@ -178,8 +178,8 @@ reset role;
 -- realtime
 
 select results_eq(
-  $$select format('%s.%s', schemaname, tablename) collate "default" from pg_publication_tables where pubname = 'supabase_realtime'$$,
-  array['public.orders'], 'realtime sends changes of orders only'
+  $$select format('%s.%s', schemaname, tablename) collate "default" from pg_publication_tables where pubname = 'supabase_realtime' order by 1$$,
+  array['public.order_offers', 'public.orders'], 'realtime sends changes of orders and offers only'
 );
 
 -- the functions of test-orders.sql
