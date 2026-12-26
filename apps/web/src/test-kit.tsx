@@ -112,10 +112,11 @@ export const network = {
 /** Sent at once, and not tried again. */
 export const refuse = (message = 'nothing_like_it'): Reply => ({ status: 400, body: { code: 'P0001', message } })
 
-async function reply(request: Request): Promise<Required<Pick<Reply, 'status'>> & Reply> {
+async function reply(request: Request): Promise<Required<Pick<Reply, 'status'>> & Reply & { headers: Record<string, string> }> {
   network.requests.push(request)
   const answer = network.answers[request.path] ?? { body: [] }
-  return { status: 200, ...(typeof answer === 'function' ? await answer(request) : answer) }
+  // The answers of Edge Functions are read by their type.
+  return { status: 200, headers: { 'content-type': 'application/json' }, ...(typeof answer === 'function' ? await answer(request) : answer) }
 }
 
 /**

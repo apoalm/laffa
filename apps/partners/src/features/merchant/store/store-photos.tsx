@@ -7,7 +7,7 @@ import { Camera, LoaderCircle, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { canRetry, type PhotoUpload } from '../../../components/use-photo-upload'
+import { canRetry, type PhotoUpload } from '@laffa/web-core/lib/use-photo-upload'
 import { imageUrl } from '../../../env'
 
 type PhotoButtonProps = { label: string; upload: PhotoUpload; className?: string }

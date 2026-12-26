@@ -84,6 +84,10 @@ describe('one order', () => {
       { id: 2, to_status: 'accepted', created_at: '2026-12-24T12:16:00Z', actor_id: 'merchant' },
       { id: 1, to_status: 'pending', created_at: '2026-12-24T12:14:00Z', actor_id: 'user-1' },
     ],
+    complaints: [
+      { id: 'c1', kind: 'delay', description: 'اتأخر', status: 'resolved', resolution: 'آسفين', created_at: '2026-12-24T13:00:00Z' },
+      { id: 'c2', kind: 'quality', description: 'بارد', status: 'open', resolution: null, created_at: '2026-12-24T14:00:00Z' },
+    ],
     ...more,
   })
 
@@ -93,6 +97,7 @@ describe('one order', () => {
       number: 1042, zone: { nameEn: 'El Hamra' }, originalCents: 24_000, itemsDiscountCents: 4800, deliveryFeeCents: 1500, deliveryMinutes: 10,
       prepMinutes: 20, acceptedAt: '2026-12-24T12:16:00Z', driver: null, note: 'من غير شطة', address: { label: 'البيت', street: 'شارع الجيش' },
       history: [{ status: 'pending', at: '2026-12-24T12:14:00Z' }, { status: 'accepted', at: '2026-12-24T12:16:00Z' }], isCancelledByMe: false,
+      complaints: [{ id: 'c2', kind: 'quality', status: 'open', answer: null }, { id: 'c1', description: 'اتأخر', status: 'resolved', answer: 'آسفين' }],
     })
     expect(calls[0]).toMatchObject({ path: 'orders', query: { id: `eq.${ID}` } })
   })

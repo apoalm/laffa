@@ -27,8 +27,16 @@ function SupportLink() {
   )
 }
 
+type OrderActionsProps = {
+  order: MyOrder
+  onCancel(): void
+  /** Undefined until the database has said it, for an order that arrived. */
+  canComplain: boolean | undefined
+  isWide: boolean
+}
+
 /** What the customer can do now. */
-export function OrderActions({ order, onCancel }: { order: MyOrder; onCancel(): void }) {
+export function OrderActions({ order, onCancel, canComplain, isWide }: OrderActionsProps) {
   const { t } = useTranslation()
   const again = useOrderAgain()
   if (order.status === 'pending') {
@@ -47,6 +55,26 @@ export function OrderActions({ order, onCancel }: { order: MyOrder; onCancel(): 
       <BottomBar>
         <Button asChild block>
           <Link to="/">{t('order.otherStore')}</Link>
+        </Button>
+      </BottomBar>
+    )
+  }
+  if (order.status === 'delivered') {
+    if (canComplain === undefined) return null
+    if (!canComplain) return <SupportLink />
+    return (
+      <BottomBar>
+        <Button asChild variant="outline" block>
+          <Link
+            to="/orders/$orderId/problem"
+            params={{ orderId: order.id }}
+            state={{ isReportOpenedHere: true }}
+            // The dialog of a wide screen stands over the page as it is.
+            resetScroll={!isWide}
+          >
+            <Headset aria-hidden />
+            {t('complaint.ask')}
+          </Link>
         </Button>
       </BottomBar>
     )

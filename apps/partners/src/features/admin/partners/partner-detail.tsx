@@ -7,7 +7,7 @@ import { Phone } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsWide } from '../../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { Detail, DetailPart, Facts } from '../../dashboard/detail'
 import { PrivatePhoto, PublicPhoto } from './photo'
 import { RoleBadge, RoleIcon } from './role'

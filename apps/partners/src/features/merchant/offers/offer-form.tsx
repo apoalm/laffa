@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
 import { showFirstError } from '../../../lib/show-first-error'
-import { useIsWide } from '../../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { Detail, DetailPart, Facts } from '../../dashboard/detail'
 import { Labelled, SwitchRow } from '../../dashboard/form-parts'
 import { ListItem } from '../../dashboard/list-item'

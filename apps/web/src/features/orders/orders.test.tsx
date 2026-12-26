@@ -39,7 +39,7 @@ const order = (status: Status, more: object = {}) => {
     offer_discount_cents: 0, delivery_fee_cents: 1500, delivery_minutes: 10, prep_minutes: way.length > 1 ? 20 : null,
     accepted_at: way.includes('accepted') ? at('14:50') : null, driver_name: hasDriver ? 'أحمد' : null, driver_phone: hasDriver ? '+201000000002' : null,
     note: null, status_reason: null, failure: null, contact: { address_label: 'البيت', street: 'Army street 14', landmark: 'the pharmacy', floor: null },
-    history: past(...way), ...more,
+    history: past(...way), complaints: [], ...more,
   }
 }
 /** What the database has now. */

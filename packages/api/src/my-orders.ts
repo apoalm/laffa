@@ -82,6 +82,15 @@ export type MyOrderSummary = {
   items: MyOrderItem[]
 }
 
+export type MyComplaint = {
+  id: string
+  kind: Enums['complaint_kind']
+  description: string
+  status: Enums['complaint_status']
+  /** What an admin wrote. */
+  answer: string | null
+}
+
 export type MyOrder = MyOrderSummary & {
   zone: Named
   originalCents: number
@@ -101,6 +110,8 @@ export type MyOrder = MyOrderSummary & {
   /** The oldest first. */
   history: { status: OrderStatus; at: string }[]
   isCancelledByMe: boolean
+  /** The newest first. */
+  complaints: MyComplaint[]
 }
 
 const OPEN = ['pending', 'accepted', 'driver_assigned', 'picked_up'] as const satisfies readonly OrderStatus[]
@@ -213,7 +224,7 @@ export function myOrderQuery(client: LaffaClient, id: string) {
             `${SUMMARY}, customer_id, zone_name_ar, zone_name_en, items_original_cents, items_discount_cents, offer_discount_cents,
              delivery_fee_cents, delivery_minutes, prep_minutes, accepted_at, driver_name, driver_phone, note, status_reason, failure,
              contact:order_contacts(address_label, street, landmark, floor),
-             history:order_status_history(id, to_status, created_at, actor_id)`,
+             history:order_status_history(id, to_status, created_at, actor_id), complaints(id, kind, description, status, resolution, created_at)`,
           )
           .eq('id', id)
           .maybeSingle(),
@@ -238,6 +249,9 @@ export function myOrderQuery(client: LaffaClient, id: string) {
         address: contact && { label: contact.address_label, street: contact.street, landmark: contact.landmark, floor: contact.floor },
         history: history.map((one) => ({ status: one.to_status, at: one.created_at })),
         isCancelledByMe: history.some((one) => one.to_status === 'cancelled' && one.actor_id === row.customer_id),
+        complaints: row.complaints
+          .toSorted((a, b) => b.created_at.localeCompare(a.created_at))
+          .map(({ id: complaintId, kind, description, status, resolution }) => ({ id: complaintId, kind, description, status, answer: resolution })),
       }
     },
     refetchInterval: ({ state }) => (state.data && isOnItsWay(state.data.status) ? ASK_AGAIN : false),

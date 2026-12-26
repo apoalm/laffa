@@ -215,7 +215,14 @@
     "star_other": "{{count}} stars",
     "list": "Reviews",
     "average": "{{rating}} out of 5",
-    "reply": "Reply from the store"
+    "reply": "Reply from the store",
+    "title": "Rate your order",
+    "body": "Your feedback helps stores improve.",
+    "comment": "Tell others about the store (optional)",
+    "courier": "Courier: {{name}}",
+    "courierHint": "Only Laffa sees the courier’s rating.",
+    "send": "Send rating",
+    "thanks": "Thanks for your rating."
   },
   "address": {
     "deliverTo": "Deliver to",
@@ -315,5 +322,26 @@
     "again": "Order again",
     "otherStore": "Order from another store",
     "support": "Contact support"
+  },
+  "complaint": {
+    "ask": "Problem with your order?",
+    "kind": "What went wrong?",
+    "missing_item": "Missing item",
+    "wrong_item": "Wrong item",
+    "quality": "Quality",
+    "delay": "Late",
+    "other": "Something else",
+    "description": "Tell us what happened",
+    "photos": "Photos",
+    "photosHint": "Optional · up to 3",
+    "privacy": "Only Laffa sees this, not the store.",
+    "send": "Send",
+    "sent": "We got your report.",
+    "problem": "Problem: {{kind}}",
+    "open": "In review",
+    "resolved": "Resolved",
+    "rejected": "Closed",
+    "waiting": "We’ll answer you here on this page.",
+    "answer": "Laffa’s answer"
   }
 }

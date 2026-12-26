@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { phoneSchema } from './auth'
-import { id, optional, text } from './fields'
+import { code, id, optional, text } from './fields'
 
 // The forms of a customer. Texts of the fields go in, and what the database stores comes out.
 
@@ -31,3 +31,20 @@ export const addressSchema = z
   }))
 
 export type AddressValues = z.output<typeof addressSchema>
+
+/** What a customer may report. The database knows one more, for drivers. */
+export const COMPLAINT_KINDS = ['missing_item', 'wrong_item', 'quality', 'delay', 'other'] as const
+/** What the database takes with one report. */
+export const MAX_COMPLAINT_PHOTOS = 3
+
+export const complaintSchema = z.object({
+  kind: z.enum(COMPLAINT_KINDS, code('choice_required')),
+  description: text(3, 1000, 'description_invalid'),
+  /** The paths of the photos. A place that is empty has none. */
+  photos: z
+    .array(z.string().nullable())
+    .transform((paths) => paths.filter((path) => path !== null))
+    .refine((paths) => paths.length <= MAX_COMPLAINT_PHOTOS, code('too_many_photos')),
+})
+
+export type ComplaintValues = z.output<typeof complaintSchema>

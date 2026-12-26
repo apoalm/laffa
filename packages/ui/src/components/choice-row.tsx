@@ -6,7 +6,8 @@ type ChoiceRowProps<T extends string> = {
   /** Chips stand alone and may scroll sideways. Segments share one track, for two or three short choices. */
   look: 'chips' | 'segmented'
   label: string
-  value: T
+  /** Null until somebody chooses. */
+  value: T | null
   onChange(value: T): void
   options: readonly { value: T; label: string }[]
   disabled?: boolean
@@ -30,7 +31,7 @@ export function ChoiceRow<T extends string>({ look, label, value, onChange, opti
     <Radix.Root
       aria-label={label}
       orientation="horizontal"
-      value={value}
+      value={value ?? ''}
       disabled={disabled}
       onValueChange={(next) => onChange(next as T)}
       className={cn(looks[look].row, className)}

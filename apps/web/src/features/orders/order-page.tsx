@@ -1,4 +1,4 @@
-import { cancelOrder, isOnItsWay, MY_ORDERS_KEY, type MyOrder, myOrderQuery } from '@laffa/api'
+import { cancelOrder, isOnItsWay, MY_ORDERS_KEY, type MyOrder, myOrderQuery, orderActionsQuery } from '@laffa/api'
 import { AppError, formatPrice } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
@@ -6,17 +6,23 @@ import { ConfirmDialog } from '@laffa/ui/components/confirm-dialog'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Banknote, ClipboardList, Phone, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { OwnText } from '../../components/own-text'
 import { Problem } from '../../components/problem'
 import { cartStoreName } from '../../lib/names'
+import { ComplaintCard } from '../feedback/complaint-card'
+import { ComplaintDialog, ComplaintPage } from '../feedback/complaint-page'
+import { ReviewCard } from '../feedback/review-card'
+import { useComplaint } from '../feedback/use-complaint'
+import { useReview } from '../feedback/use-review'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { OrderActions } from './order-actions'
 import { OrderDetails } from './order-details'
@@ -85,12 +91,31 @@ function PayBox({ order }: { order: MyOrder }) {
   )
 }
 
-function OrderView({ order, userId }: { order: MyOrder; userId: string }) {
+type Reporting = {
+  /** The form for a problem is open. */
+  isReporting: boolean
+  onCloseReport(): void
+}
+
+function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrder; userId: string } & Reporting) {
   const { t } = useTranslation()
   const locale = useLocale()
   const client = useSupabase()
   const queryClient = useQueryClient()
+  const isWide = useIsWide()
   const [isAsking, setIsAsking] = useState(false)
+  const isDelivered = order.status === 'delivered'
+  const actions = useQuery({ ...orderActionsQuery(client, order.id), enabled: isDelivered })
+  const canComplain = isDelivered && (actions.data?.canComplain ?? (actions.isError ? false : undefined))
+  // Both stay here while the form for a problem is open or closed.
+  const review = useReview(order.id)
+  const complaint = useComplaint(order.id)
+  // It was sent, or its time is over, or the link was opened too early.
+  const mustClose = isReporting && canComplain === false
+  useEffect(() => {
+    if (mustClose) onCloseReport()
+    // Only when it becomes true, whatever the function is by then: going back twice would leave the order.
+  }, [mustClose])
   useLiveOrders(userId, isOnItsWay(order.status))
   const cancel = useMutation({
     mutationFn: () => cancelOrder(client, order.id),
@@ -102,8 +127,30 @@ function OrderView({ order, userId }: { order: MyOrder; userId: string }) {
   })
   const hasChanged = cancel.error instanceof AppError && cancel.error.code === 'order_changed'
   const hasDriver = order.status === 'driver_assigned' || order.status === 'picked_up'
+  const isFormOpen = isReporting && canComplain === true
+  if (isFormOpen && !isWide) return <ComplaintPage complaint={complaint} onClose={onCloseReport} number={order.number} />
   return (
-    <>
+    <ShopShell
+      header={
+        <TitleBar
+          hasBack
+          backTo="/orders"
+          title={
+            <>
+              {t('order.title')}{' '}
+              <bdi dir="ltr" className="text-body font-extrabold">
+                {`#${order.number}`}
+              </bdi>
+            </>
+          }
+          subtitle={cartStoreName(locale, order)}
+          end={isOnItsWay(order.status) && <LiveBadge />}
+        />
+      }
+      hasNav={false}
+      hasCart={false}
+      className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6"
+    >
       {/* On a phone everything is one column, with the money above the steps. */}
       <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
         {cancel.isError && !cancel.isPending && <Problem error={cancel.error} text={hasChanged ? t('order.errors.changed') : undefined} />}
@@ -117,6 +164,10 @@ function OrderView({ order, userId }: { order: MyOrder; userId: string }) {
           </Card>
         )}
         {hasDriver && order.driver && <Courier driver={order.driver} />}
+        {isDelivered && actions.data?.canReview && <ReviewCard order={order} review={review} />}
+        {order.complaints.map((one) => (
+          <ComplaintCard key={one.id} complaint={one} />
+        ))}
         <div className="max-lg:order-1">
           <OrderTimeline order={order} />
         </div>
@@ -127,7 +178,7 @@ function OrderView({ order, userId }: { order: MyOrder; userId: string }) {
           <OrderDetails order={order} />
         </div>
         <div className="contents max-lg:*:order-2">
-          <OrderActions order={order} onCancel={() => setIsAsking(true)} />
+          <OrderActions order={order} onCancel={() => setIsAsking(true)} canComplain={canComplain} isWide={isWide} />
         </div>
       </div>
       <ConfirmDialog
@@ -143,14 +194,14 @@ function OrderView({ order, userId }: { order: MyOrder; userId: string }) {
       >
         {t('order.cancelBody')}
       </ConfirmDialog>
-    </>
+      {isFormOpen && <ComplaintDialog complaint={complaint} onClose={onCloseReport} />}
+    </ShopShell>
   )
 }
 
 /** One order, from the store to the door. */
-export function OrderPage({ id, userId }: { id: string; userId: string }) {
+export function OrderPage({ id, userId, ...reporting }: { id: string; userId: string } & Reporting) {
   const { t } = useTranslation()
-  const locale = useLocale()
   const { data: order, error, isFetching, refetch } = useQuery(myOrderQuery(useSupabase(), id))
   if (!order) {
     const isMissing = error instanceof AppError && error.code === 'order_not_found'
@@ -174,28 +225,5 @@ export function OrderPage({ id, userId }: { id: string; userId: string }) {
       </ShopShell>
     )
   }
-  return (
-    <ShopShell
-      header={
-        <TitleBar
-          hasBack
-          backTo="/orders"
-          title={
-            <>
-              {t('order.title')} <bdi dir="ltr" className="text-body font-extrabold">
-                {`#${order.number}`}
-              </bdi>
-            </>
-          }
-          subtitle={cartStoreName(locale, order)}
-          end={isOnItsWay(order.status) && <LiveBadge />}
-        />
-      }
-      hasNav={false}
-      hasCart={false}
-      className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6"
-    >
-      <OrderView order={order} userId={userId} />
-    </ShopShell>
-  )
+  return <OrderView order={order} userId={userId} {...reporting} />
 }

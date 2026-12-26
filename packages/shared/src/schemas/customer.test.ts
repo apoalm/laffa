@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addressSchema } from './customer'
+import { addressSchema, complaintSchema } from './customer'
 
 const address = {
   label: ' البيت ', zoneId: 3, street: 'شارع الجيش بيت 14', landmark: '  ', floor: 'الدور التالت', phone: '٠١٠ ١٢٣٤ ٥٦٧٨',
@@ -10,6 +10,22 @@ const errorsOf = (value: unknown) => {
   const result = addressSchema.safeParse(value)
   return result.success ? {} : Object.fromEntries(result.error.issues.map((issue) => [issue.path.join('.'), issue.message]))
 }
+
+describe('complaintSchema', () => {
+  const complaint = { kind: 'missing_item', description: '  الليمون مجاش  ', photos: ['a', null, 'b'] }
+  const problemsOf = (value: unknown) => complaintSchema.safeParse(value).error?.issues.map(({ path, message }) => [path[0], message])
+
+  it('gives what the function takes', () => {
+    expect(complaintSchema.parse(complaint)).toEqual({ kind: 'missing_item', description: 'الليمون مجاش', photos: ['a', 'b'] })
+  })
+
+  it('names what is wrong', () => {
+    expect(problemsOf({ ...complaint, kind: null, description: ' لا ' })).toEqual([['kind', 'choice_required'], ['description', 'description_invalid']])
+    // That one is for drivers.
+    expect(problemsOf({ ...complaint, kind: 'refund_refused', description: 'ا'.repeat(1001) })).toEqual([['kind', 'choice_required'], ['description', 'description_invalid']])
+    expect(problemsOf({ ...complaint, photos: ['a', 'b', 'c', 'd'] })).toEqual([['photos', 'too_many_photos']])
+  })
+})
 
 describe('addressSchema', () => {
   it('gives what the table takes', () => {

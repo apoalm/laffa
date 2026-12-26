@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
-import { useIsWide } from '../../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useNow } from '../../../lib/use-now'
 import { Detail, Facts } from '../../dashboard/detail'
 import { ListItem } from '../../dashboard/list-item'

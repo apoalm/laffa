@@ -5,7 +5,7 @@ import { Page } from '@laffa/web-core/components/page'
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsWide } from '../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 
 type DashboardPageProps = {
   title: string

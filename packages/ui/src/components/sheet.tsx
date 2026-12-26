@@ -12,6 +12,8 @@ type SheetProps = {
   hint?: string
   /** Name of the button in the corner. Without it, the children have to offer a way out. */
   closeLabel?: string
+  /** For a form, which needs more room on a wide screen. */
+  isRoomy?: boolean
   /** A photo across the top. */
   picture?: ReactNode
   /** Stays at the bottom while the rest scrolls. */
@@ -20,7 +22,7 @@ type SheetProps = {
 }
 
 /** Comes from the bottom on a phone, and stands in the middle of a wider screen. */
-export function Sheet({ open, onOpenChange, title, hint, closeLabel, picture, footer, children }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, hint, closeLabel, isRoomy, picture, footer, children }: SheetProps) {
   const opener = useRef<Element | null>(null)
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -39,7 +41,8 @@ export function Sheet({ open, onOpenChange, title, hint, closeLabel, picture, fo
           }}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-phone flex-col overflow-hidden rounded-t-3xl bg-card text-card-foreground shadow-sheet outline-hidden md:inset-y-0 md:my-auto md:h-fit md:rounded-dialog md:shadow-md',
-            picture && 'max-h-[94dvh] md:max-w-120',
+            picture && 'max-h-[94dvh]',
+            (picture || isRoomy) && 'md:max-w-120',
           )}
         >
           <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-3 pb-5 md:p-6">

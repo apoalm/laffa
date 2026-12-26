@@ -1,8 +1,9 @@
 import { uploadMedia } from '@laffa/api'
 import { AppError, type AppErrorCode, type MediaKind } from '@laffa/shared'
-import { shrinkImage } from '@laffa/web-core/lib/shrink-image'
-import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useEffect, useRef, useState } from 'react'
+
+import { shrinkImage } from './shrink-image'
+import { useSupabase } from './use-supabase'
 
 export type PhotoUpload = {
   status: 'empty' | 'running' | 'done' | 'failed'

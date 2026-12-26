@@ -8,7 +8,7 @@ import { BellRing, Volume2, WifiOff } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsWide } from '../../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useMyStore } from '../shell/my-store'
 import { useReception } from './reception'
 
