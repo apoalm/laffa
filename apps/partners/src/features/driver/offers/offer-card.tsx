@@ -9,7 +9,8 @@ import { Clock } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { minutesUntil, storeName } from '../orders/order-state'
+import { storeName } from '../../orders/route-text'
+import { minutesUntil } from '../orders/order-state'
 
 function Stop({ name, hint, isLast }: { name: ReactNode; hint: string; isLast?: boolean }) {
   return (

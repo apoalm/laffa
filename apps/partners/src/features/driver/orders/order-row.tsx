@@ -5,7 +5,8 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { type DriverTab, orderState, routeText } from './order-state'
+import { routeText } from '../../orders/route-text'
+import { type DriverTab, orderState } from './order-state'
 
 export function OrderRow({ order, tab }: { order: DriverOrderSummary; tab: DriverTab }) {
   const { t } = useTranslation()
