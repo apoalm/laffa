@@ -110,7 +110,8 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
       `Money addedVodafone Cash · ${at}+ EGP 100`,
       `Adjustment by Laffaتعويض عن عطل · ${at}+ EGP 5`,
     ])
-    expect(screen.getByText('تعويض عن عطل').tagName).toBe('BDI')
+    // Apart from the date after it, or an Arabic page would put the day before the name.
+    for (const text of ['تعويض عن عطل', 'Cash', 'Vodafone Cash']) expect(screen.getByText(text).tagName).toBe('BDI')
     expect(screen.getByRole('link', { name: 'Want your balance in cash? Contact us' }).getAttribute('href')).toBe('tel:19000')
   })
 
@@ -148,6 +149,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(requests()).toEqual([{ p_amount_cents: 10_000, p_method: 'vodafone_cash', p_receipt_path: 'topup_receipt/new.webp' }])
     expect(plain(await screen.findByText(/^Transfer of/))).toBe('Transfer of EGP 100')
     expect(screen.getByText('In review')).toBeTruthy()
+    expect(screen.getByText('Vodafone Cash').tagName).toBe('BDI')
   })
 
   it('sends the same photo again after a lost answer', async () => {

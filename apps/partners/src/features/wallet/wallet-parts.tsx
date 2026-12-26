@@ -44,7 +44,9 @@ function Topups({ profileId }: { profileId: string }) {
       <Card key={topup.id} className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-extrabold">{t('wallet.pending', { amount })}</p>
-          <p className="text-hint text-muted-foreground">{`${t(`wallet.method.${topup.method}`)} · ${formatDateTime(topup.at, locale)}`}</p>
+          <p className="text-hint text-muted-foreground">
+            <bdi>{t(`wallet.method.${topup.method}`)}</bdi> · {formatDateTime(topup.at, locale)}
+          </p>
         </div>
         <Badge variant="soon">{t('wallet.reviewing')}</Badge>
       </Card>

@@ -47,7 +47,7 @@ function useEntryText() {
       case 'subscription':
         return { title: t('wallet.type.adjustment'), notes: [reason] }
       default:
-        return { title: t(`wallet.type.${entry.type}`, { number }), notes: [entry.method && t(`wallet.method.${entry.method}`), reason] }
+        return { title: t(`wallet.type.${entry.type}`, { number }), notes: [entry.method && <bdi>{t(`wallet.method.${entry.method}`)}</bdi>, reason] }
     }
   }
 }

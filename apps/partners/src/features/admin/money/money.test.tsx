@@ -46,6 +46,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(page.path()).toBe('/admin/money/topups')
     expect(plain(await findRow('مشويات التجربة'))).toContain('EGP 500')
     expect(plain(await findRow('مشويات التجربة'))).toContain('Merchant · El Qusiya')
+    expect((await findRow('مشويات التجربة')).textContent).toContain('\u2068Vodafone Cash\u2069 · ')
     expect(screen.getByRole('radio', { name: 'Transfers 2' }).getAttribute('aria-checked')).toBe('true')
     const nav = within(screen.getByRole('navigation'))
     expect(nav.getByRole('link', { name: /^Money ?2 transfers to review$/ }).getAttribute('aria-current')).toBe('page')

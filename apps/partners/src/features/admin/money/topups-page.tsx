@@ -28,7 +28,7 @@ function TopupRow({ topup }: { topup: AdminTopup }) {
       amount={formatPrice(topup.cents, locale)}
       lines={[
         [roleText(person.role), person.center && nameIn(locale, person.center)].filter(Boolean).join(' · '),
-        `${t(`wallet.method.${topup.method}`)} · ${ago ? t(`ago.${ago.unit}`, { count: ago.count }) : formatDate(topup.at, locale)}`,
+        `\u2068${t(`wallet.method.${topup.method}`)}\u2069 · ${ago ? t(`ago.${ago.unit}`, { count: ago.count }) : formatDate(topup.at, locale)}`,
       ]}
     />
   )
