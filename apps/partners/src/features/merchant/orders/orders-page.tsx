@@ -14,9 +14,10 @@ import { useTranslation } from 'react-i18next'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
 import { useNow } from '../../../lib/use-now'
+import { OfflineNotice } from '../../dashboard/offline-notice'
 import { Split } from '../../dashboard/split'
 import { useReception } from '../reception/reception'
-import { LivePill, OfflineNotice, StartCard } from '../reception/reception-parts'
+import { LivePill, StartCard } from '../reception/reception-parts'
 import { useMyStore } from '../shell/my-store'
 import { OrderCard } from './order-card'
 
@@ -77,7 +78,7 @@ export function OrdersPage({ tab, detail }: { tab: OrderTab; detail: ReactNode }
   const { t } = useTranslation()
   const locale = useLocale()
   const navigate = useNavigate()
-  const { isReceiving } = useReception()
+  const { isReceiving, isOffline } = useReception()
   const { data: open = [] } = useQuery(openOrdersQuery(useSupabase(), useMyStore().id))
   const options = ORDER_TABS.map((value) => {
     const label = t(`merchant.orders.tabs.${value}`)
@@ -90,7 +91,7 @@ export function OrdersPage({ tab, detail }: { tab: OrderTab; detail: ReactNode }
       action={isReceiving && <p className="text-hint text-muted-foreground max-lg:text-center">{t('merchant.reception.keepOpen')}</p>}
       toolbar={
         <>
-          <OfflineNotice />
+          {isOffline && <OfflineNotice />}
           <StartCard />
           {/* A wide screen has it in the column at the side. */}
           <LivePill className="lg:hidden" />

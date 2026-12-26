@@ -1,29 +1,19 @@
 import { type OrderSummary, type OrderTab } from '@laffa/api'
-import { formatDateTime, formatPhone, formatPrice, nameIn, timeAgo } from '@laffa/shared'
+import { formatDateTime, formatPrice, nameIn, timeAgo } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
-import { Phone } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { CallLink } from '../../orders/call-link'
 import { orderState } from './order-state'
 
 export function CallDriver({ driver, className }: { driver: NonNullable<OrderSummary['driver']>; className?: string }) {
   const { t } = useTranslation()
   if (!driver.phone) return null
   return (
-    <a
-      href={`tel:${driver.phone}`}
-      aria-label={t('merchant.orders.callDriver', { name: driver.name })}
-      className={cn(
-        'flex h-11 shrink-0 items-center gap-2 rounded-full bg-teal-50 px-4 text-small font-semibold text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-        className,
-      )}
-    >
-      <Phone aria-hidden className="size-4" />
-      <bdi dir="ltr">{formatPhone(driver.phone)}</bdi>
-    </a>
+    <CallLink phone={driver.phone} label={t('merchant.orders.callDriver', { name: driver.name })} className={className} />
   )
 }
 

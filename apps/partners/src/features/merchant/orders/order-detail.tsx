@@ -1,5 +1,5 @@
-import { acceptOrder, confirmReturn, type Order, type OrderItem, orderQuery, ORDERS_KEY, orderTab, type OrderTab, rejectOrder, waitsForReturn } from '@laffa/api'
-import { AppError, formatDateTime, formatNumber, formatPrice, joinList, kilosText, nameIn } from '@laffa/shared'
+import { acceptOrder, confirmReturn, type Order, orderQuery, ORDERS_KEY, orderTab, type OrderTab, rejectOrder, waitsForReturn } from '@laffa/api'
+import { AppError, formatDateTime, formatPrice, nameIn } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
@@ -19,36 +19,12 @@ import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useNow } from '../../../lib/use-now'
 import { Detail, DetailPart, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
+import { ItemLine } from '../../orders/item-line'
 import { useReception } from '../reception/reception'
 import { AcceptSheet } from './accept-sheet'
 import { CallDriver, OrderAge } from './order-card'
 import { orderState } from './order-state'
 import { RejectSheet } from './reject-sheet'
-
-function ItemLine({ item }: { item: OrderItem }) {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const quantity =
-    item.grams === null ? `${formatNumber(item.pieces ?? 1, locale)} ×` : t('merchant.orders.kilos', { amount: kilosText(item.grams) })
-  return (
-    <li className="flex items-start gap-3 py-2.5">
-      <span className="flex h-8 min-w-13 shrink-0 items-center justify-center rounded-lg bg-navy-50 px-2 text-small font-extrabold">
-        {quantity}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="leading-8 font-extrabold wrap-anywhere">
-          <bdi>{item.name}</bdi>
-        </p>
-        {item.options.length > 0 && (
-          <p className="text-hint text-muted-foreground wrap-anywhere">
-            <bdi>{joinList(locale, item.options.map((option) => `${option.group}: ${option.name}`))}</bdi>
-          </p>
-        )}
-      </div>
-      <span className="shrink-0 leading-8 font-semibold">{formatPrice(item.totalCents, locale)}</span>
-    </li>
-  )
-}
 
 type Answer = { kind: 'accept'; minutes: number } | { kind: 'reject'; reason: string } | { kind: 'return' }
 
