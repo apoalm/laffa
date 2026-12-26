@@ -1,6 +1,7 @@
 import { createStubClient } from '@laffa/api/stub-client'
 
 import type { Reply } from '../dashboard/test-kit'
+import { createWallet } from '../wallet/test-kit'
 
 // A store in the database, as far as the pages of a merchant know it.
 
@@ -107,10 +108,12 @@ export function createStore() {
     return { body: { id: id ?? 'new' } }
   }
 
-  const stub = createStubClient(async ({ method, path, query, body }) => {
-    if (method === 'GET') return state.isDown || state.fails.includes(path) ? { status: 500, body: {} } : read(path, query)
+  const wallet = createWallet()
+  const stub = createStubClient(async (call) => {
+    const { method, path, query, body } = call
+    if (method === 'GET') return state.isDown || state.fails.includes(path) ? { status: 500, body: {} } : (wallet.reply(call) ?? read(path, query))
     if (state.hold) await state.hold
-    return state.answer?.(path) ?? write(method, path, query, body as Record<string, unknown>)
+    return state.answer?.(path) ?? wallet.reply(call) ?? write(method, path, query, body as Record<string, unknown>)
   })
   /** Calls the listeners of realtime, as when an order changes. */
   const realtime = { change: () => {}, isOpen: false }
@@ -120,7 +123,7 @@ export function createStore() {
   }
   Object.assign(stub.client, { channel: () => channel, removeChannel: async () => ((realtime.isOpen = false), 'ok') })
   return {
-    store, tables, state, realtime, client: stub.client,
+    store, tables, state, realtime, wallet: wallet.db, client: stub.client,
     writes: () => stub.calls.filter(({ method }) => method !== 'GET'),
     reads: (path: string) => stub.calls.filter((call) => call.method === 'GET' && call.path === path),
   }

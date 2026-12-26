@@ -1,6 +1,7 @@
 import { createStubClient } from '@laffa/api/stub-client'
 
 import type { Reply } from '../dashboard/test-kit'
+import { createWallet } from '../wallet/test-kit'
 
 // A driver in the database, as far as the pages of a driver know it.
 
@@ -51,6 +52,7 @@ export function createDriver() {
     /** What one read answers in the place of the rows. */
     answerRead: null as ((path: string, query: Record<string, string>) => Reply | undefined) | null,
   }
+  const wallet = createWallet()
   const state = () => {
     if (!db.isAvailable) return 'off'
     if (db.orders.filter(isInHand).length >= db.maxOpenOrders) return 'full'
@@ -94,9 +96,12 @@ export function createDriver() {
     return { status: 204 }
   }
 
-  const stub = createStubClient(({ method, path, query, body }) => {
-    if (method === 'GET' || path === 'rpc/my_driving') return db.isDown ? { status: 500, body: {} } : (db.answerRead?.(path, query) ?? read(path, query))
-    return db.answer?.(path) ?? write(path, body as Row)
+  const stub = createStubClient((call) => {
+    const { method, path, query, body } = call
+    if (method === 'GET' || path === 'rpc/my_driving') {
+      return db.isDown ? { status: 500, body: {} } : (db.answerRead?.(path, query) ?? wallet.reply(call) ?? read(path, query))
+    }
+    return db.answer?.(path) ?? wallet.reply(call) ?? write(path, body as Row)
   })
   /** Calls the listeners of realtime, as when an order comes or changes. */
   const listeners = new Set<() => void>()
@@ -107,6 +112,7 @@ export function createDriver() {
   Object.assign(stub.client, { channel: () => channel, removeChannel: async () => (listeners.clear(), 'ok') })
   return {
     db,
+    wallet: wallet.db,
     client: stub.client,
     change: () => listeners.forEach((listener) => listener()),
     isListening: () => listeners.size > 0,

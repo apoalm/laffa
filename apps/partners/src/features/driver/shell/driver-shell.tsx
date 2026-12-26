@@ -5,8 +5,8 @@ import { Loading } from '@laffa/web-core/components/loading'
 import { refreshBootstrap } from '@laffa/web-core/lib/bootstrap-client'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useParams, useRouter } from '@tanstack/react-router'
-import { Bike, CircleUserRound, ReceiptText } from 'lucide-react'
+import { useLocation, useParams, useRouter } from '@tanstack/react-router'
+import { Bike, CircleUserRound, ReceiptText, Wallet } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -26,12 +26,15 @@ type DriverFrameProps = {
 function DriverFrame({ profile, mine = 0, status, children }: DriverFrameProps) {
   const { t } = useTranslation()
   const isOpen = Object.keys(useParams({ strict: false })).length > 0
+  // A form that is a page of its own takes the whole screen of a phone, like an order.
+  const isForm = useLocation({ select: ({ pathname }) => pathname === '/driver/wallet/add' })
   const items: NavItem[] = [
     { to: '/driver/orders', label: t('driver.nav.orders'), icon: ReceiptText, count: mine, countLabel: t('driver.nav.mine', { count: mine }) },
+    { to: '/driver/wallet', label: t('driver.nav.wallet'), icon: Wallet },
     { to: '/driver/account', label: t('driver.nav.account'), icon: CircleUserRound },
   ]
   return (
-    <DashboardFrame label={t('areas.driver')} items={items} person={{ name: profile?.fullName, icon: Bike }} status={status} isDetail={isOpen}>
+    <DashboardFrame label={t('areas.driver')} items={items} person={{ name: profile?.fullName, icon: Bike }} status={status} isDetail={isOpen || isForm}>
       {children}
     </DashboardFrame>
   )

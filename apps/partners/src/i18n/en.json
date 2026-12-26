@@ -682,7 +682,9 @@
         "hours": "Opening hours",
         "category": "First category",
         "item": "First item"
-      }
+      },
+      "wallet": "Wallet",
+      "owes": "You owe {{amount}}"
     }
   },
   "driver": {
@@ -690,7 +692,8 @@
       "orders": "Orders",
       "account": "Account",
       "mine_one": "You have {{count}} order",
-      "mine_other": "You have {{count}} orders"
+      "mine_other": "You have {{count}} orders",
+      "wallet": "Wallet"
     },
     "shift": {
       "off": "You’re not available",
@@ -722,8 +725,8 @@
       "emptyHint": "When a store in {{center}} accepts an order, you’ll hear the sound and see it here.",
       "full": "You have as many orders as allowed",
       "fullHint": "Once you deliver one, available orders show up here.",
-      "lowBalance": "Your balance is less than the order fee",
-      "lowBalanceHint": "The fee is {{fee}} for each order. Call customer service to add money."
+      "lowBalance": "Your balance is too low",
+      "lowBalanceHint": "The fee is {{fee}} for each order, and your balance has to cover all the ones you have. Add money to see orders."
     },
     "orders": {
       "tabs": {
@@ -809,5 +812,31 @@
       "feeValue": "{{fee}} for each order",
       "fixed": "To change your center or your name, call customer service."
     }
+  },
+  "wallet": {
+    "title": "Wallet",
+    "covers_one": "Covers the fee of 1 order, {{fee}}.",
+    "covers_other": "Covers the fee of {{count}} orders, {{fee}} each.",
+    "coversNone": "Doesn’t cover the fee of an order, {{fee}}.",
+    "free": "No fees until {{date}}. Then {{fee}} for each order.",
+    "storeOwes": "Your store stays open. Add money to pay it off.",
+    "emptyHint": "Everything that goes in or out shows up here.",
+    "payout": "Want your balance in cash? Contact us",
+    "topup": "Add money",
+    "step1": "1. Send the money",
+    "sendTo": "Send to",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "step2": "2. Tell us about it",
+    "amount": "How much did you send?",
+    "receipt": "Photo of the transfer",
+    "receiptHint": "A screenshot with the amount and date",
+    "after": "The money shows up after we check the transfer.",
+    "send": "Send for review",
+    "sent": "Got it. We’ll check it and add the money.",
+    "noAccounts": "You can’t add money here right now. Call customer service.",
+    "pending": "Transfer of {{amount}}",
+    "reviewing": "In review",
+    "rejected": "Transfer of {{amount}} was rejected"
   }
 }
