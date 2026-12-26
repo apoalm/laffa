@@ -1,0 +1,89 @@
+import type { MyOrder } from '@laffa/api'
+import { formatClock } from '@laffa/shared'
+import { cn } from '@laffa/ui/lib/utils'
+import { useLocale } from '@laffa/web-core/locale/use-locale'
+import type { TFunction } from 'i18next'
+import { Ban, Bike, ChefHat, CircleAlert, CircleCheck, Send, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+import { useNow } from '../shell/use-now'
+
+const TONES = {
+  orange: { box: 'bg-orange-50', tile: 'bg-orange-500' },
+  teal: { box: 'bg-teal-50', tile: 'bg-teal-500' },
+  red: { box: 'bg-red-50', tile: 'bg-red-600' },
+  sand: { box: 'bg-sand-200', tile: 'bg-sand-600' },
+}
+const LOOKS = {
+  pending: { tone: 'orange', icon: Send },
+  accepted: { tone: 'orange', icon: ChefHat },
+  driver_assigned: { tone: 'orange', icon: Bike },
+  picked_up: { tone: 'orange', icon: Bike },
+  delivered: { tone: 'teal', icon: CircleCheck },
+  rejected: { tone: 'red', icon: X },
+  cancelled: { tone: 'sand', icon: Ban },
+  failed: { tone: 'red', icon: CircleAlert },
+} as const
+const FAILURES = { refused: 'failedRefused', absent: 'failedAbsent', no_answer: 'failedNoAnswer' } as const
+
+/** Null once the time is over: nobody is told that something comes in no time, or in less. */
+function minutesLeft(from: string | null | undefined, minutes: number | null, now: number): number | null {
+  if (!from || minutes === null) return null
+  const left = Math.ceil((Date.parse(from) + minutes * 60_000 - now) / 60_000)
+  // The clock of the page is up to a minute old, and the one of a phone may be wrong.
+  return left > 0 ? Math.min(left, minutes) : null
+}
+
+const timeOf = (order: MyOrder, status: MyOrder['status']) => order.history.findLast((one) => one.status === status)?.at
+
+/** What is happening, and in how many minutes something else does. */
+function headOf(t: TFunction, order: MyOrder, now: number, clock: (iso: string) => string): { body: string | null; minutes: number | null } {
+  switch (order.status) {
+    case 'accepted': {
+      const minutes = minutesLeft(order.acceptedAt, order.prepMinutes, now)
+      return { minutes, body: minutes === null ? t('order.head.acceptedLate') : t('order.head.acceptedBody', { count: minutes }) }
+    }
+    case 'picked_up': {
+      const minutes = minutesLeft(timeOf(order, 'picked_up'), order.deliveryMinutes, now)
+      return { minutes, body: minutes === null ? null : t('order.head.picked_upBody', { count: minutes }) }
+    }
+    case 'cancelled': {
+      if (!order.isCancelledByMe) return { minutes: null, body: t('order.head.cancelledByLaffa') }
+      return { minutes: null, body: t('order.head.cancelledByMe', { time: clock(timeOf(order, 'cancelled') ?? order.createdAt) }) }
+    }
+    case 'failed':
+      return { minutes: null, body: order.failure && t(`order.head.${FAILURES[order.failure]}`) }
+    case 'rejected':
+      return { minutes: null, body: null }
+    default:
+      return { minutes: null, body: t(`order.head.${order.status}Body`) }
+  }
+}
+
+/** Where the order stands, in one look. */
+export function OrderHead({ order }: { order: MyOrder }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { tone, icon: Icon } = LOOKS[order.status]
+  const { body, minutes } = headOf(t, order, useNow(), (iso) => formatClock(iso, locale))
+  return (
+    <div className={cn('flex items-center gap-3 rounded-2xl p-4', TONES[tone].box)}>
+      <span className={cn('flex size-14 shrink-0 -rotate-4 items-center justify-center rounded-t-tile rounded-b-xl text-white', TONES[tone].tile)}>
+        <Icon aria-hidden className="size-6" />
+      </span>
+      <div className="min-w-0 flex-1">
+        {/* The minutes below change all the time, and would be read out each time. */}
+        <div aria-live="polite">
+          <h2 className="text-h3 wrap-anywhere">{t(`order.head.${order.status}`)}</h2>
+        </div>
+        {body && <p className="text-option text-muted-foreground">{body}</p>}
+      </div>
+      {minutes !== null && (
+        <p className="shrink-0 rounded-xl bg-card px-3 py-2 text-center text-title font-extrabold">
+          <span className="block text-caption text-muted-foreground">{t('order.eta')}</span>
+          {t('order.minutes', { count: minutes })}
+        </p>
+      )}
+    </div>
+  )
+}

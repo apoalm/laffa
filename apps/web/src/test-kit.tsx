@@ -1,3 +1,4 @@
+import { createStubClient } from '@laffa/api/stub-client'
 import type { SessionProfile } from '@laffa/shared'
 import type { Bootstrap } from '@laffa/web-core/lib/bootstrap'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
@@ -100,7 +101,7 @@ export const quote = (more: object = {}) => ({
 })
 
 export type Reply = { status?: number; body?: unknown }
-export type Request = { path: string; query: Record<string, string>; body: unknown }
+export type Request = { method: string; path: string; query: Record<string, string>; body: unknown }
 type Answer = Reply | ((request: Request) => Reply | Promise<Reply>)
 
 /** What the data API answers, by table or function. A test changes it, also while a page is open. */
@@ -111,22 +112,58 @@ export const network = {
 /** Sent at once, and not tried again. */
 export const refuse = (message = 'nothing_like_it'): Reply => ({ status: 400, body: { code: 'P0001', message } })
 
+async function reply(request: Request): Promise<Required<Pick<Reply, 'status'>> & Reply & { headers: Record<string, string> }> {
+  network.requests.push(request)
+  const answer = network.answers[request.path] ?? { body: [] }
+  // The answers of Edge Functions are read by their type.
+  return { status: 200, headers: { 'content-type': 'application/json' }, ...(typeof answer === 'function' ? await answer(request) : answer) }
+}
+
+/**
+ * What a browser has that somebody signed in on, in front of the same network. A test mocks getBrowserClient
+ * itself, and gives it this.
+ */
+export function deviceOf(userId: string | null) {
+  const { client } = createStubClient(reply, userId)
+  const channel = () => {
+    const own: (typeof live.channels)[number] = { change() {}, status() {} }
+    const fake = {
+      on: (_: string, __: object, listener: () => void) => ((own.change = listener), fake),
+      subscribe: (listener: (status: string) => void) => ((own.status = listener), live.channels.push(own), fake),
+      own,
+    }
+    return fake
+  }
+  const removeChannel = async ({ own }: ReturnType<typeof channel>) => void live.channels.splice(live.channels.indexOf(own), 1)
+  return Object.assign(client, { channel, removeChannel }) as unknown as typeof client
+}
+/** The realtime channels that are open. A test says what happens on them. */
+export const live = { channels: [] as { change(): void; status(status: string): void }[] }
+
+/** An address as the data API sends it. */
+export const address = (id: string, label: string, more: object = {}) => ({
+  id, label, zone_id: 3, street: 'Army street 14', landmark: null, floor: null, phone: '+201012345678', latitude: null, longitude: null,
+  zone: { id: 3, name_ar: 'El Hamra ar', name_en: 'El Hamra', center_id: 7 }, ...more,
+})
+/** What was written, in its order. */
+export const written = (path: string) => network.requests.filter((one) => one.path === path && one.method !== 'GET')
+
 /** Call it before each test. */
 export function resetBrowser(answers: Record<string, Answer> = {}) {
   network.answers = { governorates: { body: PLACES }, sections: { body: SECTIONS }, 'rpc/quote_cart': { body: quote() }, ...answers }
   network.requests = []
+  live.channels = []
   document.cookie = 'laffa_place=; path=/; max-age=0'
   localStorage.clear()
+  sessionStorage.clear()
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const url = new URL(input)
-    const request = {
+    const { status, body } = await reply({
+      method: init?.method ?? 'GET',
       path: url.pathname.replace('/rest/v1/', ''),
       query: Object.fromEntries(url.searchParams),
       body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
-    }
-    network.requests.push(request)
-    const answer = network.answers[request.path] ?? { body: [] }
-    const { status = 200, body } = typeof answer === 'function' ? await answer(request) : answer
+    })
     return Response.json(body, { status })
   })
 }
@@ -134,8 +171,9 @@ export function resetBrowser(answers: Record<string, Answer> = {}) {
 /** What jsdom does not have. Call it once. */
 export function stubBrowser() {
   window.scrollTo = () => {}
-  Element.prototype.scrollIntoView = () => {}
-  Element.prototype.scrollTo = () => {}
+  // New browsers answer with a promise, which an effect must not return.
+  Element.prototype.scrollIntoView = (() => Promise.resolve()) as never
+  Element.prototype.scrollTo = (() => Promise.resolve()) as never
   window.matchMedia = ((query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })) as never
   vi.stubGlobal('ResizeObserver', class {
     observe() {}

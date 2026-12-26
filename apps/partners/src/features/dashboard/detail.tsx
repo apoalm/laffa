@@ -4,7 +4,7 @@ import { cn } from '@laffa/ui/lib/utils'
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsWide } from '../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 
 type DetailProps = {
   /** Missing while the data loads. */

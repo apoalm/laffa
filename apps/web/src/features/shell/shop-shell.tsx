@@ -2,7 +2,7 @@ import { nameIn } from '@laffa/shared'
 import { cn } from '@laffa/ui/lib/utils'
 import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { Link } from '@tanstack/react-router'
+import { Link, type LinkProps } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -50,7 +50,7 @@ function ShopHeader({ look, notice }: { look: HeaderLook; notice?: ReactNode }) 
 
 type TitleBarProps = {
   title: ReactNode
-  subtitle?: string
+  subtitle?: ReactNode
   /** Before the title. */
   start?: ReactNode
   /** After the title, where there is room for it. */
@@ -58,14 +58,17 @@ type TitleBarProps = {
   end?: ReactNode
   /** A page of the bar at the bottom has none. */
   hasBack?: boolean
+  /** Where it leads for somebody who came with a link. */
+  backTo?: LinkProps['to']
+  onBack?(): void
 }
 
 /** The name of a page: the header of a phone, and a line above the content of a wide screen. */
-export function TitleBar({ title, subtitle, start, note, end, hasBack }: TitleBarProps) {
+export function TitleBar({ title, subtitle, start, note, end, hasBack, backTo, onBack }: TitleBarProps) {
   return (
     <div className="border-b bg-card lg:border-0 lg:bg-transparent">
       <div className={cn(WIDTH, 'flex min-h-16 items-center gap-2 py-2 lg:pt-6 lg:pb-0')}>
-        {hasBack && <BackButton />}
+        {hasBack && <BackButton to={backTo} onBack={onBack} />}
         {start}
         <div className="min-w-0">
           <h1 className="text-h3 wrap-anywhere lg:text-h2">{title}</h1>

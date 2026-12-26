@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
 import { imageUrl } from '../../../env'
-import { useIsWide } from '../../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { Split } from '../../dashboard/split'
 
 const STATE_LOOKS = { running: 'open', scheduled: 'rx', ended: 'closed', off: 'closed' } as const

@@ -94,7 +94,7 @@ describe('what it costs', () => {
     await openPage('/cart')
     await waitFor(() => expect(summary().getByText('Delivery')).toBeTruthy())
     expect(summary().queryByText('Total')).toBeNull()
-    await userEvent.click(summary().getByRole('button', { name: 'Choose your area' }))
+    await press('Area')
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: /El Gomhoreya/ }))
     await waitFor(() => expect(valueOf('Total')).toMatch(/120/))
     expect(quotes().map(({ p_zone_id }) => p_zone_id)).toEqual([undefined, 4])
@@ -122,14 +122,15 @@ describe('what it costs', () => {
     let asked = 0
     network.answers.governorates = () => ({ body: (asked += 1) === 1 ? PLACES : [closed] })
     await openPage('/cart')
-    expect(await screen.findByRole('button', { name: 'Choose your area' })).toBeTruthy()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Area' }).textContent).toBe('Choose your area'))
+    expect(asked).toBe(2)
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('lets the area be changed here', async () => {
     await openPage('/cart')
     await waitFor(() => expect(valueOf('Total')).toMatch(/115/))
-    await userEvent.click(summary().getByRole('button', { name: 'Change' }))
+    await press('Area')
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: /El Gomhoreya/ }))
     await waitFor(() => expect(quotes().at(-1)?.p_zone_id).toBe(4))
   })

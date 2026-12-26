@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-import { expect, type Page } from '@playwright/test'
+import { type Browser, expect, type Page } from '@playwright/test'
 
 import type partnersTexts from '../apps/partners/src/i18n/ar.json'
 import type webTexts from '../apps/web/src/i18n/ar.json'
@@ -77,7 +77,7 @@ export async function seedUnfinishedAccount(phone: string) {
 }
 
 /** Calls the data API as the owner of an account, so the rules of the database apply. */
-async function callAs(phone: string) {
+export async function callAs(phone: string) {
   const headers = { apikey: stack.publishableKey, 'Content-Type': 'application/json' }
   const signIn = await fetch(new URL('/auth/v1/token?grant_type=password', stack.apiUrl), {
     method: 'POST', headers, body: JSON.stringify({ phone, password: PASSWORD }),
@@ -140,7 +140,32 @@ export async function openStore(phone: string, name: string, section?: string) {
   return { call, storeId: store!.id, grills: grills!.id, kofta }
 }
 
-/** An order out of the items of the store. Customers cannot order yet, so the functions of test-orders.sql do it. */
+/** An offer on the whole store, as a merchant saves it. */
+export const discount = (storeId: string, more: object = {}) => ({
+  store_id: storeId, target: 'store', discount_type: 'percent', percent: 20, starts_at: '2020-01-01T00:00:00Z', ends_at: '2099-01-01T00:00:00Z', ...more,
+})
+
+async function idsOf(call: Call) {
+  const idOf = async (path: string) => ((await call('GET', `${path}&select=id&limit=1`)) as { id: number }[])[0]!.id
+  const center = await idOf('centers?slug=eq.el-qusiya')
+  return { center, zone: await idOf(`zones?center_id=eq.${center}&name_en=eq.El%20Hamra`) }
+}
+/** The cookie of somebody who chose El Hamra in El Qusiya. */
+export async function placeOf(call: Call) {
+  const { center, zone } = await idsOf(call)
+  return `${center}.${zone}`
+}
+
+/** A customer with an address in El Hamra. Returns how to call the data API as them. */
+export async function seedCustomer({ phone, name }: { phone: string; name: string }) {
+  await seedAccount({ phone, name })
+  const call = await callAs(phone)
+  const { zone } = await idsOf(call)
+  await call('POST', 'customer_addresses', { label: 'البيت', zone_id: zone, street: 'شارع الجيش بيت 14', landmark: 'جنب صيدلية النور', phone })
+  return call
+}
+
+/** An order out of the items of the store, for tests that are not about ordering. The functions of test-orders.sql make it. */
 export async function createTestOrder(merchant: string, customer: string) {
   return (await callAsAdmin('POST', '/rest/v1/rpc/create_test_order', { p_merchant_phone: merchant, p_customer_phone: customer })) as number
 }
@@ -174,6 +199,20 @@ export const ar = readTexts('ar')
 export const en = readTexts('en')
 
 // What a person sees and does
+
+export const PHONE = { width: 390, height: 844 }
+export const LAPTOP = { width: 1280, height: 800 }
+export const fill = (text: string, values: Record<string, string | number>) => text.replace(/{{(\w+)}}/g, (_, name: string) => String(values[name]))
+
+/** What the console says about a page, except for photos: CI has no bunny.net. */
+export function listen(page: Page) {
+  const said: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) said.push(message.text())
+  })
+  page.on('pageerror', (error) => said.push(error.message))
+  return said
+}
 
 /** The title of a screen. */
 export const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true })
@@ -220,6 +259,22 @@ export async function enterProfile(page: Page, name: string) {
   await field(page, auth.profile.name).fill(name)
   await field(page, auth.password.label).fill(PASSWORD)
   await press(page, auth.profile.submit)
+}
+
+/** A partner at their own device. */
+export async function signInPartner(browser: Browser, phone: string, viewport = PHONE) {
+  const context = await browser.newContext({ viewport })
+  const page = await context.newPage()
+  await fakeUploads(page)
+  // CI has no bunny.net.
+  await page.route('https://media.laffa.test/**', (route) =>
+    route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 5"><path fill="teal" d="M0 0h8v5H0z"/></svg>' }),
+  )
+  await open(page, `${PARTNERS}/login`)
+  await enterPhone(page, phone)
+  await enterPassword(page)
+  await expect(page).not.toHaveURL(/login/)
+  return page
 }
 
 // The partner application

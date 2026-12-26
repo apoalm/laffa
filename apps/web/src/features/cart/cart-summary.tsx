@@ -1,17 +1,16 @@
-import { AppError, formatPrice, nameIn, type Quote } from '@laffa/shared'
+import { AppError, formatPrice, type Quote } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
 import { Loading } from '@laffa/web-core/components/loading'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { usePlace } from '../place/use-place'
-import { ZoneSheet } from '../place/zone-sheet'
 import { cartActions } from './cart-store'
 import type { CartQuote } from './use-cart-quote'
 
-function Row({ label, isDiscount, action, children }: { label: string; isDiscount?: boolean; action?: ReactNode; children: ReactNode }) {
+/** One of the numbers that make a price. */
+export function SumRow({ label, isDiscount, action, children }: { label: string; isDiscount?: boolean; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex items-center gap-3 py-2 text-small">
       <dt className="text-muted-foreground">{label}</dt>
@@ -21,73 +20,51 @@ function Row({ label, isDiscount, action, children }: { label: string; isDiscoun
   )
 }
 
-const LINK = 'flex h-11 cursor-pointer items-center rounded-lg font-extrabold text-orange-600 focus-visible:outline-2 focus-visible:outline-ring'
-
-/** The area is chosen here too: a phone has no other place for it on this page, and without one the delivery has no price. */
-function PickZone({ centerId, isChange }: { centerId: number; isChange?: boolean }) {
+export function TotalRow({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
-  const [isOpen, setIsOpen] = useState(false)
-  const { center, towns } = usePlace()
-  if (!center && towns.isError) {
-    return (
-      <button type="button" onClick={() => void towns.refetch()} className={cn(LINK, '-my-3')}>
-        {t('common.retry')}
-      </button>
-    )
-  }
-  // The areas of another town are of no use.
-  if (center?.id !== centerId) return '—'
   return (
-    <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setIsOpen(true)} className={cn(LINK, '-my-3')}>
-        {t(isChange ? 'place.change' : 'place.pickZone')}
-      </button>
-      <ZoneSheet open={isOpen} onOpenChange={setIsOpen} />
-    </>
+    <div className="flex justify-between gap-3 pt-3 text-title font-extrabold">
+      <dt>{t('cart.total')}</dt>
+      <dd>{children}</dd>
+    </div>
   )
 }
 
 /** The numbers of the database, and never our own. Pale while they are old. */
-function Rows({ quote, isOld, centerId }: { quote: Quote; isOld: boolean; centerId: number }) {
+function Rows({ quote, isOld, zone, pickZone }: { quote: Quote; isOld: boolean; zone: string | null; pickZone?: ReactNode }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { zone } = usePlace()
   const price = (cents: number) => formatPrice(cents, locale)
   const minus = (cents: number) => `− ${price(cents)}`
   return (
     <dl aria-busy={isOld || undefined} className={cn('divide-y divide-sand-200', isOld && 'opacity-50')}>
-      <Row label={t('cart.items')}>{price(quote.itemsOriginalCents)}</Row>
+      <SumRow label={t('cart.items')}>{price(quote.itemsOriginalCents)}</SumRow>
       {quote.itemsDiscountCents > 0 && (
-        <Row label={t('cart.itemDiscounts')} isDiscount>
+        <SumRow label={t('cart.itemDiscounts')} isDiscount>
           {minus(quote.itemsDiscountCents)}
-        </Row>
+        </SumRow>
       )}
       {quote.orderDiscountCents > 0 && (
-        <Row label={t('cart.orderDiscount')} isDiscount>
+        <SumRow label={t('cart.orderDiscount')} isDiscount>
           {minus(quote.orderDiscountCents)}
-        </Row>
+        </SumRow>
       )}
       {quote.deliveryFeeCents === null ? (
-        <Row label={t('cart.delivery')}>
-          <PickZone centerId={centerId} />
-        </Row>
+        <SumRow label={t('cart.delivery')}>{pickZone ?? '—'}</SumRow>
       ) : (
         <>
-          <Row label={zone ? t('cart.deliveryTo', { zone: nameIn(locale, zone) }) : t('cart.delivery')} action={<PickZone centerId={centerId} isChange />}>
+          <SumRow label={zone ? t('cart.deliveryTo', { zone }) : t('cart.delivery')} action={pickZone}>
             {price(quote.deliveryFeeCents)}
-          </Row>
-          <div className="flex justify-between gap-3 pt-3 text-title font-extrabold">
-            <dt>{t('cart.total')}</dt>
-            <dd>{price(quote.totalCents)}</dd>
-          </div>
+          </SumRow>
+          <TotalRow>{price(quote.totalCents)}</TotalRow>
         </>
       )}
     </dl>
   )
 }
 
-/** What the cart costs, or why nobody can say. */
-export function CartSummary({ state, centerId }: { state: CartQuote; centerId: number }) {
+/** What the cart costs, or why nobody can say. `pickZone` is for a page without an address. */
+export function CartSummary({ state, zone, pickZone }: { state: CartQuote; zone: string | null; pickZone?: ReactNode }) {
   const { t } = useTranslation()
   const { quote, isOld, isGone, failure } = state
   if (!quote && !failure) return <Loading rows={2} />
@@ -107,7 +84,7 @@ export function CartSummary({ state, centerId }: { state: CartQuote; centerId: n
           )}
         </div>
       )}
-      {quote && <Rows quote={quote} isOld={isOld} centerId={centerId} />}
+      {quote && <Rows quote={quote} isOld={isOld} zone={zone} pickZone={pickZone} />}
     </>
   )
 }

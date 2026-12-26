@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import { type Browser, expect, type Page, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 import {
   ar,
@@ -8,18 +8,19 @@ import {
   chooseFrom,
   createTestOrder,
   en,
-  enterPassword,
-  enterPhone,
-  fakeUploads,
   field,
+  fill,
+  LAPTOP,
   makePhoto,
   moveTestOrder,
   open,
   openStore,
   PARTNERS,
+  PHONE,
   press,
   seedAccount,
   seedMerchant,
+  signInPartner as signIn,
   title,
 } from './helpers'
 
@@ -27,26 +28,6 @@ import {
 
 const { merchant, admin } = ar.partners
 const { common, days } = ar.shared
-const PHONE = { width: 390, height: 844 }
-const LAPTOP = { width: 1280, height: 800 }
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/{{(\w+)}}/g, (_, name: string) => String(values[name]))
-
-/** Somebody at their own device. */
-async function signIn(browser: Browser, phone: string, viewport = PHONE) {
-  const context = await browser.newContext({ viewport })
-  const page = await context.newPage()
-  await fakeUploads(page)
-  // CI has no bunny.net.
-  await page.route('https://media.laffa.test/**', (route) =>
-    route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 5"><path fill="teal" d="M0 0h8v5H0z"/></svg>' }),
-  )
-  await open(page, `${PARTNERS}/login`)
-  await enterPhone(page, phone)
-  await enterPassword(page)
-  await expect(page).not.toHaveURL(/login/)
-  return page
-}
 
 const row = (page: Page, name: string) => page.getByRole('main').getByRole('link').filter({ hasText: name })
 const saved = (page: Page) => expect(page.getByText(common.saved, { exact: true })).toBeVisible()

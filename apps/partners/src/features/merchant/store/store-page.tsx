@@ -7,7 +7,7 @@ import { ChevronRight, Clock, Pencil, User } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useIsWide } from '../../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useNow } from '../../../lib/use-now'
 import { DashboardPage } from '../../dashboard/page'
 import { SignOutButton } from '../../dashboard/sign-out-button'

@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
-import { useIsWide } from '../../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { EditButton } from '../../dashboard/edit-button'
 import { nextPosition } from '../../dashboard/position'
 import { Split } from '../../dashboard/split'

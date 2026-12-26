@@ -28,7 +28,7 @@ import { useController, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { FormCard } from '../../components/form-card'
-import { usePhotoUpload } from '../../components/use-photo-upload'
+import { usePhotoUpload } from '@laffa/web-core/lib/use-photo-upload'
 import { showFirstError } from '../../lib/show-first-error'
 import { type ApplicationValues, clearDraft, readDraft, saveDraft } from './application-draft'
 import { PhotoField } from './photo-field'

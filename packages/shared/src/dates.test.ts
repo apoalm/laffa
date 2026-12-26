@@ -1,6 +1,8 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { cairoDayEnd, cairoDayOf, cairoDayStart, cairoLastDayOf, formatDate, formatDateTime, monthsAfter, timeAgo } from './dates'
+import {
+  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, monthsAfter, timeAgo,
+} from './dates'
 
 describe('days in Cairo', () => {
   test.each([
@@ -57,4 +59,24 @@ describe('timeAgo', () => {
     ['2026-12-18T12:00:00Z', { unit: 'days', count: 6 }],
     ['2026-12-17T12:00:00Z', null],
   ])('%s', (iso, expected) => expect(timeAgo(iso, now)).toEqual(expected))
+})
+
+describe('when an order was', () => {
+  it('writes the hour in Cairo', () => {
+    expect(formatClock('2026-12-24T12:14:00Z', 'ar')).toBe('2:14 م')
+    expect(formatClock('2026-12-24T12:14:00Z', 'en')).toBe('2:14 PM')
+  })
+
+  it('counts days by the calendar of Cairo', () => {
+    const now = Date.parse('2026-12-24T22:30:00Z')
+    // Half past midnight on the 25th, so the evening of the 24th was yesterday.
+    expect(['2026-12-24T22:10:00Z', '2026-12-24T19:00:00Z', '2026-12-23T19:00:00Z'].map((iso) => cairoDaysAgo(iso, now))).toEqual([0, 1, 2])
+  })
+
+  it('names the day, and the year of an older one', () => {
+    const now = Date.parse('2026-12-24T12:00:00Z')
+    expect(formatDay('2026-12-19T12:00:00Z', now, 'ar')).toBe('السبت 19 ديسمبر')
+    expect(formatDay('2026-12-19T12:00:00Z', now, 'en')).toBe('Sat 19 Dec')
+    expect(formatDay('2025-12-19T12:00:00Z', now, 'en')).toBe('19 Dec 2025')
+  })
 })

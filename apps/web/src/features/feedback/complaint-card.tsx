@@ -1,0 +1,36 @@
+import type { MyComplaint } from '@laffa/api'
+import { Badge } from '@laffa/ui/components/badge'
+import { useId } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { OwnText } from '../../components/own-text'
+
+const LOOKS = { open: 'paused', resolved: 'open', rejected: 'closed' } as const
+
+/** What was reported, and what Laffa said about it. */
+export function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
+  const { t } = useTranslation()
+  const titleId = useId()
+  // Only drivers report the other one.
+  const kind = complaint.kind === 'refund_refused' ? 'other' : complaint.kind
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <h2 id={titleId} className="text-body font-extrabold">
+          {t('complaint.problem', { kind: t(`complaint.${kind}`) })}
+        </h2>
+        <Badge variant={LOOKS[complaint.status]}>{t(`complaint.${complaint.status}`)}</Badge>
+      </div>
+      <OwnText lines="all" className="text-small text-muted-foreground">
+        {complaint.description}
+      </OwnText>
+      {complaint.status === 'open' && <p className="text-hint text-muted-foreground">{t('complaint.waiting')}</p>}
+      {complaint.answer && (
+        <div className="rounded-xl bg-teal-50 p-3 text-small">
+          <h3 className="text-hint font-normal text-teal-700">{t('complaint.answer')}</h3>
+          <OwnText lines="all">{complaint.answer}</OwnText>
+        </div>
+      )}
+    </section>
+  )
+}

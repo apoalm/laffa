@@ -2,35 +2,11 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, type Page, test } from '@playwright/test'
 
-import { ar, type Call, en, follow, open, openStore, press, title, WEB } from './helpers'
+import { ar, discount, en, fill, follow, LAPTOP, listen, open, openStore, PHONE, placeOf, press, title, WEB } from './helpers'
 
 // A guest finds a store and fills a cart. The prices come from the database, and are worked out by hand here.
 
 const { web, shared } = ar
-const PHONE = { width: 390, height: 844 }
-const LAPTOP = { width: 1280, height: 800 }
-const fill = (text: string, values: Record<string, string | number>) => text.replace(/{{(\w+)}}/g, (_, name: string) => String(values[name]))
-
-const discount = (storeId: string, more: object) => ({
-  store_id: storeId, target: 'store', discount_type: 'percent', percent: 20, starts_at: '2020-01-01T00:00:00Z', ends_at: '2099-01-01T00:00:00Z', ...more,
-})
-
-/** What the console says about a page, except for photos: CI has no bunny.net. */
-function listen(page: Page) {
-  const said: string[] = []
-  page.on('console', (message) => {
-    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) said.push(message.text())
-  })
-  page.on('pageerror', (error) => said.push(error.message))
-  return said
-}
-
-async function placeOf(call: Call) {
-  const idOf = async (path: string) => ((await call('GET', `${path}&select=id&limit=1`)) as { id: number }[])[0]!.id
-  const center = await idOf('centers?slug=eq.el-qusiya')
-  const zone = await idOf(`zones?center_id=eq.${center}&name_en=eq.El%20Hamra`)
-  return `${center}.${zone}`
-}
 
 const row = (page: Page, label: string) => page.getByRole('main').locator('dl > div').filter({ has: page.getByText(label, { exact: true }) })
 

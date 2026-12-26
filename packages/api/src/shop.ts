@@ -3,7 +3,7 @@ import {
 } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
-import { type LaffaClient, send } from './client'
+import { isUuid, type LaffaClient, send } from './client'
 import { GROUPS, type ProductGroup, type ProductSummary, SUMMARY, toGroups, toSummary } from './items'
 import { CHOICE, type Choice, toChoice, toNames } from './names'
 import { sendAll } from './pages'
@@ -108,8 +108,6 @@ const toProduct = (row: ProductRow): StoreProduct => ({
   hasOptions: row.groups.length > 0,
 })
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-
 /** A store with its whole menu. Null if there is no such store, or customers may not see it. */
 export function storeQuery(client: LaffaClient, id: string) {
   return queryOptions({
@@ -117,7 +115,7 @@ export function storeQuery(client: LaffaClient, id: string) {
     staleTime: FRESH_MS,
     async queryFn(): Promise<StorePage | null> {
       // The database would call a link that was cut short an error.
-      if (!UUID.test(id)) return null
+      if (!isUuid(id)) return null
       const [{ data: store }, { data: categories }, products] = await Promise.all([
         send(
           client

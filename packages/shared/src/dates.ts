@@ -3,6 +3,7 @@ import { addDays, addMonths, differenceInCalendarDays, format, startOfDay } from
 import { arEG, enUS } from 'date-fns/locale'
 
 import type { Locale } from './locale'
+import { cairoTime, formatTime } from './store-hours'
 
 // The database keeps moments in UTC, and people think in days of Cairo. A day is "YYYY-MM-DD", as a date
 // field gives it. An end is the first moment after the last day.
@@ -35,6 +36,19 @@ export const formatDate = (iso: string, locale: Locale) =>
 export const formatDateTime = (iso: string, locale: Locale) =>
   formatDate(iso, locale) + format(new TZDate(iso, CAIRO), locale === 'ar' ? '، h:mm a' : ', h:mm a', { locale: LOCALES[locale] })
 
+/** The hour of a moment, such as "2:14 م". */
+export const formatClock = (iso: string, locale: Locale) => formatTime(cairoTime(Date.parse(iso)), locale)
+
+/** 0 is today and 1 is yesterday. */
+export const cairoDaysAgo = (iso: string, now: number) => differenceInCalendarDays(now, Date.parse(iso), { in: inCairo })
+
+/** A day with its name, such as "السبت 19 ديسمبر", or with its year if that is another one. */
+export function formatDay(iso: string, now: number, locale: Locale): string {
+  const day = new TZDate(iso, CAIRO)
+  if (day.getFullYear() !== new TZDate(now, CAIRO).getFullYear()) return formatDate(iso, locale)
+  return format(day, locale === 'ar' ? 'EEEE d MMMM' : 'EEE d MMM', { locale: LOCALES[locale] })
+}
+
 export type Ago = { unit: 'now' | 'minutes' | 'hours' | 'days'; count: number }
 
 /** How long ago something was, for the texts under "ago", or null after 6 days: then show the date. */
@@ -44,7 +58,7 @@ export function timeAgo(iso: string, now: number): Ago | null {
   // The clock of a phone may be a little behind the server.
   if (minutes < 1) return { unit: 'now', count: 0 }
   if (minutes < 60) return { unit: 'minutes', count: minutes }
-  const days = differenceInCalendarDays(now, then, { in: inCairo })
+  const days = cairoDaysAgo(iso, now)
   if (days === 0) return { unit: 'hours', count: Math.floor(minutes / 60) }
   return days <= 6 ? { unit: 'days', count: days } : null
 }

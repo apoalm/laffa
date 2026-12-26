@@ -1,7 +1,7 @@
 import { cn } from '@laffa/ui/lib/utils'
 import type { ReactNode } from 'react'
 
-import { useIsWide } from '../../lib/use-is-wide'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { DashboardPage } from './page'
 
 type SplitProps = {

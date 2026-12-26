@@ -4,6 +4,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 /** The app creates the client, so each platform chooses how the session is stored. */
 export type LaffaClient = SupabaseClient<Database>
 
+/** The id in an address of the site may be anything. */
+export const isUuid = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
+
 const AUTH_ERROR_CODES = new Map<unknown, AppErrorCode>([
   ['invalid_credentials', 'wrong_password'],
   ['over_sms_send_rate_limit', 'too_many_codes'],

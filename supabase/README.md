@@ -6,7 +6,7 @@ The database and the functions of Laffa. The rules are in [CLAUDE.md](../CLAUDE.
 |---|---|
 | `migrations/` | Every change of the database, in order. One that was applied is never edited. The data that every project needs (centers, sections, trades) is in `*_reference_data.sql`. |
 | `seed.sql` | Data for trying things out. It runs in CI, and on `laffa-dev` with `pnpm supabase db push --remote --include-seed`. Never on `laffa-prod`. |
-| `test-orders.sql` | Seed as well: the functions behind `pnpm order:test`, which makes orders before customers can. The CLI runs a seed file once for each project, so a change of it needs a new file name. |
+| `test-orders.sql` | Seed as well: the functions behind `pnpm order:test`, which makes orders without the site, and moves them as a driver would until phase 6. The CLI runs a seed file once for each project, so a change of it needs a new file name. |
 | `tests/` | pgTAP. `00_guards.test.sql` checks every table and function: a new table that guests read, or that apps write to directly, has to be added to its lists. |
 | `functions/` | Edge Functions. |
 

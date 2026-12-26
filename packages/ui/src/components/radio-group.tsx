@@ -62,6 +62,17 @@ type RadioGroupItemProps = Omit<ComponentProps<typeof Radix.Item>, 'children'> &
   extra?: ReactNode
 }
 
+export function RadioCircle(props: Omit<ComponentProps<typeof Radix.Item>, 'children' | 'className'>) {
+  return (
+    <Radix.Item
+      className="flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-sand-500 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:border-sand-300 disabled:bg-sand-100 data-[state=checked]:border-navy-800"
+      {...props}
+    >
+      <Radix.Indicator className="size-2.5 rounded-full bg-navy-800" />
+    </Radix.Item>
+  )
+}
+
 /** A whole row is the target: the label wraps the circle and the name. */
 export function RadioGroupItem({ children, extra, className, ...props }: RadioGroupItemProps) {
   return (
@@ -71,12 +82,7 @@ export function RadioGroupItem({ children, extra, className, ...props }: RadioGr
         className,
       )}
     >
-      <Radix.Item
-        className="flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-sand-500 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:border-sand-300 disabled:bg-sand-100 data-[state=checked]:border-navy-800"
-        {...props}
-      >
-        <Radix.Indicator className="size-2.5 rounded-full bg-navy-800" />
-      </Radix.Item>
+      <RadioCircle {...props} />
       {/* The wrapper follows the page direction; bdi isolates the name itself. */}
       <span className="flex-1">
         <bdi>{children}</bdi>
