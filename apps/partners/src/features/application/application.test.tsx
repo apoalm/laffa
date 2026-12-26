@@ -140,7 +140,7 @@ describe('which page a partner gets', () => {
     const watch = new MutationObserver(() => screen.queryByRole('button', { name: 'Send for review' }) && form())
     watch.observe(document, { childList: true, subtree: true })
     await returnToTab()
-    await heading('Driver dashboard')
+    await screen.findByRole('navigation', { name: 'Driver dashboard' })
     watch.disconnect()
     expect(form).not.toHaveBeenCalled()
   })
