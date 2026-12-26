@@ -565,6 +565,7 @@
       "reward": "Reward",
       "min": "Smallest order that counts",
       "limit": "Most invites per month",
+      "inviteUnit": "invites",
       "from": "From",
       "to": "Until",
       "active": "Rule is on",

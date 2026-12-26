@@ -315,6 +315,7 @@
 | `reward` | المكافأة | Reward |
 | `min` | أقل أوردر يتحسب | Smallest order that counts |
 | `limit` | أقصى دعوات في الشهر | Most invites per month |
+| `inviteUnit` | دعوة | invites |
 | `from` | من | From |
 | `to` | لحد | Until |
 | `active` | القاعدة شغالة | Rule is on |

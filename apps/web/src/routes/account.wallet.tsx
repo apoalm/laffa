@@ -17,5 +17,5 @@ export const Route = createFileRoute('/account/wallet')({
 
 function MyWallet() {
   const profile = Route.useRouteContext({ select: (context) => context.bootstrap.profile })
-  return profile ? <WalletPage userId={profile.id} /> : <ConnectionProblem />
+  return profile ? <WalletPage profile={profile} /> : <ConnectionProblem />
 }

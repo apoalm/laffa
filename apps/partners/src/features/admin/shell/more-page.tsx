@@ -1,7 +1,7 @@
 import type { SessionProfile } from '@laffa/shared'
 import { Card } from '@laffa/ui/components/card'
 import { Link } from '@tanstack/react-router'
-import { BadgePercent, ChevronRight, GalleryHorizontalEnd, LayoutGrid, MapPin, Settings, ShieldCheck, TicketPercent } from 'lucide-react'
+import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Gift, LayoutGrid, MapPin, Settings, ShieldCheck, TicketPercent } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardPage } from '../../dashboard/page'
@@ -9,6 +9,7 @@ import { SignOutButton } from '../../dashboard/sign-out-button'
 
 const LINKS = [
   { to: '/admin/coupons', name: 'coupons', icon: TicketPercent },
+  { to: '/admin/rewards', name: 'rewards', icon: Gift },
   { to: '/admin/places', name: 'places', icon: MapPin },
   { to: '/admin/sections', name: 'sections', icon: LayoutGrid },
   { to: '/admin/offers', name: 'offers', icon: BadgePercent },

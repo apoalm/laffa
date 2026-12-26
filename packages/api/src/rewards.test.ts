@@ -41,10 +41,10 @@ it('adds a rule, or changes one without its kind', async () => {
   const { client, calls } = createStubClient({ body: { id: 7 } })
   await saveRule(client, { values })
   await saveRule(client, { id: 7, values })
-  const { kind: _, ...columns } = values
   expect(calls).toMatchObject([{ method: 'POST', path: 'reward_rules', body: values }, { method: 'PATCH', path: 'reward_rules', query: { id: 'eq.7' } }])
   // The database refuses to change it, even to the same.
-  expect(calls[1]?.body).toEqual(columns)
+  expect(calls[1]?.body).toEqual({ ...values, kind: undefined })
+  expect(calls[1]?.body).not.toHaveProperty('kind')
 })
 
 it('is not saved when no row comes back', async () => {
