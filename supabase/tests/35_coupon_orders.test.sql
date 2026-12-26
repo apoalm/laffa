@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
 create extension if not exists pgrowlocks with schema extensions;
-select plan(98);
+select plan(113);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -37,7 +37,7 @@ insert into public.store_categories (id, store_id, name) values ('00000000-0000-
 -- 1 is the usual cart: 200 pounds, and 15 for the delivery. 4 gets 20 pounds off from the store.
 insert into public.products (id, store_id, category_id, name, sale_unit, price_cents)
 select pg_temp.product(t.n), pg_temp.store(), '00000000-0000-4000-a000-000000000001', 'صنف', 'piece', t.cents
-from (values (1, 20000), (2, 20150), (3, 4000), (4, 25000)) as t (n, cents);
+from (values (1, 20000), (2, 20150), (3, 4000), (4, 25000), (5, 1000)) as t (n, cents);
 insert into public.offers (store_id, target, discount_type, amount_cents, min_order_cents, starts_at, ends_at)
 values (pg_temp.store(), 'order', 'amount', 2000, 22000, now() - interval '1 day', now() + interval '1 day');
 insert into public.customer_addresses (id, customer_id, label, zone_id, street, phone)
@@ -51,6 +51,7 @@ select t.code, case when t.percent is null then 'amount' else 'percent' end::pub
 from (values
   ('PCT20', 20, null, 4000, 0, interval '-2 days', null::interval, null, 1, false, null, null, true),
   ('OPEN20', 20, null, null, 0, '-2 days', null, null, 100, false, null, null, true),
+  ('ONE', 1, null, null, 0, '-2 days', null, null, 1, false, null, null, true),
   ('WHOLE', 100, null, null, 0, '-2 days', null, null, 100, false, null, null, true),
   ('FIVE', null, 5000, null, 0, '-2 days', null, null, 100, false, null, null, true),
   ('MANY', null, 4000, null, 0, '-2 days', '1 day', null, 100, false, 'el-qusiya', 'restaurants', true),
@@ -86,25 +87,35 @@ create function pg_temp.coupon(code text, who integer default 1, product integer
 create function pg_temp.pays(who integer, code text default null, wallet boolean default true) returns text language sql as $$
   select format('%s: %s of %s, cash %s', q ->> 'wallet_balance_cents', q ->> 'wallet_cents', q ->> 'total_cents', q ->> 'cash_due_cents')
   from pg_temp.quote(who, code, wallet) as q $$;
-create function pg_temp.place(who integer, request integer, total integer, code text default null, wallet boolean default false)
+-- `total` is the cash that the customer saw, and `wallet` what comes out of their balance.
+create function pg_temp.send(who integer, request integer, total integer, code text default null, wallet integer default 0, product integer default 1)
 returns uuid language plpgsql as $$
 begin
   perform pg_temp.sign_in(who);
   return public.place_order(
-    p_request_id => pg_temp.request(request), p_store_id => pg_temp.store(), p_items => pg_temp.cart(1), p_address_id => pg_temp.address(who),
-    p_note => null, p_total_cents => total, p_coupon_code => code, p_use_wallet => wallet
+    p_request_id => pg_temp.request(request), p_store_id => pg_temp.store(), p_items => pg_temp.cart(product), p_address_id => pg_temp.address(who),
+    p_note => null, p_total_cents => total, p_coupon_code => code, p_wallet_cents => wallet
   );
+end;
+$$;
+-- the app asks for the price before it sends an order.
+create function pg_temp.place(who integer, request integer, total integer, code text default null, wallet integer default 0, product integer default 1)
+returns uuid language plpgsql as $$
+begin
+  perform pg_temp.quote(who, code, wallet > 0, product);
+  return pg_temp.send(who, request, total, code, wallet, product);
 end;
 $$;
 create function pg_temp.order_of(request integer) returns uuid language sql stable as $$
   select id from public.orders where request_id = pg_temp.request(request) $$;
--- what placing answers after a change: "placed", or the code of the refusal. both are undone.
+-- what placing answers when something changed after the customer saw the price: "placed", or the code of the refusal. both are undone.
 create function pg_temp.answer(
-  who integer, total integer, code text default null, wallet boolean default false, change text default 'select 1'
+  who integer, total integer, code text default null, wallet integer default 0, change text default 'select 1'
 ) returns text language plpgsql as $$
 begin
+  perform pg_temp.quote(who, code, wallet > 0);
   execute change;
-  perform pg_temp.place(who, 99, total, code, wallet);
+  perform pg_temp.send(who, 99, total, code, wallet);
   raise exception 'placed';
 exception when others then
   return sqlerrm;
@@ -199,7 +210,7 @@ select is(pg_temp.quote(1, 'NOTHING') ->> 'cash_due_cents', '21500', 'a coupon w
 -- an order with both
 
 select is(pg_temp.is_coupon_locked('MANY'), false, 'nobody waits yet');
-select lives_ok($$select pg_temp.place(1, 1, 14500, 'many', true)$$, 'a customer pays with a coupon and the balance');
+select lives_ok($$select pg_temp.place(1, 1, 14500, 'many', 3000)$$, 'a customer pays with a coupon and the balance');
 select is(pg_temp.is_coupon_locked('MANY'), true, 'somebody else who takes the same coupon waits');
 select results_eq(
   $$select p.gross_cents, c.code, p.coupon_discount_cents, p.wallet_cents, p.cash_due_cents
@@ -217,7 +228,7 @@ select results_eq(
     where r.order_id = pg_temp.order_of(1)$$,
   $$values ('MANY'::text, pg_temp.person(1), true)$$, 'and the coupon is used'
 );
-select is(pg_temp.place(1, 1, 14500, 'many', true), pg_temp.order_of(1), 'the same request is the same order');
+select is(pg_temp.place(1, 1, 14500, 'many', 3000), pg_temp.order_of(1), 'the same request is the same order');
 select is(pg_temp.place(1, 1, 21500), pg_temp.order_of(1), 'also without the coupon');
 select is(
   (select count(*) from public.wallet_entries where order_id = pg_temp.order_of(1))
@@ -237,7 +248,7 @@ select is(pg_temp.balance(1), 3000::bigint, 'an order that is cancelled gives th
 
 -- somebody whose balance pays for everything
 
-select lives_ok($$select pg_temp.place(2, 2, 0, null, true)$$, 'an order without cash');
+select lives_ok($$select pg_temp.place(2, 2, 0, null, 21500)$$, 'an order without cash');
 select results_eq(
   'select gross_cents, coupon_id, wallet_cents, cash_due_cents from public.order_payments where order_id = pg_temp.order_of(2)',
   'values (21500, null::bigint, 21500, 0)', 'the driver collects nothing'
@@ -246,25 +257,47 @@ select is(pg_temp.balance(2), 28500::bigint, 'and the rest of the balance stays'
 
 -- a price that is not the one they saw
 
-select is(pg_temp.answer(1, 14500, 'MANY', true), 'placed', 'the price that they saw');
-select is(pg_temp.answer(1, 21500, 'MANY', true), 'price_changed', 'the total is what they pay, and not what the cart costs');
+select is(pg_temp.answer(1, 14500, 'MANY', 3000), 'placed', 'the price that they saw');
+select is(pg_temp.answer(1, 21500, 'MANY', 3000), 'price_changed', 'the total is what they pay, and not what the cart costs');
 select is(
-  pg_temp.answer(1, 14500, 'MANY', true, 'select pg_temp.put_in(1, -1000)'), 'price_changed', 'a balance that was spent on another device'
+  pg_temp.answer(1, 14500, 'MANY', 3000, 'select pg_temp.put_in(1, -1000)'), 'price_changed', 'a balance that was spent on another device'
 );
 select is(
-  pg_temp.answer(1, 14500, 'MANY', true, 'select pg_temp.put_in(1, 1000)'), 'price_changed', 'or that grew'
+  pg_temp.answer(1, 14500, 'MANY', 3000, 'select pg_temp.put_in(1, 1000)'), 'price_changed', 'or that grew'
 );
 select is(
-  pg_temp.answer(1, 17500, 'MANY', false, $$update public.coupons set is_active = false where code = 'MANY'$$), 'price_changed',
+  pg_temp.answer(1, 17500, 'MANY', 0, $$update public.coupons set is_active = false where code = 'MANY'$$), 'price_changed',
   'a coupon that was switched off'
 );
 select is(
-  pg_temp.answer(1, 17500, 'MANY', false, $$update public.coupons set amount_cents = 3000 where code = 'MANY'$$), 'price_changed',
+  pg_temp.answer(1, 17500, 'MANY', 0, $$update public.coupons set amount_cents = 3000 where code = 'MANY'$$), 'price_changed',
   'or that gives less now'
 );
+-- there is no cash to compare when the balance pays for all of it. customer 2 has 285 pounds.
+select is(pg_temp.answer(2, 0, 'MANY', 17500), 'placed', 'an order that the balance pays');
+select is(
+  pg_temp.answer(2, 0, 'MANY', 17500, format('update public.products set price_cents = 24000 where id = %L', pg_temp.product(1))), 'price_changed',
+  'a store that asks for more does not get it from the balance in silence'
+);
+select is(
+  pg_temp.answer(2, 0, 'MANY', 17500, $$update public.coupons set is_active = false where code = 'MANY'$$), 'price_changed',
+  'nor does a coupon that ended'
+);
+select is(pg_temp.answer(2, 17500, 'MANY', 0), 'placed', 'a balance that they did not turn on stays');
+select is(pg_temp.answer(2, 0, 'MANY', null), 'price_changed', 'and nobody pays an amount that is not said');
 select is(pg_temp.answer(1, 21500, 'NOTHING'), 'placed', 'a wrong code does not stop an order at its full price');
 select is(pg_temp.answer(1, 17500, 'NOTHING'), 'price_changed', 'and is never a discount');
 select is((select count(*) from public.orders where request_id = pg_temp.request(99)), 0::bigint, 'no trace of any of them');
+
+-- a discount of nothing
+
+select is(pg_temp.coupon('ONE', product => 5), 'ok 0', 'a hundredth of ten pounds is less than a quarter');
+select pg_temp.place(6, 20, 2500, 'ONE', product => 5);
+select results_eq(
+  'select coupon_id, coupon_discount_cents, cash_due_cents from public.order_payments where order_id = pg_temp.order_of(20)', 'values (null::bigint, 0, 2500)',
+  'it is an order without a coupon'
+);
+select is(pg_temp.coupon('ONE', 6), 'ok 200', 'and the coupon is still there');
 
 -- the last use
 
@@ -304,11 +337,13 @@ select is(pg_temp.coupon('FIRST', 7), 'first_only 0', 'one that failed is, also 
 
 -- guessing
 
+create function pg_temp.guesses() returns bigint language sql stable as $$
+  select count(*) from private.coupon_tries where customer_id = pg_temp.person(8) and not is_found $$;
 select pg_temp.coupon('GUESS', 8) from generate_series(1, 20);
-select is((select count(*) from private.coupon_tries where customer_id = pg_temp.person(8)), 1::bigint, 'the same wrong code counts once');
+select is(pg_temp.guesses(), 1::bigint, 'the same wrong code counts once');
 select pg_temp.coupon('ENDED', 8), pg_temp.coupon('MIN250', 8), pg_temp.coupon('ab', 8);
 select is(
-  (select count(*) from private.coupon_tries where customer_id = pg_temp.person(8)), 1::bigint,
+  pg_temp.guesses(), 1::bigint,
   'a coupon that is there is no guess, and neither is something that cannot be a code'
 );
 select pg_temp.coupon('GUESS' || n, 8) from generate_series(1, 8) as n;
@@ -331,11 +366,35 @@ select is(pg_temp.coupon('MANY', 8), 'too_many 0', 'it lasts for an hour');
 update private.coupon_tries set tried_at = now() - interval '1 hour' where customer_id = pg_temp.person(8);
 select is(pg_temp.coupon('MANY', 8), 'ok 4000', 'and no longer');
 select pg_temp.coupon('GUESS', 8);
-select is((select count(*) from private.coupon_tries where customer_id = pg_temp.person(8)), 1::bigint, 'the old ones are not kept');
+select is(pg_temp.guesses(), 1::bigint, 'the old ones are not kept');
+update private.coupon_tries set tried_at = now() - interval '30 minutes' where customer_id = pg_temp.person(8);
+select pg_temp.coupon('GUESS', 8);
+select is(
+  (select tried_at from private.coupon_tries where customer_id = pg_temp.person(8) and code = 'GUESS'), now() - interval '30 minutes',
+  'a cart that asks again and again does not make the hour longer'
+);
+
+-- an order that is refused undoes what it wrote, so it must not answer for a code that quote_order was not asked about
+
+create function pg_temp.probe(code text, total integer) returns text language plpgsql as $$
+begin
+  perform pg_temp.send(7, 98, total, code);
+  raise exception 'placed';
+exception when others then
+  return sqlerrm;
+end;
+$$;
+select is(pg_temp.probe('MIN200', 20500), 'price_changed', 'a coupon that exists, with its right price');
+select is(pg_temp.probe('NOTHING', 20500), 'price_changed', 'answers like one that does not');
+select is(pg_temp.probe('MIN200', 21500) || ' ' || pg_temp.probe('NOTHING', 21500), 'placed placed', 'also at the full price');
+select is(pg_temp.coupon('MIN200', 7), 'ok 1000', 'once the cart asked');
+select is(pg_temp.probe('MIN200', 20500), 'placed', 'it is worth what it says');
+update private.coupon_tries set tried_at = now() - interval '1 day' where customer_id = pg_temp.person(7);
+select is(pg_temp.probe('MIN200', 20500), 'price_changed', 'for a day');
 
 -- until the door
 
-select pg_temp.place(1, 10, 14500, 'MANY', true);
+select pg_temp.place(1, 10, 14500, 'MANY', 3000);
 select pg_temp.pick_up(10);
 select pg_temp.sign_in(4);
 select public.mark_delivered(pg_temp.order_of(10));
