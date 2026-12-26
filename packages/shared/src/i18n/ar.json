@@ -273,5 +273,37 @@
     "midnight": "12 بالليل",
     "tomorrow": "بكرة {{time}}",
     "onDay": "{{day}} {{time}}"
+  },
+  "wallet": {
+    "balance": "رصيدك",
+    "owed": "عليك للفه",
+    "entries": "الحركات",
+    "empty": "مفيش حركات لسه",
+    "method": {
+      "instapay": "InstaPay",
+      "vodafone_cash": "فودافون كاش",
+      "cash": "كاش"
+    },
+    "type": {
+      "topup": "شحن",
+      "order_fee": "رسم أوردر {{number}}",
+      "discount_compensation": "تعويض خصم أوردر {{number}}",
+      "failed_order_compensation": "تعويض أوردر {{number}}",
+      "commission": "عمولة {{month}}",
+      "payout": "لفه حوّلتلك رصيدك",
+      "store_refund": "مرتجع أوردر {{number}}",
+      "adjustment": "تعديل من لفه",
+      "refund": "لفه رجّعتلك من طلب {{number}}",
+      "gift": "هدية من لفه",
+      "order_reward": "مكافأة طلبات",
+      "referral_reward": "مكافأة دعوة",
+      "order_payment": "استخدمته في طلب {{number}}",
+      "order_payment_return": "رجع من طلب {{number}}"
+    },
+    "note": {
+      "discount": "العميل دفع أقل، والفرق من لفه",
+      "failed": "العميل مستلمش",
+      "commission": "{{rate}} من مبيعات {{sales}}"
+    }
   }
 }

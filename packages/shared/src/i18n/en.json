@@ -261,5 +261,37 @@
     "midnight": "midnight",
     "tomorrow": "tomorrow at {{time}}",
     "onDay": "{{day}} at {{time}}"
+  },
+  "wallet": {
+    "balance": "Your balance",
+    "owed": "You owe Laffa",
+    "entries": "Activity",
+    "empty": "No activity yet",
+    "method": {
+      "instapay": "InstaPay",
+      "vodafone_cash": "Vodafone Cash",
+      "cash": "Cash"
+    },
+    "type": {
+      "topup": "Money added",
+      "order_fee": "Fee for order {{number}}",
+      "discount_compensation": "Discount on order {{number}}",
+      "failed_order_compensation": "Order {{number}} repaid",
+      "commission": "{{month}} commission",
+      "payout": "Laffa sent you your balance",
+      "store_refund": "Refund for order {{number}}",
+      "adjustment": "Adjustment by Laffa",
+      "refund": "Refund for order {{number}}",
+      "gift": "Gift from Laffa",
+      "order_reward": "Order reward",
+      "referral_reward": "Invite reward",
+      "order_payment": "Used on order {{number}}",
+      "order_payment_return": "Returned from order {{number}}"
+    },
+    "note": {
+      "discount": "The customer paid less. Laffa covers it",
+      "failed": "Not received",
+      "commission": "{{rate}} of {{sales}} in sales"
+    }
   }
 }
