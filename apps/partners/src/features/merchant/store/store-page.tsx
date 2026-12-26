@@ -1,9 +1,13 @@
-import { storeStatus } from '@laffa/shared'
+import { balanceQuery } from '@laffa/api'
+import { formatPrice, storeStatus } from '@laffa/shared'
 import { Card } from '@laffa/ui/components/card'
 import { ChoiceRow } from '@laffa/ui/components/choice-row'
+import { cn } from '@laffa/ui/lib/utils'
+import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
-import { ChevronRight, Clock, Pencil, User } from 'lucide-react'
+import { ChevronRight, Clock, Pencil, User, Wallet } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,6 +15,7 @@ import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useNow } from '../../../lib/use-now'
 import { DashboardPage } from '../../dashboard/page'
 import { SignOutButton } from '../../dashboard/sign-out-button'
+import { WalletParts } from '../../wallet/wallet-parts'
 import { useMyStore } from '../shell/my-store'
 import { SetupCard, useSetup } from '../shell/setup-card'
 import { Account } from './account'
@@ -21,14 +26,24 @@ import { StatusCard, statusLine } from './store-status'
 const PARTS = [
   { part: 'details', to: '/merchant/store/details', icon: Pencil },
   { part: 'hours', to: '/merchant/store/hours', icon: Clock },
+  { part: 'wallet', to: '/merchant/store/wallet', icon: Wallet },
   { part: 'account', to: '/merchant/store/account', icon: User },
 ] as const
 type Part = (typeof PARTS)[number]['part']
 
 const app = getRouteApi('/_app/merchant')
 
+/** What the merchant owes, if they do. */
+function Debt({ profileId }: { profileId: string }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { data = 0 } = useQuery(balanceQuery(useSupabase(), profileId))
+  if (data >= 0) return null
+  return <span className="ms-auto text-end text-hint font-normal text-danger">{t('merchant.store.owes', { amount: formatPrice(-data, locale) })}</span>
+}
+
 /** On a phone each part is a page of its own, and this leads to them. */
-function PartLinks() {
+function PartLinks({ profileId }: { profileId?: string }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const store = useMyStore()
@@ -47,6 +62,7 @@ function PartLinks() {
               {part === 'hours' && (
                 <span className="ms-auto text-end text-hint font-normal text-muted-foreground">{statusLine(t, locale, status)}</span>
               )}
+              {part === 'wallet' && profileId && <Debt profileId={profileId} />}
               <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground not-[span+&]:ms-auto rtl:-scale-x-100" />
             </Link>
           </li>
@@ -61,7 +77,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
   const { t } = useTranslation()
   const isWide = useIsWide()
   const navigate = useNavigate()
-  const profile = app.useRouteContext({ select: (context) => context.bootstrap.profile })
+  const { profile, supportPhone } = app.useRouteContext({ select: (context) => context.bootstrap })
   const setup = useSetup()
   const hasHours = useMyStore().hours.length > 0
   const isHome = part === 'home'
@@ -71,7 +87,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
     if (isWide && isHome) void navigate({ to: '/merchant/store/details', replace: true })
   }, [isWide, isHome, navigate])
 
-  const showsStatus = isHome || (isWide && part !== 'account')
+  const showsStatus = isHome || (isWide && part !== 'account' && part !== 'wallet')
   return (
     <DashboardPage
       title={isWide || isHome ? t('merchant.nav.store') : t(`merchant.store.${part}`)}
@@ -87,16 +103,24 @@ export function StorePage({ part }: { part: Part | 'home' }) {
           className="shrink-0"
         />
       )}
-      <div key="content" className="flex flex-1 flex-col gap-3 lg:max-w-3xl lg:flex-none lg:gap-4">
+      <div key="content" className={cn('flex flex-1 flex-col gap-3 lg:flex-none lg:gap-4', part !== 'wallet' && 'lg:max-w-3xl')}>
         {/* Without the menu it is not known what is missing, but a store with hours can always be closed. */}
         {showsStatus && (setup && !setup.isDone ? <SetupCard steps={setup.steps} /> : hasHours && <StatusCard />)}
         <div key={part} className="flex flex-1 flex-col gap-3 lg:flex-none">
           {part === 'details' && <StoreDetails />}
           {part === 'hours' && <StoreHours />}
+          {part === 'wallet' && profile && (
+            <WalletParts
+              profileId={profile.id}
+              hintFor={(cents) => (cents < 0 ? t('wallet.storeOwes') : undefined)}
+              addTo="/merchant/store/wallet/add"
+              supportPhone={supportPhone}
+            />
+          )}
           {part === 'account' && profile && <Account profile={profile} />}
           {isHome && !isWide && (
             <>
-              <PartLinks />
+              <PartLinks profileId={profile?.id} />
               <SignOutButton variant="secondary" />
             </>
           )}

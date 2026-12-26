@@ -38,7 +38,7 @@ beforeEach(() => {
     trades: [trade(1, 'Plumber'), trade(2, 'Painter', { is_active: false })],
   }
   const stub = createStubClient(({ method, path, query, body }) => {
-    if (path === 'partner_applications') return { headers: { 'content-range': '*/0' } }
+    if (path === 'partner_applications' || path === 'topup_requests') return { headers: { 'content-range': '*/0' } }
     if (method === 'GET') return isDown ? { status: 500, body: {} } : { body: [...(tables[path] ?? [])].sort((a, b) => a.position - b.position) }
     if (answer) return answer()
     if (path === 'rpc/reorder') {

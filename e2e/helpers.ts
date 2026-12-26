@@ -171,22 +171,27 @@ export async function seedAdmin(phone: string) {
   return callAs(phone)
 }
 
-/** A driver of El Qusiya who was approved and pays no fees yet. Returns how to call the data API as them. */
-export async function seedDriver({ phone, name, admin }: { phone: string; name: string; admin: Call }) {
+/** A private photo of whoever `call` is, as if it had arrived on bunny.net. */
+export async function seedPhoto(call: Call, kind: string) {
+  const { path } = (await call('POST', 'rpc/create_media', { p_kind: kind, p_content_type: 'image/webp', p_size_bytes: 1 })) as { path: string }
+  await callAsAdmin('POST', '/rest/v1/rpc/confirm_media', { p_path: path })
+  return path
+}
+
+type NewDriver = { phone: string; name: string; admin: Call; /** The first moment with fees. */ freeUntil?: string }
+
+/** A driver of El Qusiya who was approved, and pays no fees unless a test says so. Returns how to call the data API as them. */
+export async function seedDriver({ phone, name, admin, freeUntil = '2099-02-24T21:59:59Z' }: NewDriver) {
   await seedAccount({ phone, name, role: 'driver', status: 'pending' })
   const call = await callAs(phone)
   const { center } = await idsOf(call)
-  const photo = async (kind: string) => {
-    const { path } = (await call('POST', 'rpc/create_media', { p_kind: kind, p_content_type: 'image/webp', p_size_bytes: 1 })) as { path: string }
-    await callAsAdmin('POST', '/rest/v1/rpc/confirm_media', { p_path: path })
-    return path
-  }
+  const photo = (kind: string) => seedPhoto(call, kind)
   await call('POST', 'rpc/submit_partner_application', {
     p_center_id: center, p_id_card_front_path: await photo('id_card'), p_id_card_back_path: await photo('id_card'), p_selfie_path: await photo('selfie'),
   })
   await changeAccount(phone, { status: 'active' })
   const [me] = (await call('GET', `profiles?select=id&phone=eq.${encodeURIComponent(phone)}`)) as { id: string }[]
-  await admin('POST', 'rpc/set_partner_terms', { p_profile_id: me!.id, p_center_id: center, p_free_until: '2099-02-24T21:59:59Z' })
+  await admin('POST', 'rpc/set_partner_terms', { p_profile_id: me!.id, p_center_id: center, p_free_until: freeUntil })
   return call
 }
 

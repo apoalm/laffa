@@ -32,7 +32,8 @@ export function platformSettingsQuery(client: LaffaClient) {
           .from('platform_settings')
           .select(
             `default_commission_bps, driver_fee_cents, subscription_cents, free_months, merchant_response_minutes,
-             driver_accept_minutes, craftsman_accept_minutes, complaint_hours, review_days, failed_orders_alert`,
+             driver_accept_minutes, craftsman_accept_minutes, complaint_hours, review_days, failed_orders_alert,
+             instapay_address, vodafone_cash_number`,
           )
           .single(),
       )

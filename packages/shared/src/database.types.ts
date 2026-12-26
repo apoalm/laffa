@@ -1569,10 +1569,12 @@ export type Database = {
           failed_orders_alert: number
           free_months: number
           id: boolean
+          instapay_address: string | null
           merchant_response_minutes: number
           review_days: number
           subscription_cents: number | null
           updated_at: string
+          vodafone_cash_number: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1584,10 +1586,12 @@ export type Database = {
           failed_orders_alert?: number
           free_months?: number
           id?: boolean
+          instapay_address?: string | null
           merchant_response_minutes?: number
           review_days?: number
           subscription_cents?: number | null
           updated_at?: string
+          vodafone_cash_number?: string | null
         }
         Update: {
           complaint_hours?: number
@@ -1598,10 +1602,12 @@ export type Database = {
           failed_orders_alert?: number
           free_months?: number
           id?: boolean
+          instapay_address?: string | null
           merchant_response_minutes?: number
           review_days?: number
           subscription_cents?: number | null
           updated_at?: string
+          vodafone_cash_number?: string | null
         }
         Relationships: []
       }
@@ -2885,9 +2891,11 @@ export type Database = {
           created_by: string | null
           id: number
           order_id: string | null
+          payout_method: Database["public"]["Enums"]["payout_method"] | null
           period_starts_on: string | null
           profile_id: string
           reason: string | null
+          request_id: string | null
           reward_grant_id: number | null
           service_request_id: string | null
           statement_id: number | null
@@ -2902,9 +2910,11 @@ export type Database = {
           created_by?: string | null
           id?: never
           order_id?: string | null
+          payout_method?: Database["public"]["Enums"]["payout_method"] | null
           period_starts_on?: string | null
           profile_id: string
           reason?: string | null
+          request_id?: string | null
           reward_grant_id?: number | null
           service_request_id?: string | null
           statement_id?: number | null
@@ -2918,9 +2928,11 @@ export type Database = {
           created_by?: string | null
           id?: never
           order_id?: string | null
+          payout_method?: Database["public"]["Enums"]["payout_method"] | null
           period_starts_on?: string | null
           profile_id?: string
           reason?: string | null
+          request_id?: string | null
           reward_grant_id?: number | null
           service_request_id?: string | null
           statement_id?: number | null
@@ -3058,6 +3070,15 @@ export type Database = {
         Args: { p_order_id: string; p_prep_minutes: number }
         Returns: undefined
       }
+      adjust_wallet: {
+        Args: {
+          p_amount_cents: number
+          p_profile_id: string
+          p_reason: string
+          p_request_id: string
+        }
+        Returns: undefined
+      }
       admin_cancel_order: {
         Args: {
           p_from_driver_id?: string
@@ -3147,6 +3168,23 @@ export type Database = {
         Returns: undefined
       }
       grant_admin: { Args: { p_phone: string }; Returns: undefined }
+      list_wallets: {
+        Args: {
+          p_offset?: number
+          p_query: string
+          p_side: string
+        }
+        Returns: {
+          balance_cents: number
+          center_ar: string
+          center_en: string
+          last_topup_at: string
+          name: string
+          phone: string
+          profile_id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }[]
+      }
       mark_delivered: { Args: { p_order_id: string }; Returns: undefined }
       mark_failed: {
         Args: {
@@ -3216,6 +3254,15 @@ export type Database = {
         Args: { p_items: Json; p_store_id: string; p_zone_id?: number }
         Returns: Json
       }
+      record_payout: {
+        Args: {
+          p_amount_cents: number
+          p_method: Database["public"]["Enums"]["payout_method"]
+          p_profile_id: string
+          p_request_id: string
+        }
+        Returns: undefined
+      }
       reject_order: {
         Args: { p_order_id: string; p_reason: string }
         Returns: undefined
@@ -3238,6 +3285,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      request_topup: {
+        Args: {
+          p_amount_cents: number
+          p_method: Database["public"]["Enums"]["topup_method"]
+          p_receipt_path: string
+        }
+        Returns: string
+      }
       review_order: {
         Args: {
           p_comment: string
@@ -3253,6 +3308,14 @@ export type Database = {
           p_profile_id: string
           p_reason?: string
           p_submitted_at: string
+        }
+        Returns: undefined
+      }
+      review_topup: {
+        Args: {
+          p_approve: boolean
+          p_reason?: string
+          p_topup_id: string
         }
         Returns: undefined
       }
@@ -3344,6 +3407,13 @@ export type Database = {
           path: string
         }[]
       }
+      topup_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          instapay: string
+          vodafone_cash: string
+        }[]
+      }
     }
     Enums: {
       account_status:
@@ -3395,6 +3465,7 @@ export type Database = {
         | "cancelled"
         | "failed"
       ordered_list: "sections" | "trades" | "banners"
+      payout_method: "instapay" | "vodafone_cash" | "cash"
       prescription_status:
         | "pending"
         | "quoted"
@@ -3431,6 +3502,8 @@ export type Database = {
         | "order_payment"
         | "order_payment_return"
         | "adjustment"
+        | "payout"
+        | "store_refund"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3611,6 +3684,7 @@ export const Constants = {
         "failed",
       ],
       ordered_list: ["sections", "trades", "banners"],
+      payout_method: ["instapay", "vodafone_cash", "cash"],
       prescription_status: [
         "pending",
         "quoted",
@@ -3649,6 +3723,8 @@ export const Constants = {
         "order_payment",
         "order_payment_return",
         "adjustment",
+        "payout",
+        "store_refund",
       ],
     },
   },

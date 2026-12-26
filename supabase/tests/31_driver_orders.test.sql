@@ -229,7 +229,7 @@ select results_eq(
   'select o.items_total_cents, o.delivery_fee_cents, p.cash_due_cents from public.orders as o join public.order_payments as p on p.order_id = o.id',
   'values (20000, 1500, 21500)', 'but still the amounts'
 );
-select is_empty('select 1 from public.wallet_entries', 'a delivery writes nothing in the wallet yet');
+select is_empty('select 1 from public.wallet_entries', 'a delivery in the free period, paid in cash, writes nothing in the wallet');
 
 -- the customer did not take it: food is lost, and laffa repays it
 

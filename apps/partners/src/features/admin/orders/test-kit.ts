@@ -91,7 +91,7 @@ export function createOffice() {
   }
 
   const stub = createStubClient(async ({ method, path, query, body }) => {
-    if (path === 'partner_applications') return { headers: { 'content-range': '*/0' } }
+    if (path === 'partner_applications' || path === 'topup_requests') return { headers: { 'content-range': '*/0' } }
     if (db.broken.includes(path)) return { status: 400, body: { code: 'XX000', message: 'broken' } }
     if (method === 'HEAD') return { headers: { 'content-range': `*/${db.failedBefore}` } }
     if (method === 'GET') return read(path, query)

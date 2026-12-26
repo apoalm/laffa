@@ -29,10 +29,11 @@ beforeEach(() => {
     platform_settings: {
       default_commission_bps: 1250, driver_fee_cents: 350, subscription_cents: null, free_months: 2, merchant_response_minutes: 10,
       driver_accept_minutes: 15, craftsman_accept_minutes: 30, complaint_hours: 24, review_days: 7, failed_orders_alert: 3,
+      instapay_address: 'laffa@instapay', vodafone_cash_number: null,
     },
   }
   const stub = createStubClient(({ method, path, body }) => {
-    if (path === 'partner_applications') return { headers: { 'content-range': '*/0' } }
+    if (path === 'partner_applications' || path === 'topup_requests') return { headers: { 'content-range': '*/0' } }
     if (method === 'GET') return isDown ? { status: 500, body: {} } : { body: rows[path] ?? [] }
     if (answer) return answer()
     Object.assign(rows[path]!, body)
@@ -108,6 +109,20 @@ describe('a card', () => {
       ['platform_settings', { merchant_response_minutes: 10, driver_accept_minutes: 20, craftsman_accept_minutes: 30 }],
       ['platform_settings', { complaint_hours: 24, review_days: 14, failed_orders_alert: 3 }],
     ])
+  })
+
+  it('says where partners send money, and an empty one is none', async () => {
+    await open()
+    expect(field('InstaPay address').value).toBe('laffa@instapay')
+    await fill('Vodafone Cash number', '19000')
+    await save('Accounts for transfers')
+    await card('Accounts for transfers').findByText('Enter a valid phone number.')
+    expect(writes()).toEqual([])
+    await fill('InstaPay address', '')
+    await fill('Vodafone Cash number', '+20 10 0000 0009')
+    await save('Accounts for transfers')
+    await screen.findByText('Saved.')
+    expect(writes()).toEqual([['platform_settings', { instapay_address: null, vodafone_cash_number: '01000000009' }]])
   })
 
   it('with a mistake does not stop the others', async () => {

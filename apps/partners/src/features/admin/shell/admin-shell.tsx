@@ -1,9 +1,9 @@
-import { ADMIN_ORDERS_KEY, waitingCountQuery, watchAllOrders } from '@laffa/api'
+import { ADMIN_ORDERS_KEY, waitingCountQuery, waitingTopupsQuery, watchAllOrders } from '@laffa/api'
 import type { SessionProfile } from '@laffa/shared'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { BadgePercent, Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, ReceiptText, Settings, ShieldCheck, UserCheck } from 'lucide-react'
+import { BadgePercent, Ellipsis, GalleryHorizontalEnd, LayoutGrid, MapPin, ReceiptText, Settings, ShieldCheck, UserCheck, Wallet } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,10 +17,12 @@ type AdminFrameProps = {
   stuck: number
   /** People who asked to work with Laffa. */
   waiting: number
+  /** Transfers of partners that nobody has looked at. */
+  topups: number
   children: ReactNode
 }
 
-function AdminFrame({ profile, stuck, waiting, children }: AdminFrameProps) {
+function AdminFrame({ profile, stuck, waiting, topups, children }: AdminFrameProps) {
   const { t } = useTranslation()
   const items: NavItem[] = [
     {
@@ -37,7 +39,14 @@ function AdminFrame({ profile, stuck, waiting, children }: AdminFrameProps) {
       count: waiting,
       countLabel: t('admin.nav.waiting', { count: waiting }),
     },
-    { to: '/admin/places', label: t('admin.nav.places'), icon: MapPin },
+    {
+      to: '/admin/money',
+      label: t('admin.nav.money'),
+      icon: Wallet,
+      count: topups,
+      countLabel: t('admin.money.waiting', { count: topups }),
+    },
+    { to: '/admin/places', label: t('admin.nav.places'), icon: MapPin, only: 'wide' },
     {
       to: '/admin/sections',
       also: ['/admin/trades'],
@@ -51,7 +60,7 @@ function AdminFrame({ profile, stuck, waiting, children }: AdminFrameProps) {
     // What has no room in the bar of a phone.
     {
       to: '/admin/more',
-      also: ['/admin/sections', '/admin/trades', '/admin/offers', '/admin/banners', '/admin/settings'],
+      also: ['/admin/places', '/admin/sections', '/admin/trades', '/admin/offers', '/admin/banners', '/admin/settings'],
       label: t('admin.nav.more'),
       icon: Ellipsis,
       only: 'phone',
@@ -69,20 +78,21 @@ function AdminFrame({ profile, stuck, waiting, children }: AdminFrameProps) {
   )
 }
 
-export function AdminShell(props: Omit<AdminFrameProps, 'stuck' | 'waiting'>) {
+export function AdminShell(props: Omit<AdminFrameProps, 'stuck' | 'waiting' | 'topups'>) {
   const client = useSupabase()
   const queryClient = useQueryClient()
   const { data: waiting = 0 } = useQuery(waitingCountQuery(client))
+  const { data: topups = 0 } = useQuery(waitingTopupsQuery(client))
   const { stuck } = useOpenOrders()
   // Here and not on the page of the orders: the number in the navigation is for every page.
   useEffect(() => watchAllOrders(client, () => void queryClient.invalidateQueries({ queryKey: ADMIN_ORDERS_KEY })), [client, queryClient])
-  return <AdminFrame {...props} stuck={stuck?.length ?? 0} waiting={waiting} />
+  return <AdminFrame {...props} stuck={stuck?.length ?? 0} waiting={waiting} topups={topups} />
 }
 
 /** What the server sends: it does not read the data of the dashboard. */
 export function AdminSkeleton({ profile }: { profile: SessionProfile | null }) {
   return (
-    <AdminFrame profile={profile} stuck={0} waiting={0}>
+    <AdminFrame profile={profile} stuck={0} waiting={0} topups={0}>
       <main className="mx-auto max-w-phone p-5 lg:max-w-none lg:p-6">
         <Loading />
       </main>

@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 
 import {
-  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, monthsAfter, timeAgo,
+  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, formatMonth, monthsAfter, timeAgo,
 } from './dates'
 
 describe('days in Cairo', () => {
@@ -78,5 +78,14 @@ describe('when an order was', () => {
     expect(formatDay('2026-12-19T12:00:00Z', now, 'ar')).toBe('السبت 19 ديسمبر')
     expect(formatDay('2026-12-19T12:00:00Z', now, 'en')).toBe('Sat 19 Dec')
     expect(formatDay('2025-12-19T12:00:00Z', now, 'en')).toBe('19 Dec 2025')
+  })
+
+  it('names a month, and the year of an older one', () => {
+    const now = Date.parse('2026-12-31T21:59:00Z')
+    expect(formatMonth('2026-11-01', now, 'ar')).toBe('نوفمبر')
+    expect(formatMonth('2026-11-01', now, 'en')).toBe('November')
+    expect(formatMonth('2025-11-01', now, 'en')).toBe('November 2025')
+    // Two hours later it is January in Cairo.
+    expect(formatMonth('2026-11-01', now + 60_000, 'ar')).toBe('نوفمبر 2026')
   })
 })

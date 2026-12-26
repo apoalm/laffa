@@ -14,6 +14,8 @@ type PhotoProps = {
   path: string
   label: string
   note?: string
+  /** For the button that opens it, if the label alone would not do. */
+  openLabel?: string
   /** The height, and how the photo fills it. */
   className: string
 }
@@ -27,7 +29,7 @@ type FrameProps = Omit<PhotoProps, 'path'> & {
   onError(): void
 }
 
-function PhotoFrame({ label, note, className, src, isFailed, isRetrying, onRetry, onError }: FrameProps) {
+function PhotoFrame({ label, note, openLabel, className, src, isFailed, isRetrying, onRetry, onError }: FrameProps) {
   const { t } = useTranslation()
   return (
     <figure className="min-w-0">
@@ -44,7 +46,7 @@ function PhotoFrame({ label, note, className, src, isFailed, isRetrying, onRetry
         <ZoomPhoto
           label={label}
           src={src}
-          openLabel={t('upload.open', { name: label })}
+          openLabel={openLabel ?? t('upload.open', { name: label })}
           closeLabel={t('common.close')}
           onError={onError}
           className={className}

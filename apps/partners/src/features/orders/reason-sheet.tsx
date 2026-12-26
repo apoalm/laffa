@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 type ReasonSheetProps = {
   title: string
-  hint: string
+  hint?: string
   confirmLabel: string
   /** Whole sentences, as they will be read. Another one can always be written. */
   reasons: readonly string[]

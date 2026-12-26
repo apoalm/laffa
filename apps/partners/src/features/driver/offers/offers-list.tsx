@@ -1,5 +1,6 @@
 import { claimOrder, driverOrderQuery, driverOrdersQuery, DRIVING_KEY } from '@laffa/api'
 import { AppError, formatPrice, nameIn } from '@laffa/shared'
+import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { toast } from '@laffa/ui/components/toaster'
@@ -7,9 +8,9 @@ import { Loading } from '@laffa/web-core/components/loading'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { Bike, type LucideIcon, PackageCheck, Wallet } from 'lucide-react'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useNow } from '../../../lib/use-now'
@@ -18,7 +19,7 @@ import { readNow } from '../shift/read-now'
 import { useShift } from '../shift/shift'
 import { OfferCard } from './offer-card'
 
-const Nothing = (props: { icon: LucideIcon; title: string; description: string }) => (
+const Nothing = (props: { icon: LucideIcon; title: string; description: string; action?: ReactNode }) => (
   <div className="py-8 lg:col-span-full">
     <EmptyState {...props} />
   </div>
@@ -77,7 +78,18 @@ export function OffersList() {
   if (driving.state === 'full') return <Nothing icon={PackageCheck} title={t('driver.offers.full')} description={t('driver.offers.fullHint')} />
   if (driving.state === 'low_balance') {
     const fee = formatPrice(driving.feeCents, locale)
-    return <Nothing icon={Wallet} title={t('driver.offers.lowBalance')} description={t('driver.offers.lowBalanceHint', { fee })} />
+    return (
+      <Nothing
+        icon={Wallet}
+        title={t('driver.offers.lowBalance')}
+        description={t('driver.offers.lowBalanceHint', { fee })}
+        action={
+          <Button asChild>
+            <Link to="/driver/wallet/add">{t('wallet.topup')}</Link>
+          </Button>
+        }
+      />
+    )
   }
   if (!offers) return <Loading />
   if (offers.length === 0) {

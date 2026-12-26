@@ -86,7 +86,8 @@
       "banners": "Banners",
       "settings": "Settings",
       "more": "More",
-      "waiting": "{{count}} waiting"
+      "waiting": "{{count}} waiting",
+      "money": "Money"
     },
     "partners": {
       "tabs": {
@@ -309,6 +310,12 @@
         "hour": "hours",
         "day": "days",
         "order": "orders"
+      },
+      "topup": {
+        "title": "Accounts for transfers",
+        "hint": "Partners send money to them. An empty one isn’t shown.",
+        "instapay": "InstaPay address",
+        "vodafone": "Vodafone Cash number"
       }
     },
     "offers": {
@@ -419,6 +426,70 @@
       "emptyActive": "No orders in progress",
       "emptyDone": "No finished orders yet",
       "pick": "Choose an order from the list"
+    },
+    "money": {
+      "waiting_one": "1 transfer to review",
+      "waiting_other": "{{count}} transfers to review",
+      "tabs": {
+        "topups": "Transfers",
+        "wallets": "Wallets"
+      },
+      "written": "Amount they entered",
+      "method": "Method",
+      "sentAt": "Sent",
+      "balanceNow": "Balance now",
+      "openReceipt": "Enlarge the photo of the transfer",
+      "last": "Their last transfers",
+      "lastHint": "Compare them with the photo, so one transfer isn’t counted twice.",
+      "lastNone": "Their first transfer.",
+      "approve": "Approve {{amount}}",
+      "approveTitle": "Did the money arrive?",
+      "approveBody": "{{amount}} goes into the wallet of {{name}}.",
+      "approveConfirm": "Yes, it arrived",
+      "approved": "{{amount}} added to the wallet of {{name}}.",
+      "reject": "Reject",
+      "rejectTitle": "Why reject this transfer?",
+      "reasons": {
+        "amount": "The amount doesn’t match the photo",
+        "missing": "The transfer didn’t arrive",
+        "repeated": "This photo was sent before"
+      },
+      "rejectConfirm": "Reject transfer",
+      "rejected": "Transfer rejected.",
+      "emptyTopups": "No transfers to review",
+      "search": "Search by name or phone",
+      "filter": {
+        "owing": "Owe Laffa",
+        "credit": "Laffa owes",
+        "all": "All"
+      },
+      "role": {
+        "customer": "Customer"
+      },
+      "owes": "Owes Laffa",
+      "has": "Has with Laffa",
+      "lastTopup": "Last transfer {{date}}",
+      "neverTopup": "Never added money",
+      "emptyWallets": "No wallets here",
+      "noResults": "Nobody has this name or number",
+      "by": "Recorded by {{name}}",
+      "move": "Manual entry",
+      "moveHint": "It’s recorded under your name and can’t be deleted. If it’s wrong, record the opposite.",
+      "add": "Add",
+      "take": "Deduct",
+      "amount": "Amount",
+      "reason": "Reason. The owner of the wallet sees it",
+      "addConfirm": "Add {{amount}}",
+      "takeConfirm": "Deduct {{amount}}",
+      "moved": "Entry recorded.",
+      "payout": "Record a payout",
+      "payoutTitle": "Did you send their balance?",
+      "payoutBody": "{{name}} has {{balance}}. Send it first, then record it here to take it out of the wallet.",
+      "payoutAmount": "How much did you send?",
+      "payoutMax": "No more than their balance.",
+      "payoutConfirm": "Record payout",
+      "paidOut": "Payout recorded.",
+      "pick": "Choose from the list"
     }
   },
   "dashboard": {
@@ -682,7 +753,9 @@
         "hours": "Opening hours",
         "category": "First category",
         "item": "First item"
-      }
+      },
+      "wallet": "Wallet",
+      "owes": "You owe {{amount}}"
     }
   },
   "driver": {
@@ -690,7 +763,8 @@
       "orders": "Orders",
       "account": "Account",
       "mine_one": "You have {{count}} order",
-      "mine_other": "You have {{count}} orders"
+      "mine_other": "You have {{count}} orders",
+      "wallet": "Wallet"
     },
     "shift": {
       "off": "You’re not available",
@@ -722,8 +796,8 @@
       "emptyHint": "When a store in {{center}} accepts an order, you’ll hear the sound and see it here.",
       "full": "You have as many orders as allowed",
       "fullHint": "Once you deliver one, available orders show up here.",
-      "lowBalance": "Your balance is less than the order fee",
-      "lowBalanceHint": "The fee is {{fee}} for each order. Call customer service to add money."
+      "lowBalance": "Your balance is too low",
+      "lowBalanceHint": "The fee is {{fee}} for each order, and your balance has to cover all the ones you have. Add money to see orders."
     },
     "orders": {
       "tabs": {
@@ -809,5 +883,31 @@
       "feeValue": "{{fee}} for each order",
       "fixed": "To change your center or your name, call customer service."
     }
+  },
+  "wallet": {
+    "title": "Wallet",
+    "covers_one": "Covers the fee of 1 order, {{fee}}.",
+    "covers_other": "Covers the fee of {{count}} orders, {{fee}} each.",
+    "coversNone": "Doesn’t cover the fee of an order, {{fee}}.",
+    "free": "No fees until {{date}}. Then {{fee}} for each order.",
+    "storeOwes": "Your store stays open. Add money to pay it off.",
+    "emptyHint": "Everything that goes in or out shows up here.",
+    "payout": "Want your balance in cash? Contact us",
+    "topup": "Add money",
+    "step1": "1. Send the money",
+    "sendTo": "Send to",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "step2": "2. Tell us about it",
+    "amount": "How much did you send?",
+    "receipt": "Photo of the transfer",
+    "receiptHint": "A screenshot with the amount and date",
+    "after": "The money shows up after we check the transfer.",
+    "send": "Send for review",
+    "sent": "Got it. We’ll check it and add the money.",
+    "noAccounts": "You can’t add money here right now. Call customer service.",
+    "pending": "Transfer of {{amount}}",
+    "reviewing": "In review",
+    "rejected": "Transfer of {{amount}} was rejected"
   }
 }

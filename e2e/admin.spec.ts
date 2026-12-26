@@ -111,7 +111,8 @@ test('an admin opens a new center from nothing, and a new merchant finds it', as
   const [governorate, center, zone] = [`محافظة ${id}`, `مركز ${id}`, `منطقة ${id}`]
   const boss = await signIn(browser, { phone: '+201100000016', name: 'أدمن المكان', role: 'admin' })
   await expect(title(boss, admin.nav.orders)).toBeVisible()
-  await follow(boss, admin.nav.places)
+  await follow(boss, admin.nav.more)
+  await boss.getByRole('main').getByRole('link', { name: admin.nav.places, exact: true }).click()
 
   const sheet = boss.getByRole('dialog')
   const fill = (label: string, value: string) => sheet.getByLabel(label, { exact: true }).fill(value)

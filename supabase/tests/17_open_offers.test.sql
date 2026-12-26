@@ -150,14 +150,14 @@ select is(
 
 update public.drivers set free_until = now() - interval '1 day' where profile_id = '00000000-0000-4000-8000-000000000005';
 insert into public.wallet_entries (profile_id, type, amount_cents, reason, created_by) values
-  ('00000000-0000-4000-8000-000000000005', 'adjustment', 299, 'test', '00000000-0000-4000-8000-000000000002');
+  ('00000000-0000-4000-8000-000000000005', 'adjustment', 599, 'test', '00000000-0000-4000-8000-000000000002');
 select is(
-  pg_temp.sees_after(5), 'offers 0, orders 1, jobs 0, photos 0, requests 0', 'after the free period a driver needs the fee in the wallet'
+  pg_temp.sees_after(5), 'offers 0, orders 1, jobs 0, photos 0, requests 0', 'after the free period the wallet has to cover the order in hand and the next one'
 );
 select is(
   pg_temp.sees_after(5, $$insert into public.wallet_entries (profile_id, type, amount_cents, reason, created_by) values
     ('00000000-0000-4000-8000-000000000005', 'adjustment', 1, 'test', '00000000-0000-4000-8000-000000000002')$$),
-  'offers 2, orders 1, jobs 0, photos 0, requests 0', 'and exactly the fee is enough'
+  'offers 2, orders 1, jobs 0, photos 0, requests 0', 'and exactly the two fees are enough'
 );
 select is(
   pg_temp.sees_after(5, $$insert into public.wallet_entries (profile_id, type, amount_cents, reason, created_by) values

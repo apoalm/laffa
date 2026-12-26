@@ -168,9 +168,24 @@
     "order_taken": "الأوردر ده اتاخد. شوف اللي بعده.",
     "driver_off": "إنت مش متاح. ابدأ استقبال الطلبات الأول.",
     "driver_full": "معاك أقصى عدد أوردرات. سلّم واحد الأول.",
-    "driver_low_balance": "رصيدك أقل من رسم الأوردر. كلّم خدمة العملاء.",
+    "driver_low_balance": "رصيدك أقل من رسم الأوردرات اللي معاك. اشحن محفظتك.",
     "failure_required": "اختار السبب.",
-    "driver_not_available": "المندوب ده مينفعش ياخد الأوردر. اختار غيره."
+    "driver_not_available": "المندوب ده مينفعش ياخد الأوردر. اختار غيره.",
+    "amount_invalid": "اكتب مبلغ من 1 لـ 50,000 جنيه.",
+    "receipt_missing": "ارفع صورة التحويل.",
+    "too_many_topups": "عندك 3 شحنات بتتراجع. استنى الرد عليهم.",
+    "topup_not_found": "الشحنة دي مش موجودة.",
+    "topup_changed": "الشحنة دي اترد عليها قبل كده.",
+    "wallet_not_found": "المحفظة دي مش موجودة.",
+    "balance_too_low": "المبلغ أكبر من الرصيد.",
+    "entry_exists": "الحركة دي اتسجلت قبل كده بقيم تانية. اقفل الشاشة وراجع المحفظة.",
+    "coupon_code_invalid": "اكتب كود من 3 لـ 20 حرف إنجليزي أو رقم.",
+    "coupon_code_taken": "الكود ده موجود قبل كده.",
+    "coupon_used": "الكوبون اتستخدم، فالكود مبيتغيرش.",
+    "answer_invalid": "اكتب الرد، من 3 لـ 1000 حرف.",
+    "complaint_not_found": "الشكوى دي مش موجودة.",
+    "complaint_changed": "الشكوى دي اترد عليها قبل كده.",
+    "refund_too_big": "المبلغ أكبر من اللي العميل دفعه."
   },
   "account": {
     "title": "حسابي",
@@ -259,5 +274,37 @@
     "midnight": "12 بالليل",
     "tomorrow": "بكرة {{time}}",
     "onDay": "{{day}} {{time}}"
+  },
+  "wallet": {
+    "balance": "رصيدك",
+    "owed": "عليك للفه",
+    "entries": "الحركات",
+    "empty": "مفيش حركات لسه",
+    "method": {
+      "instapay": "InstaPay",
+      "vodafone_cash": "فودافون كاش",
+      "cash": "كاش"
+    },
+    "type": {
+      "topup": "شحن",
+      "order_fee": "رسم أوردر {{number}}",
+      "discount_compensation": "تعويض خصم أوردر {{number}}",
+      "failed_order_compensation": "تعويض أوردر {{number}}",
+      "commission": "عمولة {{month}}",
+      "payout": "لفه حوّلتلك رصيدك",
+      "store_refund": "مرتجع أوردر {{number}}",
+      "adjustment": "تعديل من لفه",
+      "refund": "لفه رجّعتلك من طلب {{number}}",
+      "gift": "هدية من لفه",
+      "order_reward": "مكافأة طلبات",
+      "referral_reward": "مكافأة دعوة",
+      "order_payment": "استخدمته في طلب {{number}}",
+      "order_payment_return": "رجع من طلب {{number}}"
+    },
+    "note": {
+      "discount": "العميل دفع أقل، والفرق من لفه",
+      "failed": "العميل مستلمش",
+      "commission": "{{rate}} من مبيعات {{sales}}"
+    }
   }
 }

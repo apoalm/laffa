@@ -70,7 +70,7 @@ beforeEach(() => {
     { id: 2, ...names('Minya'), position: 2, centers: [] },
   ]
   const stub = createStubClient(({ method, path, query, body }) => {
-    if (path === 'partner_applications') return { headers: { 'content-range': '*/0' } }
+    if (path === 'partner_applications' || path === 'topup_requests') return { headers: { 'content-range': '*/0' } }
     if (path === 'sections') return { body: [section(1, 'Restaurants'), section(2, 'Pharmacies'), section(3, 'Old section', false)] }
     if (method === 'GET') return isDown ? { status: 500, body: {} } : { body: places }
     return answer?.(path) ?? write(method, path, query, body as never)

@@ -49,6 +49,13 @@ export function formatDay(iso: string, now: number, locale: Locale): string {
   return format(day, locale === 'ar' ? 'EEEE d MMMM' : 'EEE d MMM', { locale: LOCALES[locale] })
 }
 
+/** A month by any of its days, such as "2026-11-01", with its year if that is another one. */
+export function formatMonth(day: string, now: number, locale: Locale): string {
+  const month = startOf(day)
+  const isThisYear = month.getFullYear() === new TZDate(now, CAIRO).getFullYear()
+  return format(month, isThisYear ? 'LLLL' : 'LLLL yyyy', { locale: LOCALES[locale] })
+}
+
 export type Ago = { unit: 'now' | 'minutes' | 'hours' | 'days'; count: number }
 
 /** How long ago something was, for the texts under "ago", or null after 6 days: then show the date. */

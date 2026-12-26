@@ -11,6 +11,7 @@ import { AfterCard } from './after-card'
 import { GeneralCard } from './general-card'
 import { LimitsCard } from './limits-card'
 import { MoneyCard } from './money-card'
+import { TopupCard } from './topup-card'
 
 /** What is the same in every center. The limits of one center are among the places. */
 export function SettingsPage() {
@@ -30,6 +31,7 @@ export function SettingsPage() {
           </div>
           <div className="flex flex-col gap-3 lg:gap-5">
             <MoneyCard settings={platform.data} />
+            <TopupCard settings={platform.data} />
             <AfterCard settings={platform.data} />
           </div>
         </div>

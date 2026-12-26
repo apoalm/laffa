@@ -195,7 +195,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await openPage('/driver/orders')
     await accept(1)
     await change(() => void (driver.db.hasBalance = false))
-    await heading('Your balance is less than the order fee')
+    await heading('Your balance is too low')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByText(/Somebody took/)).toBeNull()
   })
@@ -206,7 +206,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await screen.findByRole('switch')
     await press(SOUND)
     await waitFor(() => expect(screen.queryByRole('button', { name: SOUND })).toBeNull())
-    expect(screen.getByText('Your balance is less than the order fee')).toBeTruthy()
+    expect(screen.getByText('Your balance is too low')).toBeTruthy()
     expect(screen.queryByText(/You’ll hear a sound/)).toBeNull()
     expect(screen.queryByText('Available and receiving orders')).toBeNull()
   })
@@ -258,8 +258,8 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
       driver.db.orders.pop()
       driver.db.hasBalance = false
     })
-    await heading('Your balance is less than the order fee')
-    expect(screen.getByText('The fee is EGP 3 for each order. Call customer service to add money.')).toBeTruthy()
+    await heading('Your balance is too low')
+    expect(screen.getByText('The fee is EGP 3 for each order, and your balance has to cover all the ones you have. Add money to see orders.')).toBeTruthy()
     // Another phone of the driver stops.
     await change(() => void (driver.db.isAvailable = false))
     await screen.findByText('You’re not available')
