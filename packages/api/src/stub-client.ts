@@ -20,7 +20,8 @@ export function createStubClient(reply: Reply | ((call: Call) => Reply | Promise
         const call = {
           method: init?.method ?? 'GET',
           path: url.pathname.replace('/rest/v1/', ''),
-          query: Object.fromEntries(url.searchParams),
+          // Two filters on one column are both there, such as "gte.1&lt.9".
+          query: Object.fromEntries([...new Set(url.searchParams.keys())].map((key) => [key, url.searchParams.getAll(key).join('&')])),
           body:
             typeof init?.body === 'string'
               ? JSON.parse(init.body)
