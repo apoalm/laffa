@@ -205,6 +205,11 @@ export async function moveTestOrder(number: number, status: string, driver?: str
   await callAsAdmin('POST', '/rest/v1/rpc/move_test_order', { p_number: number, p_status: status, p_driver_phone: driver })
 }
 
+/** Moves what a store delivered this month to the last one, and issues the statements that are missing. */
+export async function closeTestMonth(merchant: string) {
+  await callAsAdmin('POST', '/rest/v1/rpc/close_test_month', { p_merchant_phone: merchant })
+}
+
 /** Runs the real script. Rejects if it fails. */
 export async function grantAdmin(phone: string) {
   const script = fileURLToPath(new URL('../scripts/grant-admin.mjs', import.meta.url))

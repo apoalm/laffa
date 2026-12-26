@@ -3103,6 +3103,10 @@ export type Database = {
         Returns: undefined
       }
       claim_order: { Args: { p_order_id: string }; Returns: undefined }
+      close_test_month: {
+        Args: { p_merchant_phone: string }
+        Returns: number
+      }
       commission_month: {
         Args: { p_month: string }
         Returns: {

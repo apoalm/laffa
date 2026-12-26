@@ -16,6 +16,7 @@ import { useNow } from '../../../lib/use-now'
 import { DashboardPage } from '../../dashboard/page'
 import { SignOutButton } from '../../dashboard/sign-out-button'
 import { WalletParts } from '../../wallet/wallet-parts'
+import { StatementList } from '../statements/statement-list'
 import { useMyStore } from '../shell/my-store'
 import { SetupCard, useSetup } from '../shell/setup-card'
 import { Account } from './account'
@@ -115,7 +116,9 @@ export function StorePage({ part }: { part: Part | 'home' }) {
               hintFor={(cents) => (cents < 0 ? t('wallet.storeOwes') : undefined)}
               addTo="/merchant/store/wallet/add"
               supportPhone={supportPhone}
-            />
+            >
+              <StatementList />
+            </WalletParts>
           )}
           {part === 'account' && profile && <Account profile={profile} />}
           {isHome && !isWide && (

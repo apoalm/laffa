@@ -40,6 +40,7 @@ import { Route as AppMerchantOffersRouteImport } from './routes/_app/merchant/of
 import { Route as AppMerchantOrdersRouteImport } from './routes/_app/merchant/orders'
 import { Route as AppAdminBannersBannerIdRouteImport } from './routes/_app/admin/banners.$bannerId'
 import { Route as AppAdminMoneyIndexRouteImport } from './routes/_app/admin/money.index'
+import { Route as AppAdminMoneyStatementsRouteImport } from './routes/_app/admin/money.statements'
 import { Route as AppAdminMoneyTopupsRouteImport } from './routes/_app/admin/money.topups'
 import { Route as AppAdminMoneyWalletsRouteImport } from './routes/_app/admin/money.wallets'
 import { Route as AppAdminOffersOfferIdRouteImport } from './routes/_app/admin/offers.$offerId'
@@ -60,6 +61,7 @@ import { Route as AppMerchantStoreDetailsRouteImport } from './routes/_app/merch
 import { Route as AppMerchantStoreHoursRouteImport } from './routes/_app/merchant/store.hours'
 import { Route as AppAdminMoneyTopupsTopupIdRouteImport } from './routes/_app/admin/money.topups.$topupId'
 import { Route as AppAdminMoneyWalletsProfileIdRouteImport } from './routes/_app/admin/money.wallets.$profileId'
+import { Route as AppMerchantStoreStatementsMonthRouteImport } from './routes/_app/merchant/store.statements.$month'
 import { Route as AppMerchantStoreWalletIndexRouteImport } from './routes/_app/merchant/store.wallet.index'
 import { Route as AppMerchantStoreWalletAddRouteImport } from './routes/_app/merchant/store.wallet.add'
 
@@ -217,6 +219,11 @@ const AppAdminMoneyIndexRoute = AppAdminMoneyIndexRouteImport.update({
   path: '/money/',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminMoneyStatementsRoute = AppAdminMoneyStatementsRouteImport.update({
+  id: '/money/statements',
+  path: '/money/statements',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminMoneyTopupsRoute = AppAdminMoneyTopupsRouteImport.update({
   id: '/money/topups',
   path: '/money/topups',
@@ -324,6 +331,12 @@ const AppAdminMoneyWalletsProfileIdRoute =
     path: '/$profileId',
     getParentRoute: () => AppAdminMoneyWalletsRoute,
   } as any)
+const AppMerchantStoreStatementsMonthRoute =
+  AppMerchantStoreStatementsMonthRouteImport.update({
+    id: '/store/statements/$month',
+    path: '/store/statements/$month',
+    getParentRoute: () => AppMerchantRouteRoute,
+  } as any)
 const AppMerchantStoreWalletIndexRoute =
   AppMerchantStoreWalletIndexRouteImport.update({
     id: '/store/wallet/',
@@ -367,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/driver/': typeof AppDriverIndexRoute
   '/merchant/': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/admin/money/statements': typeof AppAdminMoneyStatementsRoute
   '/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
   '/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
   '/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
@@ -388,6 +402,7 @@ export interface FileRoutesByFullPath {
   '/merchant/store/': typeof AppMerchantStoreIndexRoute
   '/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
   '/admin/money/wallets/$profileId': typeof AppAdminMoneyWalletsProfileIdRoute
+  '/merchant/store/statements/$month': typeof AppMerchantStoreStatementsMonthRoute
   '/merchant/store/wallet/add': typeof AppMerchantStoreWalletAddRoute
   '/merchant/store/wallet/': typeof AppMerchantStoreWalletIndexRoute
 }
@@ -418,6 +433,7 @@ export interface FileRoutesByTo {
   '/driver': typeof AppDriverIndexRoute
   '/merchant': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/admin/money/statements': typeof AppAdminMoneyStatementsRoute
   '/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
   '/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
   '/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
@@ -439,6 +455,7 @@ export interface FileRoutesByTo {
   '/merchant/store': typeof AppMerchantStoreIndexRoute
   '/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
   '/admin/money/wallets/$profileId': typeof AppAdminMoneyWalletsProfileIdRoute
+  '/merchant/store/statements/$month': typeof AppMerchantStoreStatementsMonthRoute
   '/merchant/store/wallet/add': typeof AppMerchantStoreWalletAddRoute
   '/merchant/store/wallet': typeof AppMerchantStoreWalletIndexRoute
 }
@@ -474,6 +491,7 @@ export interface FileRoutesById {
   '/_app/driver/': typeof AppDriverIndexRoute
   '/_app/merchant/': typeof AppMerchantIndexRoute
   '/_app/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/_app/admin/money/statements': typeof AppAdminMoneyStatementsRoute
   '/_app/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
   '/_app/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
   '/_app/admin/offers/$offerId': typeof AppAdminOffersOfferIdRoute
@@ -495,6 +513,7 @@ export interface FileRoutesById {
   '/_app/merchant/store/': typeof AppMerchantStoreIndexRoute
   '/_app/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
   '/_app/admin/money/wallets/$profileId': typeof AppAdminMoneyWalletsProfileIdRoute
+  '/_app/merchant/store/statements/$month': typeof AppMerchantStoreStatementsMonthRoute
   '/_app/merchant/store/wallet/add': typeof AppMerchantStoreWalletAddRoute
   '/_app/merchant/store/wallet/': typeof AppMerchantStoreWalletIndexRoute
 }
@@ -530,6 +549,7 @@ export interface FileRouteTypes {
     | '/driver/'
     | '/merchant/'
     | '/admin/banners/$bannerId'
+    | '/admin/money/statements'
     | '/admin/money/topups'
     | '/admin/money/wallets'
     | '/admin/offers/$offerId'
@@ -551,6 +571,7 @@ export interface FileRouteTypes {
     | '/merchant/store/'
     | '/admin/money/topups/$topupId'
     | '/admin/money/wallets/$profileId'
+    | '/merchant/store/statements/$month'
     | '/merchant/store/wallet/add'
     | '/merchant/store/wallet/'
   fileRoutesByTo: FileRoutesByTo
@@ -581,6 +602,7 @@ export interface FileRouteTypes {
     | '/driver'
     | '/merchant'
     | '/admin/banners/$bannerId'
+    | '/admin/money/statements'
     | '/admin/money/topups'
     | '/admin/money/wallets'
     | '/admin/offers/$offerId'
@@ -602,6 +624,7 @@ export interface FileRouteTypes {
     | '/merchant/store'
     | '/admin/money/topups/$topupId'
     | '/admin/money/wallets/$profileId'
+    | '/merchant/store/statements/$month'
     | '/merchant/store/wallet/add'
     | '/merchant/store/wallet'
   id:
@@ -636,6 +659,7 @@ export interface FileRouteTypes {
     | '/_app/driver/'
     | '/_app/merchant/'
     | '/_app/admin/banners/$bannerId'
+    | '/_app/admin/money/statements'
     | '/_app/admin/money/topups'
     | '/_app/admin/money/wallets'
     | '/_app/admin/offers/$offerId'
@@ -657,6 +681,7 @@ export interface FileRouteTypes {
     | '/_app/merchant/store/'
     | '/_app/admin/money/topups/$topupId'
     | '/_app/admin/money/wallets/$profileId'
+    | '/_app/merchant/store/statements/$month'
     | '/_app/merchant/store/wallet/add'
     | '/_app/merchant/store/wallet/'
   fileRoutesById: FileRoutesById
@@ -890,6 +915,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminMoneyIndexRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/money/statements': {
+      id: '/_app/admin/money/statements'
+      path: '/money/statements'
+      fullPath: '/admin/money/statements'
+      preLoaderRoute: typeof AppAdminMoneyStatementsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/money/topups': {
       id: '/_app/admin/money/topups'
       path: '/money/topups'
@@ -1030,6 +1062,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminMoneyWalletsProfileIdRouteImport
       parentRoute: typeof AppAdminMoneyWalletsRoute
     }
+    '/_app/merchant/store/statements/$month': {
+      id: '/_app/merchant/store/statements/$month'
+      path: '/store/statements/$month'
+      fullPath: '/merchant/store/statements/$month'
+      preLoaderRoute: typeof AppMerchantStoreStatementsMonthRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
     '/_app/merchant/store/wallet/': {
       id: '/_app/merchant/store/wallet/'
       path: '/store/wallet'
@@ -1162,6 +1201,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminSettingsRoute: typeof AppAdminSettingsRoute
   AppAdminTradesRoute: typeof AppAdminTradesRouteWithChildren
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminMoneyStatementsRoute: typeof AppAdminMoneyStatementsRoute
   AppAdminMoneyTopupsRoute: typeof AppAdminMoneyTopupsRouteWithChildren
   AppAdminMoneyWalletsRoute: typeof AppAdminMoneyWalletsRouteWithChildren
   AppAdminMoneyIndexRoute: typeof AppAdminMoneyIndexRoute
@@ -1178,6 +1218,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminSettingsRoute: AppAdminSettingsRoute,
   AppAdminTradesRoute: AppAdminTradesRouteWithChildren,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminMoneyStatementsRoute: AppAdminMoneyStatementsRoute,
   AppAdminMoneyTopupsRoute: AppAdminMoneyTopupsRouteWithChildren,
   AppAdminMoneyWalletsRoute: AppAdminMoneyWalletsRouteWithChildren,
   AppAdminMoneyIndexRoute: AppAdminMoneyIndexRoute,
@@ -1262,6 +1303,7 @@ interface AppMerchantRouteRouteChildren {
   AppMerchantStoreDetailsRoute: typeof AppMerchantStoreDetailsRoute
   AppMerchantStoreHoursRoute: typeof AppMerchantStoreHoursRoute
   AppMerchantStoreIndexRoute: typeof AppMerchantStoreIndexRoute
+  AppMerchantStoreStatementsMonthRoute: typeof AppMerchantStoreStatementsMonthRoute
   AppMerchantStoreWalletAddRoute: typeof AppMerchantStoreWalletAddRoute
   AppMerchantStoreWalletIndexRoute: typeof AppMerchantStoreWalletIndexRoute
 }
@@ -1276,6 +1318,7 @@ const AppMerchantRouteRouteChildren: AppMerchantRouteRouteChildren = {
   AppMerchantStoreDetailsRoute: AppMerchantStoreDetailsRoute,
   AppMerchantStoreHoursRoute: AppMerchantStoreHoursRoute,
   AppMerchantStoreIndexRoute: AppMerchantStoreIndexRoute,
+  AppMerchantStoreStatementsMonthRoute: AppMerchantStoreStatementsMonthRoute,
   AppMerchantStoreWalletAddRoute: AppMerchantStoreWalletAddRoute,
   AppMerchantStoreWalletIndexRoute: AppMerchantStoreWalletIndexRoute,
 }

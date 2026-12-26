@@ -28,6 +28,8 @@ export function createTill() {
     topups: [] as Row[],
     balances: { driver: 0, merchant: 0, customer: 0 } as Record<Who, number>,
     entries: [] as Row[],
+    /** What stores sold, by the first day of the month. */
+    months: {} as Record<string, Row[]>,
     /** What the database answers to a write in the place of doing it. */
     answer: null as ((path: string) => Reply | undefined) | null,
     /** Reads that fail, by path and the column they look at. */
@@ -65,6 +67,7 @@ export function createTill() {
       return { body: cents ? { balance_cents: cents } : null }
     }
     if (path === 'wallet_entries') return { body: db.entries }
+    if (path === 'rpc/commission_month') return { body: db.months[query.p_month ?? ''] ?? [] }
     if (path === 'rpc/list_wallets') return { body: listWallets(query) }
     if (path === '/functions/v1/signed-media-url') return { body: { url: 'https://private.test/receipt.webp' }, headers: { 'content-type': 'application/json' } }
     if (path === 'partner_applications') return { headers: { 'content-range': '*/0' } }

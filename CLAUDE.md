@@ -149,6 +149,7 @@ pnpm db:types                                 # يحدّث packages/shared/src/d
 pnpm admin:grant +201XXXXXXXXX                # يخلي حساب متسجل أدمن. المفتاح في .env.admin
 pnpm supabase db push --remote --include-seed # ومعاه البيانات التجريبية. laffa-dev بس. كل ملف seed بيتنفذ مرة واحدة
 pnpm order:test new <تاجر> <عميل>             # أوردر وهمي على laffa-dev. و move بيمشّيه من غير شاشة المندوب، للتجربة
+pnpm order:test month <تاجر>                  # بيرجّع أوردرات المحل شهر لورا ويطلّع كشف العمولة، للتجربة على laffa-dev
 pnpm supabase functions deploy <name> --use-api    # من غير Docker
 pnpm lint && pnpm typecheck && pnpm test
 ```

@@ -14,6 +14,7 @@ import { RoleBadge } from '../partners/role'
 const TABS = [
   { tab: 'topups', to: '/admin/money/topups' },
   { tab: 'wallets', to: '/admin/money/wallets' },
+  { tab: 'statements', to: '/admin/money/statements' },
 ] as const
 export type MoneyTab = (typeof TABS)[number]['tab']
 
@@ -50,10 +51,10 @@ export function OwnerBadge({ role }: { role: AppRole }) {
   return <RoleBadge role={role satisfies PartnerRole} />
 }
 
-type MoneyRowProps = Pick<LinkProps, 'to' | 'params' | 'search'> & { name: string; amount: ReactNode; lines: readonly string[] }
+type MoneyRowProps = Pick<LinkProps, 'to' | 'params' | 'search'> & { name: string; amount: ReactNode; lines: readonly string[]; note?: ReactNode }
 
 /** Somebody and an amount, in a list. */
-export function MoneyRow({ name, amount, lines, ...link }: MoneyRowProps) {
+export function MoneyRow({ name, amount, lines, note, ...link }: MoneyRowProps) {
   return (
     <li className="rounded-xl border-2 border-transparent bg-card shadow-sm has-[[aria-current=page]]:border-navy-800">
       <Link
@@ -73,6 +74,7 @@ export function MoneyRow({ name, amount, lines, ...link }: MoneyRowProps) {
             {line}{' '}
           </span>
         ))}
+        {note && <span className="block text-hint text-muted-foreground">{note}</span>}
       </Link>
     </li>
   )
