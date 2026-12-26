@@ -39,3 +39,10 @@ driver-available.png                ← المندوب · الأوردرات ا�
 driver-delivery.png                 ← المندوب · التوصيل والرجوع والحساب
 driver-en.png                       ← المندوب · بالإنجليزي
 admin-orders.png                    ← الأدمن · الأوردرات والإسناد والإلغاء
+driver-wallet.png                   ← المندوب · المحفظة والشحن (اتوافق عليه 26 ديسمبر 2026)
+merchant-wallet.png                 ← التاجر · المحفظة وكشف الحساب
+customer-wallet.png                 ← العميل · المحفظة والمكافآت وبانر الكوبون
+admin-money.png                     ← الأدمن · الشحن والمحافظ وكشوف الحساب
+admin-coupons-rewards.png           ← الأدمن · الكوبونات والمكافآت
+admin-complaints.png                ← الأدمن · الشكاوى والعميل
+wallet-en.png                       ← المحافظ بالإنجليزي
