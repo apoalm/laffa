@@ -29,6 +29,9 @@ export const order = (n: number, status: string, more: Row = {}): Row => ({
 })
 export const byLaffa = { history: [{ id: 3, to_status: 'driver_assigned', actor_id: 'admin' }] }
 
+/** A read that goes wrong at once. supabase-js tries again for seconds after a 500. */
+export const BROKEN: Reply = { status: 400, body: { code: 'XX000', message: 'broken' } }
+
 const isInHand = (row: Row) => row.status === 'driver_assigned' || row.status === 'picked_up'
 const isOpen = (row: Row) => isInHand(row) || (row.status === 'failed' && row.is_returnable === true && !row.returned_at)
 
@@ -45,6 +48,8 @@ export function createDriver() {
     answer: null as ((path: string) => Reply | undefined) | null,
     /** Every read fails. */
     isDown: false,
+    /** What one read answers in the place of the rows. */
+    answerRead: null as ((path: string, query: Record<string, string>) => Reply | undefined) | null,
   }
   const state = () => {
     if (!db.isAvailable) return 'off'
@@ -90,7 +95,7 @@ export function createDriver() {
   }
 
   const stub = createStubClient(({ method, path, query, body }) => {
-    if (method === 'GET' || path === 'rpc/my_driving') return db.isDown ? { status: 500, body: {} } : read(path, query)
+    if (method === 'GET' || path === 'rpc/my_driving') return db.isDown ? { status: 500, body: {} } : (db.answerRead?.(path, query) ?? read(path, query))
     return db.answer?.(path) ?? write(path, body as Row)
   })
   /** Calls the listeners of realtime, as when an order comes or changes. */

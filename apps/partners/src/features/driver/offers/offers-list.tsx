@@ -1,4 +1,4 @@
-import { claimOrder, driverOrdersQuery, DRIVING_KEY } from '@laffa/api'
+import { claimOrder, driverOrderQuery, driverOrdersQuery, DRIVING_KEY } from '@laffa/api'
 import { AppError, formatPrice, nameIn } from '@laffa/shared'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
 import { EmptyState } from '@laffa/ui/components/empty-state'
@@ -9,11 +9,12 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Bike, type LucideIcon, PackageCheck, Wallet } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useNow } from '../../../lib/use-now'
 import { useChange } from '../../dashboard/use-change'
+import { readNow } from '../shift/read-now'
 import { useShift } from '../shift/shift'
 import { OfferCard } from './offer-card'
 
@@ -31,25 +32,24 @@ export function OffersList() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const now = useNow()
-  const { userId, driving, offers, orders } = useShift()
+  const { userId, driving, offers } = useShift()
   const [askingId, setAskingId] = useState<string | null>(null)
   const claim = useChange(DRIVING_KEY, (id: string) => claimOrder(client, id), { quiet: true })
   const asking = offers?.find(({ orderId }) => orderId === askingId)
 
-  function finish(id: string): boolean {
-    const mine = queryClient.getQueryData(driverOrdersQuery(client, userId).queryKey)?.find((order) => order.id === id)
-    if (!mine) return false
+  /** The order is with the driver, whatever the lists say so far. */
+  function finish(id: string) {
     setAskingId(null)
-    toast.success(t('driver.offers.accepted', { number: `#${mine.number}` }))
+    const mine = queryClient.getQueryData(driverOrdersQuery(client, userId).queryKey)?.find((order) => order.id === id)
+    if (mine) toast.success(t('driver.offers.accepted', { number: `#${mine.number}` }))
     void navigate({ to: '/driver/orders/$orderId', params: { orderId: id }, search: { tab: 'mine' } })
-    return true
   }
   const take = (id: string) =>
     claim.mutate(id, {
-      onSuccess: () => void finish(id),
+      onSuccess: () => finish(id),
       onError(error) {
-        // Only the answer may have got lost. The list was read again, and knows.
-        if (finish(id)) return
+        // Only the answer may have got lost. The list was read again, and may know.
+        if (queryClient.getQueryData(driverOrdersQuery(client, userId).queryKey)?.some((order) => order.id === id)) return finish(id)
         const code = error instanceof AppError ? error.code : 'unknown'
         toast.error(t(`errors.${code}`))
         // Everything else is an answer, so there is nothing left to ask.
@@ -57,13 +57,21 @@ export function OffersList() {
       },
     })
 
-  // Somebody else takes it while the driver still thinks.
-  const isGone = askingId !== null && !claim.isPending && offers !== undefined && !asking && !orders.some(({ id }) => id === askingId)
-  useEffect(() => {
-    if (!isGone) return
+  // The offer left while the driver still thinks, or while the answer to their press was on its way.
+  const isGone = askingId !== null && !claim.isPending && offers !== undefined && !asking
+  const isReady = driving.state === 'ready'
+  const settle = useEffectEvent(async (id: string) => {
     setAskingId(null)
-    toast.error(t('errors.order_taken'))
-  }, [isGone, t])
+    // The page shows why nothing can be taken any more.
+    if (!isReady) return
+    // The offers and the orders are read apart, so the lists may not agree yet. The order itself knows.
+    const order = await readNow(queryClient, driverOrderQuery(client, id, userId)).catch(() => undefined)
+    if (order) finish(id)
+    else if (order === null) toast.error(t('errors.order_taken'))
+  })
+  useEffect(() => {
+    if (isGone && askingId) void settle(askingId)
+  }, [isGone, askingId])
 
   if (driving.state === 'off') return null
   if (driving.state === 'full') return <Nothing icon={PackageCheck} title={t('driver.offers.full')} description={t('driver.offers.fullHint')} />

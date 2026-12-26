@@ -48,7 +48,13 @@ export function ShiftCard() {
       />
     )
   }
-  const hint = isOffline ? 'driver.shift.offlineHint' : isHearing ? 'driver.shift.onHint' : 'driver.shift.silent'
+  const hint = isOffline
+    ? 'driver.shift.offlineHint'
+    : driving.state === 'low_balance'
+      ? 'driver.offers.lowBalance'
+      : isHearing
+        ? 'driver.shift.onHint'
+        : 'driver.shift.silent'
   return (
     <div className="flex shrink-0 flex-col gap-3 lg:max-w-xl">
       {isOffline && <OfflineNotice />}
@@ -70,9 +76,9 @@ export function ShiftCard() {
 /** Says at the side of a wide screen that new orders will be heard. */
 export function ShiftPill() {
   const { t } = useTranslation()
-  const { isHearing, isOffline } = useShift()
-  // Without a connection it could not keep the promise.
-  if (!isHearing || isOffline) return null
+  const { driving, isHearing, isOffline } = useShift()
+  // Without a connection, or without the fee, it could not keep the promise.
+  if (!isHearing || isOffline || driving.state === 'low_balance') return null
   return (
     <p className="flex min-h-11 items-center gap-2 rounded-xl bg-teal-50 px-3 text-small font-semibold text-success">
       <Dot />

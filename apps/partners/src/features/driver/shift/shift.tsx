@@ -1,5 +1,5 @@
 import {
-  type DriverOffer, driverOffersQuery, driverOrderQuery, type DriverOrderSummary, DRIVING_KEY, setAvailable, watchDriving,
+  type DriverOffer, driverOffersQuery, driverOrderQuery, type DriverOrderSummary, DRIVING_KEY, drivingQuery, setAvailable, watchDriving,
 } from '@laffa/api'
 import type { Driving } from '@laffa/shared'
 import { toast } from '@laffa/ui/components/toaster'
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useChange } from '../../dashboard/use-change'
 import { useSound } from '../../dashboard/use-sound'
+import { isRefused, readNow } from './read-now'
 
 type Shift = {
   userId: string
@@ -48,13 +49,15 @@ type ShiftProviderProps = {
   supportPhone: string | null
   driving: Driving
   orders: DriverOrderSummary[]
+  /** When the orders were read. */
+  readAt: number
   /** Reading one of the two failed the last time. */
   isOffline: boolean
   children: ReactNode
 }
 
 /** Listens for orders on every page of the dashboard, and says once when one comes, or leaves. */
-export function ShiftProvider({ userId, supportPhone, driving, orders, isOffline, children }: ShiftProviderProps) {
+export function ShiftProvider({ userId, supportPhone, driving, orders, readAt, isOffline, children }: ShiftProviderProps) {
   const { t } = useTranslation()
   const client = useSupabase()
   const queryClient = useQueryClient()
@@ -78,14 +81,23 @@ export function ShiftProvider({ userId, supportPhone, driving, orders, isOffline
     if (before && !isStarting.current && offers.some(({ orderId }) => !before.has(orderId))) chime()
   }, [offers, chime])
 
-  /** An order is not with the driver any more, and it was not them who ended it. */
+  /** Those that left the hands of the driver, until it is known why. */
+  const unexplained = useRef(new Map<string, DriverOrderSummary>())
   const explain = useCallback(
-    async ({ id, number }: DriverOrderSummary) => {
-      const order = await queryClient.fetchQuery({ ...driverOrderQuery(client, id, userId), staleTime: 0, retry: false }).catch(() => null)
-      // Brought or given up, here or on another phone.
-      if (order && order.status !== 'cancelled') return
-      chime()
-      toast.error(t(order ? 'driver.orders.cancelledToast' : 'driver.orders.goneToast', { number: `#${number}` }))
+    async (order: DriverOrderSummary) => {
+      unexplained.current.delete(order.id)
+      try {
+        const now = await readNow(queryClient, driverOrderQuery(client, order.id, userId))
+        // Brought or given up, here or on another phone.
+        if (now && now.status !== 'cancelled') return
+        // An account that was suspended reads no orders at all, and gets a page of its own.
+        if (!now) await queryClient.fetchQuery({ ...drivingQuery(client), staleTime: 0 })
+        chime()
+        toast.error(t(now ? 'driver.orders.cancelledToast' : 'driver.orders.goneToast', { number: `#${order.number}` }))
+      } catch (error) {
+        // Not being able to ask is no answer: it asks again when the orders are read the next time.
+        if (!isRefused(error)) unexplained.current.set(order.id, order)
+      }
     },
     [client, queryClient, userId, chime, t],
   )
@@ -93,12 +105,14 @@ export function ShiftProvider({ userId, supportPhone, driving, orders, isOffline
   useEffect(() => {
     const before = knownOrders.current
     knownOrders.current = orders
-    if (before === orders) return
     const isIn = (list: DriverOrderSummary[], { id }: DriverOrderSummary) => list.some((one) => one.id === id)
     // A failed one leaves when its store has the items back, which is how it should end.
-    for (const order of before) if (order.status !== 'failed' && !isIn(orders, order)) void explain(order)
+    for (const order of before) if (order.status !== 'failed' && !isIn(orders, order)) unexplained.current.set(order.id, order)
+    for (const order of orders) unexplained.current.delete(order.id)
+    for (const order of [...unexplained.current.values()]) void explain(order)
     if (orders.some((order) => isWaiting(order) && !isIn(before, order))) chime()
-  }, [orders, explain, chime])
+    // The list may be the same as before when it is read again, and then it is time to ask again.
+  }, [orders, readAt, explain, chime])
 
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set())
   const see = useCallback((orderId: string) => setSeen((before) => (before.has(orderId) ? before : new Set(before).add(orderId))), [])

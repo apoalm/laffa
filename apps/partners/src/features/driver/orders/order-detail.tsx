@@ -233,7 +233,7 @@ function OrderPanel({ order, onClose }: { order: DriverOrder; onClose(): void })
       {isToStore && !isWide && cannot}
       {isToCustomer && <SupportButton phone={supportPhone} variant="ghost" />}
       <ConfirmSheet
-        open={asking === 'pickUp'}
+        open={asking === 'pickUp' && isToStore}
         onOpenChange={() => setAsking(null)}
         title={t('driver.orders.pickUpTitle')}
         hint={t('driver.orders.pickUpBody', { amount: price(order.payCents) })}
@@ -243,7 +243,7 @@ function OrderPanel({ order, onClose }: { order: DriverOrder; onClose(): void })
         onConfirm={() => send({ kind: 'pickUp' })}
       />
       <ConfirmSheet
-        open={asking === 'deliver'}
+        open={asking === 'deliver' && isToCustomer}
         onOpenChange={() => setAsking(null)}
         title={t('driver.orders.deliverTitle', { amount: price(order.collectCents) })}
         hint={t('driver.orders.deliverBody')}
@@ -252,10 +252,10 @@ function OrderPanel({ order, onClose }: { order: DriverOrder; onClose(): void })
         pending={step.isPending}
         onConfirm={() => send({ kind: 'deliver' })}
       />
-      {asking === 'fail' && (
+      {asking === 'fail' && isToCustomer && (
         <FailSheet order={order} pending={step.isPending} onAnswer={(failure) => send({ kind: 'fail', failure })} onClose={() => setAsking(null)} />
       )}
-      <Sheet open={asking === 'cannot'} onOpenChange={() => setAsking(null)} title={t('driver.orders.cannotTitle')} hint={t('driver.orders.cannotBody')}>
+      <Sheet open={asking === 'cannot' && isToStore} onOpenChange={() => setAsking(null)} title={t('driver.orders.cannotTitle')} hint={t('driver.orders.cannotBody')}>
         <div className="flex flex-col gap-2 pt-2">
           <SupportButton phone={supportPhone} />
           <Button type="button" variant="ghost" block onClick={() => setAsking(null)}>

@@ -60,7 +60,7 @@ test('a new driver applies and waits for approval, then reaches the driver area 
 
   await open(later, `${PARTNERS}/admin`)
   await expect(title(later, ar.partners.driver.nav.orders)).toBeVisible()
-  await expect(later).toHaveURL(`${PARTNERS}/driver`)
+  await expect(later).toHaveURL(`${PARTNERS}/driver/orders`)
 })
 
 /** Headless Chromium shows every tab at once, so the page is told that it was hidden and shown again. */

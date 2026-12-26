@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { chimes, lock, resetSound, show, sound, stubSound } from '../dashboard/sound-kit'
 import { bootstrapFor, heading, openPage, press, refuse, screenSize, stubBrowser } from '../dashboard/test-kit'
-import { createDriver, offer, order, uuid } from './test-kit'
+import { BROKEN, createDriver, offer, order, uuid } from './test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -153,6 +153,75 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     }
     await userEvent.click(within(sheet).getByRole('button', { name: 'Yes, I’ll take it' }))
     await waitFor(() => expect(page.path()).toBe(`/driver/orders/${uuid(1)}`), { timeout: 3000 })
+  })
+
+  it('opens the order that it took, also if the list cannot be read after it', async () => {
+    driver.db.offers.push(offer(1))
+    const page = await openPage('/driver/orders')
+    const sheet = await accept(1)
+    driver.db.answerRead = (path, query) => (path === 'orders' && !query.id ? BROKEN : undefined)
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Yes, I’ll take it' }))
+    await waitFor(() => expect(page.path()).toBe(`/driver/orders/${uuid(1)}`))
+    expect(screen.queryByText(/Somebody took/)).toBeNull()
+  })
+
+  it('never says that somebody took an order that is with the driver', async () => {
+    driver.db.offers.push(offer(1))
+    const page = await openPage('/driver/orders')
+    await accept(1)
+    // The answer got lost. The offers are read again first, and the orders in hand are still those from before.
+    driver.db.answerRead = (path, query) => (path === 'orders' && !query.id ? { body: [] } : undefined)
+    await change(() => {
+      driver.db.offers.shift()
+      driver.db.orders.push(order(1, 'driver_assigned'))
+    })
+    await waitFor(() => expect(page.path()).toBe(`/driver/orders/${uuid(1)}`))
+    expect(screen.queryByText(/Somebody took/)).toBeNull()
+  })
+
+  it('says nothing about an order while it cannot know', async () => {
+    driver.db.offers.push(offer(1))
+    await openPage('/driver/orders')
+    await accept(1)
+    driver.db.answerRead = (path, query) => (path === 'orders' && query.id ? BROKEN : undefined)
+    await change(() => driver.db.offers.shift())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await heading('No orders available')
+    expect(screen.queryByText(/Somebody took/)).toBeNull()
+  })
+
+  it('gives the true reason if the driver may take nothing any more while the question is open', async () => {
+    driver.db.offers.push(offer(1))
+    await openPage('/driver/orders')
+    await accept(1)
+    await change(() => void (driver.db.hasBalance = false))
+    await heading('Your balance is less than the order fee')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByText(/Somebody took/)).toBeNull()
+  })
+
+  it('does not promise orders to a driver whose balance is too low', async () => {
+    driver.db.hasBalance = false
+    await openPage('/driver/orders?tab=mine')
+    await screen.findByRole('switch')
+    await press(SOUND)
+    await waitFor(() => expect(screen.queryByRole('button', { name: SOUND })).toBeNull())
+    expect(screen.getByText('Your balance is less than the order fee')).toBeTruthy()
+    expect(screen.queryByText(/You’ll hear a sound/)).toBeNull()
+    expect(screen.queryByText('Available and receiving orders')).toBeNull()
+  })
+
+  it('leads a driver who is suspended to the page that says so, and makes up nothing about the orders', async () => {
+    driver.db.orders.push(order(8, 'picked_up'))
+    const page = await openPage('/driver/orders')
+    await screen.findByRole('radio', { name: 'Mine 1' })
+    const active = bootstrapFor('driver')
+    mocks.getBootstrap.mockResolvedValue({ ...active, profile: { ...active.profile!, status: 'suspended' } })
+    driver.db.answerRead = (path) => (path === 'rpc/my_driving' ? refuse('not_allowed') : { body: [] })
+    await change(() => {})
+    await heading('Your account is suspended')
+    expect(page.path()).toBe('/suspended')
+    expect(screen.queryByText(/any more/)).toBeNull()
   })
 
   it('says that somebody was faster', async () => {

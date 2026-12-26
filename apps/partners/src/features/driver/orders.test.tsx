@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { chimes, resetSound, stubSound } from '../dashboard/sound-kit'
 import { bootstrapFor, findRow, heading, openPage, press, refuse, row, screenSize, stubBrowser } from '../dashboard/test-kit'
-import { byLaffa, createDriver, order, uuid } from './test-kit'
+import { BROKEN, byLaffa, createDriver, order, uuid } from './test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -206,6 +206,48 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await change(() => void Object.assign(driver.db.orders[2]!, { status: 'delivered', contact: null }))
     await waitFor(() => expect(screen.queryByText('You have 1 order')).toBeNull())
     expect(screen.queryByText(/#1003/)).toBeNull()
+  })
+
+  it('does not call a delivered order lost because it cannot be read', async () => {
+    driver.db.orders.push(order(1, 'picked_up'))
+    await open(1)
+    await waitFor(() => expect(button('Delivered')).toBeTruthy())
+    await press('Turn on the sound')
+    await waitFor(() => expect(button('Turn on the sound')).toBeNull())
+    await press('Delivered')
+    const sheet = await dialog(/^Did you get/)
+    driver.db.answerRead = (path, query) => (path === 'orders' && query.id ? BROKEN : undefined)
+    await confirm(sheet, 'Yes, delivered')
+    await screen.findByText(/Order #1001 is delivered/)
+    await change(() => {})
+    expect(screen.queryByText(/any more/)).toBeNull()
+    expect(chimes()).toBe(0)
+  })
+
+  it('finds out later what became of an order that it could not read', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'))
+    await openPage('/driver/account')
+    await screen.findByText('El Qusiya')
+    driver.db.answerRead = (path, query) => (path === 'orders' && query.id ? BROKEN : undefined)
+    await change(() => void Object.assign(driver.db.orders[0]!, { status: 'cancelled', contact: null }))
+    await waitFor(() => expect(screen.queryByText('You have 1 order')).toBeNull())
+    expect(screen.queryByText(/#1001/)).toBeNull()
+    driver.db.answerRead = null
+    await change(() => {})
+    await screen.findByText('Laffa cancelled order #1001. Don’t go to the store.')
+    await change(() => {})
+    expect(screen.getAllByText(/Laffa cancelled order/)).toHaveLength(1)
+  })
+
+  it('takes the question about the store away when the order is cancelled', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await waitFor(() => expect(button('I have the order')).toBeTruthy())
+    await press('I have the order')
+    await dialog('Did you pay the store and get the order?')
+    await change(() => void Object.assign(driver.db.orders[0]!, { status: 'cancelled', contact: null }))
+    await screen.findByText('Laffa cancelled this order')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('shows a cancelled order as one to stay away from', async () => {
