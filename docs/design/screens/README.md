@@ -35,3 +35,7 @@ customer-reviews-complaints.png     ← العميل · التقييم والش�
 customer-account-checks.png         ← العميل · الحساب والعناوين، واللي بيوقف الطلب (اتوافق عليه 25 ديسمبر 2026)
 customer-laptop-shop.png            ← العميل · لابتوب · التصفح (اتوافق عليه 25 ديسمبر 2026)
 customer-laptop-order.png           ← العميل · لابتوب · الطلب والحساب (اتوافق عليه 25 ديسمبر 2026)
+driver-available.png                ← المندوب · الأوردرات المتاحة والقبول (اتوافق عليه 26 ديسمبر 2026)
+driver-delivery.png                 ← المندوب · التوصيل والرجوع والحساب
+driver-en.png                       ← المندوب · بالإنجليزي
+admin-orders.png                    ← الأدمن · الأوردرات والإسناد والإلغاء
