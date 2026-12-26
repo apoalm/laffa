@@ -109,7 +109,7 @@ function Returned({ order: { status, payment } }: { order: MyOrder }) {
   if (!hasWallet && !hasCoupon) return null
   return (
     <p className="flex items-center gap-2 rounded-xl bg-teal-50 p-4 text-small font-extrabold text-teal-700">
-      <Undo2 aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
+      <Undo2 aria-hidden className="size-4 shrink-0" />
       {t(`order.returned.${hasWallet && hasCoupon ? 'both' : hasWallet ? 'wallet' : 'coupon'}`)}
     </p>
   )

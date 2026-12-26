@@ -52,7 +52,7 @@ export function WalletPage({ userId }: { userId: string }) {
       header={<TitleBar hasBack title={t('account.wallet')} />}
       hasNav={false}
       hasCart={false}
-      className="grid grid-cols-1 content-start gap-3 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-6"
+      className="grid grid-cols-1 content-start gap-3 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start lg:gap-6"
     >
       <Balance userId={userId} />
       <WalletEntries profileId={userId} emptyHint={t('wallet.emptyHint')} />

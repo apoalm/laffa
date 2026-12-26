@@ -203,6 +203,7 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
 
     const sizes = [{ width: 360, height: 740 }, PHONE, LAPTOP]
     async function shoot(page: Page, name: string, url: string, prepare?: () => Promise<unknown>) {
+      const isShop = url.startsWith(WEB)
       for (const viewport of sizes) {
         await page.setViewportSize(viewport)
         await open(page, url)
@@ -210,9 +211,11 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
         await expect(page.getByRole('status', { name: words.shared.common.loading })).toHaveCount(0)
         await prepare?.()
         await page.evaluate(() => document.fonts.ready)
-        expect.soft(await layoutProblems(page), `${name} at ${viewport.width}`).toEqual([])
+        // Only a dashboard keeps its page still and scrolls inside.
+        const problems = (await layoutProblems(page)).filter((one) => !isShop || !one.startsWith('the whole page scrolls'))
+        expect.soft(problems, `${name} at ${viewport.width}`).toEqual([])
         if (viewport.width !== 360 || locale === 'en') {
-          await page.screenshot({ path: fileURLToPath(new URL(`./screens/coupon-${locale}-${viewport.width}-${name}.png`, import.meta.url)), fullPage: viewport !== LAPTOP })
+          await page.screenshot({ path: fileURLToPath(new URL(`./screens/coupon-${locale}-${viewport.width}-${name}.png`, import.meta.url)), fullPage: isShop || viewport !== LAPTOP })
         }
       }
     }
