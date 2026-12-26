@@ -175,7 +175,7 @@ for (const [locale, merchantPhone, customer, busy, free, boss] of [
       expect(said).toEqual([])
       return page
     }
-    const page = await visit(free, '', { off: 'orders', account: 'account' })
+    const page = await visit(free, '', { account: 'account', off: 'orders' })
     await press(page, words.partners.driver.shift.start)
     await expect(page.getByRole('switch')).toBeChecked()
     await page.close()
