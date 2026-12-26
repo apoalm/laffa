@@ -123,5 +123,6 @@ comment on function public.commission_month(date) is
 grant execute on function public.my_sales() to authenticated;
 grant execute on function public.commission_month(date) to authenticated;
 
--- every day, soon after midnight in cairo in winter and in summer. on the first of a month it has something to do.
-select cron.schedule('issue-statements', '30 0 * * *', 'select private.issue_statements()');
+-- five minutes after midnight in cairo: 21:05 in summer and 22:05 in winter. until then the last month is on no page.
+-- the third one is for a night on which it did not run. it has something to do only when a month has ended.
+select cron.schedule('issue-statements', '5 0,21,22 * * *', 'select private.issue_statements()');

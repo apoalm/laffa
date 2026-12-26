@@ -19,6 +19,7 @@ const DATABASE_ERRORS = {
   driver_not_found: 'No driver has this phone number.',
   store_has_no_items: 'The store has no available items.',
   order_not_found: 'No order has this number.',
+  month_is_closed: 'The last month of this store has a statement already. Its orders would never be charged.',
   invalid_status_transition: 'An order cannot go to this status from where it is.',
 }
 
