@@ -1,0 +1,274 @@
+// @vitest-environment jsdom
+import { toast } from '@laffa/ui/components/toaster'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { chimes, resetSound, stubSound } from '../dashboard/sound-kit'
+import { bootstrapFor, findRow, heading, openPage, press, refuse, row, screenSize, stubBrowser } from '../dashboard/test-kit'
+import { byLaffa, createDriver, order, uuid } from './test-kit'
+
+const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
+vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
+vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () => mocks.client.current }))
+
+let driver: ReturnType<typeof createDriver>
+const change = (work: () => void) =>
+  act(async () => {
+    work()
+    driver.change()
+  })
+
+beforeAll(() => {
+  stubBrowser()
+  stubSound()
+})
+beforeEach(() => {
+  screenSize.isWide = true
+  resetSound()
+  driver = createDriver()
+  mocks.client.current = driver.client
+  mocks.getBootstrap.mockResolvedValue(bootstrapFor('driver'))
+})
+afterEach(() => {
+  cleanup()
+  toast.dismiss()
+})
+
+/** Without what keeps a price on one line, and a name apart from the text around it. */
+const plain = (element: Element | null | undefined) => element?.textContent?.replaceAll('\u00A0', ' ').replace(/[\u2068\u2069]/g, '')
+const BRING_BACK = /^Take the items back and get EGP\s252 from the store$/
+const pay = () => plain(document.querySelector('[data-pay]'))
+const open = (n: number) => openPage(`/driver/orders/${uuid(n)}`)
+const button = (name: string) => screen.queryByRole('button', { name })
+const dialog = (name: string | RegExp) => screen.findByRole('dialog', { name })
+const confirm = async (sheet: HTMLElement, name: string) => userEvent.click(within(sheet).getByRole('button', { name }))
+
+describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, isWide) => {
+  beforeEach(() => {
+    screenSize.isWide = isWide
+  })
+
+  it('leads from the store to the customer', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'))
+    const page = await open(1)
+    await screen.findByText('Go to the store', { selector: 'section *' })
+    expect(pay()).toBe('Pay the storeCash at pickupEGP 252')
+    expect(screen.getByRole('link', { name: 'Call the store, Grills 1' }).getAttribute('href')).toBe('tel:0880000001')
+    expect(screen.getByText('شارع الجيش')).toBeTruthy()
+    expect(screen.getByText('12 min left')).toBeTruthy()
+    // The customer is there already, for a driver who wants to call first.
+    expect(screen.getByRole('link', { name: 'Call the customer, منى أحمد' }).getAttribute('href')).toBe('tel:+201000000001')
+    expect(button('Delivered')).toBeNull()
+
+    await press('I have the order')
+    const paid = await dialog('Did you pay the store and get the order?')
+    expect(plain(paid)).toContain('Confirm after you pay EGP 252 and get all the items.')
+    expect(driver.writes()).toEqual([])
+    await confirm(paid, 'Yes, I have it')
+    await screen.findByText('Deliver it', { selector: 'section *' })
+    expect(pay()).toBe('Collect from the customerCashEGP 267')
+    expect(button('I can’t finish this order')).toBeNull()
+
+    await press('Delivered')
+    const got = await dialog(/^Did you get EGP\s267 from the customer\?$/)
+    await confirm(got, 'Yes, delivered')
+    await screen.findByText(/Order #1001 is delivered\. You earned EGP\s15\./)
+    await waitFor(() => expect(page.path()).toBe('/driver/orders'))
+    expect(driver.writes().map(({ path }) => path)).toEqual(['rpc/mark_picked_up', 'rpc/mark_delivered'])
+    // The driver ended it, so nobody has to explain where it went.
+    expect(screen.queryByText(/isn’t with you any more/)).toBeNull()
+  })
+
+  it('shows what to get, what was asked for, and where to bring it', async () => {
+    driver.db.orders.push(order(1, 'picked_up'))
+    await open(1)
+    await screen.findByText('شارع المدارس')
+    for (const text of ['كفتة', 'رنّ عليا']) expect(screen.getByText(text)).toBeTruthy()
+    expect(plain(document.body)).toContain('Floor 3')
+    expect(plain(document.body)).toContain('Landmark: قدام الصيدلية')
+    const map = screen.getByRole('link', { name: 'Open the map' })
+    expect(map.getAttribute('href')).toBe('https://www.google.com/maps/search/?api=1&query=27.44,30.81')
+    expect(map).toMatchObject({ target: '_blank', rel: 'noreferrer' })
+  })
+
+  it('has no map if the customer did not share a place', async () => {
+    driver.db.orders.push(order(1, 'picked_up', { contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: null, floor: null, latitude: null, longitude: null } }))
+    await open(1)
+    await screen.findByText('شارع المدارس')
+    expect(screen.queryByRole('link', { name: 'Open the map' })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/Floor|Landmark/)
+  })
+
+  it('does not let a driver pay for an order that an admin took back', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await waitFor(() => expect(button('I have the order')).toBeTruthy())
+    await press('I have the order')
+    const sheet = await dialog('Did you pay the store and get the order?')
+    // Realtime does not tell about it: the driver may not read the order any more.
+    driver.db.orders[0]!.driver_id = null
+    await confirm(sheet, 'Yes, I have it')
+    await screen.findByText('This order isn’t with you.')
+    await screen.findByText('Order #1001 isn’t with you any more.')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it.each([
+    [false, 'This store doesn’t take items back. Laffa repays you EGP 252 into your wallet.'],
+    [true, 'You take the items back to the store, and it repays you EGP 252.'],
+  ])('asks why the customer did not take it, and says who repays: returnable %s', async (isReturnable, text) => {
+    driver.db.orders.push(order(1, 'picked_up', { is_returnable: isReturnable }))
+    const page = await open(1)
+    await waitFor(() => expect(button('Customer didn’t receive it')).toBeTruthy())
+    await press('Customer didn’t receive it')
+    const sheet = await dialog('Why didn’t the customer receive it?')
+    expect(plain(sheet)).toContain(text)
+    await confirm(sheet, 'Confirm not received')
+    await within(sheet).findByText('Choose the reason.')
+    expect(driver.writes()).toEqual([])
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'The customer wasn’t there' }))
+    await confirm(sheet, 'Confirm not received')
+    await waitFor(() => expect(driver.writes()).toEqual([{ path: 'rpc/mark_failed', body: { p_order_id: uuid(1), p_failure: 'absent' } }]))
+    if (isReturnable) await screen.findByText(BRING_BACK)
+    else await waitFor(() => expect(page.path()).toBe('/driver/orders'))
+  })
+
+  it('keeps an order until its store has the items back', async () => {
+    driver.db.orders.push(order(1, 'failed', { is_returnable: true, failure: 'refused' }))
+    await open(1)
+    await screen.findByText(BRING_BACK)
+    expect(screen.getByText('Before you leave, have the store press “Items are back”.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Call the store, Grills 1' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /^Call the customer/ })).toBeNull()
+    expect(document.body.textContent).not.toContain('منى')
+    expect(screen.getByText('The customer refused it')).toBeTruthy()
+    // Nothing for the driver to press: the store confirms.
+    expect(document.querySelector('[data-pay]')).toBeNull()
+    await change(() => void (driver.db.orders[0]!.returned_at = '2026-12-24T13:00:00Z'))
+    await waitFor(() => expect(screen.queryByText(BRING_BACK)).toBeNull())
+    expect(screen.getByText('You got back')).toBeTruthy()
+    expect(screen.queryByText(/any more/)).toBeNull()
+  })
+
+  it('tells a driver who cannot finish to call, before the store is paid', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await waitFor(() => expect(button('I can’t finish this order')).toBeTruthy())
+    await press('I can’t finish this order')
+    const sheet = await dialog('Can’t finish it?')
+    expect(within(sheet).getByRole('link', { name: 'Contact customer support' }).getAttribute('href')).toBe('tel:19000')
+  })
+
+  it('explains it also without a number to call', async () => {
+    mocks.getBootstrap.mockResolvedValue({ ...bootstrapFor('driver'), supportPhone: null })
+    driver.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await waitFor(() => expect(button('I can’t finish this order')).toBeTruthy())
+    await press('I can’t finish this order')
+    const sheet = await dialog('Can’t finish it?')
+    expect(within(sheet).queryByRole('link')).toBeNull()
+    expect(within(sheet).getByRole('button', { name: 'Back' })).toBeTruthy()
+  })
+
+  it('says on every page that an admin gave them an order, until they open it', async () => {
+    const page = await openPage('/driver/account')
+    await screen.findByText('El Qusiya')
+    await press('Turn on the sound')
+    await waitFor(() => expect(button('Turn on the sound')).toBeNull())
+    await change(() => driver.db.orders.push(order(4, 'driver_assigned', byLaffa)))
+    const bar = await screen.findByRole('region', { name: 'Laffa gave you order #1004' })
+    expect(bar.textContent).toContain('Grills 4')
+    expect(chimes()).toBe(1)
+    await userEvent.click(within(bar).getByRole('button', { name: 'Open' }))
+    await waitFor(() => expect(page.path()).toBe(`/driver/orders/${uuid(4)}`))
+    expect(screen.queryByRole('region', { name: /^Laffa gave you/ })).toBeNull()
+    cleanup()
+    // One that they took themselves is no news.
+    driver.db.orders = [order(5, 'driver_assigned')]
+    await openPage('/driver/account')
+    await screen.findByText('El Qusiya')
+    expect(screen.queryByRole('region', { name: /^Laffa gave you/ })).toBeNull()
+  })
+
+  it('says when an admin cancels or takes away an order, wherever the driver is', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'), order(2, 'driver_assigned'), order(3, 'picked_up'))
+    await openPage('/driver/account')
+    await screen.findByText('El Qusiya')
+    await press('Turn on the sound')
+    await waitFor(() => expect(button('Turn on the sound')).toBeNull())
+    await change(() => void Object.assign(driver.db.orders[0]!, { status: 'cancelled', contact: null }))
+    await screen.findByText('Laffa cancelled order #1001. Don’t go to the store.')
+    expect(chimes()).toBe(1)
+    await change(() => void (driver.db.orders[1]!.driver_id = 'user-2'))
+    await screen.findByText('Order #1002 isn’t with you any more.')
+    // Another phone of the driver, or an admin for them, brings the last one.
+    await change(() => void Object.assign(driver.db.orders[2]!, { status: 'delivered', contact: null }))
+    await waitFor(() => expect(screen.queryByText('You have 1 order')).toBeNull())
+    expect(screen.queryByText(/#1003/)).toBeNull()
+  })
+
+  it('shows a cancelled order as one to stay away from', async () => {
+    driver.db.orders.push(order(1, 'cancelled'))
+    await open(1)
+    await screen.findByText('Laffa cancelled this order')
+    expect(screen.getByText('Don’t go to the store, and don’t pay anything.')).toBeTruthy()
+    expect(document.querySelector('[data-pay]')).toBeNull()
+  })
+
+  it('lists what is in hand with the next amount', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'), order(2, 'picked_up'), order(3, 'failed', { is_returnable: true, failure: 'absent' }))
+    await openPage('/driver/orders')
+    await findRow('Order #1001')
+    expect(plain(row('Order #1001'))).toMatch(/Go to the store.*Grills 1.*to El Hamra.*Pay the store.*EGP 252/)
+    expect(plain(row('Order #1002'))).toMatch(/Deliver it.*Collect from the customer.*EGP 267/)
+    expect(plain(row('Order #1003'))).toMatch(/Take the items back.*The store repays you.*EGP 252/)
+  })
+
+  it('lists what is over with what became of the money', async () => {
+    driver.db.orders.push(
+      order(1, 'delivered'), order(2, 'failed', { failure: 'absent' }),
+      order(3, 'failed', { is_returnable: true, failure: 'absent', returned_at: '2026-12-24T13:00:00Z' }), order(4, 'cancelled'),
+    )
+    const page = await openPage('/driver/orders?tab=done')
+    await findRow('Order #1001')
+    expect(plain(row('Order #1001'))).toMatch(/Delivered.*You earned.*EGP 15/)
+    expect(plain(row('Order #1002'))).toMatch(/Not received.*Repaid by Laffa.*EGP 252/)
+    expect(plain(row('Order #1003'))).toMatch(/Returned.*You got back.*EGP 252/)
+    expect(plain(row('Order #1004'))).toMatch(/Cancelled/)
+    expect(plain(row('Order #1004'))).not.toMatch(/EGP/)
+    await userEvent.click(row('Order #1001'))
+    await screen.findByText('You collected')
+    expect(page.href()).toBe(`/driver/orders/${uuid(1)}?tab=done`)
+    expect(document.body.textContent).not.toMatch(/منى|\+2010/)
+  })
+
+  it('says that an order is not with them', async () => {
+    await open(77)
+    await screen.findByText('This order isn’t with you.')
+  })
+
+  it('keeps the question open when the answer got lost', async () => {
+    driver.db.orders.push(order(1, 'driver_assigned'))
+    await open(1)
+    await waitFor(() => expect(button('I have the order')).toBeTruthy())
+    await press('I have the order')
+    const sheet = await dialog('Did you pay the store and get the order?')
+    driver.db.answer = () => ({ status: 500, body: {} })
+    await confirm(sheet, 'Yes, I have it')
+    await screen.findByText('We couldn’t connect. Check your connection and try again.', undefined, { timeout: 9000 })
+    driver.db.answer = () => ((driver.db.answer = null), refuse('order_changed'))
+    await confirm(await dialog('Did you pay the store and get the order?'), 'Yes, I have it')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }, 15_000)
+})
+
+it('goes on with the next order after one is delivered on a laptop', async () => {
+  driver.db.orders.push(order(1, 'picked_up'), order(2, 'driver_assigned'))
+  const page = await open(1)
+  await waitFor(() => expect(button('Delivered')).toBeTruthy())
+  await press('Delivered')
+  await confirm(await dialog(/^Did you get EGP\s267 from the customer\?$/), 'Yes, delivered')
+  await waitFor(() => expect(page.path()).toBe(`/driver/orders/${uuid(2)}`))
+  await heading('Order #1002')
+})
