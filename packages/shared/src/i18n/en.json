@@ -164,7 +164,13 @@
     "complaint_closed": "The time to report this order is over. Contact support.",
     "complaint_exists": "We have your report and we’re looking into it.",
     "description_invalid": "Tell us what happened, in 3 to 1000 letters.",
-    "too_many_photos": "The limit is 3 photos."
+    "too_many_photos": "The limit is 3 photos.",
+    "order_taken": "Somebody took this order. Look at the next one.",
+    "driver_off": "You’re not available. Start receiving orders first.",
+    "driver_full": "You have as many orders as allowed. Deliver one first.",
+    "driver_low_balance": "Your balance is less than the order fee. Call customer service.",
+    "failure_required": "Choose the reason.",
+    "driver_not_available": "This driver can’t take the order. Choose another one."
   },
   "account": {
     "title": "Account",
