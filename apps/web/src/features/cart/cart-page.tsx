@@ -6,12 +6,13 @@ import { ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCustomer } from '../account/use-customer'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { useCart } from './cart-store'
 import { Checkout } from './checkout'
 import { OrderSent } from './order-sent'
 
-export function CartPage() {
+function CartOf() {
   const { t } = useTranslation()
   const { cart, isReady } = useCart()
   // The cart is empty by then.
@@ -36,4 +37,14 @@ export function CartPage() {
       )}
     </ShopShell>
   )
+}
+
+/** The cart belongs to the device, but what somebody types around it does not: the next one starts anew. */
+export function CartPage() {
+  const { customer, isUnknown } = useCustomer()
+  const userId = customer?.id ?? null
+  const [owner, setOwner] = useState(userId)
+  // Somebody whose account does not load for a moment is still the same person.
+  if (!isUnknown && owner !== userId) setOwner(userId)
+  return <CartOf key={owner} />
 }

@@ -95,6 +95,7 @@ function ZoneField({ form, zones }: { form: AddressForm; zones: readonly Zone[] 
   const { field, fieldState } = useController({ control: form.control, name: 'zoneId' })
   const open = zones.filter(({ isActive }) => isActive)
   const { setValue } = form
+  const savedLocation = form.formState.defaultValues?.location
   // It closed while the page was open.
   const isGone = field.value !== null && !open.some(({ id }) => id === field.value)
   useEffect(() => {
@@ -106,7 +107,12 @@ function ZoneField({ form, zones }: { form: AddressForm; zones: readonly Zone[] 
         ref={field.ref}
         value={field.value}
         onBlur={field.onBlur}
-        onChange={(zoneId) => setValue('zoneId', zoneId, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
+        onChange={(zoneId) => {
+          setValue('zoneId', zoneId, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+          // The place on the map was the one of the old area, unless they shared it just now.
+          const { location } = form.getValues()
+          if (location && location.latitude === savedLocation?.latitude && location.longitude === savedLocation?.longitude) setValue('location', null, { shouldDirty: true })
+        }}
         options={open.map((zone) => ({ value: zone.id, label: nameIn(locale, zone), extra: formatPrice(zone.feeCents, locale) }))}
         placeholder={t('place.pickZone')}
         title={t('place.pickZone')}

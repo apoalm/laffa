@@ -9,6 +9,7 @@ import {
   type Request, resetBrowser, storeAnswers, storeId, stubBrowser, written,
 } from '../../test-kit'
 import { cartActions, currentCart } from '../cart/cart-store'
+import { lastSent, rememberSent } from '../cart/sent-request'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn<() => Promise<unknown>>(), client: { current: null as unknown } }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -79,6 +80,13 @@ describe('following an order', () => {
     expect(steps()).toEqual(['Sent to the store2:14 PM', 'The store is preparing it', 'Courier heading to the store', 'Picked up, coming to you', 'Delivered'])
     expect(screen.queryByText('Estimated time')).toBeNull()
     expect(screen.getByRole('button', { name: 'Cancel order' })).toBeTruthy()
+  })
+
+  it('never promises more time than the store did', async () => {
+    // The clock of the page is up to a minute old, and the one of a phone may be wrong by much more.
+    rows = [order('accepted', { accepted_at: at('15:40') })]
+    await open()
+    expect(await screen.findByText('Ready in about 20 minutes')).toBeTruthy()
   })
 
   it('counts the time to be ready, and never below it', async () => {
@@ -288,6 +296,11 @@ describe('cancelling', () => {
     await heading('The store is preparing your order')
     expect(screen.getByRole('alert').textContent).toBe('This order has changed. Check its new status.')
     expect(screen.queryByRole('heading', { name: 'Cancel this order?' })).toBeNull()
+    // It is old news once the order goes on.
+    rows = [order('driver_assigned')]
+    act(() => live.channels[0]?.change())
+    await heading('The courier is heading to the store')
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('stays open for another try without a connection', async () => {
@@ -297,6 +310,42 @@ describe('cancelling', () => {
     await cancel()
     expect((await screen.findByRole('alert')).textContent).toMatch(/internet|connection/i)
     expect(screen.getByRole('button', { name: 'Cancel order' })).toBeTruthy()
+  })
+})
+
+describe('an order whose answer got lost', () => {
+  const lost = () => {
+    cartActions.add({ id: storeId(1), name: 'مشويات', nameEn: 'Grills', centerId: 7 }, {
+      key: 'chicken', productId: 'chicken', optionIds: [], pieces: 1, name: 'Chicken', nameEn: null, optionNames: [], unitCents: 10_000, beforeCents: null,
+    })
+    const requestId = currentCart()!.requestId
+    rememberSent('user-1', { requestId, storeId: storeId(1) })
+    rows = [order('pending', { request_id: requestId })]
+    return requestId
+  }
+
+  it.each([['the list', '/orders'], ['its page', `/orders/${ID}`]])('is settled once its customer sees it in %s', async (_, href) => {
+    lost()
+    await openPage(href)
+    await waitFor(() => expect(currentCart()).toBeNull())
+    expect(lastSent('user-1')).toBeNull()
+  })
+
+  it('leaves a cart that changed since', async () => {
+    lost()
+    act(() => cartActions.setAmount('chicken', 3))
+    await openPage('/orders')
+    await waitFor(() => expect(lastSent('user-1')).toBeNull())
+    expect(currentCart()?.lines).toMatchObject([{ pieces: 3 }])
+  })
+
+  it('stays in doubt as long as it is not there', async () => {
+    const requestId = lost()
+    rows = [order('delivered', { request_id: 'another' })]
+    await openPage('/orders')
+    await screen.findByRole('region', { name: 'Past' })
+    expect(lastSent('user-1')?.requestId).toBe(requestId)
+    expect(currentCart()).not.toBeNull()
   })
 })
 

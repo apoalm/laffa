@@ -10,6 +10,7 @@ import { ClipboardList } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { settleSent } from '../cart/sent-request'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { OrderRow } from './order-row'
 import { useLiveOrders } from './use-live-orders'
@@ -51,6 +52,10 @@ function OrderLists({ userId }: { userId: string }) {
     if (lastIds.current !== undefined && lastIds.current !== ids) void queryClient.invalidateQueries({ queryKey: pastKey.current })
     lastIds.current = ids
   }, [ids, queryClient])
+
+  useEffect(() => {
+    settleSent(userId, [...(current.data ?? []), ...(past.data?.pages.flat() ?? [])])
+  }, [userId, current.data, past.data])
 
   if (!current.data || !past.data) {
     const failed = [current, past].find((query) => query.isError && !query.data)

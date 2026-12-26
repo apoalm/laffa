@@ -1,4 +1,4 @@
-import { ADDRESSES_KEY, findOrderByRequest, MY_ORDERS_KEY, placeOrder, PLACES_KEY, QUOTE_KEY, quoteQuery, storeQuery } from '@laffa/api'
+import { ADDRESSES_KEY, findOrderByRequest, isOnItsWay, MY_ORDERS_KEY, placeOrder, PLACES_KEY, QUOTE_KEY, quoteQuery, storeQuery } from '@laffa/api'
 import { type AddressValues, AppError, type AppErrorCode, type Cart, toQuoteItems } from '@laffa/shared'
 import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
@@ -22,7 +22,11 @@ export type NewOrder = {
 /** The order with the price that the database asks for now. */
 export type PriceChange = { order: NewOrder; nowCents: number }
 
-type Result = { orderId: string } | { change: PriceChange }
+/** With the cart as it was sent. */
+type Result = { orderId: string; cart: NonNullable<Cart> } | { change: PriceChange }
+
+/** For this long, a cart of the same store is another try and not another order. */
+const SAME_ORDER_MS = 30 * 60_000
 
 const codeOf = (error: unknown): AppErrorCode => (error instanceof AppError ? error.code : 'unknown')
 /** The order may have got through even so. */
@@ -43,15 +47,25 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
   const [change, setChange] = useState<PriceChange | null>(null)
   const saveNew = useSaveAddress()
   const isRunning = useRef(false)
+  const [sentId, setSentId] = useState<string | null>(null)
 
   async function send(order: NewOrder): Promise<Result> {
-    const { userId, cart } = order
+    const { userId } = order
+    let { cart } = order
     setIsUnsent(false)
+    setSentId(cart.requestId)
     const lost = lastSent(userId)
     if (lost) {
-      const found = await findOrderByRequest(client, userId, lost)
-      if (found) return { orderId: found }
+      const found = await findOrderByRequest(client, userId, lost.requestId)
+      const isUnchanged = lost.requestId === cart.requestId
+      const isAnotherTry = isUnchanged || (lost.storeId === cart.storeId && Date.now() - lost.at < SAME_ORDER_MS)
+      if (found && isAnotherTry && isOnItsWay(found.status)) return { orderId: found.id, cart }
       forgetSent()
+      if (found && isUnchanged) {
+        // That order is over, and the database would answer with it again.
+        cart = cartActions.renew(cart)
+        setSentId(cart.requestId)
+      }
     }
 
     let addressId = order.address
@@ -68,9 +82,10 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
 
     const { storeId, requestId, note } = cart
     const items = toQuoteItems(cart)
-    rememberSent(userId, requestId)
+    rememberSent(userId, { requestId, storeId })
     try {
-      return { orderId: await placeOrder(client, { userId, requestId, storeId, items, addressId, note, totalCents: order.totalCents }) }
+      const orderId = await placeOrder(client, { userId, requestId, storeId, items, addressId, note, totalCents: order.totalCents })
+      return { orderId, cart }
     } catch (error) {
       const code = codeOf(error)
       if (!isUnsure(code)) forgetSent()
@@ -79,7 +94,7 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
       const isFine = quote.state === 'open' && !quote.isBelowMin && !quote.isOverMax && quote.lines.every(({ problem }) => problem === null)
       // Otherwise the page says what is wrong, or the price is the old one again.
       if (!isFine || quote.totalCents === order.totalCents) throw error
-      return { change: { order: { ...order, address: addressId }, nowCents: quote.totalCents } }
+      return { change: { order: { ...order, cart, address: addressId }, nowCents: quote.totalCents } }
     }
   }
 
@@ -88,7 +103,7 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
     onSuccess(result) {
       if ('change' in result) return setChange(result.change)
       forgetSent()
-      cartActions.clear()
+      cartActions.takeOut(result.cart)
       clearDraft()
       void queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
       onSent(result.orderId)
@@ -117,8 +132,8 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
     problem: mutation.isError ? codeOf(mutation.error) : null,
     /** The answer got lost, and the order may be there. */
     isUnsure: mutation.isError && isUnsure(codeOf(mutation.error)) && !isUnsent,
-    /** The cart that failed. The problem says nothing about a later one. */
-    failedCart: mutation.isError ? mutation.variables.cart : null,
+    /** The number of the cart that failed. The problem says nothing about a later one. */
+    failedId: mutation.isError ? sentId : null,
     reset: mutation.reset,
     change,
     dropChange: () => setChange(null),

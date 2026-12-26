@@ -257,6 +257,15 @@ describe('reporting a problem', () => {
     expect(await screen.findByText('We got your report.')).toBeTruthy()
   })
 
+  it('says so when the time ends while somebody writes', async () => {
+    const page = await openPage(FORM)
+    await fill()
+    now.canComplain = false
+    await act(async () => void window.dispatchEvent(new Event('visibilitychange')))
+    await waitFor(() => expect(page.href()).toBe(PAGE))
+    expect(await screen.findAllByText(/time to report this order is over|over\. Contact support/i)).toHaveLength(1)
+  })
+
   it('stays open when it did not work', async () => {
     network.answers['rpc/open_complaint'] = refuse()
     const page = await openPage(FORM)

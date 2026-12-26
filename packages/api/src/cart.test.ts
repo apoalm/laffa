@@ -67,8 +67,8 @@ describe('placing an order', () => {
   })
 
   it('finds an order whose answer got lost, or says that there is none', async () => {
-    const found = createStubClient({ body: [{ id: 'order-1' }] })
-    await expect(findOrderByRequest(found.client, 'user-1', 'r')).resolves.toBe('order-1')
+    const found = createStubClient({ body: [{ id: 'order-1', status: 'pending' }] })
+    await expect(findOrderByRequest(found.client, 'user-1', 'r')).resolves.toEqual({ id: 'order-1', status: 'pending' })
     expect(found.calls[0]).toMatchObject({ path: 'orders', query: { request_id: 'eq.r', customer_id: 'eq.user-1' } })
     await expect(findOrderByRequest(createStubClient({ body: [] }).client, 'user-1', 'r')).resolves.toBeNull()
   })

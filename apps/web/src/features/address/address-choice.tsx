@@ -1,5 +1,6 @@
 import { ChoiceCards } from '@laffa/ui/components/choice-cards'
 import { Card } from '@laffa/ui/components/card'
+import { FieldError } from '@laffa/ui/components/field-error'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
 import { Plus } from 'lucide-react'
@@ -16,7 +17,8 @@ export function AddressChoice({ checkout }: { checkout: Checkout }) {
   const { t } = useTranslation()
   const { labelOf } = useAddressText()
   const titleId = useId()
-  const { customer, isUnknown, center, towns, addresses, saved, isUsable, address, isNew, choose, chooseNew, form } = checkout
+  const errorId = useId()
+  const { customer, isUnknown, center, towns, addresses, saved, isUsable, address, isNew, mustChoose, choose, chooseNew, form } = checkout
 
   function content() {
     const failed = customer && !saved && addresses.isError ? addresses : isNew && !center && towns.isError ? towns : null
@@ -37,6 +39,7 @@ export function AddressChoice({ checkout }: { checkout: Checkout }) {
             }))}
           />
         )}
+        {mustChoose && <FieldError id={errorId}>{t('errors.choice_required')}</FieldError>}
         {!isNew ? (
           <button
             type="button"

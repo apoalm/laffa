@@ -11,6 +11,7 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { toast } from '@laffa/ui/components/toaster'
 import { Banknote, ClipboardList, Phone, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -18,6 +19,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { OwnText } from '../../components/own-text'
 import { Problem } from '../../components/problem'
 import { cartStoreName } from '../../lib/names'
+import { settleSent } from '../cart/sent-request'
 import { ComplaintCard } from '../feedback/complaint-card'
 import { ComplaintDialog, ComplaintPage } from '../feedback/complaint-page'
 import { ReviewCard } from '../feedback/review-card'
@@ -104,6 +106,8 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
   const queryClient = useQueryClient()
   const isWide = useIsWide()
   const [isAsking, setIsAsking] = useState(false)
+  /** Where the order was after a try to cancel it. What went wrong then is old news once it goes on. */
+  const [foundStatus, setFoundStatus] = useState<MyOrder['status'] | null>(null)
   const isDelivered = order.status === 'delivered'
   const actions = useQuery({ ...orderActionsQuery(client, order.id), enabled: isDelivered })
   const canComplain = isDelivered && (actions.data?.canComplain ?? (actions.isError ? false : undefined))
@@ -113,7 +117,10 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
   // It was sent, or its time is over, or the link was opened too early.
   const mustClose = isReporting && canComplain === false
   useEffect(() => {
-    if (mustClose) onCloseReport()
+    if (!mustClose) return
+    // Nobody writes for nothing without a word. After a report that was sent, nothing is written any more.
+    if (complaint.isStarted) toast.error(t('errors.complaint_closed'))
+    onCloseReport()
     // Only when it becomes true, whatever the function is by then: going back twice would leave the order.
   }, [mustClose])
   useLiveOrders(userId, isOnItsWay(order.status))
@@ -122,9 +129,11 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
     // Also after a failure: the store may have been faster. The question stays until the page shows what became of it.
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
+      setFoundStatus(queryClient.getQueryData(myOrderQuery(client, order.id).queryKey)?.status ?? null)
       setIsAsking(false)
     },
   })
+  useEffect(() => settleSent(userId, [order]), [userId, order])
   const hasChanged = cancel.error instanceof AppError && cancel.error.code === 'order_changed'
   const hasDriver = order.status === 'driver_assigned' || order.status === 'picked_up'
   const isFormOpen = isReporting && canComplain === true
@@ -153,7 +162,7 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
     >
       {/* On a phone everything is one column, with the money above the steps. */}
       <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
-        {cancel.isError && !cancel.isPending && <Problem error={cancel.error} text={hasChanged ? t('order.errors.changed') : undefined} />}
+        {cancel.isError && !cancel.isPending && foundStatus === order.status && <Problem error={cancel.error} text={hasChanged ? t('order.errors.changed') : undefined} />}
         <OrderHead order={order} />
         {order.status === 'rejected' && order.reason && (
           <Card>

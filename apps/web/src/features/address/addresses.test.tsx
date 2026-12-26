@@ -220,6 +220,27 @@ describe('the location', () => {
     }
   })
 
+  it('does not stay behind when the address moves to another area', async () => {
+    answerWith([address('home', 'Home', { latitude: 27.44, longitude: 30.81 })])
+    await openPage('/account/addresses/home')
+    await screen.findByText('Location shared')
+    await userEvent.click(screen.getByRole('button', { name: 'Area' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: /El Gomhoreya/ }))
+    expect(await screen.findByRole('button', { name: /Share my location/ })).toBeTruthy()
+    await press('Save')
+    await waitFor(() => expect(written('customer_addresses')[0]?.body).toMatchObject({ zone_id: 4, latitude: null, longitude: null }))
+  })
+
+  it('stays when it was shared for this very change', async () => {
+    stubLocation((found) => found(position))
+    await openPage('/account/addresses/home')
+    await userEvent.click(await screen.findByRole('button', { name: /Share my location/ }))
+    await screen.findByText('Location shared')
+    await userEvent.click(screen.getByRole('button', { name: 'Area' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: /El Gomhoreya/ }))
+    expect(screen.getByText('Location shared')).toBeTruthy()
+  })
+
   it('may be missing altogether', async () => {
     vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { geolocation: undefined }))
     await openPage('/account/addresses/new')

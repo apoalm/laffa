@@ -43,7 +43,7 @@ export function Checkout({ cart, onSent }: { cart: NonNullable<Cart>; onSent(ord
   })
   const isPendingFull = order.problem === 'too_many_pending_orders'
   // What was said about a cart is over once it changed. A lost order is not.
-  const isAboutThis = order.isUnsure || order.failedCart?.requestId === cart.requestId
+  const isAboutThis = order.isUnsure || order.failedId === cart.requestId
   const problem = isAboutThis && !isPendingFull && order.problem !== 'store_closed' ? order.problem : null
 
   function place() {
@@ -84,7 +84,7 @@ export function Checkout({ cart, onSent }: { cart: NonNullable<Cart>; onSent(ord
         <PlaceBar
           state={state}
           isGuest={!customer && !isUnknown}
-          isBlocked={problems.length > 0 || !quote || quote.state !== 'open' || quote.isBelowMin || quote.isOverMax || checkout.isOtherTown || isPendingFull}
+          isBlocked={problems.length > 0 || !quote || quote.state !== 'open' || quote.isBelowMin || quote.isOverMax || checkout.isOtherTown || checkout.mustChoose}
           isLoading={isUnknown || (customer !== null && checkout.addresses.isPending)}
           isPending={order.isPending}
           onPlace={place}

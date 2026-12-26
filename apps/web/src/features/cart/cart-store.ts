@@ -111,6 +111,24 @@ export const cartActions = {
   },
   setNote: (note: string) => write(setNote(read(), note, newId)),
   clear: () => write(null),
+  /** After its order. What came in while it was sent stays. */
+  takeOut(sent: NonNullable<Cart>) {
+    const cart = read()
+    if (cart?.requestId === sent.requestId) return write(null)
+    if (cart?.storeId !== sent.storeId) return
+    let rest: Cart = cart
+    for (const line of sent.lines) {
+      const left = rest?.lines.find(({ key }) => key === line.key)
+      if (left) rest = setAmount(rest, line.key, amountOf(left) - amountOf(line), newId)
+    }
+    write(rest)
+  },
+  /** The same cart as another order: the database takes each number once. */
+  renew(old: NonNullable<Cart>): NonNullable<Cart> {
+    const next = { ...old, requestId: newId() }
+    if (read()?.requestId === old.requestId) write(next)
+    return next
+  },
 }
 
 export const currentCart = () => useCartStore.getState().cart

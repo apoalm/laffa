@@ -32,6 +32,7 @@ const SENT = {
 }
 /** Orders that a request made, by its number. */
 let made: Record<string, string>
+let madeStatus: string
 let rows: object[]
 
 const orders = () => written('rpc/place_order').map(({ body }) => body as Record<string, unknown>)
@@ -52,6 +53,7 @@ beforeAll(stubBrowser)
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
   made = {}
+  madeStatus = 'pending'
   rows = [address('home', 'Home')]
   resetBrowser({
     ...storeAnswers(),
@@ -65,7 +67,7 @@ beforeEach(() => {
     orders: ({ query }: Request) => {
       if (!query.request_id) return { body: [SENT] }
       const id = made[query.request_id.replace('eq.', '')]
-      return { body: id ? [{ id }] : [] }
+      return { body: id ? [{ id, status: madeStatus }] : [] }
     },
   })
   answerQuote()
@@ -148,6 +150,54 @@ describe('a guest', () => {
   })
 })
 
+describe('another tab', () => {
+  /** What a tab does when somebody else signed in or out in another one. */
+  async function become(page: Awaited<ReturnType<typeof openPage>>, userId: string | null) {
+    const { queryClient } = page.router.options.context
+    const { forgetProfile, refreshBootstrap } = await import('@laffa/web-core/lib/bootstrap-client')
+    mocks.client.current = deviceOf(userId)
+    mocks.getBootstrap.mockResolvedValue(bootstrapOf(userId ? { ...customer, id: userId, fullName: 'Mona', phone: '+201199999999' } : null))
+    await act(async () => {
+      forgetProfile(queryClient, userId !== null)
+      await page.router.invalidate()
+      await refreshBootstrap(queryClient)
+      await page.router.invalidate()
+    })
+  }
+  const phone = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Mobile number' })
+
+  it('signs out, and takes the typed address along', async () => {
+    rows = []
+    const page = await openPage('/cart')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Street and building no.' }), 'Secret street 14')
+    await become(page, null)
+    await waitFor(() => expect(street().value).toBe(''))
+    expect(phone().value).toBe('')
+    await become(page, 'user-2')
+    await waitFor(() => expect(phone().value).toBe('11 9999 9999'))
+    expect(street().value).toBe('')
+  })
+
+  it('signs in, and the guest goes on where they were', async () => {
+    rows = []
+    mocks.client.current = deviceOf(null)
+    mocks.getBootstrap.mockResolvedValue(bootstrapOf(null))
+    const page = await openPage('/cart')
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Street and building no.' }), 'Army street 14')
+    await become(page, 'user-2')
+    await waitFor(() => expect(phone().value).toBe('11 9999 9999'))
+    expect(street().value).toBe('Army street 14')
+  })
+
+  it('signs out, and the order that was just sent is nobody else’s business', async () => {
+    const page = await openPage('/cart')
+    await place()
+    await screen.findByText('#1042')
+    await become(page, null)
+    await waitFor(() => expect(screen.queryByText('#1042')).toBeNull())
+  })
+})
+
 describe('where it goes', () => {
   it('is the address that changed last, out of those of this town', async () => {
     rows = [
@@ -177,6 +227,31 @@ describe('where it goes', () => {
     await place(120)
     await waitFor(() => expect(orders()).toMatchObject([{ p_address_id: 'work', p_total_cents: 12_000 }]))
     expect(screen.queryByText('Delivery · El Hamra')).toBeNull()
+  })
+
+  const lookAgain = () => act(async () => void window.dispatchEvent(new Event('visibilitychange')))
+
+  it('never changes by itself', async () => {
+    const work = address('work', 'Work')
+    rows = [address('home', 'Home'), work]
+    await openPage('/cart')
+    await placeButton(115)
+    // Another tab changed the other one, which comes first then.
+    rows = [work, address('home', 'Home')]
+    await lookAgain()
+    await waitFor(() => expect(screen.getAllByRole('radio').map((one) => one.getAttribute('aria-label')).slice(0, 2)).toEqual(['Work', 'Home']))
+    expect(screen.getByRole('radio', { name: 'Home' }).getAttribute('aria-checked')).toBe('true')
+
+    // Now the area of the chosen one closes.
+    rows = [work, address('home', 'Home', { zone: null })]
+    await lookAgain()
+    expect(await screen.findByText('Choose from the list.')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Work' }).getAttribute('aria-checked')).toBe('false')
+    expect(screen.queryByRole('textbox', { name: 'Street and building no.' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Place order/ })?.matches(':disabled') ?? true).toBe(true)
+    await userEvent.click(screen.getByRole('radio', { name: 'Work' }))
+    await place()
+    await waitFor(() => expect(orders()).toMatchObject([{ p_address_id: 'work' }]))
   })
 
   it('may be new, and is saved once also when the order fails', async () => {
@@ -297,6 +372,59 @@ describe('the order', () => {
     expect(currentCart()).toBeNull()
   })
 
+  // The customer saw the order in their list meanwhile, or never looked. Either way this is another one.
+  it.each([
+    ['is from another store', 0, 'pending', 2], ['comes much later', 40, 'accepted', 1], ['comes after the first one is over', 5, 'rejected', 1],
+  ])('is a new one when the last answer got lost, and this cart %s', async (_, minutes, status, store) => {
+    network.answers['rpc/place_order'] = { status: 503, body: {} }
+    await openPage('/cart')
+    await place()
+    await screen.findByText(/We’re not sure/)
+    made[String(orders()[0]?.p_request_id)] = 'order-0'
+    madeStatus = status
+    cleanup()
+    vi.setSystemTime(NOW + minutes * 60_000)
+    cartActions.clear()
+    cartActions.add({ id: storeId(store), name: 'x', nameEn: null, centerId: 7 }, {
+      key: 'chicken', productId: 'chicken', optionIds: [], pieces: 1, name: 'Chicken', nameEn: null, optionNames: [], unitCents: 10_000, beforeCents: null,
+    })
+    network.answers['rpc/place_order'] = { body: 'order-1' }
+    await openPage('/cart')
+    await place()
+    await heading('Your order reached the store!')
+    expect(screen.getByRole('link', { name: 'Track your order' }).getAttribute('href')).toBe('/orders/order-1')
+    expect(orders()[1]).toMatchObject({ p_items: [{ product_id: 'chicken' }] })
+  })
+
+  it('gets another number when the first one was called off', async () => {
+    network.answers['rpc/place_order'] = { status: 503, body: {} }
+    await openPage('/cart')
+    await place()
+    await screen.findByText(/We’re not sure/)
+    made[String(orders()[0]?.p_request_id)] = 'order-0'
+    madeStatus = 'cancelled'
+    network.answers['rpc/place_order'] = refuse('too_many_requests')
+    await place()
+    // What went wrong with the new one is still said.
+    expect(await screen.findByText(/Too many tries/)).toBeTruthy()
+    expect(orders()).toHaveLength(2)
+    expect(orders()[1]?.p_request_id).not.toBe(orders()[0]?.p_request_id)
+  })
+
+  it('keeps what came into the cart while it was sent', async () => {
+    let answer: (reply: Reply) => void = () => {}
+    network.answers['rpc/place_order'] = () => new Promise((resolve) => (answer = resolve))
+    await openPage('/cart')
+    await place()
+    await waitFor(() => expect(orders()).toHaveLength(1))
+    act(() => void cartActions.add({ id: storeId(1), name: 'مشويات', nameEn: 'Grills', centerId: 7 }, {
+      key: 'cola', productId: 'cola', optionIds: [], pieces: 1, name: 'Cola', nameEn: null, optionNames: [], unitCents: 2000, beforeCents: null,
+    }))
+    await act(async () => answer({ body: 'order-1' }))
+    await heading('Your order reached the store!')
+    expect(currentCart()?.lines.map(({ productId }) => productId)).toEqual(['cola'])
+  })
+
   it('asks before it takes another price', async () => {
     network.answers['rpc/place_order'] = refuse('price_changed')
     await openPage('/cart')
@@ -353,7 +481,10 @@ describe('the order', () => {
     await place()
     expect(await screen.findByText('Wait for an answer or cancel one, then go on. Your cart is saved.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Open my orders' }).getAttribute('href')).toBe('/orders')
-    expect((await placeButton(115)).matches(':disabled')).toBe(true)
+    // A store may have answered meanwhile. Only the database knows.
+    network.answers['rpc/place_order'] = { body: 'order-1' }
+    await place()
+    await heading('Your order reached the store!')
   })
 
   it.each([

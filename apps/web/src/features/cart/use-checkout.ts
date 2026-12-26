@@ -25,20 +25,24 @@ export function useCheckout({ centerId }: NonNullable<Cart>) {
   const headerZoneId = place?.centerId === centerId ? place.zoneId : null
   const userId = customer?.id ?? null
 
-  const [draft] = useState(() => readDraft(userId))
+  // Nobody loses theirs because the page does not know yet who they are.
+  const [draft] = useState(() => (isUnknown ? null : readDraft(userId)))
   const fresh = newAddress(t('address.home'), headerZoneId, customer?.phone)
   const form = useAddressForm(draft ? { ...draft, phone: draft.phone || fresh.phone } : fresh)
   const formZoneId = useWatch({ control: form.control, name: 'zoneId' })
-  // Null until they choose, then the id of an address or "new".
+  // The id of an address, or "new". Null until the addresses are there.
   const [choice, setChoice] = useState<string | null>(draft?.street ? NEW : null)
 
   const addresses = useQuery({ ...addressesQuery(useSupabase(), userId ?? ''), enabled: customer !== null })
   const saved = customer ? addresses.data : []
   const isUsable = ({ zone }: Address) => zone?.centerId === centerId
   const usable = saved?.filter(isUsable) ?? []
-  // The one that was chosen may be gone, or its area may have closed.
-  const address = choice === NEW ? undefined : (usable.find(({ id }) => id === choice) ?? usable[0])
-  const isNew = saved !== undefined && !address
+  // The first one stays the choice, also when another one comes before it later.
+  if (choice === null && usable[0]) setChoice(usable[0].id)
+  const isNew = saved !== undefined && (choice === NEW || usable.length === 0)
+  const address = isNew ? undefined : usable.find(({ id }) => id === choice)
+  // The one they chose is gone, or its area has closed. An order never goes to another place in silence.
+  const mustChoose = choice !== null && saved !== undefined && !isNew && !address
 
   useEffect(() => form.subscribe({ formState: { values: true }, callback: ({ values }) => saveDraft(userId, values) }), [form, userId])
 
@@ -69,6 +73,7 @@ export function useCheckout({ centerId }: NonNullable<Cart>) {
     isUsable,
     address,
     isNew,
+    mustChoose,
     choose: setChoice,
     chooseNew,
     form,

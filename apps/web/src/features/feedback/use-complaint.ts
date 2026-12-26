@@ -54,11 +54,8 @@ export function useComplaint(orderId: string) {
       uploads.forEach((upload) => upload.status !== 'empty' && upload.remove())
       return close()
     },
-    onError(error) {
-      if (!(error instanceof AppError && error.code === 'complaint_closed')) return
-      toast.error(t('errors.complaint_closed'))
-      return close()
-    },
+    // The page says so when it closes the form.
+    onError: (error) => (error instanceof AppError && error.code === 'complaint_closed' ? close() : undefined),
   })
 
   return {
@@ -70,6 +67,8 @@ export function useComplaint(orderId: string) {
       if (uploads.some(({ status }) => status === 'failed')) return
       mutation.mutate(values)
     }),
+    /** Somebody has put something in it. */
+    isStarted: form.formState.isDirty || uploads.some(({ status }) => status !== 'empty'),
     isPending: mutation.isPending,
     error: mutation.error,
   }

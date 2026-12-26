@@ -68,6 +68,8 @@ export type MyOrderItem = {
 
 export type MyOrderSummary = {
   id: string
+  /** What the site called it before it was sent. */
+  requestId: string | null
   number: number
   status: OrderStatus
   storeId: string
@@ -122,7 +124,7 @@ export const isOnItsWay = (status: OrderStatus) => (OPEN as readonly OrderStatus
 /** Realtime may lose its connection without noticing. */
 const ASK_AGAIN = 30_000
 
-const SUMMARY = `id, number, status, store_id, store_name, store_name_en, center_id, created_at,
+const SUMMARY = `id, request_id, number, status, store_id, store_name, store_name_en, center_id, created_at,
   store:stores(logo_path, section:sections(color, icon)), payment:order_payments(cash_due_cents),
   items:order_items(id, product_id, name, name_en, pieces, grams, unit_original_cents, unit_price_cents, options, line_total_cents, position)` as const
 
@@ -133,7 +135,7 @@ type ItemRow = Pick<
 >
 type SummaryRow = Pick<
   Tables['orders']['Row'],
-  'id' | 'number' | 'status' | 'store_id' | 'store_name' | 'store_name_en' | 'center_id' | 'created_at'
+  'id' | 'request_id' | 'number' | 'status' | 'store_id' | 'store_name' | 'store_name_en' | 'center_id' | 'created_at'
 > & {
   // The policies of stores hide some of them.
   store: { logo_path: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> | null } | null
@@ -167,6 +169,7 @@ const toItem = (row: ItemRow): MyOrderItem => ({
 
 const toMyOrder = (row: SummaryRow): MyOrderSummary => ({
   id: row.id,
+  requestId: row.request_id,
   number: row.number,
   status: row.status,
   storeId: row.store_id,

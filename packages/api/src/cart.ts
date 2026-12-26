@@ -1,4 +1,4 @@
-import { AppError, type Quote, type QuoteItem, quoteSchema } from '@laffa/shared'
+import { AppError, type OrderStatus, type Quote, type QuoteItem, quoteSchema } from '@laffa/shared'
 import { queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, requireUser, send } from './client'
@@ -55,7 +55,11 @@ export async function placeOrder(client: LaffaClient, order: NewOrder): Promise<
 }
 
 /** The order that a request made, if it got through after all. */
-export async function findOrderByRequest(client: LaffaClient, userId: string, requestId: string): Promise<string | null> {
-  const { data } = await send(client.from('orders').select('id').eq('customer_id', userId).eq('request_id', requestId).maybeSingle())
-  return data?.id ?? null
+export async function findOrderByRequest(
+  client: LaffaClient,
+  userId: string,
+  requestId: string,
+): Promise<{ id: string; status: OrderStatus } | null> {
+  const { data } = await send(client.from('orders').select('id, status').eq('customer_id', userId).eq('request_id', requestId).maybeSingle())
+  return data
 }

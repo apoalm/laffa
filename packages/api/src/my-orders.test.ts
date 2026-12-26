@@ -29,7 +29,7 @@ const item = (more: object = {}) => ({
   unit_price_cents: 9600, options: [], line_total_cents: 19_200, position: 1, ...more,
 })
 const summary = (more: object = {}) => ({
-  id: ID, number: 1042, status: 'accepted', store_id: 's1', store_name: 'مشويات', store_name_en: null, center_id: 7, created_at: '2026-12-24T12:14:00Z',
+  id: ID, request_id: 'r1', number: 1042, status: 'accepted', store_id: 's1', store_name: 'مشويات', store_name_en: null, center_id: 7, created_at: '2026-12-24T12:14:00Z',
   store: { logo_path: 'logos/1.webp', section: { color: 'yellow', icon: 'utensils' } }, payment: { cash_due_cents: 20_700 }, items: [item()], ...more,
 })
 const read = <T>(query: { queryKey: readonly unknown[] }) => new QueryClient().fetchQuery(query as never) as Promise<T>
@@ -41,7 +41,7 @@ describe('the list', () => {
     })
     await expect(read(myOrdersQuery(client, 'user-1'))).resolves.toMatchObject([
       {
-        id: ID, number: 1042, status: 'accepted', storeId: 's1', centerId: 7, store: { logoPath: 'logos/1.webp', section: { color: 'yellow' } }, cashCents: 20_700,
+        id: ID, requestId: 'r1', number: 1042, status: 'accepted', storeId: 's1', centerId: 7, store: { logoPath: 'logos/1.webp', section: { color: 'yellow' } }, cashCents: 20_700,
         items: [
           // An order from before the ids of its choices were kept.
           { name: 'طماطم', pieces: null, grams: 750, options: [{ id: 'o1', name: 'كبير', nameEn: 'Large' }, { id: null, name: 'قديم', nameEn: null }] },

@@ -30,7 +30,8 @@ const FAILURES = { refused: 'failedRefused', absent: 'failedAbsent', no_answer: 
 function minutesLeft(from: string | null | undefined, minutes: number | null, now: number): number | null {
   if (!from || minutes === null) return null
   const left = Math.ceil((Date.parse(from) + minutes * 60_000 - now) / 60_000)
-  return left > 0 ? left : null
+  // The clock of the page is up to a minute old, and the one of a phone may be wrong.
+  return left > 0 ? Math.min(left, minutes) : null
 }
 
 const timeOf = (order: MyOrder, status: MyOrder['status']) => order.history.findLast((one) => one.status === status)?.at
@@ -66,12 +67,15 @@ export function OrderHead({ order }: { order: MyOrder }) {
   const { tone, icon: Icon } = LOOKS[order.status]
   const { body, minutes } = headOf(t, order, useNow(), (iso) => formatClock(iso, locale))
   return (
-    <div aria-live="polite" className={cn('flex items-center gap-3 rounded-2xl p-4', TONES[tone].box)}>
+    <div className={cn('flex items-center gap-3 rounded-2xl p-4', TONES[tone].box)}>
       <span className={cn('flex size-14 shrink-0 -rotate-4 items-center justify-center rounded-t-tile rounded-b-xl text-white', TONES[tone].tile)}>
         <Icon aria-hidden className="size-6" />
       </span>
       <div className="min-w-0 flex-1">
-        <h2 className="text-h3 wrap-anywhere">{t(`order.head.${order.status}`)}</h2>
+        {/* The minutes below change all the time, and would be read out each time. */}
+        <div aria-live="polite">
+          <h2 className="text-h3 wrap-anywhere">{t(`order.head.${order.status}`)}</h2>
+        </div>
         {body && <p className="text-option text-muted-foreground">{body}</p>}
       </div>
       {minutes !== null && (

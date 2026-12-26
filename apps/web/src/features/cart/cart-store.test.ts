@@ -95,6 +95,26 @@ describe('the cart on the device', () => {
     expect(tab.cart()).toMatchObject({ storeId: 's2', lines: [{ productId: 'rice', pieces: 2 }, { productId: 'cola' }] })
   })
 
+  it('is empty after its order, but for what came in meanwhile', async () => {
+    const tab = await openTab()
+    tab.add(shop, line('kofta', 2))
+    const sent = tab.cart()!
+    tab.takeOut(sent)
+    expect(tab.cart()).toBeNull()
+
+    tab.add(shop, line('kofta', 2))
+    const second = tab.cart()!
+    tab.add(shop, line('kofta', 1))
+    tab.add(shop, line('cola'))
+    tab.takeOut(second)
+    expect(tab.cart()?.lines.map(({ productId, pieces }) => [productId, pieces])).toEqual([['kofta', 1], ['cola', 1]])
+
+    tab.clear()
+    tab.add({ ...shop, id: 's2' }, line('kofta'))
+    tab.takeOut(second)
+    expect(tab.cart()?.lines).toHaveLength(1)
+  })
+
   it('takes back what was added, and nothing else', async () => {
     const tab = await openTab()
     tab.add(shop, line('kofta', 2))
