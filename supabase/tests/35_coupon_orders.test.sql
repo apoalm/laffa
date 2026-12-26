@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
 create extension if not exists pgrowlocks with schema extensions;
-select plan(96);
+select plan(98);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -319,6 +319,13 @@ select is(pg_temp.coupon('GUESS9', 8), 'too_many 0', 'right or wrong');
 select is(pg_temp.answer(8, 17500, 'MANY'), 'price_changed', 'placing an order is no way around it');
 select is(pg_temp.answer(8, 21500, 'MANY'), 'placed', 'and still works without the coupon');
 select is(pg_temp.coupon('MANY', 2), 'ok 4000', 'other customers go on');
+-- an order that is refused writes nothing down, so what it says must not depend on the code.
+select throws_ok(
+  format(
+    $$select pg_temp.sign_in(1), public.place_order(pg_temp.request(98), pg_temp.store(), pg_temp.cart(1), pg_temp.address(1), repeat('a', 501), 21500, %L)$$, code
+  ),
+  'P0001', 'text_too_long', 'a note that is too long says nothing about the code ' || code
+) from unnest(array['MANY', 'NOTHING']) as code;
 update private.coupon_tries set tried_at = now() - interval '59 minutes' where customer_id = pg_temp.person(8);
 select is(pg_temp.coupon('MANY', 8), 'too_many 0', 'it lasts for an hour');
 update private.coupon_tries set tried_at = now() - interval '1 hour' where customer_id = pg_temp.person(8);
