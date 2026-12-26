@@ -229,6 +229,21 @@ export const PHONE = { width: 390, height: 844 }
 export const LAPTOP = { width: 1280, height: 800 }
 export const fill = (text: string, values: Record<string, string | number>) => text.replace(/{{(\w+)}}/g, (_, name: string) => String(values[name]))
 
+/** What does not fit on the screen, in words. */
+export const layoutProblems = (page: Page) =>
+  page.evaluate(() => {
+    const { clientWidth, scrollWidth, scrollHeight } = document.documentElement
+    const found: string[] = []
+    if (scrollWidth > clientWidth) found.push(`the page is ${scrollWidth - clientWidth}px wider than the screen`)
+    if (clientWidth >= 1024 && scrollHeight > innerHeight) found.push(`the whole page scrolls by ${scrollHeight - innerHeight}px`)
+    for (const part of document.querySelectorAll<HTMLElement>('main button, main a, main dd, [role=dialog] button')) {
+      const box = part.getBoundingClientRect()
+      if (box.width < 2 || part.closest('[aria-hidden=true]') || part.closest('[role=radiogroup]')) continue
+      if (box.left < -1 || box.right > clientWidth + 1) found.push(`outside: ${part.getAttribute('aria-label') ?? part.textContent}`)
+    }
+    return found
+  })
+
 /** What the console says about a page, except for photos: CI has no bunny.net. */
 export function listen(page: Page) {
   const said: string[] = []
