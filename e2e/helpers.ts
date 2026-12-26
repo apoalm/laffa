@@ -165,12 +165,37 @@ export async function seedCustomer({ phone, name }: { phone: string; name: strin
   return call
 }
 
+/** An admin, for what only they may do. Returns how to call the data API as them. */
+export async function seedAdmin(phone: string) {
+  await seedAccount({ phone, name: 'أدمن الرحلة', role: 'admin' })
+  return callAs(phone)
+}
+
+/** A driver of El Qusiya who was approved and pays no fees yet. Returns how to call the data API as them. */
+export async function seedDriver({ phone, name, admin }: { phone: string; name: string; admin: Call }) {
+  await seedAccount({ phone, name, role: 'driver', status: 'pending' })
+  const call = await callAs(phone)
+  const { center } = await idsOf(call)
+  const photo = async (kind: string) => {
+    const { path } = (await call('POST', 'rpc/create_media', { p_kind: kind, p_content_type: 'image/webp', p_size_bytes: 1 })) as { path: string }
+    await callAsAdmin('POST', '/rest/v1/rpc/confirm_media', { p_path: path })
+    return path
+  }
+  await call('POST', 'rpc/submit_partner_application', {
+    p_center_id: center, p_id_card_front_path: await photo('id_card'), p_id_card_back_path: await photo('id_card'), p_selfie_path: await photo('selfie'),
+  })
+  await changeAccount(phone, { status: 'active' })
+  const [me] = (await call('GET', `profiles?select=id&phone=eq.${encodeURIComponent(phone)}`)) as { id: string }[]
+  await admin('POST', 'rpc/set_partner_terms', { p_profile_id: me!.id, p_center_id: center, p_free_until: '2099-02-24T21:59:59Z' })
+  return call
+}
+
 /** An order out of the items of the store, for tests that are not about ordering. The functions of test-orders.sql make it. */
 export async function createTestOrder(merchant: string, customer: string) {
   return (await callAsAdmin('POST', '/rest/v1/rpc/create_test_order', { p_merchant_phone: merchant, p_customer_phone: customer })) as number
 }
 
-/** What a driver, the customer or an admin will do with an order. The driver is needed for the first of their steps. */
+/** Moves an order for tests that are not about its driver, who is needed for the first of their steps. */
 export async function moveTestOrder(number: number, status: string, driver?: string) {
   await callAsAdmin('POST', '/rest/v1/rpc/move_test_order', { p_number: number, p_status: status, p_driver_phone: driver })
 }

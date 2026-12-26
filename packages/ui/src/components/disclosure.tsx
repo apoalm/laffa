@@ -4,13 +4,16 @@ import { type ReactNode, useId, useState } from 'react'
 import { cn } from '../lib/utils'
 
 /** A card that opens with a press on a phone. A wide screen has room for it, and shows it all the time. */
-export function Disclosure({ title, children }: { title: string; children: ReactNode }) {
+export function Disclosure({ title, badge, children }: { title: string; badge?: ReactNode; children: ReactNode }) {
   const id = useId()
   const [isOpen, setIsOpen] = useState(false)
   return (
     <section className="rounded-xl bg-card text-card-foreground shadow-sm">
       <h2 className="text-option font-extrabold">
-        <span className="block px-4 pt-4 text-title font-extrabold max-lg:hidden">{title}</span>
+        <span className="flex items-center gap-2 px-4 pt-4 text-title font-extrabold max-lg:hidden">
+          {title}
+          {badge}
+        </span>
         <button
           type="button"
           aria-expanded={isOpen}
@@ -18,7 +21,10 @@ export function Disclosure({ title, children }: { title: string; children: React
           onClick={() => setIsOpen(!isOpen)}
           className="flex min-h-13 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-4 text-start focus-visible:outline-2 focus-visible:outline-ring lg:hidden"
         >
-          {title}
+          <span className="flex min-w-0 items-center gap-2">
+            {title}
+            {badge}
+          </span>
           <ChevronDown aria-hidden className={cn('size-5 shrink-0 transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')} />
         </button>
       </h2>

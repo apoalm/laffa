@@ -89,7 +89,7 @@ export function DashboardFrame({ label, items, person, status, isDetail, childre
       >
         <p className="hidden px-3 pb-3 text-wordmark lg:block">{t('common.wordmark')}</p>
         <nav aria-label={label}>
-          <ul className="mx-auto grid max-w-phone grid-cols-4 lg:flex lg:flex-col lg:gap-1">
+          <ul className="mx-auto grid max-w-phone auto-cols-fr grid-flow-col lg:flex lg:flex-col lg:gap-1">
             {items.map((item) => (
               <NavLink key={item.to} {...item} />
             ))}

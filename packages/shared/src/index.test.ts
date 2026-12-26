@@ -45,6 +45,7 @@ describe('package entry', () => {
       'createI18n',
       'directionOf',
       'discountedCents',
+      'drivingSchema',
       'findMatch',
       'formatClock',
       'formatDate',

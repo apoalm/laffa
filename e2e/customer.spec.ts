@@ -4,14 +4,14 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
   ar, callAs, type Call, changeAccount, createTestOrder, discount, en, enterCode, enterPassword, enterPhone, enterProfile, fakeUploads, field, fill, follow, freePhone,
-  LAPTOP, listen, makePhoto, moveTestOrder, open, openStore, PHONE, placeOf, press, seedAccount, seedCustomer, signInPartner, title, WEB,
+  LAPTOP, listen, makePhoto, moveTestOrder, open, openStore, PHONE, placeOf, press, seedAccount, seedAdmin, seedCustomer, seedDriver, signInPartner, title, WEB,
 } from './helpers'
 
 // A whole order: a customer sends it, the store accepts it, a driver brings it, and the customer says how it was.
-// Drivers have no pages yet, so test-orders.sql moves the order for them.
+// Only this test has a real driver. For the others test-orders.sql moves the order.
 
 const { web, shared, partners } = ar
-const { merchant } = partners
+const { merchant, driver: driving } = partners
 const { order: texts, complaint, review } = web
 
 /** The texts as somebody reads them: formatPrice keeps the number and the currency on one line. */
@@ -58,11 +58,13 @@ test('a guest orders, follows the order to the door, and says how it was', async
   test.slow()
   // One number for each try: a second code is refused for 45 seconds.
   const customer = test.info().retry === 0 ? '+201000000008' : '+201000000009'
-  const [phone, driver] = ['+201100000060', '+201100000061']
+  const [phone, driver, boss] = ['+201100000060', '+201100000061', '+201100000059']
   await freePhone(customer)
   const { call, storeId } = await openStore(phone, 'مشويات الرحلة')
-  await seedAccount({ phone: driver, name: 'محمود سيد', role: 'driver' })
+  await seedDriver({ phone: driver, name: 'محمود سيد', admin: await seedAdmin(boss) })
   const store = await signInPartner(browser, phone, LAPTOP)
+  const bike = await signInPartner(browser, driver)
+  await press(bike, driving.shift.start)
   await press(store, merchant.reception.start)
   const { page, said, uploads } = await visitor(browser, call)
 
@@ -96,15 +98,27 @@ test('a guest orders, follows the order to the door, and says how it was', async
   await press(store, merchant.orders.accept)
   await press(store, merchant.orders.acceptConfirm)
 
+  // Every driver of the town sees the offer, so it says nothing about who ordered.
+  const offer = bike.getByRole('article', { name: 'مشويات الرحلة', exact: true })
+  await expect(offer).toContainText('135')
+  await expect(offer).not.toContainText('سارة')
+  await expect(offer).not.toContainText('شارع المدارس')
+
   // Nobody touches the page of the customer. It would ask by itself after 30 seconds, and all this takes less.
   await expect(status(page, texts.head.accepted)).toBeVisible()
   await expect(page.getByRole('button', { name: texts.cancel, exact: true })).toHaveCount(0)
-  await moveTestOrder(number, 'driver_assigned', driver)
+  await offer.getByRole('button', { name: driving.offers.accept, exact: true }).click()
+  await press(bike, driving.offers.askConfirm)
+  await expect(title(bike, `أوردر #${number}`)).toBeVisible()
+  await expect(bike.getByText('شارع المدارس عمارة 12')).toBeVisible()
+  await expect(bike.getByRole('link', { name: fill(driving.orders.callCustomer, { name: 'سارة محمود' }), exact: true })).toHaveAttribute('href', `tel:${customer}`)
   await expect(status(page, texts.head.driver_assigned)).toBeVisible()
   await expect(page.getByRole('link', { name: texts.callCourier, exact: true })).toHaveAttribute('href', `tel:${driver}`)
-  await moveTestOrder(number, 'picked_up')
+  await press(bike, driving.orders.pickUp)
+  await press(bike, driving.orders.pickUpConfirm)
   await expect(status(page, texts.head.picked_up)).toBeVisible()
-  await moveTestOrder(number, 'delivered')
+  await press(bike, driving.orders.deliver)
+  await press(bike, driving.orders.deliverConfirm)
   await expect(status(page, texts.head.delivered)).toBeVisible()
   await expect(page.getByRole('link', { name: texts.callCourier, exact: true })).toHaveCount(0)
 

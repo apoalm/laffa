@@ -36,6 +36,7 @@ export function createAlarm({ onChange }: { onChange(): void }) {
   context.addEventListener('statechange', onChange)
   const round = drawRound(context)
   let source: AudioBufferSourceNode | null = null
+  let isChiming = false
   return {
     isAwake: () => context.state === 'running',
     /** True if it can be heard from now on. */
@@ -51,6 +52,20 @@ export function createAlarm({ onChange }: { onChange(): void }) {
       source.loop = true
       source.connect(context.destination)
       source.start()
+    },
+    /** One round, for something that nobody has to answer. */
+    chime() {
+      // A context that sleeps would keep it, and play it when it is old news.
+      if (isChiming || context.state !== 'running') return
+      const once = context.createBufferSource()
+      once.buffer = round
+      once.connect(context.destination)
+      once.onended = () => {
+        isChiming = false
+        once.disconnect()
+      }
+      isChiming = true
+      once.start()
     },
     hush() {
       source?.stop()

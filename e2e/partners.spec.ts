@@ -24,7 +24,7 @@ import {
 } from './helpers'
 
 const { auth } = ar.shared
-const { admin, application, areas, merchant, pending, review, wrongApp } = ar.partners
+const { admin, application, merchant, pending, review, wrongApp } = ar.partners
 
 test('a new driver applies and waits for approval, then reaches the driver area and no other', async ({ context, page }) => {
   const phone = '+201000000005'
@@ -55,13 +55,12 @@ test('a new driver applies and waits for approval, then reaches the driver area 
 
   await changeAccount(phone, { status: 'active' })
   await press(later, review.checkAgain)
-  await expect(title(later, areas.driver)).toBeVisible()
-  await expect(later.getByRole('heading', { name, exact: true })).toBeVisible()
-  await expect(later).toHaveURL(`${PARTNERS}/driver`)
+  await expect(title(later, ar.partners.driver.nav.orders)).toBeVisible()
+  await expect(later).toHaveURL(`${PARTNERS}/driver/orders`)
 
   await open(later, `${PARTNERS}/admin`)
-  await expect(title(later, areas.driver)).toBeVisible()
-  await expect(later).toHaveURL(`${PARTNERS}/driver`)
+  await expect(title(later, ar.partners.driver.nav.orders)).toBeVisible()
+  await expect(later).toHaveURL(`${PARTNERS}/driver/orders`)
 })
 
 /** Headless Chromium shows every tab at once, so the page is told that it was hidden and shown again. */

@@ -145,6 +145,24 @@ function toOptions(options: unknown): OrderItem['options'] {
   })
 }
 
+type ItemRow = Pick<
+  Database['public']['Tables']['order_items']['Row'],
+  'id' | 'name' | 'pieces' | 'grams' | 'options' | 'line_total_cents' | 'position'
+>
+
+/** In the order of the cart. */
+export const toOrderItems = (rows: readonly ItemRow[]): OrderItem[] =>
+  rows
+    .toSorted((a, b) => a.position - b.position || a.id - b.id)
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      pieces: item.pieces,
+      grams: item.grams,
+      options: toOptions(item.options),
+      totalCents: item.line_total_cents,
+    }))
+
 export function orderQuery(client: LaffaClient, id: string) {
   return queryOptions({
     queryKey: [...ORDERS_KEY, 'one', id],
@@ -168,16 +186,7 @@ export function orderQuery(client: LaffaClient, id: string) {
         originalCents: row.items_original_cents,
         itemsDiscountCents: row.items_discount_cents,
         orderDiscountCents: row.offer_discount_cents,
-        items: row.items
-          .toSorted((a, b) => a.position - b.position || a.id - b.id)
-          .map((item) => ({
-            id: item.id,
-            name: item.name,
-            pieces: item.pieces,
-            grams: item.grams,
-            options: toOptions(item.options),
-            totalCents: item.line_total_cents,
-          })),
+        items: toOrderItems(row.items),
       }
     },
   })

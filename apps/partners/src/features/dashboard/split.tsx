@@ -17,12 +17,14 @@ type SplitProps = {
   list: ReactNode
   /** What is open in the list, usually an Outlet with a Detail in it. Null if nothing is. */
   detail: ReactNode
+  /** The list takes the whole width, because nothing in it opens. */
+  isListWide?: boolean
   /** In the place of the detail while nothing is open. */
   empty?: string
 }
 
 /** A list with what is open in it beside it. A phone shows one of the two. */
-export function Split({ title, action, headerAction, onBack, toolbar, list, detail, empty }: SplitProps) {
+export function Split({ title, action, headerAction, onBack, toolbar, list, isListWide, detail, empty }: SplitProps) {
   const isWide = useIsWide()
   const isAlone = !isWide && Boolean(detail)
   return (
@@ -32,12 +34,13 @@ export function Split({ title, action, headerAction, onBack, toolbar, list, deta
         key="parts"
         className={cn(
           'contents',
-          isWide && 'grid min-h-0 max-w-6xl flex-1 grid-cols-[18rem_minmax(0,1fr)] gap-5 xl:grid-cols-[22.5rem_minmax(0,1fr)]',
+          isWide && 'grid min-h-0 max-w-6xl flex-1 gap-5',
+          isWide && !isListWide && 'grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[22.5rem_minmax(0,1fr)]',
         )}
       >
         {/* The margin leaves room for the shadows and the focus rings. */}
         {!isAlone && <div className={cn('contents', isWide && 'relative -m-1 block min-h-0 overflow-y-auto p-1')}>{list}</div>}
-        {detail || (isWide && empty && <p className="py-8 text-center text-muted-foreground">{empty}</p>)}
+        {detail || (isWide && !isListWide && empty && <p className="py-8 text-center text-muted-foreground">{empty}</p>)}
       </div>
     </DashboardPage>
   )

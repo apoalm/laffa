@@ -105,7 +105,7 @@ select is_empty('select order_id from public.order_offers', 'a cancelled order i
 select columns_are(
   'public', 'order_offers', array[
     'order_id', 'center_id', 'store_name', 'store_name_en', 'store_zone_ar', 'store_zone_en', 'zone_ar', 'zone_en',
-    'pay_store_cents', 'collect_cents', 'earn_cents', 'prep_minutes', 'created_at'
+    'pay_store_cents', 'collect_cents', 'earn_cents', 'prep_minutes', 'created_at', 'ready_at'
   ], 'an offer says nothing about the customer but the zone'
 );
 select columns_are(

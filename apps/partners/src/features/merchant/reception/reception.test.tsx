@@ -5,50 +5,14 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { bootstrapFor, findRow, heading, openPage, press, screenSize, stubBrowser } from '../../dashboard/test-kit'
+import { lock, resetSound, show, sound, stubSound } from '../../dashboard/sound-kit'
 import { createStore, order } from '../test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
 vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () => mocks.client.current }))
 
-/** The sound of the browser, as far as the page can tell. */
-const sound = { state: 'suspended', canResume: true, playing: 0, loops: [] as boolean[], isClosed: false, onChange: () => {} }
-class FakeAudio {
-  sampleRate = 100
-  destination = {}
-  get state() {
-    return sound.state
-  }
-  addEventListener = (_: string, listener: () => void) => void (sound.onChange = listener)
-  removeEventListener = () => void (sound.onChange = () => {})
-  // A browser that wants a new press does not refuse. It never answers.
-  resume = () => (sound.canResume ? Promise.resolve(void (sound.state = 'running')) : new Promise<void>(() => {}))
-  close = async () => {
-    sound.isClosed = true
-    sound.playing = 0
-  }
-  createBuffer = (_channels: number, length: number) => ({ getChannelData: () => new Float32Array(length) })
-  createBufferSource = () => {
-    const source = {
-      loop: false, buffer: null, connect() {}, disconnect() {},
-      start() {
-        sound.playing += 1
-        sound.loops.push(source.loop)
-      },
-      stop: () => void (sound.playing -= 1),
-    }
-    return source
-  }
-}
-const lock = { isHeld: false, requests: 0 }
-
 let db: ReturnType<typeof createStore>
-let isHidden = false
-const show = (hidden: boolean) =>
-  act(async () => {
-    isHidden = hidden
-    document.dispatchEvent(new Event('visibilitychange'))
-  })
 /** An order arrives, or changes on another device. */
 const change = (work: () => void) =>
   act(async () => {
@@ -58,25 +22,11 @@ const change = (work: () => void) =>
 
 beforeAll(() => {
   stubBrowser()
-  vi.stubGlobal('AudioContext', FakeAudio)
-  Object.defineProperty(document, 'hidden', { get: () => isHidden, configurable: true })
-  Object.defineProperty(document, 'visibilityState', { get: () => (isHidden ? 'hidden' : 'visible'), configurable: true })
+  stubSound()
 })
 beforeEach(() => {
   screenSize.isWide = true
-  isHidden = false
-  Object.assign(sound, { state: 'suspended', canResume: true, playing: 0, loops: [], isClosed: false, onChange: () => {} })
-  Object.assign(lock, { isHeld: false, requests: 0 })
-  Object.defineProperty(navigator, 'wakeLock', {
-    configurable: true,
-    value: {
-      request: async () => {
-        lock.requests += 1
-        lock.isHeld = true
-        return { release: async () => void (lock.isHeld = false) }
-      },
-    },
-  })
+  resetSound()
   db = createStore()
   db.store.hours = [{ weekday: 6, opens_at: '00:00:00', closes_at: '00:00:00' }]
   mocks.client.current = db.client

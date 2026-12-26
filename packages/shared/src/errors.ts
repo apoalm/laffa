@@ -77,6 +77,12 @@ export const APP_ERROR_CODES = [
   'complaint_exists',
   'description_invalid',
   'too_many_photos',
+  'order_taken',
+  'driver_off',
+  'driver_full',
+  'driver_low_balance',
+  'failure_required',
+  'driver_not_available',
   'network',
   'unknown',
 ] as const

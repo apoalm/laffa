@@ -1,14 +1,15 @@
 import { formatPrice } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
-import { Card } from '@laffa/ui/components/card'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useLocation, useNavigate } from '@tanstack/react-router'
-import { BellRing, Volume2, WifiOff } from 'lucide-react'
+import { BellRing, Volume2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
+import { OfflineNotice } from '../../dashboard/offline-notice'
+import { StartBand } from '../../dashboard/start-band'
 import { useMyStore } from '../shell/my-store'
 import { useReception } from './reception'
 
@@ -46,37 +47,18 @@ export function LivePill({ className }: { className?: string }) {
   )
 }
 
-export function OfflineNotice() {
-  const { t } = useTranslation()
-  if (!useReception().isOffline) return null
-  return (
-    <div role="alert" className="flex items-center gap-3 rounded-xl bg-yellow-100 px-4 py-3 text-small text-yellow-900">
-      <WifiOff aria-hidden className="size-5 shrink-0" />
-      <p>
-        <span className="font-extrabold">{t('merchant.reception.offlineTitle')}</span> {t('merchant.reception.offline')}
-      </p>
-    </div>
-  )
-}
-
 /** The first thing on the page of the orders, until the sound is on. */
 export function StartCard() {
   const { t } = useTranslation()
   const { isReceiving, newOrders } = useReception()
   if (isReceiving) return null
   return (
-    <Card className="flex shrink-0 flex-col items-center gap-3 text-center lg:max-w-6xl lg:flex-row lg:bg-navy-800 lg:text-start lg:text-white">
-      <span className="flex size-14 shrink-0 -rotate-4 items-center justify-center rounded-t-tile rounded-b-xl bg-orange-50 text-orange-600 lg:size-11 lg:rounded-t-2xl lg:rounded-b-lg">
-        <BellRing aria-hidden className="size-6" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-title font-extrabold">
-          {newOrders.length > 0 ? t('merchant.reception.waiting', { count: newOrders.length }) : t('merchant.reception.ready')}
-        </p>
-        <p className="text-small text-muted-foreground lg:text-white">{t('merchant.reception.startHint')}</p>
-      </div>
-      <StartButton className="max-lg:w-full" />
-    </Card>
+    <StartBand
+      icon={BellRing}
+      title={newOrders.length > 0 ? t('merchant.reception.waiting', { count: newOrders.length }) : t('merchant.reception.ready')}
+      hint={t('merchant.reception.startHint')}
+      action={<StartButton className="max-lg:w-full" />}
+    />
   )
 }
 
@@ -123,7 +105,7 @@ export function ReceptionBar() {
           </Button>
         </section>
       )}
-      <OfflineNotice />
+      {isOffline && <OfflineNotice />}
       {mayStart && <StartButton className="w-full lg:w-auto lg:self-start" />}
     </div>
   )
