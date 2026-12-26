@@ -432,7 +432,8 @@
       "waiting_other": "{{count}} transfers to review",
       "tabs": {
         "topups": "Transfers",
-        "wallets": "Wallets"
+        "wallets": "Wallets",
+        "statements": "Statements"
       },
       "written": "Amount they entered",
       "method": "Method",
@@ -489,7 +490,18 @@
       "payoutMax": "No more than their balance.",
       "payoutConfirm": "Record payout",
       "paidOut": "Payout recorded.",
-      "pick": "Choose from the list"
+      "pick": "Choose from the list",
+      "month": "Month",
+      "sales": "Sales",
+      "commission": "Laffa’s commission",
+      "unpaid": "Not paid yet",
+      "columns": {
+        "store": "Store",
+        "orders": "Orders",
+        "rate": "Rate",
+        "balance": "Balance now"
+      },
+      "emptyStatements": "No statements for this month."
     }
   },
   "dashboard": {
@@ -756,6 +768,21 @@
       },
       "wallet": "Wallet",
       "owes": "You owe {{amount}}"
+    },
+    "statements": {
+      "title": "Statements",
+      "now": "{{month}} so far",
+      "line_one": "1 order, {{sales}} in sales",
+      "line_other": "{{count}} orders, {{sales}} in sales",
+      "one": "{{month}} statement",
+      "orders": "Delivered orders",
+      "sales": "Sales after your offers",
+      "rate": "Commission",
+      "taken": "Taken from your wallet",
+      "soFar": "Taken at the start of the month if it stays like this",
+      "list": "Orders",
+      "delivery": "Delivery fees go to the driver and aren’t counted here.",
+      "empty": "Your first statement comes at the start of next month."
     }
   },
   "driver": {

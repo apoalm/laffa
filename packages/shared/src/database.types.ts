@@ -3103,6 +3103,23 @@ export type Database = {
         Returns: undefined
       }
       claim_order: { Args: { p_order_id: string }; Returns: undefined }
+      close_test_month: {
+        Args: { p_merchant_phone: string }
+        Returns: number
+      }
+      commission_month: {
+        Args: { p_month: string }
+        Returns: {
+          balance_cents: number
+          commission_bps: number
+          commission_cents: number
+          merchant_id: string
+          name: string
+          orders_count: number
+          sales_cents: number
+          store_id: string
+        }[]
+      }
       complete_registration: {
         Args: {
           p_full_name: string
@@ -3169,11 +3186,7 @@ export type Database = {
       }
       grant_admin: { Args: { p_phone: string }; Returns: undefined }
       list_wallets: {
-        Args: {
-          p_offset?: number
-          p_query: string
-          p_side: string
-        }
+        Args: { p_offset?: number; p_query: string; p_side: string }
         Returns: {
           balance_cents: number
           center_ar: string
@@ -3220,6 +3233,15 @@ export type Database = {
           submitted_at: string
           trade_ids: number[]
           zone_id: number
+        }[]
+      }
+      my_sales: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          commission_bps: number
+          commission_cents: number
+          orders_count: number
+          sales_cents: number
         }[]
       }
       open_complaint: {
@@ -3312,11 +3334,7 @@ export type Database = {
         Returns: undefined
       }
       review_topup: {
-        Args: {
-          p_approve: boolean
-          p_reason?: string
-          p_topup_id: string
-        }
+        Args: { p_approve: boolean; p_reason?: string; p_topup_id: string }
         Returns: undefined
       }
       save_product: {

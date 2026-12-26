@@ -56,6 +56,22 @@ export function formatMonth(day: string, now: number, locale: Locale): string {
   return format(month, isThisYear ? 'LLLL' : 'LLLL yyyy', { locale: LOCALES[locale] })
 }
 
+/** The month of a moment in Cairo, such as "2026-11". */
+export const monthOf = (iso: string) => format(new TZDate(iso, CAIRO), 'yyyy-MM')
+export const isMonth = (text: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(text)
+
+/** The first moment of a month, and the first one after it. */
+export function monthRange(month: string): { from: string; to: string } {
+  const first = startOf(`${month}-01`)
+  return { from: toIso(first), to: toIso(addMonths(first, 1)) }
+}
+
+/** The months that are over, the last one first. */
+export function lastMonths(now: number, count: number): string[] {
+  const first = startOf(`${monthOf(new Date(now).toISOString())}-01`)
+  return Array.from({ length: count }, (_, index) => format(addMonths(first, -1 - index), 'yyyy-MM'))
+}
+
 export type Ago = { unit: 'now' | 'minutes' | 'hours' | 'days'; count: number }
 
 /** How long ago something was, for the texts under "ago", or null after 6 days: then show the date. */

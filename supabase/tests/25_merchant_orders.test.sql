@@ -182,12 +182,14 @@ select results_eq(
   array['public.order_offers', 'public.orders'], 'realtime sends changes of orders and offers only'
 );
 
--- the functions of test-orders.sql
+-- the functions of test-orders.sql and test-months.sql
 
 select ok(
-  not has_function_privilege('authenticated', 'public.create_test_order(text, text)', 'execute')
+  not has_function_privilege('authenticated', 'public.close_test_month(text)', 'execute')
+  and not has_function_privilege('anon', 'public.close_test_month(text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.create_test_order(text, text)', 'execute')
   and not has_function_privilege('anon', 'public.create_test_order(text, text)', 'execute'),
-  'users cannot make test orders'
+  'users cannot make test orders, nor end a month'
 );
 select ok(
   not has_function_privilege('authenticated', 'public.move_test_order(bigint, public.order_status, text)', 'execute')

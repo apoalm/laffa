@@ -214,7 +214,7 @@ topupSchema · moveSchema · payoutSchema(balanceCents)
 ```sql
 private.cairo_month(p_at timestamptz) returns date                         -- أول يوم في الشهر بتوقيت القاهرة
 private.issue_statements(p_now timestamptz default now()) returns integer  -- عدد الكشوف الجديدة
-cron: 'issue-statements'، '30 0 * * *'                                     -- 2:30 أو 3:30 القاهرة
+cron: 'issue-statements'، '5 0,21,22 * * *'                                -- 12:05 بالليل القاهرة صيف وشتا، ومحاولة كمان
 public.my_sales() returns table (orders_count integer, sales_cents bigint, commission_bps integer, commission_cents bigint)  -- الشهر الحالي
 public.commission_month(p_month date) returns table (store_id uuid, merchant_id uuid, name text, orders_count integer, sales_cents bigint,
   commission_bps integer, commission_cents bigint, balance_cents bigint)

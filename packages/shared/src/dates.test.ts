@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 
 import {
-  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, formatMonth, monthsAfter, timeAgo,
+  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, formatMonth, isMonth, lastMonths, monthOf, monthRange, monthsAfter, timeAgo,
 } from './dates'
 
 describe('days in Cairo', () => {
@@ -59,6 +59,31 @@ describe('timeAgo', () => {
     ['2026-12-18T12:00:00Z', { unit: 'days', count: 6 }],
     ['2026-12-17T12:00:00Z', null],
   ])('%s', (iso, expected) => expect(timeAgo(iso, now)).toEqual(expected))
+})
+
+describe('months in Cairo', () => {
+  it('knows the month of a moment', () => {
+    expect(monthOf('2027-01-31T21:59:59Z')).toBe('2027-01')
+    expect(monthOf('2027-01-31T22:00:00Z')).toBe('2027-02')
+    // Summer time.
+    expect(monthOf('2027-06-30T21:00:00Z')).toBe('2027-07')
+  })
+
+  it('knows its first moment, and the one after its last', () => {
+    expect(monthRange('2026-11')).toEqual({ from: '2026-10-31T22:00:00.000Z', to: '2026-11-30T22:00:00.000Z' })
+    expect(monthRange('2027-06')).toEqual({ from: '2027-05-31T21:00:00.000Z', to: '2027-06-30T21:00:00.000Z' })
+    expect(monthRange('2026-12').to).toBe('2026-12-31T22:00:00.000Z')
+  })
+
+  it('counts back from the last one that is over', () => {
+    expect(lastMonths(Date.parse('2027-01-31T21:59:59Z'), 3)).toEqual(['2026-12', '2026-11', '2026-10'])
+    expect(lastMonths(Date.parse('2027-01-31T22:00:00Z'), 1)).toEqual(['2027-01'])
+  })
+
+  it('reads one from an address', () => {
+    for (const month of ['2026-01', '2026-12']) expect(isMonth(month)).toBe(true)
+    for (const text of ['2026-13', '2026-00', '2026-1', '2026-11-01', 'last', '']) expect(isMonth(text)).toBe(false)
+  })
 })
 
 describe('when an order was', () => {

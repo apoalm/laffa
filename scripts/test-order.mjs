@@ -1,7 +1,8 @@
 // Orders for trying out the dashboard of a merchant, before customers can order:
 //   pnpm order:test new <merchant phone> <customer phone>
 //   pnpm order:test move <number> <status> [driver phone]
-// It needs the functions of supabase/test-orders.sql, so it cannot work on laffa-prod.
+//   pnpm order:test month <merchant phone>
+// It needs the functions of supabase/test-orders.sql and test-months.sql, so it cannot work on laffa-prod.
 // Reads SUPABASE_URL and SUPABASE_SECRET_KEY from .env.admin. Never print the key.
 
 const PHONE = /^\+201[0125]\d{8}$/
@@ -9,6 +10,7 @@ const STATUSES = ['accepted', 'driver_assigned', 'picked_up', 'delivered', 'reje
 const USAGE = `Usage:
   pnpm order:test new +201XXXXXXXXX +201XXXXXXXXX        (the merchant, then the customer)
   pnpm order:test move 1042 driver_assigned +201XXXXXXXXX (the driver, for the first step only)
+  pnpm order:test month +201XXXXXXXXX                     (moves this month of the store a month back, and issues its statement)
   Statuses: ${STATUSES.join(', ')}`
 
 const DATABASE_ERRORS = {
@@ -17,6 +19,7 @@ const DATABASE_ERRORS = {
   driver_not_found: 'No driver has this phone number.',
   store_has_no_items: 'The store has no available items.',
   order_not_found: 'No order has this number.',
+  month_is_closed: 'The last month of this store has a statement already. Its orders would never be charged.',
   invalid_status_transition: 'An order cannot go to this status from where it is.',
 }
 
@@ -28,6 +31,7 @@ function readCall() {
   if (command === 'move' && /^\d+$/.test(first) && STATUSES.includes(second) && (third === undefined || PHONE.test(third))) {
     return { name: 'move_test_order', body: { p_number: Number(first), p_status: second, p_driver_phone: third } }
   }
+  if (command === 'month' && PHONE.test(first)) return { name: 'close_test_month', body: { p_merchant_phone: first } }
   throw new Error(USAGE)
 }
 
@@ -60,7 +64,13 @@ try {
     const message = JSON.parse(text || '{}').message
     throw new Error(DATABASE_ERRORS[message] ?? `HTTP ${response.status}: ${message ?? 'no details'}`)
   }
-  console.log(name === 'create_test_order' ? `Order ${text} is waiting for the merchant.` : `Order ${body.p_number} is now ${body.p_status}.`)
+  console.log(
+    {
+      create_test_order: `Order ${text} is waiting for the merchant.`,
+      move_test_order: `Order ${body.p_number} is now ${body.p_status}.`,
+      close_test_month: `Statements issued: ${text}.`,
+    }[name],
+  )
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

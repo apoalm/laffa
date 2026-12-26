@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
-  ar, type Call, changeAccount, createTestOrder, en, LAPTOP, layoutProblems, listen, makePhoto, openStore, PARTNERS, PHONE, press, seedAdmin,
+  ar, type Call, changeAccount, closeTestMonth, createTestOrder, en, LAPTOP, layoutProblems, listen, makePhoto, openStore, PARTNERS, PHONE, press, seedAdmin,
   seedCustomer, seedDriver, seedPhoto, signInPartner,
 } from './helpers'
 
@@ -90,6 +90,49 @@ for (const [device, viewport, phones] of [
   })
 }
 
+test('a month ends, and the merchant and the admin read the same statement', async ({ browser }) => {
+  test.slow()
+  const [merchantPhone, customer, phone, boss] = ['+201100000320', '+201100000321', '+201100000322', '+201100000323']
+  const name = 'مشويات الشهر'
+  const { call } = await openStore(merchantPhone, name)
+  await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const asAdmin = await seedAdmin(boss)
+  const asDriver = await seedDriver({ phone, name: 'محمود سيد', admin: asAdmin })
+  await asDriver('PATCH', 'drivers?is_available=eq.false', { is_available: true })
+  const sell = async () => {
+    const id = await idOf(call, `orders?number=eq.${await createTestOrder(merchantPhone, customer)}`)
+    await call('POST', 'rpc/accept_order', { p_order_id: id, p_prep_minutes: 20 })
+    await bring(asDriver, id)
+    return ((await call('GET', `orders?id=eq.${id}&select=items_total_cents`)) as { items_total_cents: number }[])[0]!.items_total_cents
+  }
+  const sold = (await sell()) + (await sell())
+
+  // So far it is only counted.
+  const page = await signInPartner(browser, merchantPhone, PHONE)
+  await page.goto(`${PARTNERS}/merchant/store/wallet`)
+  const months = page.locator('[data-month]')
+  await expect(months).toHaveCount(1)
+  await expect(balance(page)).toContainText(pounds(0))
+
+  await closeTestMonth(merchantPhone)
+  await page.reload()
+  await expect(months).toHaveCount(2)
+  await months.nth(1).click()
+  await expect(page).toHaveURL(/\/merchant\/store\/statements\/\d{4}-\d{2}$/)
+  await expect(page.getByRole('list', { name: ar.partners.merchant.statements.list, exact: true }).getByRole('listitem')).toHaveCount(2)
+  const [statement] = (await call('GET', 'commission_statements?select=sales_cents,commission_cents')) as { sales_cents: number; commission_cents: number }[]
+  expect(statement).toEqual({ sales_cents: sold, commission_cents: Math.round(sold / 10) })
+  expect(await call('GET', 'wallet_balances?select=balance_cents')).toEqual([{ balance_cents: -Math.round(sold / 10) }])
+  const taken = await page.locator('dl > div').last().locator('dd').innerText()
+
+  const adminPage = await signInPartner(browser, boss, LAPTOP)
+  await adminPage.goto(`${PARTNERS}/admin/money/statements`)
+  const row = adminPage.getByRole('row').filter({ hasText: name })
+  await expect(row).toContainText(taken)
+  await row.getByRole('link').click()
+  await expect(balance(adminPage)).toContainText(taken)
+})
+
 for (const [locale, merchantPhone, customer, driverPhone, boss] of [
   ['ar', '+201100000310', '+201100000311', '+201100000312', '+201100000313'],
   ['en', '+201100000314', '+201100000315', '+201100000316', '+201100000317'],
@@ -113,6 +156,8 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
     const orderId = await idOf(call, `orders?number=eq.${await createTestOrder(merchantPhone, customer)}`)
     await call('POST', 'rpc/accept_order', { p_order_id: orderId, p_prep_minutes: 20 })
     await bring(asDriver, orderId)
+    await closeTestMonth(merchantPhone)
+    const [{ month } = { month: '' }] = (await call('GET', 'commission_statements?select=month')) as { month: string }[]
     await asAdmin('POST', 'rpc/record_payout', { p_request_id: crypto.randomUUID(), p_profile_id: driverId, p_amount_cents: 30_000, p_method: 'vodafone_cash' })
     const send = async (as: Call, cents: number) =>
       (await as('POST', 'rpc/request_topup', { p_amount_cents: cents, p_method: 'instapay', p_receipt_path: await seedPhoto(as, 'topup_receipt') })) as string
@@ -121,9 +166,9 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
     await asAdmin('POST', 'rpc/review_topup', { p_topup_id: await send(asDriver, 10_000), p_approve: false, p_reason: 'المبلغ في الصورة 50 مش 100. ابعتها تاني بالمبلغ الصح.' })
 
     await visit(browser, driverPhone, { wallet: 'driver/wallet', 'wallet-add': 'driver/wallet/add' })
-    await visit(browser, merchantPhone, { store: 'merchant/store', 'store-wallet': 'merchant/store/wallet', 'store-add': 'merchant/store/wallet/add' })
+    await visit(browser, merchantPhone, { store: 'merchant/store', 'store-wallet': 'merchant/store/wallet', 'store-add': 'merchant/store/wallet/add', statement: `merchant/store/statements/${month.slice(0, 7)}` })
     await visit(browser, boss, {
-      topups: 'admin/money/topups', topup: `admin/money/topups/${waiting}`, wallets: 'admin/money/wallets',
+      statements: 'admin/money/statements', topups: 'admin/money/topups', topup: `admin/money/topups/${waiting}`, wallets: 'admin/money/wallets',
       'wallet-owing': `admin/money/wallets/${merchantId}`, more: 'admin/more', settings: 'admin/settings',
     })
     await visit(browser, boss, { move: `admin/money/wallets/${driverId}` }, (page) => press(page, words.partners.admin.money.move))
