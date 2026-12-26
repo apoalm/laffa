@@ -3031,6 +3031,18 @@ export type Database = {
         Args: { p_order_id: string; p_prep_minutes: number }
         Returns: undefined
       }
+      admin_cancel_order: {
+        Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
+      assign_order: {
+        Args: {
+          p_driver_id: string
+          p_from_driver_id?: string
+          p_order_id: string
+        }
+        Returns: undefined
+      }
       can_read_media: { Args: { p_path: string }; Returns: boolean }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
       change_partner_role: {
@@ -3174,6 +3186,10 @@ export type Database = {
       }
       reject_order: {
         Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
+      release_order: {
+        Args: { p_from_driver_id: string; p_order_id: string }
         Returns: undefined
       }
       reorder: {
