@@ -84,6 +84,7 @@ export function NewRuleSheet({ onClose }: { onClose(): void }) {
       <Labelled label={t('admin.rewards.kind')} hint={t(`admin.rewards.${kind}.hint`)}>
         <ChoiceRow
           look="chips"
+          className="flex-wrap"
           label={t('admin.rewards.kind')}
           value={kind}
           options={REWARD_KINDS.map((value) => ({ value, label: t(`admin.rewards.${value}.title`) }))}

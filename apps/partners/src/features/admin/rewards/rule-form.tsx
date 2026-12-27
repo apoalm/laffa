@@ -65,7 +65,8 @@ export function RuleFields({ form, hasStart }: { form: RuleForm; hasStart: boole
   const currency = t('common.currency')
   return (
     <>
-      <div className="grid grid-cols-2 items-start gap-3">
+      {/* From the bottom, so the fields stay in line when a title needs two lines. */}
+      <div className="grid grid-cols-2 items-end gap-3">
         {kind !== 'referral' && (
           <Field label={t(kind === 'lifetime_orders' ? 'admin.rewards.every' : 'admin.rewards.count')} error={fieldError(errors.count)}>
             <UnitInput unit={t('admin.settings.units.order')} inputMode="numeric" {...register('count')} />
@@ -84,11 +85,11 @@ export function RuleFields({ form, hasStart }: { form: RuleForm; hasStart: boole
         </Field>
         {hasStart && (
           <Field label={t('admin.rewards.from')} error={fieldError(errors.from)}>
-            <Input type="date" dir="ltr" {...register('from')} />
+            <Input type="date" dir="ltr" className="max-lg:px-3" {...register('from')} />
           </Field>
         )}
         <Field label={t('admin.rewards.to')} optionalLabel={t('common.optional')} error={fieldError(errors.to)}>
-          <Input type="date" dir="ltr" {...register('to')} />
+          <Input type="date" dir="ltr" className="max-lg:px-3" {...register('to')} />
         </Field>
       </div>
       <CostNote form={form} />

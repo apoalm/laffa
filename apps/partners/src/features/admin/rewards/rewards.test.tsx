@@ -174,6 +174,12 @@ describe('a new rule', () => {
     await waitFor(() => expect(screen.getAllByRole('form', { name: 'Orders in a month' })).toHaveLength(2))
   })
 
+  it('is one press away on a phone, above the long page', async () => {
+    screenSize.isWide = false
+    await open()
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'New rule' })).toBeTruthy()
+  })
+
   it('has the fields of the kind that is chosen', async () => {
     const sheet = await add()
     await userEvent.click(sheet.getByRole('radio', { name: 'Invite code' }))

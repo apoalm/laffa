@@ -2,6 +2,7 @@ import { rewardRulesQuery } from '@laffa/api'
 import { Button } from '@laffa/ui/components/button'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
+import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -16,6 +17,7 @@ import { NewRuleSheet, RuleCard } from './rule-card'
 /** What customers get for more orders and for new customers, and what it cost. `month` is that of the report. */
 export function RewardsPage({ month }: { month: string | undefined }) {
   const { t } = useTranslation()
+  const isWide = useIsWide()
   const navigate = useNavigate()
   const [isAdding, setIsAdding] = useState(false)
   const { data: rules, dataUpdatedAt, error, isFetching, refetch } = useQuery(rewardRulesQuery(useSupabase()))
@@ -24,9 +26,16 @@ export function RewardsPage({ month }: { month: string | undefined }) {
       title={t('admin.nav.rewards')}
       onBack={() => void navigate({ to: '/admin/more' })}
       action={
-        <Button onClick={() => setIsAdding(true)}>
+        isWide && (
+          <Button onClick={() => setIsAdding(true)}>
+            <Plus aria-hidden />
+            {t('admin.rewards.new')}
+          </Button>
+        )
+      }
+      headerAction={
+        <Button variant="ghost" size="icon" aria-label={t('admin.rewards.new')} onClick={() => setIsAdding(true)}>
           <Plus aria-hidden />
-          {t('admin.rewards.new')}
         </Button>
       }
     >
