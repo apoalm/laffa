@@ -39,6 +39,13 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('a customer on 
     expect(plain(screen.getByRole('link', { name: /Wallet balance|EGP/ }))).toContain('EGP 25')
   })
 
+  it('goes back to where the admin came from', async () => {
+    const page = await openPage(`/admin/customers/${CUSTOMER}`)
+    await heading('منى أحمد', 1)
+    await press('Back')
+    await waitFor(() => expect(page.path()).toBe('/admin/orders'))
+  })
+
   it('is suspended after a question, and comes back', async () => {
     await openPage(`/admin/customers/${CUSTOMER}`)
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Suspend account' })).toBeTruthy())

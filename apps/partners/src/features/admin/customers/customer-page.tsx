@@ -53,7 +53,8 @@ function OpenCustomer({ customer, onBack }: { customer: Customer; onBack(): void
   const badge = <Badge variant={isSuspended ? 'soldout' : 'open'}>{t(isSuspended ? 'admin.customer.suspended' : 'admin.customer.active')}</Badge>
   const number = (count: number) => formatNumber(count, locale)
   return (
-    <DashboardPage title={customer.name} bare={!isWide}>
+    // Nothing stands beside it that would lead back.
+    <DashboardPage title={customer.name} bare={!isWide} action={<Button variant="secondary" onClick={onBack}>{t('common.back')}</Button>}>
       <div className="flex max-w-2xl flex-1 flex-col lg:flex-none">
         <Detail
           title={<bdi>{customer.name}</bdi>}

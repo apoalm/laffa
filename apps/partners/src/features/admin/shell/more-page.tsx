@@ -46,7 +46,7 @@ export function MorePage({ profile }: { profile: SessionProfile | null }) {
                 className="flex h-14 items-center gap-3 font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
                 <Icon aria-hidden className="size-5 text-navy-600" />
-                {t(`admin.nav.${name}`)}
+                <span className="min-w-0 flex-1">{t(`admin.nav.${name}`)}</span>
                 {name === 'complaints' && complaints.length > 0 && (
                   <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1 text-caption text-white">
                     <span aria-hidden>{formatNumber(complaints.length, locale)}</span>

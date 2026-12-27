@@ -624,7 +624,12 @@
       "emptyDone": "No answered complaints yet",
       "refunded": "Refunded to the customer",
       "charged": "Taken from the store",
-      "by": "Answered by {{name}}"
+      "by": "Answered by {{name}}",
+      "returned": "Confirmed the return",
+      "storeConfirmed": "The store confirmed the return, so nothing is repaid here. If the driver still has no money, record it by hand in the wallet.",
+      "driverWallet": "Driver’s wallet",
+      "refundLeft": "Up to {{amount}}. They got {{before}} back before.",
+      "coupon": "Coupon"
     },
     "customer": {
       "open": "Customer page",

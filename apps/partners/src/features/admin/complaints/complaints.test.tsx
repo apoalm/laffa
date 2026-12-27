@@ -124,6 +124,43 @@ describe('an answer', () => {
     expect(plain(document.body)).toContain('Up to EGP 167')
   })
 
+  it('says what went back before', async () => {
+    desk.db.complaints = [complaint(1, {}, { entries: [{ type: 'refund', amount_cents: 10_000, complaint_id: 'other' }] })]
+    await open(1)
+    expect(plain(document.body)).toContain('Up to EGP 167. They got EGP 100 back before.')
+    expect(plain(document.body)).not.toContain('what they paid for the order')
+  })
+
+  it('shows what a coupon and an offer took off, so the numbers add up', async () => {
+    const order = { items_total_cents: 24_200, payment: { cash_due_cents: 18_700, wallet_cents: 3000, coupon_discount_cents: 4000 } }
+    desk.db.complaints = [complaint(1, {}, order)]
+    await open(1)
+    const text = plain(document.body)
+    for (const part of ['The customer paidEGP 217', 'Order offer−EGP 10', 'Coupon−EGP 40', 'Delivery feeEGP 15']) expect(text).toContain(part)
+  })
+
+  it('keeps the amount when the admin does not reject after all', async () => {
+    await open(1)
+    await userEvent.type(amount(), '25')
+    await press('Reject complaint')
+    await screen.findByText('Write an answer of 3 to 1,000 characters.')
+    expect(amount().value).toBe('25')
+    await say('رجعنالك 25')
+    await press('Reject complaint')
+    const sheet = await screen.findByRole('dialog', { name: 'Reject this complaint?' })
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Back' }))
+    expect(amount().value).toBe('25')
+    expect(plain(button(/^Send answer/))).toBe('Send answer and refund EGP 25')
+  })
+
+  it('says why a driver cannot be repaid here once the store confirmed the return', async () => {
+    desk.db.complaints = [complaint(2, { kind: 'refund_refused' }, { returned_at: '2026-12-26T12:50:00Z' })]
+    await open(2)
+    expect(screen.getByText(/^The store confirmed the return, so nothing is repaid here\./)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Driver’s wallet' }).getAttribute('href')).toContain(`/admin/money/wallets/${uuid(901)}`)
+    expect(screen.queryByText('Hasn’t confirmed the return')).toBeNull()
+  })
+
   it('refuses after a question, whatever amount is still there', async () => {
     await open(1)
     await press('Reject complaint')

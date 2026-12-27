@@ -15,7 +15,7 @@ const entry = (type: string, amount_cents: number, complaint_id: string | null =
 const order = (more: object = {}) => ({
   id: 'o', number: 1042, store_name: 'مشويات', store_name_en: 'Grills', customer_id: CUSTOMER, status: 'delivered', delivered_at: '2026-12-26T11:00:00Z',
   returned_at: null, is_returnable: false, created_at: '2026-12-26T10:00:00Z', store_phone: '0880000001', store_address: 'المحطة', items_total_cents: 25_200, delivery_fee_cents: 1500,
-  center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, payment: { cash_due_cents: 19_700, wallet_cents: 3000 }, entries: [entry('order_payment', -3000)],
+  center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, payment: { cash_due_cents: 19_700, wallet_cents: 3000, coupon_discount_cents: 4000 }, entries: [entry('order_payment', -3000)],
   items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [], line_total_cents: 25_200, position: 1 }], ...more,
 })
 const full = (more: object = {}, about: object = {}) =>
@@ -56,7 +56,7 @@ describe('a complaint', () => {
     const { client, calls } = answering(full(), 3)
     await expect(read(complaintQuery(client, ID))).resolves.toMatchObject({
       id: ID, description: 'الليمون مجاش', photos: ['complaint_photo/1.webp'], answer: null, reporter: { name: 'منى أحمد', phone: '+201000000001' }, failedBefore: 3,
-      paidCents: 22_700, maxRefundCents: 22_700, refundedCents: 0, isChargedToStore: false,
+      paidCents: 22_700, couponCents: 4000, maxRefundCents: 22_700, refundedCents: 0, isChargedToStore: false,
       order: { id: 'o', customerId: CUSTOMER, status: 'delivered', itemsCents: 25_200, feeCents: 1500, isReturned: false, store: { phone: '0880000001' } },
     })
     expect(calls.find(({ method }) => method === 'HEAD')).toMatchObject({

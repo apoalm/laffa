@@ -5,6 +5,7 @@ import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
 import { Field } from '@laffa/ui/components/field'
+import { Notice } from '@laffa/ui/components/notice'
 import { Textarea } from '@laffa/ui/components/textarea'
 import { toast } from '@laffa/ui/components/toaster'
 import { UnitInput } from '@laffa/ui/components/unit-input'
@@ -94,7 +95,7 @@ function People({ complaint }: { complaint: Complaint }) {
       )}
       <PersonBox role={t('admin.orders.store')} name={store} call={{ phone: order.store.phone, label: t('driver.orders.callStore', { name: store }) }}>
         <p className="text-small text-muted-foreground wrap-anywhere">
-          {isByDriver ? !order.isReturned && t('admin.complaints.notReturned') : <bdi>{order.store.address}</bdi>}
+          {isByDriver ? t(order.isReturned ? 'admin.complaints.returned' : 'admin.complaints.notReturned') : <bdi>{order.store.address}</bdi>}
         </p>
       </PersonBox>
     </Columns>
@@ -104,7 +105,13 @@ function People({ complaint }: { complaint: Complaint }) {
 function OrderBox({ complaint }: { complaint: Complaint }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { order, isByDriver } = complaint
+  const { order, isByDriver, couponCents } = complaint
+  const offerCents = order.items.reduce((cents, item) => cents + item.totalCents, 0) - order.itemsCents
+  const lines = [
+    [t('merchant.orders.orderDiscount'), offerCents > 0 && `−${formatPrice(offerCents, locale)}`],
+    [t('admin.complaints.coupon'), couponCents > 0 && `−${formatPrice(couponCents, locale)}`],
+    [t('admin.orders.deliveryFee'), formatPrice(order.feeCents, locale)],
+  ] as const
   return (
     <Box>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -132,9 +139,16 @@ function OrderBox({ complaint }: { complaint: Complaint }) {
               <ItemLine key={item.id} item={item} />
             ))}
           </ul>
-          <dl className="flex justify-between gap-4 border-t border-sand-200 pt-2.5">
-            <dt className="text-muted-foreground">{t('admin.orders.deliveryFee')}</dt>
-            <dd className="font-semibold">{formatPrice(order.feeCents, locale)}</dd>
+          <dl className="divide-y divide-sand-200 border-t border-sand-200">
+            {lines.map(
+              ([name, amount]) =>
+                amount && (
+                  <div key={name} className="flex justify-between gap-4 py-2.5 last:pb-0">
+                    <dt className="text-muted-foreground">{name}</dt>
+                    <dd className="shrink-0 font-semibold">{amount}</dd>
+                  </div>
+                ),
+            )}
           </dl>
         </>
       )}
@@ -200,8 +214,9 @@ function Waiting({ complaint, onClose }: PanelProps) {
   const formId = useId()
   const [rejection, setRejection] = useState<string | null>(null)
   const { isByDriver, order, maxRefundCents } = complaint
+  const givenCents = complaint.paidCents - maxRefundCents
   const canRepay = isByDriver && !order.isReturned && order.itemsCents > 0
-  const { control, register, setValue, handleSubmit, formState } = useForm<Values, unknown, z.output<Schema>>({
+  const { control, register, setValue, getValues, trigger, handleSubmit, formState } = useForm<Values, unknown, z.output<Schema>>({
     resolver: zodResolver(complaintAnswerSchema({ isByDriver, canRepay, itemsCents: order.itemsCents, maxRefundCents })),
     defaultValues: { answer: '', refund: '', isRepaid: false, isCharged: false },
   })
@@ -239,11 +254,9 @@ function Waiting({ complaint, onClose }: PanelProps) {
     },
   })
   const accept = handleSubmit((answer) => send.mutate({ accept: true, ...answer }))
-  // Whatever amount is still written, a refusal gives nothing. So only the words have to be right.
-  const reject = () => {
-    setValue('refund', '')
-    setValue('isRepaid', false)
-    void handleSubmit(({ answer }) => setRejection(answer))()
+  // Whatever amount is written, a refusal gives nothing. So only the words have to be right, and the amount stays for an admin who goes back.
+  const reject = async () => {
+    if (await trigger('answer', { shouldFocus: true })) setRejection(getValues('answer').trim())
   }
 
   return (
@@ -255,7 +268,7 @@ function Waiting({ complaint, onClose }: PanelProps) {
           <Button type="submit" form={formId} loading={send.isPending && rejection === null} className="lg:flex-1">
             {cents === 0 ? t('admin.complaints.send') : t(isByDriver ? 'admin.complaints.sendRepay' : 'admin.complaints.sendRefund', { amount })}
           </Button>
-          <Button type="button" variant="outline" disabled={send.isPending} onClick={reject} className="lg:flex-1">
+          <Button type="button" variant="outline" disabled={send.isPending} onClick={() => void reject()} className="lg:flex-1">
             {t('admin.complaints.reject')}
           </Button>
         </div>
@@ -279,11 +292,27 @@ function Waiting({ complaint, onClose }: PanelProps) {
             <Field
               label={t('admin.complaints.refund')}
               optionalLabel={t('common.optional')}
-              hint={t('admin.complaints.refundMax', { amount: formatPrice(maxRefundCents, locale) })}
+              hint={
+                givenCents > 0
+                  ? t('admin.complaints.refundLeft', { amount: formatPrice(maxRefundCents, locale), before: formatPrice(givenCents, locale) })
+                  : t('admin.complaints.refundMax', { amount: formatPrice(maxRefundCents, locale) })
+              }
               error={fieldError(errors.refund)}
             >
               <UnitInput unit={t('common.currency')} {...register('refund')} readOnly={send.isPending} />
             </Field>
+          )}
+          {isByDriver && order.isReturned && (
+            <Notice tone="warning">
+              <p>{t('admin.complaints.storeConfirmed')}</p>
+              <Link
+                to="/admin/money/wallets/$profileId"
+                params={{ profileId: complaint.reporter.id }}
+                className="font-extrabold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {t('admin.complaints.driverWallet')}
+              </Link>
+            </Notice>
           )}
           {(canRepay || cents > 0) && (
             <div className="-my-3">

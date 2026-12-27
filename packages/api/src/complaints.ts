@@ -99,6 +99,8 @@ export type Complaint = ComplaintSummary & {
   }
   /** In cash and from the wallet, without what a coupon took off. */
   paidCents: number
+  /** What a coupon took off. Laffa paid it, so it does not go back. */
+  couponCents: number
   /** What is left of that after other complaints about the order. */
   maxRefundCents: number
   /** What became of it. */
@@ -120,7 +122,7 @@ export function complaintQuery(client: LaffaClient, id: string) {
             `id, kind, status, created_at, resolved_at, description, resolution, reporter:profiles!complaints_reporter_id_fkey(id, full_name, phone),
              by:profiles!complaints_resolved_by_fkey(full_name), photos:complaint_photos(photo_path),
              order:orders!inner(id, number, store_name, store_name_en, customer_id, status, delivered_at, returned_at, created_at, store_phone, store_address,
-               items_total_cents, delivery_fee_cents, center:centers(${CHOICE}), payment:order_payments(cash_due_cents, wallet_cents),
+               items_total_cents, delivery_fee_cents, center:centers(${CHOICE}), payment:order_payments(cash_due_cents, wallet_cents, coupon_discount_cents),
                entries:wallet_entries(type, amount_cents, complaint_id),
                items:order_items(id, name, pieces, grams, options, line_total_cents, position))`,
           )
@@ -157,6 +159,7 @@ export function complaintQuery(client: LaffaClient, id: string) {
           isReturned: order.returned_at !== null,
         },
         paidCents,
+        couponCents: order.payment?.coupon_discount_cents ?? 0,
         maxRefundCents: paidCents - sum(order.entries.filter((entry) => entry.type === 'refund')),
         answer: row.resolution,
         byName: row.by?.full_name ?? null,

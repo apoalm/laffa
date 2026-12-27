@@ -23,7 +23,7 @@ export function complaint(n: number, more: Row = {}, order: Row = {}): Row {
     order: {
       id: uuid(100 + n), number: 1000 + n, store_name: `مشويات ${n}`, store_name_en: `Grills ${n}`, customer_id: CUSTOMER, status: isByDriver ? 'failed' : 'delivered',
       delivered_at: isByDriver ? null : '2026-12-26T12:41:00Z', returned_at: null, created_at: '2026-12-26T12:00:00Z', store_phone: '0880000001', store_address: 'المحطة',
-      items_total_cents: 25_200, delivery_fee_cents: 1500, center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, payment: { cash_due_cents: 23_700, wallet_cents: 3000 },
+      items_total_cents: 25_200, delivery_fee_cents: 1500, center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, payment: { cash_due_cents: 23_700, wallet_cents: 3000, coupon_discount_cents: 0 },
       entries: [], ...order,
       items: [
         { id: 1, name: 'كفتة مشوية', pieces: 2, grams: null, options: [], line_total_cents: 22_700, position: 1 },
