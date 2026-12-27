@@ -103,7 +103,7 @@ supabase/         # migrations, seed, functions
 - عمود للأدمن على جدول شريك بيعدّل فيه بيتغير بـ function بس، لأن الاتنين نفس الـ Postgres role. وجزء من صف مينفعش طرف يشوفه = جدول لوحده.
 - أي كتابة مباشرة من الـ client على جدول لازم ترجّع الصف: `sendOne(client.from(…).update(…).select('id').single())`. الـ RLS مبيرفضش التعديل، بيرجّع 0 صفوف من غير خطأ، فالشاشة هتقول "اتحفظ" وهي متحفظتش.
 - أي عمود فيه صورة: FK على `media(path)` + trigger `private.check_media`.
-- حركات نهاية الأوردر بتتكتب في trigger واحد: `private.settle_order`. أي function بتقفل أوردر متكتبش حركات محفظة بنفسها.
+- حركات نهاية الأوردر بتتكتب في trigger واحد: `private.settle_order`. أي function بتقفل أوردر متكتبش حركات محفظة بنفسها. والمكافآت بتتصرف في `private.grant_rewards` بس، وفلوس الشكاوى في `resolve_complaint` بس.
 - أي function بتخصم من محفظة تقفل صف `profiles` بتاع صاحبها (`for update`) قبل ما تقرا الرصيد.
 - **bunny.net:** الرفع **من خلال Edge Function بس** (`upload-media`)، والـ AccessKey ميتحطش في أي frontend أبدًا. منطقتين: عامة (صور المحلات والأصناف) وخاصة (البطايق، والروشتات، وصور التحويلات والشكاوى) بـ Token Authentication ولينكات موقّعة بتخلص. والداتابيز بتخزن الـ path بس، مش اللينك كامل.
 - `.env` وأي secrets ميتعملهمش commit. اعمل `.env.example` بس.
