@@ -3241,6 +3241,7 @@ export type Database = {
           zone_id: number
         }[]
       }
+      my_rewards: { Args: Record<PropertyKey, never>; Returns: Json }
       my_sales: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3355,6 +3356,7 @@ export type Database = {
         Args: { p_approve: boolean; p_reason?: string; p_topup_id: string }
         Returns: undefined
       }
+      reward_report: { Args: { p_month: string }; Returns: Json }
       save_product: {
         Args: {
           p_category_id: string

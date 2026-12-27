@@ -1,32 +1,15 @@
 import { formatPhone, type SessionProfile } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
-import { toast } from '@laffa/ui/components/toaster'
 import { Copy, Gift, Share2, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { SettingsRow } from './settings-row'
+import { useShareInvite } from './use-share-invite'
 
 export function CustomerCard({ profile }: { profile: SessionProfile }) {
   const { t } = useTranslation()
-
-  async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-      toast.success(t('account.invite.copied'))
-    } catch {
-      toast.error(t('account.invite.copyFailed'))
-    }
-  }
-
-  async function share() {
-    const text = t('profile.shareText', { code: profile.inviteCode })
-    // Not every browser can, and most computers cannot.
-    if (!navigator.share) return copy(`${text}\n${location.origin}`)
-    // Closing the list of apps is no failure.
-    await navigator.share({ text, url: location.origin }).catch(() => {})
-  }
-
+  const { copy, share } = useShareInvite(profile.inviteCode)
   return (
     <>
       <Card className="flex items-center gap-4 p-5">
@@ -50,7 +33,7 @@ export function CustomerCard({ profile }: { profile: SessionProfile }) {
           <bdi dir="ltr" className="font-extrabold">
             {profile.inviteCode}
           </bdi>
-          <Button variant="secondary" size="icon-sm" aria-label={t('account.invite.copy')} onClick={() => void copy(profile.inviteCode)}>
+          <Button variant="secondary" size="icon-sm" aria-label={t('account.invite.copy')} onClick={() => void copy()}>
             <Copy aria-hidden />
           </Button>
           <Button variant="secondary" size="icon-sm" aria-label={t('profile.share')} onClick={() => void share()}>

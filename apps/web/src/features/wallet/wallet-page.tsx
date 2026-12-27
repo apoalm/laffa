@@ -1,5 +1,5 @@
 import { balanceQuery } from '@laffa/api'
-import { formatPrice } from '@laffa/shared'
+import { formatPrice, type SessionProfile } from '@laffa/shared'
 import { BalanceCard } from '@laffa/web-core/components/balance-card'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 
 import { SettingsRow } from '../account/settings-row'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
+import { RewardsCard } from './rewards-card'
 
 const useBalance = (userId: string) => useQuery(balanceQuery(useSupabase(), userId))
 
@@ -45,7 +46,7 @@ function Balance({ userId }: { userId: string }) {
 }
 
 /** What Laffa gave, and where it went. Customers send no money in, and take none out. */
-export function WalletPage({ userId }: { userId: string }) {
+export function WalletPage({ profile }: { profile: SessionProfile }) {
   const { t } = useTranslation()
   return (
     <ShopShell
@@ -54,8 +55,11 @@ export function WalletPage({ userId }: { userId: string }) {
       hasCart={false}
       className="grid grid-cols-1 content-start gap-3 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start lg:gap-6"
     >
-      <Balance userId={userId} />
-      <WalletEntries profileId={userId} emptyHint={t('wallet.emptyHint')} />
+      <div className="flex flex-col gap-3 lg:gap-6">
+        <Balance userId={profile.id} />
+        <RewardsCard profile={profile} />
+      </div>
+      <WalletEntries profileId={profile.id} emptyHint={t('wallet.emptyHint')} />
     </ShopShell>
   )
 }

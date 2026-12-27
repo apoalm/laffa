@@ -88,7 +88,8 @@
       "more": "More",
       "waiting": "{{count}} waiting",
       "money": "Money",
-      "coupons": "Coupons"
+      "coupons": "Coupons",
+      "rewards": "Rewards"
     },
     "partners": {
       "tabs": {
@@ -543,6 +544,39 @@
       "cost": "Cost Laffa",
       "sales": "Sales of its orders",
       "empty": "No coupons yet"
+    },
+    "rewards": {
+      "new": "New rule",
+      "kind": "Rule type",
+      "monthly_orders": {
+        "title": "Orders in a month",
+        "hint": "Once a month. The count starts over every month."
+      },
+      "lifetime_orders": {
+        "title": "Every so many orders",
+        "hint": "Over the life of the account."
+      },
+      "referral": {
+        "title": "Invite code",
+        "hint": "For the one who invited, after the new customer’s first delivered order."
+      },
+      "count": "Number of orders",
+      "every": "Every",
+      "reward": "Reward",
+      "min": "Smallest order that counts",
+      "limit": "Most invites per month",
+      "inviteUnit": "invites",
+      "from": "From",
+      "to": "Until",
+      "active": "Rule is on",
+      "costNote": "An order of {{min}} earns Laffa about {{income}}, and this rule costs up to {{cost}} per order.",
+      "report": "Paid in {{month}}",
+      "reportLine_one": "{{rule}}, once",
+      "reportLine_other": "{{rule}}, {{count}} times",
+      "total": "Total",
+      "top": "Customers who got the most",
+      "emptyReport": "No rewards were paid this month.",
+      "newHint": "It pays by itself, next to the others. To change the numbers of a rule, edit its card."
     }
   },
   "dashboard": {
