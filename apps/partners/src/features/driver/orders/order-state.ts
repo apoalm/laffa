@@ -28,9 +28,9 @@ export function orderState(order: DriverOrderSummary): State {
       return { name: 'cancelled', look: 'closed', amount: null }
     case 'failed':
       if (mustGoBack(order)) return { name: 'toReturn', look: 'soldout', amount: ['storeRepays', order.payCents] }
-      return order.returnedAt
+      return order.returnedAt && !order.isRepaidByLaffa
         ? { name: 'returned', look: 'closed', amount: ['storeRepaid', order.payCents] }
-        : { name: 'failed', look: 'closed', amount: ['laffaRepays', order.payCents] }
+        : { name: order.returnedAt ? 'returned' : 'failed', look: 'closed', amount: ['laffaRepays', order.payCents] }
     default:
       return { name: 'toStore', look: 'paused', amount: ['payStore', order.payCents] }
   }

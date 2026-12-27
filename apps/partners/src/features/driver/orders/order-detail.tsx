@@ -15,7 +15,7 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, Headset, PackageCheck } from 'lucide-react'
+import { Check, Headset, MessageSquareWarning, PackageCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -31,6 +31,8 @@ import { storeName } from '../../orders/route-text'
 import { useShift } from '../shift/shift'
 import { CustomerBox, PayBox, Steps, StoreBox } from './order-parts'
 import { mustGoBack, orderState } from './order-state'
+import { ReportCard } from './report-card'
+import { ReportSheet } from './report-sheet'
 
 type Step = { kind: 'pickUp' } | { kind: 'deliver' } | { kind: 'fail'; failure: Failure }
 
@@ -108,11 +110,12 @@ function Over({ order }: { order: DriverOrder }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const now = useNow()
-  const { supportPhone } = useShift()
+  const [isReporting, setIsReporting] = useState(false)
   const { name, amount } = orderState(order)
   const price = (cents: number) => formatPrice(cents, locale)
   const isCancelled = name === 'cancelled'
   const isGoingBack = name === 'toReturn'
+  const canReport = isGoingBack && !order.reports.some((report) => report.status === 'open')
   return (
     <>
       {isCancelled && (
@@ -126,6 +129,12 @@ function Over({ order }: { order: DriverOrder }) {
             {t('driver.orders.returnBody')}
           </Notice>
           <StoreBox order={order} now={now} />
+          {canReport && (
+            <Button type="button" variant="ghost" block onClick={() => setIsReporting(true)} className="text-danger">
+              <MessageSquareWarning aria-hidden />
+              {t('driver.orders.report')}
+            </Button>
+          )}
         </>
       ) : (
         amount &&
@@ -136,6 +145,9 @@ function Over({ order }: { order: DriverOrder }) {
           </div>
         )
       )}
+      {order.reports.map((report) => (
+        <ReportCard key={report.id} report={report} />
+      ))}
       <Facts
         facts={[
           [t('driver.orders.deliveredAt'), order.deliveredAt && formatDateTime(order.deliveredAt, locale)],
@@ -148,12 +160,7 @@ function Over({ order }: { order: DriverOrder }) {
         ]}
       />
       <Items order={order} />
-      {isGoingBack && supportPhone && (
-        <div>
-          <p className="pb-2 text-center text-hint text-muted-foreground">{t('driver.orders.notRepaid')}</p>
-          <SupportButton phone={supportPhone} variant="ghost" />
-        </div>
-      )}
+      {canReport && isReporting && <ReportSheet orderId={order.id} onClose={() => setIsReporting(false)} />}
     </>
   )
 }

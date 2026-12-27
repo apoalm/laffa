@@ -370,6 +370,9 @@
 | `answered` | الرد اتبعت. | Answer sent. |
 | `emptyOpen` | مفيش شكاوى مستنية | No complaints to answer |
 | `emptyDone` | لسه مفيش شكاوى اتردّ عليها | No answered complaints yet |
+| `refunded` | رجع لمحفظة العميل | Refunded to the customer |
+| `charged` | اتخصم من المحل | Taken from the store |
+| `by` | ردّ عليها {{name}} | Answered by {{name}} |
 
 ### العميل عند الأدمن (`admin.customer`)
 

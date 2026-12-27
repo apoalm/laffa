@@ -621,7 +621,10 @@
       "rejectBody": "They see your answer, and no money goes back.",
       "answered": "Answer sent.",
       "emptyOpen": "No complaints to answer",
-      "emptyDone": "No answered complaints yet"
+      "emptyDone": "No answered complaints yet",
+      "refunded": "Refunded to the customer",
+      "charged": "Taken from the store",
+      "by": "Answered by {{name}}"
     },
     "customer": {
       "open": "Customer page",
@@ -1023,7 +1026,6 @@
       "failConfirm": "Confirm not received",
       "returnTitle": "Take the items back and get {{amount}} from the store",
       "returnBody": "Before you leave, have the store press “Items are back”.",
-      "notRepaid": "The store didn’t repay you?",
       "cannot": "I can’t finish this order",
       "cannotTitle": "Can’t finish it?",
       "cannotBody": "Call customer service, and they give the order to another driver. That works only before you pick it up.",

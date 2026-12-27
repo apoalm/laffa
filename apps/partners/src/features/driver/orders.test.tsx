@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { chimes, resetSound, stubSound } from '../dashboard/sound-kit'
 import { bootstrapFor, findRow, heading, openPage, press, refuse, row, screenSize, stubBrowser } from '../dashboard/test-kit'
-import { BROKEN, byLaffa, createDriver, order, uuid } from './test-kit'
+import { BROKEN, byLaffa, createDriver, order, report, uuid } from './test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -190,6 +190,69 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await waitFor(() => expect(screen.queryByText(BRING_BACK)).toBeNull())
     expect(screen.getByText('You got back')).toBeTruthy()
     expect(screen.queryByText(/any more/)).toBeNull()
+  })
+
+  describe('when the store does not repay', () => {
+    const back = (more: object = {}) => order(1, 'failed', { is_returnable: true, failure: 'refused', ...more })
+
+    it('sends a report, and waits for the answer', async () => {
+      driver.db.orders.push(back())
+      await open(1)
+      await screen.findByText(BRING_BACK)
+      await press('The store didn’t repay me')
+      const sheet = await dialog('The store didn’t repay you?')
+      await confirm(sheet, 'Send to Laffa')
+      await within(sheet).findByText('Tell us what happened, in 3 to 1000 letters.')
+      expect(driver.writes()).toEqual([])
+      await userEvent.type(within(sheet).getByRole('textbox', { name: 'What happened?' }), 'استلم الأصناف ومش راضي')
+      await confirm(sheet, 'Send to Laffa')
+      await screen.findByText('Got it. We’ll answer you here.')
+      expect(driver.writes()).toEqual([{ path: 'rpc/report_unpaid_return', body: { p_order_id: uuid(1), p_description: 'استلم الأصناف ومش راضي' } }])
+      await screen.findByText('In review')
+      expect(screen.getByText('استلم الأصناف ومش راضي')).toBeTruthy()
+      expect(button('The store didn’t repay me')).toBeNull()
+      // The items still have to go back.
+      expect(screen.getByText(BRING_BACK)).toBeTruthy()
+    })
+
+    it('shows the answer, and lets the driver write again', async () => {
+      driver.db.orders.push(back({ complaints: [report(1, { status: 'rejected', resolution: 'المحل بيقول إنه دفع' })] }))
+      await open(1)
+      await screen.findByText('Rejected')
+      expect(screen.getByText('المحل بيقول إنه دفع')).toBeTruthy()
+      expect(button('The store didn’t repay me')).toBeTruthy()
+    })
+
+    it('is over when Laffa repays it', async () => {
+      driver.db.orders.push(
+        back({
+          returned_at: '2026-12-24T13:00:00Z', entries: [{ type: 'failed_order_compensation' }],
+          complaints: [report(1, { status: 'resolved', resolution: 'رجعنالك فلوسك' })],
+        }),
+      )
+      const page = await openPage('/driver/orders?tab=done')
+      expect(plain(await findRow('Order #1001'))).toMatch(/Repaid by Laffa.*EGP 252/)
+      await userEvent.click(row('Order #1001'))
+      await screen.findByText('رجعنالك فلوسك')
+      expect(screen.getByText('Resolved')).toBeTruthy()
+      expect(screen.queryByText(BRING_BACK)).toBeNull()
+      expect(button('The store didn’t repay me')).toBeNull()
+      expect(page.path()).toBe(`/driver/orders/${uuid(1)}`)
+    })
+  })
+
+  it('says when the report was there already, or the store paid', async () => {
+    driver.db.orders.push(order(1, 'failed', { is_returnable: true, failure: 'refused' }))
+    driver.db.answer = () => refuse('order_changed')
+    await open(1)
+    await screen.findByText(BRING_BACK)
+    await press('The store didn’t repay me')
+    const sheet = await dialog('The store didn’t repay you?')
+    await userEvent.type(within(sheet).getByRole('textbox'), 'مش راضي')
+    driver.db.orders[0]!.returned_at = '2026-12-24T13:00:00Z'
+    await confirm(sheet, 'Send to Laffa')
+    await screen.findByText('You got back')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('tells a driver who cannot finish to call, before the store is paid', async () => {

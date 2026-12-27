@@ -20,13 +20,17 @@ export const order = (n: number, status: string, more: Row = {}): Row => ({
   id: uuid(n), number: 1000 + n, status, driver_id: ME, store_name: `مشويات ${n}`, store_name_en: `Grills ${n}`, zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra',
   items_total_cents: 25_200, delivery_fee_cents: 1500, is_returnable: false, returned_at: null, failure: null, accepted_at: inMinutes(-8), prep_minutes: 20,
   delivered_at: status === 'delivered' ? '2026-12-24T12:10:00Z' : null, created_at: `2026-12-24T10:${String(n).padStart(2, '0')}:00Z`,
-  payment: { cash_due_cents: 26_700 }, history: [{ id: 3, to_status: 'driver_assigned', actor_id: ME }],
+  payment: { cash_due_cents: 26_700 }, history: [{ id: 3, to_status: 'driver_assigned', actor_id: ME }], entries: [], complaints: [],
   store_phone: '0880000001', store_address: 'شارع الجيش', customer_name: 'منى أحمد', note: 'رنّ عليا',
   contact: ['driver_assigned', 'picked_up'].includes(status)
     ? { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3', latitude: 27.44, longitude: 30.81 }
     : null,
   items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [{ group: 'الحجم', name: 'كبير' }], line_total_cents: 25_200, position: 1 }],
   ...more,
+})
+/** What a driver wrote about a store that did not repay them. */
+export const report = (n: number, more: Row = {}): Row => ({
+  id: `report-${n}`, description: 'المحل مش راضي', status: 'open', resolution: null, created_at: `2026-12-24T12:0${n}:00Z`, ...more,
 })
 export const byLaffa = { history: [{ id: 3, to_status: 'driver_assigned', actor_id: 'admin' }] }
 
@@ -90,6 +94,12 @@ export function createDriver() {
     }
     const target = db.orders.find((row) => row.id === id && row.driver_id === ME)
     if (!target) return { status: 400, body: { code: 'P0001', message: 'order_not_found' } }
+    if (path === 'rpc/report_unpaid_return') {
+      const reports = target.complaints as Row[]
+      if (reports.some(({ status }) => status === 'open')) return { status: 400, body: { code: 'P0001', message: 'complaint_exists' } }
+      reports.push(report(reports.length + 1, { description: body.p_description }))
+      return { body: 'new' }
+    }
     if (path === 'rpc/mark_picked_up') target.status = 'picked_up'
     if (path === 'rpc/mark_delivered') Object.assign(target, { status: 'delivered', delivered_at: new Date().toISOString(), contact: null })
     if (path === 'rpc/mark_failed') Object.assign(target, { status: 'failed', failure: body.p_failure, contact: null })
