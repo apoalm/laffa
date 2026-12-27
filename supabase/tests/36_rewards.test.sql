@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
 create extension if not exists pgrowlocks with schema extensions;
-select plan(72);
+select plan(80);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -23,9 +23,9 @@ from public.sections as s, public.zones as z where s.slug = 'restaurants' and z.
 insert into public.drivers (profile_id, center_id, is_available, free_until)
 select pg_temp.person(62), id, true, '2100-01-01 00:00+00' from public.centers where slug = 'el-qusiya';
 
--- orders of a customer that went as far as this, each with items for `cents`.
+-- orders of a customer that went as far as this, each with items for `cents`. one arrives after the other, like in life: now() stands still.
 create function pg_temp.orders(
-  who integer, times integer default 1, cents integer default 12000, last_status public.order_status default 'delivered', at timestamptz default now()
+  who integer, times integer default 1, cents integer default 12000, last_status public.order_status default 'delivered', at timestamptz default null
 ) returns void language plpgsql as $$
 declare
   id_ uuid;
@@ -44,10 +44,10 @@ begin
       update public.orders set status = last_status where id = id_;
       continue;
     end if;
-    update public.orders set status = 'accepted', prep_minutes = 20, accepted_at = at where id = id_;
+    update public.orders set status = 'accepted', prep_minutes = 20, accepted_at = now() where id = id_;
     update public.orders set status = 'driver_assigned', driver_id = pg_temp.person(62) where id = id_;
     update public.orders set status = 'picked_up' where id = id_;
-    if last_status = 'delivered' then update public.orders set status = 'delivered', delivered_at = at where id = id_; end if;
+    if last_status = 'delivered' then update public.orders set status = 'delivered', delivered_at = coalesce(at, clock_timestamp()) where id = id_; end if;
     if last_status = 'failed' then update public.orders set status = 'failed', failure = 'absent' where id = id_; end if;
   end loop;
 end;
@@ -94,6 +94,7 @@ select pg_temp.orders(1, 9, at => '2027-01-10 12:00+00');
 select is(pg_temp.rewards(1), 'none', 'nine orders are not ten');
 select pg_temp.orders(1, at => '2027-01-11 12:00+00');
 select is(pg_temp.rewards(1), 'order_reward 2027-01 10000', 'the tenth one brings the reward');
+-- it cannot show that the lock comes before the count, which matters as much: see private.grant_rewards.
 select ok(pg_temp.is_locked(1), 'two orders that are delivered at the same time wait for each other');
 select pg_temp.orders(1, at => '2027-01-12 12:00+00');
 select is(pg_temp.rewards(1), 'order_reward 2027-01 10000', 'the eleventh one brings nothing');
@@ -167,15 +168,37 @@ update public.reward_rules set orders_count = 10, reward_cents = 10000 where kin
 -- every hundred orders
 
 update public.reward_rules set is_active = false where kind = 'monthly_orders';
-select pg_temp.orders(10, 99);
+select pg_temp.orders(10, 50, at => now() - interval '40 days');
+select pg_temp.orders(10, 49);
 select pg_temp.orders(10, 3, cents => 11999);
 select is(pg_temp.rewards(10), 'none', '99 orders that count are not a hundred');
-select pg_temp.orders(10, at => '2027-03-10 12:00+00');
-select is(pg_temp.rewards(10), 'order_reward 100 50000', 'the hundredth one is, whatever its month');
+select pg_temp.orders(10);
+select is(pg_temp.rewards(10), 'order_reward 1 50000', 'the hundredth one is, whatever its month');
 select pg_temp.orders(10, 99);
-select is(pg_temp.rewards(10), 'order_reward 100 50000', 'nothing in between');
+select is(pg_temp.rewards(10), 'order_reward 1 50000', 'nothing in between');
 select pg_temp.orders(10, 2);
-select is(pg_temp.rewards(10), 'order_reward 100 50000; order_reward 200 50000', 'and the two hundredth brings it again');
+select is(pg_temp.rewards(10), 'order_reward 1 50000; order_reward 2 50000', 'and the two hundredth brings it again');
+
+-- the same when an admin changes the rule while customers are on their way. four orders are enough to see it.
+update public.reward_rules set orders_count = 4 where kind = 'lifetime_orders';
+select pg_temp.orders(12, 2);
+select pg_temp.orders(12, 2, cents => 20000);
+select is(pg_temp.count_rewards(12), '1 = 50000', 'four orders');
+update public.reward_rules set min_order_cents = 20000 where kind = 'lifetime_orders';
+select pg_temp.orders(12);
+select pg_temp.orders(12, 3, cents => 20000);
+select is(pg_temp.progress(12), 'lifetime_orders 3/4; referral 0/1', 'the next four are counted from the last reward');
+select is(pg_temp.count_rewards(12), '1 = 50000', 'and are not there yet');
+select pg_temp.orders(12, cents => 20000);
+select is(pg_temp.count_rewards(12), '2 = 100000', 'what the page promised is paid, though fewer of the old orders count now');
+select pg_temp.orders(13, 6);
+update public.reward_rules set min_order_cents = 12000 where kind = 'lifetime_orders';
+select is(pg_temp.progress(13), 'lifetime_orders 3/4; referral 0/1', 'when more orders count than are needed, the next one pays');
+select pg_temp.orders(13);
+select is(pg_temp.count_rewards(13), '1 = 50000', 'once');
+select is(pg_temp.progress(13), 'lifetime_orders 0/4; referral 0/1', 'and the count starts again');
+update public.reward_rules set orders_count = 100 where kind = 'lifetime_orders';
+
 select pg_temp.orders(11, 99);
 update public.reward_rules set is_active = true where kind = 'monthly_orders' and orders_count = 10;
 select pg_temp.orders(11);
@@ -235,7 +258,7 @@ select is(
 );
 select is(
   (select public.my_rewards() -> 0) - 'rule_id',
-  '{"kind": "monthly_orders", "orders_count": 10, "reward_cents": 10000, "min_order_cents": 12000, "done": 7, "reached": false}'::jsonb,
+  '{"kind": "monthly_orders", "orders_count": 10, "reward_cents": 10000, "min_order_cents": 12000, "monthly_limit": null, "done": 7, "reached": false}'::jsonb,
   'with what it is worth and what counts'
 );
 select pg_temp.orders(40, 3);
@@ -308,6 +331,8 @@ select lives_ok(
 );
 select throws_ok($$update public.reward_rules set kind = 'referral' where kind = 'lifetime_orders'$$, '42501', null, 'its kind stays');
 select throws_ok('delete from public.reward_rules', '42501', null, 'and what was paid keeps its rule');
+select pg_temp.sign_in(20);
+select is_empty('select id from public.reward_grants', 'a customer does not read which friend ordered what');
 select pg_temp.sign_in(1);
 select throws_ok(
   $$insert into public.reward_rules (kind, orders_count, reward_cents, min_order_cents) values ('monthly_orders', 1, 100000, 0)$$,

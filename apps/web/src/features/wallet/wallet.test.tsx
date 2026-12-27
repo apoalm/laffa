@@ -14,7 +14,7 @@ const entry = (id: number, type: string, amount_cents: number, more: object = {}
 let entries: object[]
 let rewards: object[]
 const reward = (kind: string, orders_count: number, reward_cents: number, done: number, more: object = {}) => ({
-  rule_id: orders_count, kind, orders_count, reward_cents, min_order_cents: 12_000, done, reached: false, ...more,
+  rule_id: orders_count, kind, orders_count, reward_cents, min_order_cents: 12_000, monthly_limit: null, done, reached: false, ...more,
 })
 
 beforeAll(stubBrowser)
@@ -24,7 +24,7 @@ beforeEach(() => {
     entry(4, 'order_payment_return', 3000, { order: { number: 1042 } }), entry(3, 'order_payment', -3000, { order: { number: 1042 } }),
     entry(1, 'gift', 8000, { reason: 'Welcome' }),
   ]
-  rewards = [reward('monthly_orders', 10, 10_000, 7), reward('lifetime_orders', 100, 50_000, 37), reward('referral', 1, 1000, 2, { min_order_cents: 5000 })]
+  rewards = [reward('monthly_orders', 10, 10_000, 7), reward('lifetime_orders', 100, 50_000, 37), reward('referral', 1, 1000, 2, { min_order_cents: 5000, monthly_limit: 10 })]
   resetBrowser({
     wallet_balances: { body: [{ balance_cents: 8000 }] }, wallet_entries: () => ({ body: entries }), 'rpc/my_rewards': () => ({ body: rewards }),
   })
@@ -100,7 +100,7 @@ describe('the rewards', () => {
     expect(await lines()).toEqual([
       'Complete 10 orders in DecemberEGP 1007 done, 3 to go. Orders from EGP 120 count.',
       'Every 100 orders on LaffaEGP 50037 done, 63 to go. Orders from EGP 120 count.',
-      'Invite someoneEGP 10When they sign up with your code and get a first order of EGP 50 or more.',
+      'Invite someoneEGP 10When they sign up with your code and get a first order of EGP 50 or more. Up to 10 invites a month.',
     ])
     const bar = screen.getByRole('progressbar', { name: 'Complete 10 orders in December' })
     expect(['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map((name) => bar.getAttribute(name))).toEqual(['7', '0', '10'])
@@ -112,7 +112,7 @@ describe('the rewards', () => {
     await openPage('/account/wallet')
     expect(await lines()).toEqual([
       'Complete 10 orders in DecemberEGP 100You got it this month. It starts over next month.',
-      'Invite someoneEGP 10You got it this month. It starts over next month.',
+      'Invite someoneEGP 10You reached this month’s limit. Friends who get their first order next month count again.',
     ])
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('10')
   })

@@ -3,9 +3,9 @@ import { expect, it } from 'vitest'
 import { myRewardsSchema, rewardReportSchema, rewardWorth } from './rewards'
 
 it('reads the rewards of a customer', () => {
-  const row = { rule_id: 1, kind: 'monthly_orders', orders_count: 10, reward_cents: 10_000, min_order_cents: 12_000, done: 7, reached: false }
+  const row = { rule_id: 1, kind: 'monthly_orders', orders_count: 10, reward_cents: 10_000, min_order_cents: 12_000, monthly_limit: null, done: 7, reached: false }
   expect(myRewardsSchema.parse([row])).toEqual([
-    { ruleId: 1, kind: 'monthly_orders', ordersCount: 10, rewardCents: 10_000, minOrderCents: 12_000, done: 7, isReached: false },
+    { ruleId: 1, kind: 'monthly_orders', ordersCount: 10, rewardCents: 10_000, minOrderCents: 12_000, monthlyLimit: null, done: 7, isReached: false },
   ])
   expect(myRewardsSchema.parse([])).toEqual([])
   expect(myRewardsSchema.safeParse([{ ...row, kind: 'spin_the_wheel' }]).success).toBe(false)

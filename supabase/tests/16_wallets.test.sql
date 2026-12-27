@@ -170,7 +170,7 @@ grant execute on function pg_temp.visible() to authenticated;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000001", "role": "authenticated"}';
-select is(pg_temp.visible(), '(1,700,0,0,1,1,1)', 'a customer reads their own wallet and the running rule');
+select is(pg_temp.visible(), '(1,700,0,0,1,0,1)', 'a customer reads their own wallet and the running rule');
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000002", "role": "authenticated"}';
 select is(pg_temp.visible(), '(3,7700,1,0,0,0,0)', 'a driver reads their own wallet and top-ups');
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000003", "role": "authenticated"}';

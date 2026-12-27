@@ -11,7 +11,7 @@ const values = {
 
 it('reads how far a customer is', async () => {
   const { client, calls } = createStubClient({
-    body: [{ rule_id: 1, kind: 'monthly_orders', orders_count: 10, reward_cents: 10_000, min_order_cents: 12_000, done: 7, reached: false }],
+    body: [{ rule_id: 1, kind: 'monthly_orders', orders_count: 10, reward_cents: 10_000, min_order_cents: 12_000, monthly_limit: null, done: 7, reached: false }],
   })
   await expect(fetch(myRewardsQuery(client, 'user-1'))).resolves.toMatchObject([{ ruleId: 1, done: 7, isReached: false }])
   expect(calls).toMatchObject([{ method: 'GET', path: 'rpc/my_rewards' }])

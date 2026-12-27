@@ -142,6 +142,24 @@ describe('a rule', () => {
     expect(screen.queryByText('Saved.')).toBeNull()
   })
 
+  it('follows what somebody else saved, but for what is typed here', async () => {
+    await open()
+    await fill('Orders in a month', /^Reward/, '80')
+    rules[0]!.is_active = false
+    rules[2]!.is_active = false
+    await save('Invite code')
+    await screen.findByText('Saved.')
+    // The other card was read again too.
+    await waitFor(() => expect(inside('Orders in a month').getByRole('switch').getAttribute('aria-checked')).toBe('false'))
+    await save('Orders in a month')
+    await waitFor(() => expect(writes()).toHaveLength(2))
+    expect(writes()[1]!.body).toMatchObject({ reward_cents: 8000, is_active: false })
+    // What was saved is not a change any more.
+    rules[0]!.reward_cents = 9000
+    await save('Invite code')
+    await waitFor(() => expect(field('Orders in a month', /^Reward/).value).toBe('90'))
+  })
+
   it('says when it starts, if that is still to come', async () => {
     rules[0]!.starts_at = '2026-12-31T22:00:00+00:00'
     await open()
@@ -161,6 +179,7 @@ describe('a new rule', () => {
     const sheet = await add()
     expect(sheet.getAllByRole('radio').map((one) => one.textContent)).toEqual(['Orders in a month', 'Every so many orders', 'Invite code'])
     expect(sheet.getByLabelText<HTMLInputElement>(/^From/).value).toBe('2026-12-26')
+    expect(sheet.getByText('It pays by itself, next to the others. To change the numbers of a rule, edit its card.')).toBeTruthy()
     await userEvent.type(sheet.getByLabelText(/^Number of orders/), '20')
     await userEvent.type(sheet.getByLabelText(/^Reward/), '150')
     await userEvent.type(sheet.getByLabelText(/^Smallest order/), '120')
