@@ -259,6 +259,15 @@ function Waiting({ complaint, onClose }: PanelProps) {
     if (await trigger('answer', { shouldFocus: true })) setRejection(getValues('answer').trim())
   }
 
+  const charge = cents > 0 && (
+    <SwitchRow
+      label={t('admin.complaints.charge')}
+      hint={t('admin.complaints.chargeHint', { number: `\u2066#${complaint.orderNumber}\u2069` })}
+      checked={isCharged}
+      onChange={(next) => setValue('isCharged', next, { shouldDirty: true })}
+    />
+  )
+
   return (
     <Frame
       complaint={complaint}
@@ -289,18 +298,21 @@ function Waiting({ complaint, onClose }: PanelProps) {
             <Textarea dir="auto" {...register('answer')} readOnly={send.isPending} />
           </Field>
           {!isByDriver && maxRefundCents > 0 && (
-            <Field
-              label={t('admin.complaints.refund')}
-              optionalLabel={t('common.optional')}
-              hint={
-                givenCents > 0
-                  ? t('admin.complaints.refundLeft', { amount: formatPrice(maxRefundCents, locale), before: formatPrice(givenCents, locale) })
-                  : t('admin.complaints.refundMax', { amount: formatPrice(maxRefundCents, locale) })
-              }
-              error={fieldError(errors.refund)}
-            >
-              <UnitInput unit={t('common.currency')} {...register('refund')} readOnly={send.isPending} />
-            </Field>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Field
+                label={t('admin.complaints.refund')}
+                optionalLabel={t('common.optional')}
+                hint={
+                  givenCents > 0
+                    ? t('admin.complaints.refundLeft', { amount: formatPrice(maxRefundCents, locale), before: formatPrice(givenCents, locale) })
+                    : t('admin.complaints.refundMax', { amount: formatPrice(maxRefundCents, locale) })
+                }
+                error={fieldError(errors.refund)}
+              >
+                <UnitInput unit={t('common.currency')} {...register('refund')} readOnly={send.isPending} />
+              </Field>
+              {charge}
+            </div>
           )}
           {isByDriver && order.isReturned && (
             <Notice tone="warning">
@@ -314,24 +326,15 @@ function Waiting({ complaint, onClose }: PanelProps) {
               </Link>
             </Notice>
           )}
-          {(canRepay || cents > 0) && (
+          {canRepay && (
             <div className="-my-3">
-              {canRepay && (
-                <SwitchRow
-                  label={t('admin.complaints.repay', { amount: formatPrice(order.itemsCents, locale) })}
-                  hint={t('admin.complaints.repayHint')}
-                  checked={isRepaid}
-                  onChange={(next) => setValue('isRepaid', next, { shouldDirty: true })}
-                />
-              )}
-              {cents > 0 && (
-                <SwitchRow
-                  label={t('admin.complaints.charge')}
-                  hint={t('admin.complaints.chargeHint', { number: `\u2066#${complaint.orderNumber}\u2069` })}
-                  checked={isCharged}
-                  onChange={(next) => setValue('isCharged', next, { shouldDirty: true })}
-                />
-              )}
+              <SwitchRow
+                label={t('admin.complaints.repay', { amount: formatPrice(order.itemsCents, locale) })}
+                hint={t('admin.complaints.repayHint')}
+                checked={isRepaid}
+                onChange={(next) => setValue('isRepaid', next, { shouldDirty: true })}
+              />
+              {charge}
             </div>
           )}
         </form>

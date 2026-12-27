@@ -10,9 +10,9 @@ import {
   enterPhone,
   enterProfile,
   fakeUploads,
-  follow,
   freePhone,
   grantAdmin,
+  navLink,
   open,
   PARTNERS,
   press,
@@ -103,7 +103,7 @@ test('an account that grant-admin.mjs made an admin reaches the admin area', asy
   await enterPassword(page)
   await expect(title(page, admin.nav.orders)).toBeVisible()
   await expect(page).toHaveURL(`${PARTNERS}/admin/orders?tab=help`)
-  await follow(page, admin.nav.more)
+  await navLink(page, admin.nav.more).click()
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
 })
 

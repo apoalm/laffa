@@ -277,6 +277,9 @@ export const field = (page: Page, label: string) => page.getByLabel(label, { exa
 export const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
 export const follow = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).click()
 
+/** A link of the navigation, whose name goes on with a number when something waits there. */
+export const navLink = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^${name}( ?\\d|$)`) })
+
 /** The server sends the page before its script runs, and a press before that does nothing. */
 async function waitUntilReady(page: Page) {
   await page.waitForFunction(() => {

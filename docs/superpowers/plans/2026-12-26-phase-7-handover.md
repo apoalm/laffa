@@ -40,6 +40,7 @@
 - `private.settle_order` لحركات نهاية الأوردر، و`private.grant_rewards` للمكافآت، و`resolve_complaint` لفلوس الشكاوى، و`private.issue_statements` للعمولة. وغيرهم `place_order` بيكتب الدفع من الرصيد، و`review_topup` الشحنة.
 - `pnpm order:test month <تاجر>`: بيطلّع كشف شهر للتجربة.
 - `apps/partners/src/features/admin/{money,complaints}/test-kit`: داتابيز وهمية للفلوس والشكاوى.
+- الـ e2e في CI بقى نصين جنب بعض، لأنه عدّى حد الـ 15 دقيقة. وصور الشاشات في `screens-1` و`screens-2`.
 
 ## المراجعة المستقلة
 
