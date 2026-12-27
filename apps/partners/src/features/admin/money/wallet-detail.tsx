@@ -29,6 +29,7 @@ import { FormSheet } from '../../dashboard/form-sheet'
 import { useChange } from '../../dashboard/use-change'
 import { useLostAnswer } from '../../dashboard/use-lost-answer'
 import { CallLink } from '../../orders/call-link'
+import { CustomerLink } from '../customers/customer-link'
 import { OwnerBadge } from './money-parts'
 import type { WalletSearch } from './wallets-page'
 
@@ -175,6 +176,11 @@ function OpenWallet({ owner, cents, onClose }: SheetProps & { cents: number }) {
     >
       <BalanceCard cents={cents} labels={{ has: t('admin.money.has'), owes: t('admin.money.owes') }} />
       {!isWide && <div className="flex">{call}</div>}
+      {owner.role === 'customer' && (
+        <p>
+          <CustomerLink id={owner.id} />
+        </p>
+      )}
       <WalletEntries profileId={owner.id} byText={(name) => t('admin.money.by', { name: `\u2068${name}\u2069` })} />
       {sheet === 'move' && <MoveSheet owner={owner} onClose={() => setSheet(null)} />}
       {sheet === 'payout' && <PayoutSheet owner={owner} cents={cents} onClose={() => setSheet(null)} />}

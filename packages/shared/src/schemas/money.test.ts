@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { z } from 'zod'
 
-import { moveSchema, payoutSchema, topupSchema, topupSettingsSchema } from './money'
+import { complaintAnswerSchema, moveSchema, payoutSchema, topupSchema, topupSettingsSchema, unpaidReturnSchema } from './money'
 
 function errors(schema: z.ZodType, values: object) {
   const { error } = schema.safeParse(values)
@@ -55,4 +55,36 @@ describe('the accounts for transfers', () => {
   it('says what is wrong', () => {
     expect(errors(topupSettingsSchema, { instapay: 'ab', vodafone: '19000' })).toEqual({ instapay: 'text_required', vodafone: 'store_phone_invalid' })
   })
+})
+
+describe('the answer to a complaint', () => {
+  const values = { answer: ' عندك حق ', refund: '', isRepaid: false, isCharged: false }
+  const ofCustomer = complaintAnswerSchema({ isByDriver: false, canRepay: false, itemsCents: 25_200, maxRefundCents: 22_700 })
+  const ofDriver = (canRepay: boolean) => complaintAnswerSchema({ isByDriver: true, canRepay, itemsCents: 25_200, maxRefundCents: 0 })
+
+  it('may give a customer back what they paid at most, and take it from the store', () => {
+    expect(ofCustomer.parse(values)).toEqual({ answer: 'عندك حق', refundCents: 0, chargeStore: false })
+    expect(ofCustomer.parse({ ...values, refund: '227', isCharged: true })).toEqual({ answer: 'عندك حق', refundCents: 22_700, chargeStore: true })
+    expect(errors(ofCustomer, { ...values, refund: '227.01' })).toEqual({ refund: 'refund_too_big' })
+    for (const refund of ['0', '-1', 'x']) expect(errors(ofCustomer, { ...values, refund })).toEqual({ refund: 'amount_invalid' })
+    // Nothing was given, so there is nothing to take.
+    expect(ofCustomer.parse({ ...values, isCharged: true, isRepaid: true })).toMatchObject({ refundCents: 0, chargeStore: false })
+  })
+
+  it('gives a driver the price of the items, or nothing', () => {
+    expect(ofDriver(true).parse({ ...values, isRepaid: true, isCharged: true })).toEqual({ answer: 'عندك حق', refundCents: 25_200, chargeStore: true })
+    expect(ofDriver(true).parse({ ...values, refund: '5', isCharged: true })).toEqual({ answer: 'عندك حق', refundCents: 0, chargeStore: false })
+    // The store paid in the meantime.
+    expect(ofDriver(false).parse({ ...values, isRepaid: true })).toMatchObject({ refundCents: 0 })
+  })
+
+  it('needs words', () => {
+    expect(errors(ofCustomer, { ...values, answer: 'لا' })).toEqual({ answer: 'answer_invalid' })
+    expect(errors(ofCustomer, { ...values, answer: 'ا'.repeat(1001) })).toEqual({ answer: 'answer_invalid' })
+  })
+})
+
+it('a driver says what the store did', () => {
+  expect(unpaidReturnSchema.parse({ description: ' مش راضي ' })).toEqual({ description: 'مش راضي' })
+  expect(errors(unpaidReturnSchema, { description: 'لا' })).toEqual({ description: 'description_invalid' })
 })

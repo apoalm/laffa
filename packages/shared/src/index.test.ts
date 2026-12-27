@@ -45,6 +45,7 @@ describe('package entry', () => {
       'cartSchema',
       'categorySchema',
       'centerLimitsSchema',
+      'complaintAnswerSchema',
       'complaintSchema',
       'couponCodeOf',
       'couponSchema',
@@ -134,6 +135,7 @@ describe('package entry', () => {
       'topupSchema',
       'topupSettingsSchema',
       'tradeSchema',
+      'unpaidReturnSchema',
       'zoneSchema',
     ])
   })

@@ -370,6 +370,14 @@
 | `answered` | الرد اتبعت. | Answer sent. |
 | `emptyOpen` | مفيش شكاوى مستنية | No complaints to answer |
 | `emptyDone` | لسه مفيش شكاوى اتردّ عليها | No answered complaints yet |
+| `returned` | أكد إن الأصناف رجعت | Confirmed the return |
+| `storeConfirmed` | المحل أكد الرجوع، فمفيش تعويض من هنا. لو لسه مدفعش للمندوب، سجّلها بحركة يدوية من المحفظة. | The store confirmed the return, so nothing is repaid here. If the driver still has no money, record it by hand in the wallet. |
+| `driverWallet` | محفظة المندوب | Driver’s wallet |
+| `refundLeft` | لحد {{amount}}. رجعله {{before}} قبل كده. | Up to {{amount}}. They got {{before}} back before. |
+| `coupon` | كوبون | Coupon |
+| `refunded` | رجع لمحفظة العميل | Refunded to the customer |
+| `charged` | اتخصم من المحل | Taken from the store |
+| `by` | ردّ عليها {{name}} | Answered by {{name}} |
 
 ### العميل عند الأدمن (`admin.customer`)
 

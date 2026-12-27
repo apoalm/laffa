@@ -48,3 +48,28 @@ const mobile = z.string().transform((value, ctx) => {
 export const topupSettingsSchema = z
   .object({ instapay: optional(text(3, 80, 'text_required')), vodafone: optional(mobile) })
   .transform((card) => ({ instapay_address: card.instapay, vodafone_cash_number: card.vodafone }))
+
+type Settled = {
+  isByDriver: boolean
+  /** The store has not repaid the driver yet. */
+  canRepay: boolean
+  itemsCents: number
+  maxRefundCents: number
+}
+
+/** What an admin answers to a complaint, and what goes back. A driver gets the price of the items, or nothing. */
+export const complaintAnswerSchema = ({ isByDriver, canRepay, itemsCents, maxRefundCents }: Settled) =>
+  z
+    .object({
+      answer: text(3, 1000, 'answer_invalid'),
+      refund: isByDriver ? z.string().transform(() => null) : optional(amount(1).refine((cents) => cents <= maxRefundCents, code('refund_too_big'))),
+      isRepaid: z.boolean(),
+      isCharged: z.boolean(),
+    })
+    .transform(({ answer, refund, isRepaid, isCharged }) => {
+      const refundCents = isByDriver ? (canRepay && isRepaid ? itemsCents : 0) : (refund ?? 0)
+      return { answer, refundCents, chargeStore: isCharged && refundCents > 0 }
+    })
+
+/** What a driver writes about a store that took the items back and did not repay them. */
+export const unpaidReturnSchema = z.object({ description: text(3, 1000, 'description_invalid') })

@@ -22,6 +22,7 @@ import { Route as AppDriverRouteRouteImport } from './routes/_app/driver/route'
 import { Route as AppMerchantRouteRouteImport } from './routes/_app/merchant/route'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminBannersRouteImport } from './routes/_app/admin/banners'
+import { Route as AppAdminComplaintsRouteImport } from './routes/_app/admin/complaints'
 import { Route as AppAdminCouponsRouteImport } from './routes/_app/admin/coupons'
 import { Route as AppAdminMoreRouteImport } from './routes/_app/admin/more'
 import { Route as AppAdminOffersRouteImport } from './routes/_app/admin/offers'
@@ -41,7 +42,9 @@ import { Route as AppMerchantItemsRouteImport } from './routes/_app/merchant/ite
 import { Route as AppMerchantOffersRouteImport } from './routes/_app/merchant/offers'
 import { Route as AppMerchantOrdersRouteImport } from './routes/_app/merchant/orders'
 import { Route as AppAdminBannersBannerIdRouteImport } from './routes/_app/admin/banners.$bannerId'
+import { Route as AppAdminComplaintsComplaintIdRouteImport } from './routes/_app/admin/complaints.$complaintId'
 import { Route as AppAdminCouponsCouponIdRouteImport } from './routes/_app/admin/coupons.$couponId'
+import { Route as AppAdminCustomersCustomerIdRouteImport } from './routes/_app/admin/customers.$customerId'
 import { Route as AppAdminMoneyIndexRouteImport } from './routes/_app/admin/money.index'
 import { Route as AppAdminMoneyStatementsRouteImport } from './routes/_app/admin/money.statements'
 import { Route as AppAdminMoneyTopupsRouteImport } from './routes/_app/admin/money.topups'
@@ -130,6 +133,11 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
 const AppAdminBannersRoute = AppAdminBannersRouteImport.update({
   id: '/banners',
   path: '/banners',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminComplaintsRoute = AppAdminComplaintsRouteImport.update({
+  id: '/complaints',
+  path: '/complaints',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminCouponsRoute = AppAdminCouponsRouteImport.update({
@@ -227,11 +235,23 @@ const AppAdminBannersBannerIdRoute = AppAdminBannersBannerIdRouteImport.update({
   path: '/$bannerId',
   getParentRoute: () => AppAdminBannersRoute,
 } as any)
+const AppAdminComplaintsComplaintIdRoute =
+  AppAdminComplaintsComplaintIdRouteImport.update({
+    id: '/$complaintId',
+    path: '/$complaintId',
+    getParentRoute: () => AppAdminComplaintsRoute,
+  } as any)
 const AppAdminCouponsCouponIdRoute = AppAdminCouponsCouponIdRouteImport.update({
   id: '/$couponId',
   path: '/$couponId',
   getParentRoute: () => AppAdminCouponsRoute,
 } as any)
+const AppAdminCustomersCustomerIdRoute =
+  AppAdminCustomersCustomerIdRouteImport.update({
+    id: '/customers/$customerId',
+    path: '/customers/$customerId',
+    getParentRoute: () => AppAdminRouteRoute,
+  } as any)
 const AppAdminMoneyIndexRoute = AppAdminMoneyIndexRouteImport.update({
   id: '/money/',
   path: '/money/',
@@ -380,6 +400,7 @@ export interface FileRoutesByFullPath {
   '/merchant': typeof AppMerchantRouteRouteWithChildren
   '/craftsman': typeof AppCraftsmanRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
+  '/admin/complaints': typeof AppAdminComplaintsRouteWithChildren
   '/admin/coupons': typeof AppAdminCouponsRouteWithChildren
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/offers': typeof AppAdminOffersRouteWithChildren
@@ -400,7 +421,9 @@ export interface FileRoutesByFullPath {
   '/driver/': typeof AppDriverIndexRoute
   '/merchant/': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/admin/complaints/$complaintId': typeof AppAdminComplaintsComplaintIdRoute
   '/admin/coupons/$couponId': typeof AppAdminCouponsCouponIdRoute
+  '/admin/customers/$customerId': typeof AppAdminCustomersCustomerIdRoute
   '/admin/money/statements': typeof AppAdminMoneyStatementsRoute
   '/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
   '/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
@@ -436,6 +459,7 @@ export interface FileRoutesByTo {
   '/wrong-app': typeof WrongAppRoute
   '/craftsman': typeof AppCraftsmanRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
+  '/admin/complaints': typeof AppAdminComplaintsRouteWithChildren
   '/admin/coupons': typeof AppAdminCouponsRouteWithChildren
   '/admin/more': typeof AppAdminMoreRoute
   '/admin/offers': typeof AppAdminOffersRouteWithChildren
@@ -456,7 +480,9 @@ export interface FileRoutesByTo {
   '/driver': typeof AppDriverIndexRoute
   '/merchant': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/admin/complaints/$complaintId': typeof AppAdminComplaintsComplaintIdRoute
   '/admin/coupons/$couponId': typeof AppAdminCouponsCouponIdRoute
+  '/admin/customers/$customerId': typeof AppAdminCustomersCustomerIdRoute
   '/admin/money/statements': typeof AppAdminMoneyStatementsRoute
   '/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
   '/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
@@ -497,6 +523,7 @@ export interface FileRoutesById {
   '/_app/merchant': typeof AppMerchantRouteRouteWithChildren
   '/_app/craftsman': typeof AppCraftsmanRoute
   '/_app/admin/banners': typeof AppAdminBannersRouteWithChildren
+  '/_app/admin/complaints': typeof AppAdminComplaintsRouteWithChildren
   '/_app/admin/coupons': typeof AppAdminCouponsRouteWithChildren
   '/_app/admin/more': typeof AppAdminMoreRoute
   '/_app/admin/offers': typeof AppAdminOffersRouteWithChildren
@@ -517,7 +544,9 @@ export interface FileRoutesById {
   '/_app/driver/': typeof AppDriverIndexRoute
   '/_app/merchant/': typeof AppMerchantIndexRoute
   '/_app/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
+  '/_app/admin/complaints/$complaintId': typeof AppAdminComplaintsComplaintIdRoute
   '/_app/admin/coupons/$couponId': typeof AppAdminCouponsCouponIdRoute
+  '/_app/admin/customers/$customerId': typeof AppAdminCustomersCustomerIdRoute
   '/_app/admin/money/statements': typeof AppAdminMoneyStatementsRoute
   '/_app/admin/money/topups': typeof AppAdminMoneyTopupsRouteWithChildren
   '/_app/admin/money/wallets': typeof AppAdminMoneyWalletsRouteWithChildren
@@ -558,6 +587,7 @@ export interface FileRouteTypes {
     | '/merchant'
     | '/craftsman'
     | '/admin/banners'
+    | '/admin/complaints'
     | '/admin/coupons'
     | '/admin/more'
     | '/admin/offers'
@@ -578,7 +608,9 @@ export interface FileRouteTypes {
     | '/driver/'
     | '/merchant/'
     | '/admin/banners/$bannerId'
+    | '/admin/complaints/$complaintId'
     | '/admin/coupons/$couponId'
+    | '/admin/customers/$customerId'
     | '/admin/money/statements'
     | '/admin/money/topups'
     | '/admin/money/wallets'
@@ -614,6 +646,7 @@ export interface FileRouteTypes {
     | '/wrong-app'
     | '/craftsman'
     | '/admin/banners'
+    | '/admin/complaints'
     | '/admin/coupons'
     | '/admin/more'
     | '/admin/offers'
@@ -634,7 +667,9 @@ export interface FileRouteTypes {
     | '/driver'
     | '/merchant'
     | '/admin/banners/$bannerId'
+    | '/admin/complaints/$complaintId'
     | '/admin/coupons/$couponId'
+    | '/admin/customers/$customerId'
     | '/admin/money/statements'
     | '/admin/money/topups'
     | '/admin/money/wallets'
@@ -674,6 +709,7 @@ export interface FileRouteTypes {
     | '/_app/merchant'
     | '/_app/craftsman'
     | '/_app/admin/banners'
+    | '/_app/admin/complaints'
     | '/_app/admin/coupons'
     | '/_app/admin/more'
     | '/_app/admin/offers'
@@ -694,7 +730,9 @@ export interface FileRouteTypes {
     | '/_app/driver/'
     | '/_app/merchant/'
     | '/_app/admin/banners/$bannerId'
+    | '/_app/admin/complaints/$complaintId'
     | '/_app/admin/coupons/$couponId'
+    | '/_app/admin/customers/$customerId'
     | '/_app/admin/money/statements'
     | '/_app/admin/money/topups'
     | '/_app/admin/money/wallets'
@@ -823,6 +861,13 @@ declare module '@tanstack/react-router' {
       path: '/banners'
       fullPath: '/admin/banners'
       preLoaderRoute: typeof AppAdminBannersRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/complaints': {
+      id: '/_app/admin/complaints'
+      path: '/complaints'
+      fullPath: '/admin/complaints'
+      preLoaderRoute: typeof AppAdminComplaintsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/coupons': {
@@ -958,12 +1003,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminBannersBannerIdRouteImport
       parentRoute: typeof AppAdminBannersRoute
     }
+    '/_app/admin/complaints/$complaintId': {
+      id: '/_app/admin/complaints/$complaintId'
+      path: '/$complaintId'
+      fullPath: '/admin/complaints/$complaintId'
+      preLoaderRoute: typeof AppAdminComplaintsComplaintIdRouteImport
+      parentRoute: typeof AppAdminComplaintsRoute
+    }
     '/_app/admin/coupons/$couponId': {
       id: '/_app/admin/coupons/$couponId'
       path: '/$couponId'
       fullPath: '/admin/coupons/$couponId'
       preLoaderRoute: typeof AppAdminCouponsCouponIdRouteImport
       parentRoute: typeof AppAdminCouponsRoute
+    }
+    '/_app/admin/customers/$customerId': {
+      id: '/_app/admin/customers/$customerId'
+      path: '/customers/$customerId'
+      fullPath: '/admin/customers/$customerId'
+      preLoaderRoute: typeof AppAdminCustomersCustomerIdRouteImport
+      parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/money/': {
       id: '/_app/admin/money/'
@@ -1155,6 +1214,17 @@ const AppAdminBannersRouteWithChildren = AppAdminBannersRoute._addFileChildren(
   AppAdminBannersRouteChildren,
 )
 
+interface AppAdminComplaintsRouteChildren {
+  AppAdminComplaintsComplaintIdRoute: typeof AppAdminComplaintsComplaintIdRoute
+}
+
+const AppAdminComplaintsRouteChildren: AppAdminComplaintsRouteChildren = {
+  AppAdminComplaintsComplaintIdRoute: AppAdminComplaintsComplaintIdRoute,
+}
+
+const AppAdminComplaintsRouteWithChildren =
+  AppAdminComplaintsRoute._addFileChildren(AppAdminComplaintsRouteChildren)
+
 interface AppAdminCouponsRouteChildren {
   AppAdminCouponsCouponIdRoute: typeof AppAdminCouponsCouponIdRoute
 }
@@ -1261,6 +1331,7 @@ const AppAdminMoneyWalletsRouteWithChildren =
 
 interface AppAdminRouteRouteChildren {
   AppAdminBannersRoute: typeof AppAdminBannersRouteWithChildren
+  AppAdminComplaintsRoute: typeof AppAdminComplaintsRouteWithChildren
   AppAdminCouponsRoute: typeof AppAdminCouponsRouteWithChildren
   AppAdminMoreRoute: typeof AppAdminMoreRoute
   AppAdminOffersRoute: typeof AppAdminOffersRouteWithChildren
@@ -1272,6 +1343,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminSettingsRoute: typeof AppAdminSettingsRoute
   AppAdminTradesRoute: typeof AppAdminTradesRouteWithChildren
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminCustomersCustomerIdRoute: typeof AppAdminCustomersCustomerIdRoute
   AppAdminMoneyStatementsRoute: typeof AppAdminMoneyStatementsRoute
   AppAdminMoneyTopupsRoute: typeof AppAdminMoneyTopupsRouteWithChildren
   AppAdminMoneyWalletsRoute: typeof AppAdminMoneyWalletsRouteWithChildren
@@ -1280,6 +1352,7 @@ interface AppAdminRouteRouteChildren {
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminBannersRoute: AppAdminBannersRouteWithChildren,
+  AppAdminComplaintsRoute: AppAdminComplaintsRouteWithChildren,
   AppAdminCouponsRoute: AppAdminCouponsRouteWithChildren,
   AppAdminMoreRoute: AppAdminMoreRoute,
   AppAdminOffersRoute: AppAdminOffersRouteWithChildren,
@@ -1291,6 +1364,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminSettingsRoute: AppAdminSettingsRoute,
   AppAdminTradesRoute: AppAdminTradesRouteWithChildren,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminCustomersCustomerIdRoute: AppAdminCustomersCustomerIdRoute,
   AppAdminMoneyStatementsRoute: AppAdminMoneyStatementsRoute,
   AppAdminMoneyTopupsRoute: AppAdminMoneyTopupsRouteWithChildren,
   AppAdminMoneyWalletsRoute: AppAdminMoneyWalletsRouteWithChildren,

@@ -9,8 +9,8 @@ import {
   enterPhone,
   fakeUploads,
   field,
-  follow,
   makePhoto,
+  navLink,
   open,
   PARTNERS,
   press,
@@ -111,7 +111,7 @@ test('an admin opens a new center from nothing, and a new merchant finds it', as
   const [governorate, center, zone] = [`محافظة ${id}`, `مركز ${id}`, `منطقة ${id}`]
   const boss = await signIn(browser, { phone: '+201100000016', name: 'أدمن المكان', role: 'admin' })
   await expect(title(boss, admin.nav.orders)).toBeVisible()
-  await follow(boss, admin.nav.more)
+  await navLink(boss, admin.nav.more).click()
   await boss.getByRole('main').getByRole('link', { name: admin.nav.places, exact: true }).click()
 
   const sheet = boss.getByRole('dialog')
@@ -168,7 +168,7 @@ test('an admin adds a trade, and moves it up', async ({ browser }) => {
   const name = `صنعة ${Date.now().toString(36)}`
   const boss = await signIn(browser, { phone: '+201100000018', name: 'أدمن الصنايع', role: 'admin' })
   await expect(title(boss, admin.nav.orders)).toBeVisible()
-  await follow(boss, admin.nav.more)
+  await navLink(boss, admin.nav.more).click()
   await boss.getByRole('main').getByRole('link', { name: admin.nav.sections, exact: true }).click()
   await boss.getByRole('radio', { name: sections.trades, exact: true }).click()
   await press(boss, sections.addTrade)
@@ -198,7 +198,7 @@ test('an admin adds a banner with a photo, and deletes it', async ({ browser }) 
   const name = `بانر ${Date.now().toString(36)}`
   const boss = await signIn(browser, { phone: '+201100000019', name: 'أدمن البانرات', role: 'admin' })
   await expect(title(boss, admin.nav.orders)).toBeVisible()
-  await follow(boss, admin.nav.more)
+  await navLink(boss, admin.nav.more).click()
   await boss.getByRole('main').getByRole('link', { name: admin.nav.banners, exact: true }).click()
   await expect(title(boss, admin.nav.banners)).toBeVisible()
   await press(boss, banners.add)
@@ -251,12 +251,12 @@ test('the bar at the bottom of a phone is a column on a wide screen, in both dir
   const boxOf = async () => (await nav.boundingBox())!
 
   expect((await boxOf()).y).toBeGreaterThan(700)
-  await expect(link(admin.nav.more)).toBeVisible()
+  await expect(navLink(page, admin.nav.more)).toBeVisible()
   await expect(link(admin.nav.settings)).toBeHidden()
 
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect(link(admin.nav.settings)).toBeVisible()
-  await expect(link(admin.nav.more)).toBeHidden()
+  await expect(navLink(page, admin.nav.more)).toBeHidden()
   // At the start of the line, which is the right in Arabic.
   expect((await boxOf()).x).toBeGreaterThan(1000)
   // The style changes at once, and the header of the phone leaves a moment later, with its language button.

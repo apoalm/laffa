@@ -1,13 +1,18 @@
-import type { SessionProfile } from '@laffa/shared'
+import { openComplaintsQuery } from '@laffa/api'
+import { formatNumber, type SessionProfile } from '@laffa/shared'
 import { Card } from '@laffa/ui/components/card'
+import { useSupabase } from '@laffa/web-core/lib/use-supabase'
+import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Gift, LayoutGrid, MapPin, Settings, ShieldCheck, TicketPercent } from 'lucide-react'
+import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Gift, LayoutGrid, MapPin, MessageSquareWarning, Settings, ShieldCheck, TicketPercent } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardPage } from '../../dashboard/page'
 import { SignOutButton } from '../../dashboard/sign-out-button'
 
 const LINKS = [
+  { to: '/admin/complaints', name: 'complaints', icon: MessageSquareWarning },
   { to: '/admin/coupons', name: 'coupons', icon: TicketPercent },
   { to: '/admin/rewards', name: 'rewards', icon: Gift },
   { to: '/admin/places', name: 'places', icon: MapPin },
@@ -20,6 +25,8 @@ const LINKS = [
 /** What has no room in the bar of a phone. */
 export function MorePage({ profile }: { profile: SessionProfile | null }) {
   const { t } = useTranslation()
+  const locale = useLocale()
+  const { data: complaints = [] } = useQuery(openComplaintsQuery(useSupabase()))
   return (
     <DashboardPage title={t('admin.nav.more')}>
       <Card className="flex items-center gap-3">
@@ -39,8 +46,14 @@ export function MorePage({ profile }: { profile: SessionProfile | null }) {
                 className="flex h-14 items-center gap-3 font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
                 <Icon aria-hidden className="size-5 text-navy-600" />
-                {t(`admin.nav.${name}`)}
-                <ChevronRight aria-hidden className="ms-auto size-5 text-muted-foreground rtl:-scale-x-100" />
+                <span className="min-w-0 flex-1">{t(`admin.nav.${name}`)}</span>
+                {name === 'complaints' && complaints.length > 0 && (
+                  <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1 text-caption text-white">
+                    <span aria-hidden>{formatNumber(complaints.length, locale)}</span>
+                    <span className="sr-only">{t('admin.complaints.waiting', { count: complaints.length })}</span>
+                  </span>
+                )}
+                <ChevronRight aria-hidden className="size-5 text-muted-foreground rtl:-scale-x-100" />
               </Link>
             </li>
           ))}

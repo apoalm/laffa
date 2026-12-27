@@ -96,6 +96,7 @@ export const APP_ERROR_CODES = [
   'coupon_used',
   'answer_invalid',
   'complaint_not_found',
+  'customer_not_found',
   'complaint_changed',
   'refund_too_big',
   'network',

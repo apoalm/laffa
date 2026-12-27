@@ -93,6 +93,11 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Two halves at the same time, each with a stack of its own.
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
     env:
       SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: placeholder
     steps:
@@ -121,19 +126,19 @@ jobs:
           set -a
           source "$RUNNER_TEMP/stack.env"
           set +a
-          pnpm test:e2e
+          pnpm test:e2e --shard=${{ matrix.half }}/2
       # To compare the pages with their design.
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: screens
+          name: screens-${{ matrix.half }}
           path: e2e/screens/
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.half }}
           path: e2e/playwright-report/
           if-no-files-found: ignore
           retention-days: 7

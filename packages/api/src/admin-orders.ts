@@ -38,6 +38,7 @@ export type AdminOrderEvent = {
 }
 
 export type AdminOrder = AdminOrderSummary & {
+  customerId: string
   store: { phone: string; address: string }
   /** The phone is wiped when the order is over. */
   driver: { id: string; name: string; phone: string | null } | null
@@ -186,6 +187,7 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
       )
       return {
         ...toSummary(row),
+        customerId: row.customer_id,
         store: { phone: row.store_phone, address: row.store_address },
         driver: row.driver_id === null ? null : { id: row.driver_id, name: row.driver_name ?? '', phone: row.driver_phone },
         contact: row.contact,

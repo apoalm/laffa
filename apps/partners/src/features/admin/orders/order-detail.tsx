@@ -15,7 +15,7 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { Bike, Check, Undo2 } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Detail, Facts } from '../../dashboard/detail'
@@ -23,37 +23,19 @@ import { OfflineNotice } from '../../dashboard/offline-notice'
 import { useChange } from '../../dashboard/use-change'
 import { AddressLines } from '../../orders/address-lines'
 import { Box } from '../../orders/box'
-import { CallLink } from '../../orders/call-link'
 import { Columns } from '../../orders/columns'
 import { type Failure, FailSheet } from '../../orders/fail-sheet'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
+import { PersonBox } from '../../orders/person-box'
 import { storeName } from '../../orders/route-text'
+import { CustomerLink } from '../customers/customer-link'
 import { AssignSheet } from './assign-sheet'
 import { CancelSheet } from './cancel-sheet'
 import { OrderBadge } from './order-badge'
 import { OrderHistory } from './order-history'
 import { type Action, ACTIONS, type Asked, isStillAsked } from './order-state'
 import { useAlertOf, useLimits } from './use-open-orders'
-
-type PersonBoxProps = { role: string; name: string; call?: { phone: string; label: string } | null; children?: ReactNode }
-
-function PersonBox({ role, name, call, children }: PersonBoxProps) {
-  return (
-    <Box>
-      <p className="text-hint font-semibold text-muted-foreground">{role}</p>
-      <p className="font-extrabold wrap-anywhere">
-        <bdi>{name}</bdi>
-      </p>
-      {children}
-      {call && (
-        <div className="mt-3 flex flex-wrap">
-          <CallLink {...call} className="lg:bg-card" />
-        </div>
-      )}
-    </Box>
-  )
-}
 
 /** Everybody whom an admin may have to call. */
 function People({ order }: { order: AdminOrder }) {
@@ -92,6 +74,9 @@ function People({ order }: { order: AdminOrder }) {
             {t('admin.orders.failedBefore', { count: failedBefore })}
           </Badge>
         )}
+        <p>
+          <CustomerLink id={order.customerId} />
+        </p>
       </PersonBox>
     </>
   )
