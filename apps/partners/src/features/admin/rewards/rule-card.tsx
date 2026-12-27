@@ -23,7 +23,11 @@ export function RuleCard({ rule, now }: { rule: RewardRule; now: number }) {
   const client = useSupabase()
   const form = useRuleForm(rule)
   const isActive = useWatch({ control: form.control, name: 'isActive' })
-  const { mutate, isPending } = useChange(REWARDS_KEY, (values: RuleValues) => saveRule(client, { id: rule.id, values }))
+  const { mutate, isPending } = useChange(REWARDS_KEY, async (values: RuleValues) => {
+    await saveRule(client, { id: rule.id, values })
+    // What is stored is no longer a change, so the form follows what is read next.
+    form.reset(form.getValues(), { keepDirtyValues: false, keepFieldsRef: true })
+  })
   const submit = form.handleSubmit((values) => mutate(values, { onSuccess: () => toast.success(t('common.saved')) }))
   const Icon = ICONS[rule.kind]
   const title = t(`admin.rewards.${rule.kind}.title`)
@@ -46,7 +50,7 @@ export function RuleCard({ rule, now }: { rule: RewardRule; now: number }) {
             <h2 className="text-title font-extrabold">{title}</h2>
             <p className="text-hint text-muted-foreground">{t(`admin.rewards.${rule.kind}.hint`)}</p>
           </div>
-          <Switch checked={isActive} onCheckedChange={(next) => form.setValue('isActive', next)} label={t('admin.rewards.active')} />
+          <Switch checked={isActive} onCheckedChange={(next) => form.setValue('isActive', next, { shouldDirty: true })} label={t('admin.rewards.active')} />
         </div>
         <RuleFields form={form} hasStart={Date.parse(rule.starts_at) > now} />
         <Button type="submit" variant="secondary" block loading={isPending}>
@@ -81,6 +85,7 @@ export function NewRuleSheet({ onClose }: { onClose(): void }) {
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >
+      <p className="text-small text-muted-foreground">{t('admin.rewards.newHint')}</p>
       <Labelled label={t('admin.rewards.kind')} hint={t(`admin.rewards.${kind}.hint`)}>
         <ChoiceRow
           look="chips"
@@ -88,7 +93,7 @@ export function NewRuleSheet({ onClose }: { onClose(): void }) {
           label={t('admin.rewards.kind')}
           value={kind}
           options={REWARD_KINDS.map((value) => ({ value, label: t(`admin.rewards.${value}.title`) }))}
-          onChange={(next) => form.setValue('kind', next)}
+          onChange={(next) => form.setValue('kind', next, { shouldDirty: true })}
         />
       </Labelled>
       <RuleFields form={form} hasStart />

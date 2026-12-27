@@ -575,7 +575,8 @@
       "reportLine_other": "{{rule}}, {{count}} times",
       "total": "Total",
       "top": "Customers who got the most",
-      "emptyReport": "No rewards were paid this month."
+      "emptyReport": "No rewards were paid this month.",
+      "newHint": "It pays by itself, next to the others. To change the numbers of a rule, edit its card."
     }
   },
   "dashboard": {

@@ -34,7 +34,13 @@ function valuesOf(rule: RewardRule | undefined, now: number): Fields {
 /** The fields of a rule that is stored, or of a new one. */
 export function useRuleForm(rule?: RewardRule): RuleForm {
   const [defaultValues] = useState(() => valuesOf(rule, Date.now()))
-  return useForm<Fields, unknown, RuleValues>({ resolver: zodResolver(rewardRuleSchema), defaultValues })
+  return useForm<Fields, unknown, RuleValues>({
+    resolver: zodResolver(rewardRuleSchema),
+    defaultValues,
+    // Another admin, or another tab, may change the rule. What is typed here stays.
+    values: rule && valuesOf(rule, 0),
+    resetOptions: { keepDirtyValues: true, keepErrors: true },
+  })
 }
 
 /** What a rule about orders costs next to what they bring. Nothing until the numbers can be read. */

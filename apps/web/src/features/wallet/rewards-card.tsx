@@ -32,17 +32,15 @@ function RewardLine({ reward, now }: { reward: MyReward; now: number }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const titleId = useId()
-  const { kind, ordersCount: count, minOrderCents, done, isReached } = reward
+  const { kind, ordersCount: count, minOrderCents, monthlyLimit, done, isReached } = reward
   const min = minOrderCents > 0 && formatPrice(minOrderCents, locale)
   const month = formatMonth(`${monthOf(new Date(now).toISOString())}-01`, now, locale)
   const title = kind === 'referral' ? t('rewards.invite') : kind === 'lifetime_orders' ? t('rewards.lifetime', { count }) : t('rewards.monthly', { count, month })
-  const hint = isReached
-    ? t('rewards.reached')
+  const hints = isReached
+    ? [t(kind === 'referral' ? 'rewards.inviteReached' : 'rewards.reached')]
     : kind === 'referral'
-      ? min ? t('rewards.inviteHint', { min }) : t('rewards.inviteHintAny')
-      : [
-          t('rewards.progress', { done: formatNumber(done, locale), left: formatNumber(count - done, locale) }), min && t('rewards.min', { min }),
-        ].filter(Boolean).join(' ')
+      ? [min ? t('rewards.inviteHint', { min }) : t('rewards.inviteHintAny'), monthlyLimit !== null && t('rewards.inviteLimit', { count: monthlyLimit })]
+      : [t('rewards.progress', { done: formatNumber(done, locale), left: formatNumber(count - done, locale) }), min && t('rewards.min', { min })]
   return (
     <li className="py-3 last:pb-0">
       <div className="flex items-baseline justify-between gap-3">
@@ -50,7 +48,7 @@ function RewardLine({ reward, now }: { reward: MyReward; now: number }) {
         <p className="shrink-0 text-option font-extrabold text-success">{formatPrice(reward.rewardCents, locale)}</p>
       </div>
       {kind !== 'referral' && <Progress labelledBy={titleId} done={done} all={count} />}
-      <p className="text-hint text-muted-foreground">{hint}</p>
+      <p className="text-hint text-muted-foreground">{hints.filter(Boolean).join(' ')}</p>
     </li>
   )
 }

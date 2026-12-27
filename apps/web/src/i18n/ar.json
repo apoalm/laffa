@@ -469,6 +469,13 @@
     "min": "بيتحسب الطلب من {{min}} وطالع.",
     "invite": "ادعي حد",
     "inviteHint": "لما يسجّل بكودك ويستلم أول طلب من {{min}} وطالع.",
-    "inviteHintAny": "لما يسجّل بكودك ويستلم أول طلب."
+    "inviteHintAny": "لما يسجّل بكودك ويستلم أول طلب.",
+    "inviteLimit_zero": "لحد {{count}} دعوة في الشهر.",
+    "inviteLimit_one": "دعوة واحدة في الشهر.",
+    "inviteLimit_two": "لحد دعوتين في الشهر.",
+    "inviteLimit_few": "لحد {{count}} دعوات في الشهر.",
+    "inviteLimit_many": "لحد {{count}} دعوة في الشهر.",
+    "inviteLimit_other": "لحد {{count}} دعوة في الشهر.",
+    "inviteReached": "وصلت لأقصى دعوات الشهر ده. اللي يستلم أول طلب من الشهر الجاي بيتحسب."
   }
 }

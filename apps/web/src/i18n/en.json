@@ -409,6 +409,9 @@
     "min": "Orders from {{min}} count.",
     "invite": "Invite someone",
     "inviteHint": "When they sign up with your code and get a first order of {{min}} or more.",
-    "inviteHintAny": "When they sign up with your code and get their first order."
+    "inviteHintAny": "When they sign up with your code and get their first order.",
+    "inviteLimit_one": "Up to {{count}} invite a month.",
+    "inviteLimit_other": "Up to {{count}} invites a month.",
+    "inviteReached": "You reached this month’s limit. Friends who get their first order next month count again."
   }
 }

@@ -10,6 +10,16 @@ revoke update, delete on public.reward_rules from authenticated;
 grant update (orders_count, reward_cents, min_order_cents, monthly_limit, starts_at, ends_at, is_active)
 on public.reward_rules to authenticated;
 
+-- a grant for a friend names them and their order. customers read my_rewards instead.
+drop policy "customer reads own rewards, admin all" on public.reward_grants;
+create policy "admin reads grants"
+on public.reward_grants for select
+to authenticated
+using ((select private.has_role('admin')));
+
+comment on column public.reward_grants.achievement is
+  'what was reached, so it is paid once: the month (2026-12), how many times all the orders were reached (1, 2 ...), or the id of the invited profile.';
+
 create function private.is_rule_running(p_rule public.reward_rules)
 returns boolean
 language sql
@@ -30,11 +40,21 @@ as $$
   where o.customer_id = p_customer_id
     and o.status = 'delivered'
     and o.items_total_cents >= p_rule.min_order_cents
-    and (p_rule.kind <> 'monthly_orders' or private.cairo_month(o.delivered_at) = p_month);
+    and case p_rule.kind
+      when 'monthly_orders' then private.cairo_month(o.delivered_at) = p_month
+      -- from the last reward on, and not every hundredth of all: an admin who changes the smallest order changes how many there were.
+      when 'lifetime_orders' then not exists (
+        select 1
+        from public.reward_grants as g
+        join public.orders as paid on paid.id = g.order_id
+        where g.rule_id = p_rule.id and g.customer_id = p_customer_id and paid.delivered_at >= o.delivered_at
+      )
+      else true
+    end;
 $$;
 
 comment on function private.count_rewarded_orders(public.reward_rules, uuid, date) is
-  'the delivered orders of a customer that a rule counts, in a cairo month if the rule is a monthly one. orders from before the rule count too.';
+  'the delivered orders of a customer that a rule counts: of a cairo month for a monthly rule, and since the last reward for a lifetime one. orders from before the rule count too.';
 
 create function private.count_monthly_grants(p_rule_id bigint, p_customer_id uuid)
 returns integer
@@ -66,7 +86,7 @@ declare
   reached text;
   new_grant_id bigint;
 begin
-  -- two orders of a customer, or of two people that somebody invited, count one after the other.
+  -- before anything is counted: two orders of a customer, or of two people that somebody invited, count one after the other.
   -- an account is always older than those it invited, so two deliveries never wait for each other.
   select p.* into customer from public.profiles as p where p.id = new.customer_id for no key update;
   select p.* into inviter from public.profiles as p where p.id = customer.invited_by for no key update;
@@ -84,8 +104,8 @@ begin
         reached := to_char(month, 'YYYY-MM');
       when 'lifetime_orders' then
         owner := customer;
-        is_reached := finished % rule.orders_count = 0;
-        reached := finished::text;
+        is_reached := finished >= rule.orders_count;
+        reached := (select count(*) + 1 from public.reward_grants as g where g.rule_id = rule.id and g.customer_id = customer.id)::text;
       when 'referral' then
         owner := inviter;
         is_reached := finished = rule.orders_count
@@ -141,10 +161,10 @@ begin
       'orders_count', r.orders_count,
       'reward_cents', r.reward_cents,
       'min_order_cents', r.min_order_cents,
+      'monthly_limit', r.monthly_limit,
       'done', case r.kind
         when 'referral' then counted.grants
-        when 'lifetime_orders' then counted.orders % r.orders_count
-        -- the rule may be newer than the orders. the next one still brings the reward, so one is missing.
+        -- there may be enough orders already, if the rule is new or was changed. the next one brings the reward, so one is missing.
         else least(counted.orders, r.orders_count - case when counted.is_paid then 0 else 1 end)
       end,
       'reached', case r.kind

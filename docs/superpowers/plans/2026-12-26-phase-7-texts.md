@@ -297,12 +297,15 @@
 | `invite` | ادعي حد | Invite someone |
 | `inviteHint` | لما يسجّل بكودك ويستلم أول طلب من {{min}} وطالع. | When they sign up with your code and get a first order of {{min}} or more. |
 | `inviteHintAny` | لما يسجّل بكودك ويستلم أول طلب. | When they sign up with your code and get their first order. |
+| `inviteLimit` (عدد) | لحد {{count}} دعوات في الشهر. | Up to {{count}} invites a month. |
+| `inviteReached` | وصلت لأقصى دعوات الشهر ده. اللي يستلم أول طلب من الشهر الجاي بيتحسب. | You reached this month’s limit. Friends who get their first order next month count again. |
 
 ### الأدمن (`admin.rewards`، و`admin.nav.rewards` = المكافآت / Rewards)
 
 | key | عربي | English |
 |---|---|---|
 | `new` | قاعدة جديدة | New rule |
+| `newHint` | بتتصرف لوحدها جنب القواعد التانية. عشان تغيّر أرقام قاعدة، عدّل الكارت بتاعها. | It pays by itself, next to the others. To change the numbers of a rule, edit its card. |
 | `kind` | نوع القاعدة | Rule type |
 | `monthly_orders.title` | أوردرات الشهر | Orders in a month |
 | `monthly_orders.hint` | مرة واحدة في الشهر، والعداد بيبدأ من الأول كل شهر. | Once a month. The count starts over every month. |

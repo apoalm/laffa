@@ -12,7 +12,7 @@ const number = z.number().int()
 export const myRewardsSchema = z.array(
   z
     .object({
-      rule_id: number, kind, orders_count: number, reward_cents: number, min_order_cents: number, done: number, reached: z.boolean(),
+      rule_id: number, kind, orders_count: number, reward_cents: number, min_order_cents: number, monthly_limit: number.nullable(), done: number, reached: z.boolean(),
     })
     .transform((rule) => ({
       ruleId: rule.rule_id,
@@ -20,6 +20,8 @@ export const myRewardsSchema = z.array(
       ordersCount: rule.orders_count,
       rewardCents: rule.reward_cents,
       minOrderCents: rule.min_order_cents,
+      /** How many friends are rewarded in a month. Null is no limit. */
+      monthlyLimit: rule.monthly_limit,
       /** Orders. For a referral, the friends who were rewarded this month. */
       done: rule.done,
       /** Nothing more this month. */
