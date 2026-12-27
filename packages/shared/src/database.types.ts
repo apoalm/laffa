@@ -3326,6 +3326,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      report_unpaid_return: {
+        Args: { p_description: string; p_order_id: string }
+        Returns: string
+      }
       request_topup: {
         Args: {
           p_amount_cents: number
@@ -3333,6 +3337,16 @@ export type Database = {
           p_receipt_path: string
         }
         Returns: string
+      }
+      resolve_complaint: {
+        Args: {
+          p_accept: boolean
+          p_answer: string
+          p_charge_store?: boolean
+          p_complaint_id: string
+          p_refund_cents?: number
+        }
+        Returns: undefined
       }
       review_order: {
         Args: {
