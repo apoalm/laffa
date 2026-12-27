@@ -184,6 +184,7 @@
     "coupon_used": "The coupon has been used, so its code can’t change.",
     "answer_invalid": "Write an answer of 3 to 1,000 characters.",
     "complaint_not_found": "This complaint doesn’t exist.",
+    "customer_not_found": "This customer doesn’t exist.",
     "complaint_changed": "This complaint was already answered.",
     "refund_too_big": "The amount is more than the customer paid."
   },

@@ -45,7 +45,12 @@ export type DriverOrderSummary = {
   createdAt: string
   /** An admin gave it to them. They did not take it themselves. */
   isAssignedByLaffa: boolean
+  /** What they paid for a failed order came from Laffa, and not from the store. */
+  isRepaidByLaffa: boolean
 }
+
+/** That a store did not repay the driver, and what Laffa said about it. */
+export type DriverReport = { id: string; description: string; status: Database['public']['Enums']['complaint_status']; answer: string | null }
 
 export type DriverOrder = DriverOrderSummary & {
   store: { phone: string; address: string }
@@ -60,6 +65,8 @@ export type DriverOrder = DriverOrderSummary & {
   } | null
   note: string | null
   items: OrderItem[]
+  /** The newest first. */
+  reports: DriverReport[]
 }
 
 /** The key of everything about driving. */
@@ -117,7 +124,7 @@ export function driverOffersQuery(client: LaffaClient) {
 
 const SUMMARY = `id, number, status, driver_id, store_name, store_name_en, zone_name_ar, zone_name_en, items_total_cents, delivery_fee_cents, is_returnable,
   returned_at, failure, accepted_at, prep_minutes, delivered_at, created_at, payment:order_payments(cash_due_cents),
-  history:order_status_history(id, to_status, actor_id)` as const
+  history:order_status_history(id, to_status, actor_id), entries:wallet_entries(type)` as const
 
 type SummaryRow = Pick<
   Tables['orders']['Row'],
@@ -126,6 +133,8 @@ type SummaryRow = Pick<
 > & {
   payment: { cash_due_cents: number } | null
   history: { id: number; to_status: OrderStatus; actor_id: string | null }[]
+  /** Only those of the driver: RLS leaves out the others. */
+  entries: { type: Database['public']['Enums']['wallet_entry_type'] }[]
 }
 
 function toSummary(row: SummaryRow, userId: string): DriverOrderSummary {
@@ -150,6 +159,7 @@ function toSummary(row: SummaryRow, userId: string): DriverOrderSummary {
     deliveredAt: row.delivered_at,
     createdAt: row.created_at,
     isAssignedByLaffa: given !== undefined && given.actor_id !== userId,
+    isRepaidByLaffa: row.entries.some(({ type }) => type === 'failed_order_compensation'),
   }
 }
 
@@ -205,7 +215,8 @@ export function driverOrderQuery(client: LaffaClient, id: string, userId: string
           .select(
             `${SUMMARY}, store_phone, store_address, customer_name, note,
              contact:order_contacts(phone, street, landmark, floor, latitude, longitude),
-             items:order_items(id, name, pieces, grams, options, line_total_cents, position)`,
+             items:order_items(id, name, pieces, grams, options, line_total_cents, position),
+             complaints(id, description, status, resolution, created_at)`,
           )
           .eq('id', id)
           .eq('driver_id', userId)
@@ -227,8 +238,13 @@ export function driverOrderQuery(client: LaffaClient, id: string, userId: string
         },
         note: row.note,
         items: toOrderItems(row.items),
+        reports: row.complaints
+          .toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+          .map(({ id: reportId, description, status, resolution }) => ({ id: reportId, description, status, answer: resolution })),
       }
     },
+    // Realtime tells of the order, but not of an answer that leaves it as it is.
+    refetchInterval: ({ state: { data } }) => (data?.reports.some((report) => report.status === 'open') ? 30_000 : false),
   })
 }
 

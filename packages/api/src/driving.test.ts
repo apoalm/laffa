@@ -15,11 +15,11 @@ const row = (more: object = {}) => ({
   id: ID, number: 1042, status: 'driver_assigned', store_name: 'مشويات', store_name_en: null, zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra',
   items_total_cents: 25_200, delivery_fee_cents: 1500, is_returnable: false, returned_at: null, failure: null, accepted_at: '2026-12-24T10:00:00Z',
   prep_minutes: 20, delivered_at: null, created_at: '2026-12-24T09:58:00Z', payment: { cash_due_cents: 26_700 },
-  history: [step(1, 'pending', 'c'), step(2, 'accepted', 'm'), step(3, 'driver_assigned')], ...more,
+  history: [step(1, 'pending', 'c'), step(2, 'accepted', 'm'), step(3, 'driver_assigned')], entries: [], ...more,
 })
 const contact = { phone: '+201000000001', street: 'شارع المدارس', landmark: null, floor: '3', latitude: 27.44, longitude: 30.81 }
 const full = (more: object = {}) => row({
-  store_phone: '0880000001', store_address: 'شارع الجيش', customer_name: 'منى أحمد', note: 'رنّ عليا', contact,
+  store_phone: '0880000001', store_address: 'شارع الجيش', customer_name: 'منى أحمد', note: 'رنّ عليا', contact, complaints: [],
   items: [
     { id: 2, name: 'سلطة', pieces: 1, grams: null, options: [], line_total_cents: 1500, position: 2 },
     { id: 1, name: 'كفتة', pieces: 2, grams: null, options: [{ group: 'الحجم', name: 'كبير' }], line_total_cents: 23_700, position: 1 },
@@ -76,7 +76,7 @@ describe('the orders of a driver', () => {
     await expect(read(driverOrdersQuery(client, 'user-1'))).resolves.toEqual([{
       id: ID, number: 1042, status: 'driver_assigned', storeName: 'مشويات', storeNameEn: null, zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
       payCents: 25_200, collectCents: 26_700, earnCents: 1500, laffaCents: 0, isReturnable: false, returnedAt: null, failure: null, readyAt: '2026-12-24T10:20:00.000Z',
-      deliveredAt: null, createdAt: '2026-12-24T09:58:00Z', isAssignedByLaffa: false,
+      deliveredAt: null, createdAt: '2026-12-24T09:58:00Z', isAssignedByLaffa: false, isRepaidByLaffa: false,
     }])
     expect(calls[0]?.query).toMatchObject({
       driver_id: 'eq.user-1', or: '(status.in.(driver_assigned,picked_up),and(status.eq.failed,is_returnable.is.true,returned_at.is.null))',
@@ -128,6 +128,26 @@ describe('the orders of a driver', () => {
     await expect(read(driverOrderQuery(client, ID, 'user-1'))).resolves.toMatchObject({ contact: null })
     const half = createStubClient({ body: [full({ contact: { ...contact, longitude: null } })] })
     await expect(read(driverOrderQuery(half.client, ID, 'user-1'))).resolves.toMatchObject({ contact: { location: null } })
+  })
+
+  it('knows that Laffa repaid it in the place of the store, and what the driver reported', async () => {
+    const report = (id: string, status: string, resolution: string | null, created_at: string) => ({ id, description: 'مش راضي', status, resolution, created_at })
+    const { client } = createStubClient({
+      body: [full({
+        status: 'failed', is_returnable: true, returned_at: '2026-12-24T13:00:00Z', contact: null, entries: [{ type: 'order_fee' }, { type: 'failed_order_compensation' }],
+        complaints: [report('a', 'rejected', 'لأ', '2026-12-24T11:00:00Z'), report('b', 'resolved', 'رجعنالك', '2026-12-24T12:00:00Z')],
+      })],
+    })
+    await expect(read(driverOrderQuery(client, ID, 'user-1'))).resolves.toMatchObject({
+      isRepaidByLaffa: true,
+      reports: [{ id: 'b', description: 'مش راضي', status: 'resolved', answer: 'رجعنالك' }, { id: 'a', status: 'rejected', answer: 'لأ' }],
+    })
+  })
+
+  it('looks for the answer to a report now and then', () => {
+    const { refetchInterval } = driverOrderQuery(createStubClient().client, ID, 'user-1')
+    const every = (reports: object[] | undefined) => (refetchInterval as (query: object) => unknown)({ state: { data: reports && { reports } } })
+    expect([every([{ status: 'resolved' }, { status: 'open' }]), every([{ status: 'rejected' }]), every([]), every(undefined)]).toEqual([30_000, false, false, false])
   })
 
   it('says that an order is not with them, also for a link that was cut short', async () => {
