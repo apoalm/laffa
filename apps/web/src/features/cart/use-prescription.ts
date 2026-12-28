@@ -16,6 +16,8 @@ export function usePrescription({ prescriptionPath: path }: NonNullable<Cart>, {
   const [isMissing, setIsMissing] = useState(false)
   /** It was there, and the database has forgotten it since. */
   const [isDeleted, setIsDeleted] = useState(false)
+  /** The photo that this page uploaded, which it can show without a link. */
+  const [ownPath, setOwnPath] = useState<string | null>(null)
   const box = useRef<HTMLElement>(null)
   const upload = usePhotoUpload({
     kinds: ['prescription'],
@@ -23,13 +25,18 @@ export function usePrescription({ prescriptionPath: path }: NonNullable<Cart>, {
     onChange(paths) {
       setIsMissing(false)
       setIsDeleted(false)
+      setOwnPath(paths?.[0] ?? null)
       cartActions.setPrescription(paths?.[0] ?? null)
     },
   })
+  // Another tab may have changed it since. The page shows what the cart holds, because that is what will be sent.
+  const isBusy = upload.status === 'running' || upload.status === 'failed'
+  const status = isBusy ? upload.status : path === null ? 'empty' : 'done'
+  const previewUrl = isBusy || (path !== null && path === ownPath) ? upload.previewUrl : undefined
 
   const stored = useQuery({
     ...signedMediaQuery(useSupabase(), path ?? ''),
-    enabled: isNeeded && isCustomer && path !== null && upload.previewUrl === undefined,
+    enabled: isNeeded && isCustomer && path !== null && previewUrl === undefined,
   })
   const { remove } = upload
   const latestRemove = useRef(remove)
@@ -46,8 +53,6 @@ export function usePrescription({ prescriptionPath: path }: NonNullable<Cart>, {
     if (isGone) forget()
   }, [isGone, forget])
 
-  // Another tab may have changed it. What the cart holds is what will be sent.
-  const status = upload.status === 'done' && path === null ? 'empty' : upload.status === 'empty' && path !== null ? 'done' : upload.status
   /** Shows what is missing, and leads the keyboard there. */
   const ask = useCallback(() => {
     setIsMissing(true)
@@ -57,7 +62,7 @@ export function usePrescription({ prescriptionPath: path }: NonNullable<Cart>, {
 
   return {
     box,
-    upload: { ...upload, status },
+    upload: { ...upload, status, previewUrl },
     storedUrl: stored.data,
     isNeeded,
     isMissing,

@@ -133,8 +133,8 @@ export const cartActions = {
   belongTo(userId: string | null) {
     const saved = readAll()
     if (saved.owner === userId) return
-    // The items may stay, but a prescription says what somebody has.
-    const cart = saved.cart && { ...saved.cart, prescriptionPath: null }
+    // The items may stay, but a prescription says what somebody has, and so may a note. A guest takes theirs along.
+    const cart = saved.cart && { ...saved.cart, prescriptionPath: null, note: saved.owner === null ? saved.cart.note : '' }
     writeAll({ cart, owner: userId, discount: saved.owner === null ? saved.discount : NONE })
   },
   setNote: (note: string) => write(setNote(read(), note, newId)),

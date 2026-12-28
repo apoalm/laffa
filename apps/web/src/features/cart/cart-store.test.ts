@@ -151,6 +151,18 @@ describe('the photo of a prescription', () => {
     }
   })
 
+  it('takes the note along, which may say what somebody has', async () => {
+    const tab = await openTab()
+    // A guest who signs in goes on with their own cart.
+    tab.belongTo(null)
+    tab.add(shop, line('pills'))
+    tab.setNote('للأطفال')
+    tab.belongTo('user-1')
+    expect(tab.cart()?.note).toBe('للأطفال')
+    tab.belongTo(null)
+    expect(tab.cart()).toMatchObject({ note: '', lines: [{ productId: 'pills' }] })
+  })
+
   it('stays while the same person goes on', async () => {
     const tab = await openTab()
     tab.belongTo('user-1')

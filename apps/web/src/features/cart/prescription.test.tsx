@@ -205,6 +205,51 @@ describe('the photo of a prescription', () => {
     expect(orders()[0]).not.toHaveProperty('p_prescription_path')
   })
 
+  it('is the one that will be sent, also when another tab took its place', async () => {
+    await openPage('/cart')
+    await pick()
+    await within(await card()).findByText('Uploaded')
+    expect((await card()).querySelector('img')?.src).toBe('blob:photo')
+    act(() => cartActions.setPrescription('prescription/of-the-other-tab.webp'))
+    await waitFor(async () => expect((await card()).querySelector('img')?.src).toBe('https://private.test/rx.webp'))
+    expect(written(LINK).at(-1)?.body).toEqual({ path: 'prescription/of-the-other-tab.webp' })
+    act(() => cartActions.setPrescription(null))
+    await waitFor(async () => expect(await input()).toBeTruthy())
+    await place()
+    expect(within(await card()).getByText('Add the prescription photo to continue.')).toBeTruthy()
+    expect(orders()).toEqual([])
+  })
+
+  it('goes along when the customer agrees to another price', async () => {
+    network.answers['rpc/place_order'] = refuse('price_changed')
+    await openPage('/cart')
+    await pick()
+    await within(await card()).findByText('Uploaded')
+    await placeButton()
+    network.answers['rpc/quote_order'] = {
+      body: { ...quote({ total_cents: 12_500 }), coupon: null, wallet_balance_cents: 0, wallet_cents: 0, cash_due_cents: 12_500 },
+    }
+    await place()
+    network.answers['rpc/place_order'] = { body: 'order-1' }
+    await press(/^Confirm EGP/)
+    await waitFor(() => expect(orders()).toHaveLength(2))
+    expect(orders()[1]).toMatchObject({ p_prescription_path: PHOTO, p_total_cents: 12_500 })
+  })
+
+  it('goes along with a second try after the answer got lost', async () => {
+    network.answers['rpc/place_order'] = { status: 503, body: {} }
+    await openPage('/cart')
+    await pick()
+    await within(await card()).findByText('Uploaded')
+    await place()
+    await screen.findByText(/We’re not sure your order got through/)
+    network.answers['rpc/place_order'] = { body: 'order-1' }
+    await place()
+    await waitFor(() => expect(orders()).toHaveLength(2))
+    expect(orders()[1]).toEqual(orders()[0])
+    expect(orders()[1]).toMatchObject({ p_prescription_path: PHOTO })
+  })
+
   it('does not blink while the new price is on its way', async () => {
     await openPage('/cart')
     await card()

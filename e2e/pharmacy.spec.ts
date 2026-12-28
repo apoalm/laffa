@@ -46,7 +46,7 @@ test('a guest orders a medicine, and only the pharmacy sees the prescription', a
   test.slow()
   const [phone, driver, boss, customer] = ['+201100000140', '+201100000141', '+201100000142', '+201100000143']
   const { call, storeId } = await openPharmacy(phone, 'صيدلية الرحلة')
-  await seedDriver({ phone: driver, name: 'محمود سيد', admin: await seedAdmin(boss) })
+  const courier = await seedDriver({ phone: driver, name: 'محمود سيد', admin: await seedAdmin(boss) })
   const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
   const store = await signInPartner(browser, phone, LAPTOP)
   const bike = await signInPartner(browser, driver)
@@ -77,7 +77,7 @@ test('a guest orders a medicine, and only the pharmacy sees the prescription', a
   const [order] = (await mine('GET', 'orders?select=id,number,note,has_prescription')) as { id: string; number: number; note: null; has_prescription: boolean }[]
   expect(order).toMatchObject({ note: null, has_prescription: true })
   await follow(page, web.order.track)
-  await page.getByText(web.order.details, { exact: true }).click()
+  await press(page, web.order.details)
   await expect(page.getByText('للأطفال')).toBeVisible()
 
   await store.getByRole('main').getByRole('link').filter({ hasText: `#${order!.number}` }).click()
@@ -93,14 +93,18 @@ test('a guest orders a medicine, and only the pharmacy sees the prescription', a
   await expect(title(bike, `أوردر #${order!.number}`)).toBeVisible()
   await expect(bike.getByText(driving.orders.bag, { exact: true })).toBeVisible()
   for (const secret of [MEDICINE, 'بانادول', 'للأطفال']) await expect(bike.getByText(secret)).toHaveCount(0)
+  // Not only the page: the database tells them nothing either.
+  expect(await courier('GET', 'orders?select=number,note,has_prescription')).toEqual([{ number: order!.number, note: null, has_prescription: true }])
+  for (const path of ['order_items?select=*', 'order_private_notes?select=*', 'orders?select=items:order_items(*)&limit=1', 'media?select=*&kind=eq.prescription']) {
+    expect(await courier('GET', path), path).toEqual(path.startsWith('orders') ? [{ items: [] }] : [])
+  }
   await bike.screenshot({ path: fileURLToPath(new URL('./screens/pharmacy-ar-390-bag.png', import.meta.url)), fullPage: true })
   expect(said).toEqual([])
 })
 
-test('what the API tells the driver of a prescription', async () => {
-  const [phone, driver, boss, customer] = ['+201100000144', '+201100000145', '+201100000146', '+201100000147']
+test('no prescription, no order, whatever the site says', async () => {
+  const [phone, customer] = ['+201100000144', '+201100000147']
   const { storeId, call } = await openPharmacy(phone, 'صيدلية الأسرار')
-  const bike = await seedDriver({ phone: driver, name: 'حسن علي', admin: await seedAdmin(boss) })
   const mine = await seedCustomer({ phone: customer, name: 'سارة' })
   const [address] = (await mine('GET', 'customer_addresses?select=id')) as { id: string }[]
   const [medicine] = (await call('GET', `products?select=id&name=eq.${encodeURIComponent(MEDICINE)}&store_id=eq.${storeId}`)) as { id: string }[]
@@ -114,8 +118,7 @@ test('what the API tells the driver of a prescription', async () => {
   const { path } = (await mine('POST', 'rpc/create_media', { p_kind: 'prescription', p_content_type: 'image/webp', p_size_bytes: 1 })) as { path: string }
   // It is reserved, but it never reached the storage.
   await expect(place(path)).rejects.toThrow('prescription_missing')
-  expect(await bike('GET', 'order_items?select=name')).toEqual([])
-  expect(await bike('GET', 'order_private_notes?select=note')).toEqual([])
+  expect(await mine('GET', 'orders?select=id')).toEqual([])
 })
 
 for (const [locale, phone, customer] of [['ar', '+201100000148', '+201100000149'], ['en', '+201100000150', '+201100000151']] as const) {
