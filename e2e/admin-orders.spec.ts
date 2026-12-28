@@ -40,7 +40,9 @@ for (const [device, viewport, phones] of [
   test(`an admin gives an order to a driver, and moves it to another one, on ${device}`, async ({ browser }) => {
     test.slow()
     const [merchantPhone, customer, firstPhone, secondPhone, boss] = phones
-    const names = device === 'a phone' ? ['سامح الأول', 'سامح التاني'] : ['وائل الأول', 'وائل التاني']
+    // The drivers of a first try stay in the town, and a second one would find two of each name.
+    const family = `${device === 'a phone' ? 'سامح' : 'وائل'}${' تاني'.repeat(test.info().retry)}`
+    const names = [`${family} الأول`, `${family} التاني`]
     const { call } = await openStore(merchantPhone, `مشويات الإسناد ${names[0]!}`)
     await seedCustomer({ phone: customer, name: 'منى أحمد' })
     const asAdmin = await seedAdmin(boss)
@@ -56,7 +58,8 @@ for (const [device, viewport, phones] of [
     await press(page, texts.assign)
     await assignTo(page, first)
     const given = fill(driver.orders.assigned, { number: `#${number}` })
-    await expect(one.getByText(given, { exact: true })).toBeVisible()
+    // Realtime may be slow while the stack is new. Their page asks by itself every 15 seconds.
+    await expect(one.getByText(given, { exact: true })).toBeVisible({ timeout: 20_000 })
     await expect(page.getByText(texts.toStore, { exact: true })).toBeVisible()
 
     // Whom the admin calls is whom they mean.
