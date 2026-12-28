@@ -5,7 +5,8 @@ import { Headset, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { BottomBar } from '../../components/bottom-bar'
-import { canOrderAgain } from './order-row'
+import { SendAgainLink } from '../prescription/send-again'
+import { canOrderAgain, canSendAgain } from './order-row'
 import { useOrderAgain } from './use-order-again'
 
 const root = getRouteApi('__root__')
@@ -88,6 +89,7 @@ export function OrderActions({ order, onCancel, canComplain, isWide }: OrderActi
           {t('order.again')}
         </Button>
       )}
+      {canSendAgain(order) && <SendAgainLink prescription={order} block />}
       <Button asChild variant="ghost" block>
         <Link to="/">{t('common.home')}</Link>
       </Button>

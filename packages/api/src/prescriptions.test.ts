@@ -64,6 +64,17 @@ describe('the customer', () => {
     await expect(read(myOrderQuery(both([], []).client, ID))).rejects.toMatchObject({ code: 'order_not_found' })
   })
 
+  it('is read as its order if it was accepted in between', async () => {
+    let isThere = false
+    const row = mine('o', 'now', { note: null, private_note: null, history: [], complaints: [], contact: null, driver_name: null, prescription: { created_at: 'a', quoted_at: 'b', closed_at: 'c', customer_note: 'x' } })
+    const { client } = createStubClient(({ path }) => {
+      if (path === 'orders') return { body: isThere ? [row] : [] }
+      isThere = true
+      return { body: [request({ status: 'accepted' })] }
+    })
+    await expect(read(myOrderQuery(client, ID))).resolves.toMatchObject({ kind: 'order', isFromPrescription: true, note: 'x', prescription: { createdAt: 'a', quotedAt: 'b', closedAt: 'c' } })
+  })
+
   it('asks again as long as an answer may come', () => {
     const interval = myOrderQuery(createStubClient().client, ID).refetchInterval as unknown as (query: unknown) => unknown
     const statuses = ['pending', 'quoted', 'accepted', 'declined', 'expired', 'rejected', 'cancelled']

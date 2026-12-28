@@ -258,7 +258,7 @@ export function myOrderQuery(client: LaffaClient, id: string) {
     async queryFn(): Promise<MyOrder | MyPrescription> {
       // The database would call a link that was cut short an error.
       if (!isUuid(id)) throw new AppError('order_not_found')
-      const { data: row } = await send(
+      const readOrder = () => send(
         client
           .from('orders')
           .select(
@@ -271,10 +271,13 @@ export function myOrderQuery(client: LaffaClient, id: string) {
           .eq('id', id)
           .maybeSingle(),
       )
+      let { data: row } = await readOrder()
       if (!row) {
         const prescription = await readMyPrescription(client, id)
-        if (!prescription) throw new AppError('order_not_found')
-        return prescription
+        if (prescription && prescription.status !== 'accepted') return prescription
+        // It was accepted between the two answers.
+        if (prescription) ({ data: row } = await readOrder())
+        if (!row) throw new AppError('order_not_found')
       }
       const { contact } = row
       const history = row.history.toSorted((a, b) => a.id - b.id)

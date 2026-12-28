@@ -3,7 +3,7 @@ import { formatClock } from '@laffa/shared'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import type { TFunction } from 'i18next'
-import { Ban, Bike, ChefHat, CircleAlert, CircleCheck, Send, X } from 'lucide-react'
+import { Ban, Bike, ChefHat, CircleAlert, CircleCheck, type LucideIcon, Send, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useNow } from '../shell/use-now'
@@ -55,17 +55,18 @@ function headOf(t: TFunction, order: MyOrder, now: number, clock: (iso: string) 
       return { minutes: null, body: order.failure && t(`order.head.${FAILURES[order.failure]}`) }
     case 'rejected':
       return { minutes: null, body: null }
+    case 'delivered':
+      return { minutes: null, body: t(order.prescription ? 'rx.follow.deliveredBody' : 'order.head.deliveredBody') }
     default:
       return { minutes: null, body: t(`order.head.${order.status}Body`) }
   }
 }
 
-/** Where the order stands, in one look. */
-export function OrderHead({ order }: { order: MyOrder }) {
+type StatusHeadProps = { tone: keyof typeof TONES; icon: LucideIcon; title: string; body: string | null; /** Until something else happens. */ minutes?: number | null }
+
+/** Where something stands, in one look. */
+export function StatusHead({ tone, icon: Icon, title, body, minutes = null }: StatusHeadProps) {
   const { t } = useTranslation()
-  const locale = useLocale()
-  const { tone, icon: Icon } = LOOKS[order.status]
-  const { body, minutes } = headOf(t, order, useNow(), (iso) => formatClock(iso, locale))
   return (
     <div className={cn('flex items-center gap-3 rounded-2xl p-4', TONES[tone].box)}>
       <span className={cn('flex size-14 shrink-0 -rotate-4 items-center justify-center rounded-t-tile rounded-b-xl text-white', TONES[tone].tile)}>
@@ -74,7 +75,7 @@ export function OrderHead({ order }: { order: MyOrder }) {
       <div className="min-w-0 flex-1">
         {/* The minutes below change all the time, and would be read out each time. */}
         <div aria-live="polite">
-          <h2 className="text-h3 wrap-anywhere">{t(`order.head.${order.status}`)}</h2>
+          <h2 className="text-h3 wrap-anywhere">{title}</h2>
         </div>
         {body && <p className="text-option text-muted-foreground">{body}</p>}
       </div>
@@ -86,4 +87,12 @@ export function OrderHead({ order }: { order: MyOrder }) {
       )}
     </div>
   )
+}
+
+export function OrderHead({ order }: { order: MyOrder }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { body, minutes } = headOf(t, order, useNow(), (iso) => formatClock(iso, locale))
+  const title = t(order.prescription && order.status === 'accepted' ? 'rx.follow.preparing' : `order.head.${order.status}`)
+  return <StatusHead {...LOOKS[order.status]} title={title} body={body} minutes={minutes} />
 }

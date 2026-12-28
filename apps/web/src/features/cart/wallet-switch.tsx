@@ -5,13 +5,10 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { cartActions, useDiscount } from './cart-store'
-
 /** Off until the customer turns it on: it is their money. */
-export function WalletSwitch({ quote }: { quote: OrderQuote }) {
+export function WalletSwitch({ quote, isOn, onChange }: { quote: OrderQuote; isOn: boolean; onChange(isOn: boolean): void }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { usesWallet } = useDiscount()
   // The same amount on and off, also while the new numbers are on their way.
   const cents = Math.min(quote.walletBalanceCents, quote.cashDueCents + quote.walletCents)
   if (cents <= 0) return null
@@ -25,7 +22,7 @@ export function WalletSwitch({ quote }: { quote: OrderQuote }) {
         <h2 className="text-option font-extrabold">{label}</h2>
         <p className="text-small text-muted-foreground">{t('cart.walletBalance', { amount: formatPrice(quote.walletBalanceCents, locale) })}</p>
       </div>
-      <Switch checked={usesWallet} onCheckedChange={cartActions.setUsesWallet} label={label} />
+      <Switch checked={isOn} onCheckedChange={onChange} label={label} />
     </Card>
   )
 }

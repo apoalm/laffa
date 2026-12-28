@@ -84,17 +84,17 @@ export type MyPrescription = Common & {
   storeName: string
   storeNameEn: string | null
   /** Null if customers do not see the pharmacy any more. */
-  store: { logoPath: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> } | null
+  store: { logoPath: string | null; centerId: number; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> } | null
   /** Where it was to go. Null once that address was deleted. */
   addressId: string | null
   zoneId: number
 }
 
-const MINE = `${COMMON}, store_id, store_name, store_name_en, address_id, zone_id, store:stores(logo_path, section:sections(color, icon))` as const
+const MINE = `${COMMON}, store_id, store_name, store_name_en, address_id, zone_id, store:stores(logo_path, center_id, section:sections(color, icon))` as const
 type MyRow = CommonRow &
   Pick<RequestRow, 'store_id' | 'store_name' | 'store_name_en' | 'address_id' | 'zone_id'> & {
     // The policies of stores hide some of them.
-    store: { logo_path: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> | null } | null
+    store: { logo_path: string | null; center_id: number; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> | null } | null
   }
 
 const toMine = (row: MyRow): MyPrescription => ({
@@ -102,7 +102,7 @@ const toMine = (row: MyRow): MyPrescription => ({
   storeId: row.store_id,
   storeName: row.store_name,
   storeNameEn: row.store_name_en,
-  store: row.store?.section ? { logoPath: row.store.logo_path, section: row.store.section } : null,
+  store: row.store?.section ? { logoPath: row.store.logo_path, centerId: row.store.center_id, section: row.store.section } : null,
   addressId: row.address_id,
   zoneId: row.zone_id,
 })

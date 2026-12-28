@@ -1,4 +1,4 @@
-import { type MyOrderSummary, myOrdersQuery, myPastOrdersQuery } from '@laffa/api'
+import { type MyOrderRow, myOrdersQuery, myPastOrdersQuery } from '@laffa/api'
 import { Button } from '@laffa/ui/components/button'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
@@ -12,10 +12,10 @@ import { useTranslation } from 'react-i18next'
 
 import { settleSent } from '../cart/sent-request'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
-import { OrderRow } from './order-row'
+import { OrderRow, PrescriptionRow } from './order-row'
 import { useLiveOrders } from './use-live-orders'
 
-function Part({ title, orders, children }: { title: string; orders: readonly MyOrderSummary[]; children?: ReactNode }) {
+function Part({ title, orders, children }: { title: string; orders: readonly MyOrderRow[]; children?: ReactNode }) {
   const titleId = useId()
   if (orders.length === 0) return null
   return (
@@ -24,9 +24,7 @@ function Part({ title, orders, children }: { title: string; orders: readonly MyO
         {title}
       </h2>
       <ul className="grid gap-3 lg:grid-cols-2 lg:items-start">
-        {orders.map((order) => (
-          <OrderRow key={order.id} order={order} />
-        ))}
+        {orders.map((row) => (row.kind === 'order' ? <OrderRow key={row.id} order={row} /> : <PrescriptionRow key={row.id} prescription={row} />))}
       </ul>
       {children}
     </section>
@@ -54,7 +52,7 @@ function OrderLists({ userId }: { userId: string }) {
   }, [ids, queryClient])
 
   useEffect(() => {
-    settleSent(userId, [...(current.data ?? []), ...(past.data?.pages.flat() ?? [])])
+    settleSent(userId, [...(current.data ?? []), ...(past.data?.pages.flat() ?? [])].filter((row) => row.kind === 'order'))
   }, [userId, current.data, past.data])
 
   if (!current.data || !past.data) {

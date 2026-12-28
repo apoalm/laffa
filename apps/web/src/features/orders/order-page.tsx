@@ -25,22 +25,14 @@ import { ComplaintDialog, ComplaintPage } from '../feedback/complaint-page'
 import { ReviewCard } from '../feedback/review-card'
 import { useComplaint } from '../feedback/use-complaint'
 import { useReview } from '../feedback/use-review'
+import { FollowPage } from '../prescription/follow-page'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
+import { LiveBadge } from './live-badge'
 import { OrderActions } from './order-actions'
 import { OrderDetails } from './order-details'
 import { OrderHead } from './order-head'
 import { OrderTimeline } from './order-timeline'
 import { useLiveOrders } from './use-live-orders'
-
-function LiveBadge() {
-  const { t } = useTranslation()
-  return (
-    <span className="flex h-8 items-center gap-2 rounded-full bg-teal-50 px-3 text-caption text-teal-700">
-      <span aria-hidden className="size-2 animate-pulse rounded-full bg-teal-500 motion-reduce:animate-none" />
-      {t('order.live')}
-    </span>
-  )
-}
 
 /** The number is there only while they have the order. */
 function Courier({ driver }: { driver: NonNullable<MyOrder['driver']> }) {
@@ -152,7 +144,8 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
     onSettled: async () => {
       void queryClient.invalidateQueries({ queryKey: WALLET_KEY })
       await queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
-      setFoundStatus(queryClient.getQueryData(myOrderQuery(client, order.id).queryKey)?.status ?? null)
+      const found = queryClient.getQueryData(myOrderQuery(client, order.id).queryKey)
+      setFoundStatus(found?.kind === 'order' ? found.status : null)
       setIsAsking(false)
     },
   })
@@ -258,5 +251,7 @@ export function OrderPage({ id, userId, ...reporting }: { id: string; userId: st
       </ShopShell>
     )
   }
+  // It becomes an order under the same link once its quote is accepted.
+  if (order.kind === 'prescription') return <FollowPage prescription={order} userId={userId} />
   return <OrderView order={order} userId={userId} {...reporting} />
 }

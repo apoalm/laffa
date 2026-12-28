@@ -213,7 +213,7 @@ export function orderQuery(client: LaffaClient, id: string) {
   return queryOptions({
     queryKey: [...ORDERS_KEY, 'one', id],
     async queryFn(): Promise<Order | PrescriptionRequest> {
-      const { data: row } = await send(
+      const readOrder = () => send(
         client
           .from('orders')
           .select(
@@ -226,10 +226,13 @@ export function orderQuery(client: LaffaClient, id: string) {
         if (error instanceof AppError && supabaseCodeOf(error.cause) === 'PGRST116') return { data: null }
         throw error
       })
+      let { data: row } = await readOrder()
       if (!row) {
         const prescription = await readPrescription(client, id)
-        if (!prescription) throw new AppError('order_not_found')
-        return prescription
+        if (prescription && prescription.status !== 'accepted') return prescription
+        // It was accepted between the two answers.
+        if (prescription) ({ data: row } = await readOrder())
+        if (!row) throw new AppError('order_not_found')
       }
       return {
         ...toOrder(row, row.items.length),

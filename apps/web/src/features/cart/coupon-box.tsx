@@ -1,4 +1,4 @@
-import { couponCodeOf, formatPrice } from '@laffa/shared'
+import { couponCodeOf, formatPrice, type OrderQuote } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
 import { FieldError } from '@laffa/ui/components/field-error'
@@ -8,17 +8,22 @@ import { TicketPercent, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { cartActions, useDiscount } from './cart-store'
-import type { CartQuote } from './use-cart-quote'
+type CouponBoxProps = {
+  /** Null for a guest, and until the database has answered. */
+  laffa: OrderQuote | null
+  isLoading: boolean
+  isGuest: boolean
+  couponCode: string | null
+  onChange(couponCode: string | null): void
+}
 
 /** The database says what a code is worth, and only to somebody who signed in. */
-export function CouponBox({ state, isGuest }: { state: CartQuote; isGuest: boolean }) {
+export function CouponBox({ laffa, isLoading, isGuest, couponCode, onChange }: CouponBoxProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const remove = useRef<HTMLButtonElement>(null)
-  const { couponCode } = useDiscount()
   const [text, setText] = useState(couponCode ?? '')
   const [isInvalid, setIsInvalid] = useState(false)
   // A banner in another tab may give one while this page is open.
@@ -28,7 +33,7 @@ export function CouponBox({ state, isGuest }: { state: CartQuote; isGuest: boole
     setText(couponCode ?? '')
   }
 
-  const answer = state.laffa?.coupon
+  const answer = laffa?.coupon
   const coupon = couponCode !== null && answer?.code === couponCode ? answer : null
   const isApplied = coupon !== null && coupon.problem === null
   const said = isApplied ? t('coupon.applied', { amount: formatPrice(coupon.discountCents, locale) }) : ''
@@ -72,7 +77,7 @@ export function CouponBox({ state, isGuest }: { state: CartQuote; isGuest: boole
             aria-label={t('coupon.remove')}
             onClick={() => {
               wasPressed.current = true
-              cartActions.setCoupon(null)
+              onChange(null)
             }}
           >
             <X aria-hidden />
@@ -101,7 +106,7 @@ export function CouponBox({ state, isGuest }: { state: CartQuote; isGuest: boole
     }
     setText(code ?? '')
     wasPressed.current = true
-    if (code !== couponCode) cartActions.setCoupon(code)
+    if (code !== couponCode) onChange(code)
   }
 
   return (
@@ -138,7 +143,7 @@ export function CouponBox({ state, isGuest }: { state: CartQuote; isGuest: boole
             }}
             className="min-w-0 flex-1"
           />
-          <Button type="submit" variant="secondary" loading={!isGuest && isTheirs && !coupon && state.isLoading} className="shrink-0">
+          <Button type="submit" variant="secondary" loading={!isGuest && isTheirs && !coupon && isLoading} className="shrink-0">
             {t('coupon.apply')}
           </Button>
         </div>
