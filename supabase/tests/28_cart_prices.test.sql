@@ -1,7 +1,7 @@
 -- what a cart costs. packages/shared has the cases of single lines too: the menu must show what an order will cost.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(58);
+select plan(59);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -176,7 +176,11 @@ select is(pg_temp.line(pg_temp.item(99)) ->> 'problem', 'gone', 'an item that wa
 select is(pg_temp.line(pg_temp.item(20)) ->> 'problem', 'gone', 'an item of another store');
 select is(pg_temp.line(pg_temp.item(20)) ->> 'name', null, 'whose name is not told');
 select is(pg_temp.line(pg_temp.item(10)) ->> 'problem', 'gone', 'an item of a hidden category');
-select is(pg_temp.line(pg_temp.item(9)) ->> 'problem', 'prescription', 'an item that needs a prescription');
+select results_eq(
+  $$select l ->> 'problem', l ->> 'needs_prescription', l ->> 'total_cents' from pg_temp.line(pg_temp.item(9)) as l$$,
+  $$values (null, 'true', '1000')$$, 'an item that needs a prescription has a price, and says so'
+);
+select is(pg_temp.line(pg_temp.item(2)) ->> 'needs_prescription', 'false', 'others say that they need none');
 select is(pg_temp.line(pg_temp.item(1, 1, array[5])) ->> 'problem', 'options', 'an option of another item');
 select is(pg_temp.line(pg_temp.item(1, 1, array[1, 1])) ->> 'problem', 'options', 'the same option twice');
 select is(pg_temp.line(pg_temp.item(1, 1, array[1, 2, 3])) ->> 'problem', 'options', 'more options than allowed');
