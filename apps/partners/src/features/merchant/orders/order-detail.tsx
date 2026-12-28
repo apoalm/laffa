@@ -21,6 +21,7 @@ import { Detail, DetailPart, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
+import { PrescriptionBox } from '../../orders/prescription-box'
 import { useReception } from '../reception/reception'
 import { AcceptSheet } from './accept-sheet'
 import { CallDriver, OrderAge } from './order-card'
@@ -122,6 +123,7 @@ function OrderPanel({ order, onClose }: { order: Order; onClose(): void }) {
           ))}
         </ul>
       </DetailPart>
+      {order.prescriptionPath && <PrescriptionBox path={order.prescriptionPath} hint={isPending ? t('merchant.rx.check') : undefined} />}
       {order.note && <OrderNote text={order.note} />}
       <Facts
         facts={[

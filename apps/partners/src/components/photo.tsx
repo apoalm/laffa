@@ -8,12 +8,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { imageUrl } from '../../../env'
+import { imageUrl } from '../env'
 
 type PhotoProps = {
   path: string
   label: string
   note?: string
+  /** In the place of the label under the photo, where a title says it already. */
+  caption?: string
   /** For the button that opens it, if the label alone would not do. */
   openLabel?: string
   /** The height, and how the photo fills it. */
@@ -29,7 +31,7 @@ type FrameProps = Omit<PhotoProps, 'path'> & {
   onError(): void
 }
 
-function PhotoFrame({ label, note, openLabel, className, src, isFailed, isRetrying, onRetry, onError }: FrameProps) {
+function PhotoFrame({ label, note, caption = label, openLabel, className, src, isFailed, isRetrying, onRetry, onError }: FrameProps) {
   const { t } = useTranslation()
   return (
     <figure className="min-w-0">
@@ -55,7 +57,7 @@ function PhotoFrame({ label, note, openLabel, className, src, isFailed, isRetryi
         <Skeleton className={className} />
       )}
       <figcaption className="mt-1 text-hint text-muted-foreground">
-        {label}
+        {caption}
         {note && <span className="block">{note}</span>}
       </figcaption>
     </figure>

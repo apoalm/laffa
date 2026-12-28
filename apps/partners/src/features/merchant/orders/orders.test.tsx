@@ -86,6 +86,33 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(db.reads('order_contacts')).toEqual([])
   })
 
+  it('shows the prescription before the pharmacy answers, and keeps it at hand after', async () => {
+    const item = { pieces: 1, grams: null, options: [], line_total_cents: 18500 }
+    const rx = {
+      note: null, private_note: { note: 'للأطفال' },
+      items: [
+        { ...item, id: 1, name: 'Augmentin', position: 1, prescription_path: 'prescription/1.webp' },
+        { ...item, id: 2, name: 'Panadol', position: 2, prescription_path: null },
+      ],
+    }
+    db.tables.orders.push(order('rx', 1050, 'pending', rx), order('rx-on', 1051, 'accepted', { ...rx, prep_minutes: 20, accepted_at: '2026-12-24T10:20:00Z' }))
+    await openPage('/merchant/orders/rx')
+    const photo = await screen.findByRole('button', { name: 'Enlarge Prescription' })
+    expect(photo.querySelector('img')?.src).toBe('https://private.test/rx.webp')
+    expect(screen.getByText('Check it before you accept.')).toBeTruthy()
+    expect(screen.getByText('للأطفال')).toBeTruthy()
+    expect(screen.getAllByText('Needs a prescription')).toHaveLength(1)
+    expect(screen.getByText('Augmentin').closest('li')?.textContent).toContain('Needs a prescription')
+    cleanup()
+    await openPage('/merchant/orders/rx-on')
+    await screen.findByRole('button', { name: 'Enlarge Prescription' })
+    expect(screen.queryByText('Check it before you accept.')).toBeNull()
+    cleanup()
+    await openPage('/merchant/orders/new')
+    await screen.findByText('بسرعة')
+    expect(screen.queryByText('Prescription')).toBeNull()
+  })
+
   it('accepts with the time it takes, and goes on to the next one', async () => {
     const page = await openPage('/merchant/orders/new')
     await screen.findByText('بسرعة')

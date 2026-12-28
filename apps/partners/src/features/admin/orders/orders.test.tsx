@@ -47,6 +47,22 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     screenSize.isWide = isWide
   })
 
+  it('shows the prescription of an order', async () => {
+    office.db.orders.push(order(1, 'pending', {
+      note: null, private_note: { note: 'للأطفال' },
+      items: [{ id: 1, name: 'Augmentin', pieces: 1, grams: null, options: [], line_total_cents: 25_200, position: 1, prescription_path: 'prescription/1.webp' }],
+    }), order(2, 'pending'))
+    await open(1)
+    expect((await screen.findByRole('button', { name: 'Enlarge Prescription' })).querySelector('img')?.src).toBe('https://private.test/rx.webp')
+    expect(screen.getByText('للأطفال')).toBeTruthy()
+    // That is for the pharmacy to do.
+    expect(screen.queryByText('Check it before you accept.')).toBeNull()
+    cleanup()
+    await open(2)
+    await screen.findByText('What happened')
+    expect(screen.queryByRole('button', { name: 'Enlarge Prescription' })).toBeNull()
+  })
+
   it('opens with the orders that need an admin, and counts them in the navigation', async () => {
     office.db.orders.push(untaken(1, 14), order(2, 'pending', { created_at: ago(11) }), order(3, 'pending'), order(4, 'picked_up'), order(5, 'delivered'))
     const page = await openPage('/admin')

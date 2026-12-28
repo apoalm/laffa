@@ -19,7 +19,7 @@ import { Detail, Facts } from '../../dashboard/detail'
 import { Box } from '../../orders/box'
 import { CallLink } from '../../orders/call-link'
 import { ReasonSheet } from '../../orders/reason-sheet'
-import { PrivatePhoto } from '../partners/photo'
+import { PrivatePhoto } from '../../../components/photo'
 import { OwnerBadge } from './money-parts'
 
 /** The same photo may come for a second time. */

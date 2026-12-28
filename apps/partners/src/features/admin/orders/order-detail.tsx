@@ -28,6 +28,7 @@ import { type Failure, FailSheet } from '../../orders/fail-sheet'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
 import { PersonBox } from '../../orders/person-box'
+import { PrescriptionBox } from '../../orders/prescription-box'
 import { storeName } from '../../orders/route-text'
 import { CustomerLink } from '../customers/customer-link'
 import { AssignSheet } from './assign-sheet'
@@ -217,6 +218,7 @@ function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOfflin
       {order.status === 'picked_up' && <Notice tone="info">{t('admin.orders.pickedUpNotice')}</Notice>}
       {isWide ? <Columns>{people}</Columns> : people}
       {note}
+      {order.prescriptionPath && <PrescriptionBox path={order.prescriptionPath} />}
       {items}
       {isWide ? (
         <Columns>

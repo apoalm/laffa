@@ -757,6 +757,11 @@
       "emptyDone": "No finished orders yet",
       "pick": "Choose an order from the list"
     },
+    "rx": {
+      "photo": "Prescription",
+      "check": "Check it before you accept.",
+      "zoom": "Press the photo to enlarge it."
+    },
     "items": {
       "add": "Add item",
       "new": "New item",
@@ -999,6 +1004,8 @@
       "landmark": "Landmark: {{landmark}}",
       "readyIn_one": "{{count}} min left",
       "readyIn_other": "{{count}} min left",
+      "bag": "A sealed bag from the pharmacy",
+      "bagHint": "The items are private. Check that the order number is on the bag.",
       "items": "Items",
       "payStore": "Pay the store",
       "payStoreHint": "Cash at pickup",

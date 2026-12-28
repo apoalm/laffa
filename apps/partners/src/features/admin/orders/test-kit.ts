@@ -92,6 +92,7 @@ export function createOffice() {
 
   const stub = createStubClient(async ({ method, path, query, body }) => {
     if (path === 'partner_applications' || path === 'topup_requests' || path === 'complaints') return { headers: { 'content-range': '*/0' } }
+    if (path === '/functions/v1/signed-media-url') return { body: { url: 'https://private.test/rx.webp' }, headers: { 'content-type': 'application/json' } as Record<string, string> }
     if (db.broken.includes(path)) return { status: 400, body: { code: 'XX000', message: 'broken' } }
     if (method === 'HEAD') return { headers: { 'content-range': `*/${db.failedBefore}` } }
     if (method === 'GET') return read(path, query)

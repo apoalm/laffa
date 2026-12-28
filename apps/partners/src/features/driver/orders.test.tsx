@@ -80,6 +80,24 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(screen.queryByText(/isn’t with you any more/)).toBeNull()
   })
 
+  it('gets a sealed bag for a prescription, and is told nothing about what is in it', async () => {
+    // As the database sends it to a driver.
+    const rx = { has_prescription: true, note: null, items: [] }
+    for (const status of ['driver_assigned', 'picked_up', 'delivered']) {
+      driver.db.orders = [order(1, status, rx)]
+      await open(1)
+      expect(await screen.findByText('A sealed bag from the pharmacy')).toBeTruthy()
+      expect(screen.getByText('The items are private. Check that the order number is on the bag.')).toBeTruthy()
+      expect(screen.queryByText('Items')).toBeNull()
+      expect(screen.queryByText(/0 items|prescription/i)).toBeNull()
+      cleanup()
+    }
+    driver.db.orders = [order(1, 'driver_assigned')]
+    await open(1)
+    await screen.findByText('كفتة')
+    expect(screen.queryByText('A sealed bag from the pharmacy')).toBeNull()
+  })
+
   it('says what Laffa adds, until it did', async () => {
     driver.db.orders.push(order(1, 'driver_assigned', { payment: { cash_due_cents: 20_700 } }))
     await open(1)
