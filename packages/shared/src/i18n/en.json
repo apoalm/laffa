@@ -188,7 +188,13 @@
     "complaint_not_found": "This complaint doesn’t exist.",
     "customer_not_found": "This customer doesn’t exist.",
     "complaint_changed": "This complaint was already answered.",
-    "refund_too_big": "The amount is more than the customer paid."
+    "refund_too_big": "The amount is more than the customer paid.",
+    "too_many_prescriptions": "You have 3 prescriptions waiting. Wait for an answer or cancel one.",
+    "prescription_not_found": "This request doesn’t exist.",
+    "prescription_changed": "This request has changed. Check where it is now.",
+    "quote_changed": "The pharmacy changed the quote. Check it again.",
+    "quote_expired": "The quote has expired.",
+    "quote_invalid": "Check the items and prices. At least one item must be available."
   },
   "account": {
     "title": "Account",

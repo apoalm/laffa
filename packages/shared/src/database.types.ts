@@ -1601,6 +1601,7 @@ export type Database = {
           id: boolean
           instapay_address: string | null
           merchant_response_minutes: number
+          quote_minutes: number
           review_days: number
           subscription_cents: number | null
           updated_at: string
@@ -1618,6 +1619,7 @@ export type Database = {
           id?: boolean
           instapay_address?: string | null
           merchant_response_minutes?: number
+          quote_minutes?: number
           review_days?: number
           subscription_cents?: number | null
           updated_at?: string
@@ -1634,6 +1636,7 @@ export type Database = {
           id?: boolean
           instapay_address?: string | null
           merchant_response_minutes?: number
+          quote_minutes?: number
           review_days?: number
           subscription_cents?: number | null
           updated_at?: string
@@ -1645,17 +1648,20 @@ export type Database = {
         Row: {
           created_at: string
           image_path: string
+          position: number
           request_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           image_path: string
+          position?: number
           request_id: string
         }
         Update: {
           created_at?: string
           image_path?: string
+          position?: number
           request_id?: string
         }
         Relationships: [
@@ -1720,18 +1726,22 @@ export type Database = {
       prescription_requests: {
         Row: {
           address_id: string | null
+          closed_at: string | null
           created_at: string
           customer_id: string
           customer_name: string
           customer_note: string | null
           delivery_fee_cents: number
+          expires_at: string | null
           id: string
           number: number
           order_id: string | null
           pharmacist_note: string | null
           prep_minutes: number | null
           quoted_at: string | null
+          request_id: string | null
           status: Database["public"]["Enums"]["prescription_status"]
+          status_reason: string | null
           store_id: string
           store_name: string
           store_name_en: string | null
@@ -1743,18 +1753,22 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address_id?: string | null
+          closed_at?: string | null
           created_at?: string
           customer_id: string
           customer_name: string
           customer_note?: string | null
           delivery_fee_cents: number
+          expires_at?: string | null
           id?: string
           number?: number
           order_id?: string | null
           pharmacist_note?: string | null
           prep_minutes?: number | null
           quoted_at?: string | null
+          request_id?: string | null
           status?: Database["public"]["Enums"]["prescription_status"]
+          status_reason?: string | null
           store_id: string
           store_name: string
           store_name_en?: string | null
@@ -1765,18 +1779,22 @@ export type Database = {
         }
         Update: {
           address_id?: string | null
+          closed_at?: string | null
           created_at?: string
           customer_id?: string
           customer_name?: string
           customer_note?: string | null
           delivery_fee_cents?: number
+          expires_at?: string | null
           id?: string
           number?: number
           order_id?: string | null
           pharmacist_note?: string | null
           prep_minutes?: number | null
           quoted_at?: string | null
+          request_id?: string | null
           status?: Database["public"]["Enums"]["prescription_status"]
+          status_reason?: string | null
           store_id?: string
           store_name?: string
           store_name_en?: string | null
@@ -3100,6 +3118,17 @@ export type Database = {
         Args: { p_order_id: string; p_prep_minutes: number }
         Returns: undefined
       }
+      accept_prescription_quote: {
+        Args: {
+          p_address_id: string
+          p_coupon_code?: string
+          p_id: string
+          p_quoted_at: string
+          p_total_cents: number
+          p_wallet_cents?: number
+        }
+        Returns: string
+      }
       adjust_wallet: {
         Args: {
           p_amount_cents: number
@@ -3128,6 +3157,7 @@ export type Database = {
       }
       can_read_media: { Args: { p_path: string }; Returns: boolean }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
+      cancel_prescription: { Args: { p_id: string }; Returns: undefined }
       change_partner_role: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
@@ -3215,6 +3245,10 @@ export type Database = {
       create_test_order: {
         Args: { p_customer_phone: string; p_merchant_phone: string }
         Returns: number
+      }
+      decline_prescription_quote: {
+        Args: { p_id: string; p_quoted_at: string }
+        Returns: undefined
       }
       finish_media_deletions: {
         Args: { p_paths: string[] }
@@ -3312,6 +3346,15 @@ export type Database = {
         }
         Returns: string
       }
+      price_prescription: {
+        Args: {
+          p_address_id: string
+          p_coupon_code?: string
+          p_id: string
+          p_use_wallet?: boolean
+        }
+        Returns: Json
+      }
       quote_cart: {
         Args: { p_items: Json; p_store_id: string; p_zone_id?: number }
         Returns: Json
@@ -3326,6 +3369,16 @@ export type Database = {
         }
         Returns: Json
       }
+      quote_prescription: {
+        Args: {
+          p_id: string
+          p_items: Json
+          p_note?: string
+          p_prep_minutes: number
+          p_quoted_at?: string
+        }
+        Returns: undefined
+      }
       record_payout: {
         Args: {
           p_amount_cents: number
@@ -3337,6 +3390,10 @@ export type Database = {
       }
       reject_order: {
         Args: { p_order_id: string; p_reason: string }
+        Returns: undefined
+      }
+      reject_prescription: {
+        Args: { p_id: string; p_reason: string }
         Returns: undefined
       }
       release_order: {
@@ -3359,6 +3416,16 @@ export type Database = {
       }
       report_unpaid_return: {
         Args: { p_description: string; p_order_id: string }
+        Returns: string
+      }
+      request_prescription: {
+        Args: {
+          p_address_id: string
+          p_note?: string
+          p_photos: string[]
+          p_request_id: string
+          p_store_id: string
+        }
         Returns: string
       }
       request_topup: {
@@ -3556,6 +3623,7 @@ export type Database = {
         | "declined"
         | "rejected"
         | "cancelled"
+        | "expired"
       review_status: "pending" | "approved" | "rejected"
       reward_kind: "monthly_orders" | "lifetime_orders" | "referral"
       sale_unit: "piece" | "kg"
@@ -3775,6 +3843,7 @@ export const Constants = {
         "declined",
         "rejected",
         "cancelled",
+        "expired",
       ],
       review_status: ["pending", "approved", "rejected"],
       reward_kind: ["monthly_orders", "lifetime_orders", "referral"],

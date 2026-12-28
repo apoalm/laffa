@@ -63,7 +63,14 @@
     },
     "today": "Today {{time}}",
     "yesterday": "Yesterday",
-    "more": "+{{count}}"
+    "more": "+{{count}}",
+    "rx": {
+      "line": "Prescription order",
+      "pending": "Reviewing prescription",
+      "quoted": "Quote is here",
+      "expired": "Quote expired",
+      "declined": "Turned down"
+    }
   },
   "browse": {
     "need": "What do you need today?",
@@ -423,5 +430,66 @@
     "inviteLimit_one": "Up to {{count}} invite a month.",
     "inviteLimit_other": "Up to {{count}} invites a month.",
     "inviteReached": "You reached this month’s limit. Friends who get their first order next month count again."
+  },
+  "rx": {
+    "title": "Order with a prescription",
+    "cardBody": "Take a photo of your prescription and the pharmacy sends you the price.",
+    "cardButton": "Photograph prescription",
+    "cardPrivate": "Only the pharmacy you choose sees the photo.",
+    "photos": "Prescription photos",
+    "photosHint": "Up to 3 photos. Make sure medicines and doses are easy to read.",
+    "addHint": "From your camera or photos",
+    "pharmacy": "Pharmacy",
+    "change": "Change",
+    "openUntil": "Open until {{time}}",
+    "noneOpen": "No pharmacy is open right now. Try again later.",
+    "note": "Note for the pharmacy",
+    "noteExample": "e.g. one box only",
+    "noPayYet": "You pay nothing now. The pharmacy sends you the price, and you decide.",
+    "send": "Send to the pharmacy",
+    "guestTitle": "Sign in to add your prescription",
+    "guestBody": "A prescription is private, so it has to be in your account. You’ll come back to this pharmacy.",
+    "signIn": "Sign in or sign up",
+    "follow": {
+      "reviewing": "The pharmacy is reviewing your prescription",
+      "reviewingBody": "They’ll send you the items and prices, and you decide.",
+      "yours": "Your prescription",
+      "yourNote": "Your note: {{note}}",
+      "cancelBody": "The pharmacy hasn’t sent a price yet, so you pay nothing.",
+      "quote": "Price quote from the pharmacy",
+      "quoteBody_one": "Valid until {{time}}. The pharmacy needs {{count}} minute to prepare it.",
+      "quoteBody_other": "Valid until {{time}}. The pharmacy needs {{count}} minutes to prepare it.",
+      "notAvailable": "Not available: {{name}}",
+      "pharmacistNote": "Pharmacist’s note:",
+      "accept": "Accept, {{price}}",
+      "decline": "No, thanks",
+      "declineTitle": "Turn the quote down?",
+      "declineBody": "The order closes, and you pay nothing.",
+      "declineYes": "Yes, turn it down",
+      "closed": "The pharmacy is closed now and opens at {{time}}.",
+      "pickAddress": "The address you chose has changed. Choose one.",
+      "expired": "The quote has expired",
+      "expiredBody": "It was valid until {{time}}. Send the prescription again if you still need it.",
+      "rejected": "The pharmacy couldn’t take your order",
+      "reason": "The pharmacy’s reason:",
+      "declined": "You turned the quote down",
+      "declinedBody": "The order is closed, and you pay nothing.",
+      "sendAgain": "Send it again",
+      "sendElsewhere": "Send it to another pharmacy",
+      "preparing": "The pharmacy is preparing your order",
+      "deliveredBody": "Get well soon."
+    },
+    "step": {
+      "sent": "Sent to the pharmacy",
+      "reviewing": "Pharmacy reviewing your prescription",
+      "reviewed": "The pharmacy checked your prescription",
+      "quote": "Price quote",
+      "accepted": "You accepted the price",
+      "preparing": "Pharmacy preparing it",
+      "courier": "Courier on the way",
+      "rejected": "The pharmacy said no",
+      "declined": "You said no",
+      "expired": "The quote expired"
+    }
   }
 }

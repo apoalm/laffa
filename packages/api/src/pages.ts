@@ -1,5 +1,9 @@
 import { send } from './client'
 
+/** The newest first, from two lists that are in this order each. */
+export const newest = <T extends { createdAt: string }>(lists: readonly (readonly T[])[], limit?: number): T[] =>
+  lists.flat().toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, limit)
+
 /** Supabase answers with at most this many rows, without a word about the rest. */
 export const PAGE_LIMIT = 1000
 

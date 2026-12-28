@@ -1,0 +1,235 @@
+import { AppError, type Database, type Named, type OrderQuote, orderQuoteSchema, type PrescriptionQuote, type PrescriptionStatus } from '@laffa/shared'
+import { queryOptions } from '@tanstack/react-query'
+
+import { QUOTE_KEY } from './cart'
+import { type LaffaClient, requireUser, send } from './client'
+import { toNames } from './names'
+
+// A prescription that a customer sent to a pharmacy. An accepted one is an order with the same id and number, and
+// is read as one: my-orders.ts and orders.ts put the two together.
+
+type Tables = Database['public']['Tables']
+type RequestRow = Tables['prescription_requests']['Row']
+type ItemRow = Pick<Tables['prescription_quote_items']['Row'], 'id' | 'name' | 'pieces' | 'unit_price_cents' | 'position'>
+type ImageRow = Pick<Tables['prescription_images']['Row'], 'image_path' | 'position'>
+
+export type PrescriptionItem = {
+  id: number
+  name: string
+  pieces: number
+  /** For one piece. Null if the pharmacy does not have it. */
+  unitCents: number | null
+}
+
+type Common = {
+  kind: 'prescription'
+  id: string
+  number: number
+  status: PrescriptionStatus
+  zone: Named
+  createdAt: string
+  /** What the pharmacy answered, once it did. It also names the quote: a corrected one has another time. */
+  quotedAt: string | null
+  expiresAt: string | null
+  /** When it was over, however it ended. */
+  closedAt: string | null
+  prepMinutes: number | null
+  /** What the customer wrote. */
+  note: string | null
+  pharmacistNote: string | null
+  /** Why the pharmacy could not help. */
+  reason: string | null
+  /** The paths of one to three photos. */
+  photos: string[]
+  items: PrescriptionItem[]
+}
+
+const COMMON = `id, number, status, zone_name_ar, zone_name_en, created_at, quoted_at, expires_at, closed_at, prep_minutes, customer_note, pharmacist_note,
+  status_reason, images:prescription_images(image_path, position), items:prescription_quote_items(id, name, pieces, unit_price_cents, position)` as const
+type CommonRow = Pick<
+  RequestRow,
+  | 'id' | 'number' | 'status' | 'zone_name_ar' | 'zone_name_en' | 'created_at' | 'quoted_at' | 'expires_at' | 'closed_at' | 'prep_minutes'
+  | 'customer_note' | 'pharmacist_note' | 'status_reason'
+> & { images: ImageRow[]; items: ItemRow[] }
+
+export const photosOf = (images: readonly ImageRow[]) => images.toSorted((a, b) => a.position - b.position).map((image) => image.image_path)
+
+const toCommon = (row: CommonRow): Common => ({
+  kind: 'prescription',
+  id: row.id,
+  number: row.number,
+  status: row.status,
+  zone: toNames({ name_ar: row.zone_name_ar, name_en: row.zone_name_en }),
+  createdAt: row.created_at,
+  quotedAt: row.quoted_at,
+  expiresAt: row.expires_at,
+  closedAt: row.closed_at,
+  prepMinutes: row.prep_minutes,
+  note: row.customer_note,
+  pharmacistNote: row.pharmacist_note,
+  reason: row.status_reason,
+  photos: photosOf(row.images),
+  items: row.items
+    .toSorted((a, b) => a.position - b.position)
+    .map(({ id, name, pieces, unit_price_cents }) => ({ id, name, pieces, unitCents: unit_price_cents })),
+})
+
+/** What the available items come to. */
+export const quotedCents = (items: readonly PrescriptionItem[]) => items.reduce((sum, item) => sum + item.pieces * (item.unitCents ?? 0), 0)
+
+// For the customer
+
+export type MyPrescription = Common & {
+  storeId: string
+  storeName: string
+  storeNameEn: string | null
+  /** Null if customers do not see the pharmacy any more. */
+  store: { logoPath: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> } | null
+  /** Where it was to go. Null once that address was deleted. */
+  addressId: string | null
+  zoneId: number
+}
+
+const MINE = `${COMMON}, store_id, store_name, store_name_en, address_id, zone_id, store:stores(logo_path, section:sections(color, icon))` as const
+type MyRow = CommonRow &
+  Pick<RequestRow, 'store_id' | 'store_name' | 'store_name_en' | 'address_id' | 'zone_id'> & {
+    // The policies of stores hide some of them.
+    store: { logo_path: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> | null } | null
+  }
+
+const toMine = (row: MyRow): MyPrescription => ({
+  ...toCommon(row),
+  storeId: row.store_id,
+  storeName: row.store_name,
+  storeNameEn: row.store_name_en,
+  store: row.store?.section ? { logoPath: row.store.logo_path, section: row.store.section } : null,
+  addressId: row.address_id,
+  zoneId: row.zone_id,
+})
+
+const OPEN = ['pending', 'quoted'] as const satisfies readonly PrescriptionStatus[]
+/** An accepted one is not here: its order is. */
+const OVER = ['declined', 'rejected', 'cancelled', 'expired'] as const satisfies readonly PrescriptionStatus[]
+/** Whether somebody still has to answer. */
+export const isPrescriptionOpen = (status: PrescriptionStatus) => (OPEN as readonly PrescriptionStatus[]).includes(status)
+
+type Page = { before: string | null; limit: number }
+
+/** The newest first. A page has those before a time, and only those that are over. */
+export async function readMyPrescriptions(client: LaffaClient, userId: string, page?: Page): Promise<MyPrescription[]> {
+  let request = client.from('prescription_requests').select(MINE).eq('customer_id', userId).in('status', page ? OVER : OPEN)
+  if (page?.before) request = request.lt('created_at', page.before)
+  const sorted = request.order('created_at', { ascending: false })
+  const { data } = await send(page ? sorted.limit(page.limit) : sorted)
+  return (data ?? []).map(toMine)
+}
+
+export async function readMyPrescription(client: LaffaClient, id: string): Promise<MyPrescription | null> {
+  const { data } = await send(client.from('prescription_requests').select(MINE).eq('id', id).maybeSingle())
+  return data && toMine(data)
+}
+
+type NewPrescription = {
+  /** Who sends it, as the page knows it. */
+  userId: string
+  /** From the page. The same one never makes two requests. */
+  requestId: string
+  storeId: string
+  addressId: string
+  photos: readonly string[]
+  note: string
+}
+
+/** Returns the id of the request. Sending it again after a lost answer is safe. */
+export async function requestPrescription(client: LaffaClient, { userId, requestId, storeId, addressId, photos, note }: NewPrescription): Promise<string> {
+  await requireUser(client, userId)
+  const { data } = await send(
+    client.rpc('request_prescription', { p_request_id: requestId, p_store_id: storeId, p_address_id: addressId, p_photos: [...photos], p_note: note }),
+  )
+  return data
+}
+
+/** Only until the pharmacy sends a quote. After that it is prescription_changed. */
+export async function cancelPrescription(client: LaffaClient, id: string): Promise<void> {
+  await send(client.rpc('cancel_prescription', { p_id: id }))
+}
+
+type WantedPrice = {
+  id: string
+  /** The quote on the page. Another one has another price. */
+  quotedAt: string
+  addressId: string
+  couponCode: string | null
+  usesWallet: boolean
+}
+
+/** What a quote costs with the delivery, and with what a coupon and the balance take off. */
+export function prescriptionPriceQuery(client: LaffaClient, { id, quotedAt, addressId, couponCode, usesWallet }: WantedPrice) {
+  return queryOptions({
+    queryKey: [...QUOTE_KEY, 'prescription', id, quotedAt, addressId, couponCode, usesWallet],
+    async queryFn(): Promise<OrderQuote> {
+      const { data } = await send(
+        client.rpc('price_prescription', {
+          p_id: id, p_address_id: addressId, p_use_wallet: usesWallet, ...(couponCode !== null && { p_coupon_code: couponCode }),
+        }),
+      )
+      const quote = orderQuoteSchema.safeParse(data)
+      if (!quote.success) throw new AppError('unknown', { cause: quote.error })
+      return quote.data
+    },
+  })
+}
+
+type Accepted = Pick<WantedPrice, 'id' | 'quotedAt' | 'addressId' | 'couponCode'> & {
+  /** The cash that they saw, and what they saw come out of their balance. */
+  totalCents: number
+  walletCents: number
+}
+
+/** The order has the id of the request. Refused with quote_changed or price_changed if it is not what they saw any more. */
+export async function acceptQuote(client: LaffaClient, { id, quotedAt, addressId, couponCode, totalCents, walletCents }: Accepted): Promise<void> {
+  await send(
+    client.rpc('accept_prescription_quote', {
+      p_id: id, p_quoted_at: quotedAt, p_address_id: addressId, p_total_cents: totalCents, p_wallet_cents: walletCents,
+      ...(couponCode !== null && { p_coupon_code: couponCode }),
+    }),
+  )
+}
+
+export async function declineQuote(client: LaffaClient, id: string, quotedAt: string): Promise<void> {
+  await send(client.rpc('decline_prescription_quote', { p_id: id, p_quoted_at: quotedAt }))
+}
+
+// For the pharmacy
+
+export type PrescriptionRequest = Common & { customerName: string }
+
+const THEIRS = `${COMMON}, customer_name` as const
+const toRequest = (row: CommonRow & Pick<RequestRow, 'customer_name'>): PrescriptionRequest => ({ ...toCommon(row), customerName: row.customer_name })
+
+/** Those that wait for somebody, the oldest first. A page has those that are over, the newest first. */
+export async function readPrescriptions(client: LaffaClient, storeId: string, page?: Page): Promise<PrescriptionRequest[]> {
+  let request = client.from('prescription_requests').select(THEIRS).eq('store_id', storeId).in('status', page ? OVER : OPEN)
+  if (page?.before) request = request.lt('created_at', page.before)
+  const sorted = request.order('created_at', { ascending: !page })
+  const { data } = await send(page ? sorted.limit(page.limit) : sorted)
+  return (data ?? []).map(toRequest)
+}
+
+export async function readPrescription(client: LaffaClient, id: string): Promise<PrescriptionRequest | null> {
+  const { data } = await send(client.from('prescription_requests').select(THEIRS).eq('id', id).maybeSingle())
+  return data && toRequest(data)
+}
+
+/** `from` is the quote that it corrects, or null for the first one. */
+export async function quotePrescription(client: LaffaClient, id: string, { items, minutes, note }: PrescriptionQuote, from: string | null): Promise<void> {
+  await send(
+    client.rpc('quote_prescription', {
+      p_id: id, p_items: items, p_prep_minutes: minutes, ...(note !== null && { p_note: note }), ...(from !== null && { p_quoted_at: from }),
+    }),
+  )
+}
+
+export async function rejectPrescription(client: LaffaClient, id: string, reason: string): Promise<void> {
+  await send(client.rpc('reject_prescription', { p_id: id, p_reason: reason }))
+}

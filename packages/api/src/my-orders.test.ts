@@ -32,13 +32,15 @@ const summary = (more: object = {}) => ({
   id: ID, request_id: 'r1', number: 1042, status: 'accepted', store_id: 's1', store_name: 'مشويات', store_name_en: null, center_id: 7, created_at: '2026-12-24T12:14:00Z',
   store: { logo_path: 'logos/1.webp', section: { color: 'yellow', icon: 'utensils' } }, payment: { cash_due_cents: 13_700, coupon_id: 1, coupon_discount_cents: 4000, wallet_cents: 3000 }, items: [item()], ...more,
 })
+/** Somebody without a prescription. */
+const ordersOnly = (rows: unknown[]) => createStubClient(({ path }) => ({ body: path === 'orders' ? rows : [] }))
 const read = <T>(query: { queryKey: readonly unknown[] }) => new QueryClient().fetchQuery(query as never) as Promise<T>
 
 describe('the list', () => {
   it('reads what is on its way', async () => {
-    const { client, calls } = createStubClient({
-      body: [summary({ items: [item({ position: 2 }), item({ id: 2, position: 1, name: 'طماطم', pieces: null, grams: 750, options: [{ id: 'o1', group: 'g', name: 'كبير', name_en: 'Large' }, { name: 'قديم' }] })] })],
-    })
+    const { client, calls } = ordersOnly([
+      summary({ items: [item({ position: 2 }), item({ id: 2, position: 1, name: 'طماطم', pieces: null, grams: 750, options: [{ id: 'o1', group: 'g', name: 'كبير', name_en: 'Large' }, { name: 'قديم' }] })] }),
+    ])
     await expect(read(myOrdersQuery(client, 'user-1'))).resolves.toMatchObject([
       {
         id: ID, requestId: 'r1', number: 1042, status: 'accepted', storeId: 's1', centerId: 7, store: { logoPath: 'logos/1.webp', section: { color: 'yellow' } }, payment: { cashCents: 13_700, couponCents: 4000, walletCents: 3000, hasCoupon: true },
@@ -59,18 +61,19 @@ describe('the list', () => {
   })
 
   it('has no logo of a store that customers may not see', async () => {
-    const { client } = createStubClient({ body: [summary({ store: null })] })
+    const { client } = ordersOnly([summary({ store: null })])
     await expect(read(myOrdersQuery(client, 'user-1'))).resolves.toMatchObject([{ store: null, storeName: 'مشويات' }])
   })
 
   it('reads the old ones in pages', async () => {
     const page = Array.from({ length: 20 }, (_, index) => summary({ id: `o${index}`, created_at: `2026-12-${String(24 - index).padStart(2, '0')}T12:00:00Z` }))
-    const { client, calls } = createStubClient(({ query }) => ({ body: query.created_at ? [summary({ id: 'last' })] : page }))
+    const { client, calls } = createStubClient(({ path, query }) => ({ body: path !== 'orders' ? [] : query.created_at ? [summary({ id: 'last' })] : page }))
     const queryClient = new QueryClient()
     const result = await queryClient.fetchInfiniteQuery({ ...myPastOrdersQuery(client, 'user-1'), pages: 3 })
     expect(result.pages.map((one) => one.length)).toEqual([20, 1])
-    expect(calls).toHaveLength(2)
-    expect(calls[1]?.query).toMatchObject({ created_at: 'lt.2026-12-05T12:00:00Z', status: 'in.(delivered,rejected,cancelled,failed)', limit: '20' })
+    const asked = calls.filter(({ path }) => path === 'orders')
+    expect(asked).toHaveLength(2)
+    expect(asked[1]?.query).toMatchObject({ created_at: 'lt.2026-12-05T12:00:00Z', status: 'in.(delivered,rejected,cancelled,failed)', limit: '20' })
   })
 })
 
@@ -117,7 +120,7 @@ describe('one order', () => {
     const { client, calls } = createStubClient({ body: [] })
     await expect(read(myOrderQuery(client, ID))).rejects.toMatchObject({ code: 'order_not_found' })
     await expect(read(myOrderQuery(client, '12'))).rejects.toMatchObject({ code: 'order_not_found' })
-    expect(calls).toHaveLength(1)
+    expect(calls.map(({ path }) => path)).toEqual(['orders', 'prescription_requests'])
   })
 
   it('asks again only until it is over', () => {

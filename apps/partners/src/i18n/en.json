@@ -760,7 +760,39 @@
     "rx": {
       "photo": "Prescription",
       "check": "Check it before you accept.",
-      "zoom": "Press the photo to enlarge it."
+      "zoom": "Press the photo to enlarge it.",
+      "request": "Prescription",
+      "state": {
+        "quoted": "With customer",
+        "declined": "Customer said no",
+        "expired": "Quote expired",
+        "rejected": "You declined"
+      },
+      "write": "Write a quote",
+      "quote": "Quote",
+      "item": "Item",
+      "pieces": "Quantity",
+      "priceEach": "Price each",
+      "available": "Available",
+      "notAvailable": "Not available",
+      "addItem": "Add an item",
+      "removeItem": "Remove {{name}}",
+      "customerNote": "Note for the customer",
+      "finalPrice": "Write the price the customer pays. Your store offers don’t apply to prescription orders.",
+      "paysIf": "In cash at pickup, if the customer accepts",
+      "send": "Send quote, {{price}}",
+      "sent": "The quote was sent.",
+      "waiting": "Sent at {{sent}}, valid until {{until}}. Don’t prepare anything until the customer accepts.",
+      "edit": "Edit the quote",
+      "tooBig": "The largest order in {{center}} is {{max}}, and this quote is {{total}}. Lower the quantity, and tell the customer to order the rest separately.",
+      "reject": "Decline",
+      "rejectTitle": "Why can’t you take it?",
+      "reasons": {
+        "none": "The medicines aren’t available",
+        "unclear": "The photo isn’t clear, please take it again",
+        "original": "This medicine needs the original prescription at the pharmacy"
+      },
+      "rejectConfirm": "Decline the request"
     },
     "items": {
       "add": "Add item",

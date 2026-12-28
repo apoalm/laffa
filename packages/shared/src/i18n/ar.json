@@ -188,7 +188,13 @@
     "complaint_not_found": "الشكوى دي مش موجودة.",
     "customer_not_found": "العميل ده مش موجود.",
     "complaint_changed": "الشكوى دي اترد عليها قبل كده.",
-    "refund_too_big": "المبلغ أكبر من اللي العميل دفعه."
+    "refund_too_big": "المبلغ أكبر من اللي العميل دفعه.",
+    "too_many_prescriptions": "عندك 3 روشتات مستنيين رد. استنى الرد أو الغي واحدة.",
+    "prescription_not_found": "الطلب ده مش موجود.",
+    "prescription_changed": "الطلب ده اتغيّر. شوف حالته الجديدة.",
+    "quote_changed": "الصيدلية عدّلت العرض. راجعه تاني.",
+    "quote_expired": "العرض خلصت مدته.",
+    "quote_invalid": "راجع الأصناف والأسعار. لازم صنف واحد على الأقل متوفر."
   },
   "account": {
     "title": "حسابي",
