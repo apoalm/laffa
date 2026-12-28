@@ -17,7 +17,7 @@ import { usePlace } from '../place/use-place'
 const NEW = 'new'
 
 /** Who orders, and where it goes. */
-export function useCheckout({ centerId }: NonNullable<Cart>) {
+export function useCheckout({ centerId }: Pick<NonNullable<Cart>, 'centerId'>) {
   const { t } = useTranslation()
   const { customer, isUnknown } = useCustomer()
   const { place, towns } = usePlace()

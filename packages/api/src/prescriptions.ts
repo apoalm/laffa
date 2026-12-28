@@ -129,6 +129,14 @@ export async function readMyPrescription(client: LaffaClient, id: string): Promi
   return data && toMine(data)
 }
 
+/** A prescription of the customer, whatever became of it: its photos can be sent again. */
+export function myPrescriptionQuery(client: LaffaClient, id: string) {
+  return queryOptions({
+    queryKey: ['my-orders', 'prescription', id],
+    queryFn: () => readMyPrescription(client, id),
+  })
+}
+
 type NewPrescription = {
   /** Who sends it, as the page knows it. */
   userId: string

@@ -10,7 +10,7 @@ type ChoiceListProps<T extends string | number> = {
   // The options decide the type.
   value: NoInfer<T> | null
   onChange(value: NoInfer<T>): void
-  options: readonly { value: T; label: string; /** Under the label. */ hint?: string; /** At the end of the row. */ extra?: ReactNode }[]
+  options: readonly { value: T; label: string; /** Under the label. */ hint?: string; /** Before the label. */ icon?: ReactNode; /** At the end of the row. */ extra?: ReactNode }[]
   rowClassName?: string
 }
 
@@ -29,7 +29,7 @@ export function ChoiceList<T extends string | number>({ label, labelledBy, value
     >
       {options.map((option) => (
         // The name leaves out what stands at the end.
-        <RadioGroupItem key={option.value} value={String(option.value)} aria-label={option.label} hint={option.hint} extra={option.extra} className={rowClassName}>
+        <RadioGroupItem key={option.value} value={String(option.value)} aria-label={option.label} hint={option.hint} icon={option.icon} extra={option.extra} className={rowClassName}>
           {option.label}
         </RadioGroupItem>
       ))}

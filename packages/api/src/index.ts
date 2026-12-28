@@ -22,7 +22,7 @@ export * from './orders'
 export * from './partners'
 export * from './places'
 export {
-  acceptQuote, cancelPrescription, declineQuote, isPrescriptionOpen, type MyPrescription, type PrescriptionItem, type PrescriptionRequest,
+  acceptQuote, cancelPrescription, declineQuote, isPrescriptionOpen, type MyPrescription, myPrescriptionQuery, type PrescriptionItem, type PrescriptionRequest,
   prescriptionPriceQuery, quotedCents, quotePrescription, rejectPrescription, requestPrescription,
 } from './prescriptions'
 export * from './profile'
