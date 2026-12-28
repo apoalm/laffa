@@ -3,15 +3,20 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { isUuid, type LaffaClient, send } from './client'
 import { CHOICE, type Choice, toChoice } from './names'
-import { noteOf, type OrderItem, PRESCRIPTION, prescriptionsOf, toOrderItems } from './orders'
-import { sendAll } from './pages'
+import { noteOf, type OrderItem, prescriptionsOf, toOrderItems } from './orders'
+import { newest, oldest, sendAll } from './pages'
+import {
+  type AdminPrescription, type AdminPrescriptionSummary, isPrescriptionOpen, type PrescriptionEvent, readAdminPrescription, readDonePrescriptions,
+  readOpenPrescriptions, readPrescriptionsByNumber, toPrescriptionEvents,
+} from './prescriptions'
 
 // Admins only: they read every order, and step in when one is stuck. Closing one that is on its way is
-// markDelivered and markFailed, as for a driver.
+// markDelivered and markFailed, as for a driver. Prescriptions that are no orders are among them, only to be read.
 
 type Tables = Database['public']['Tables']
 
 export type AdminOrderSummary = {
+  kind: 'order'
   id: string
   number: number
   status: OrderStatus
@@ -24,6 +29,9 @@ export type AdminOrderSummary = {
   /** When drivers were offered it, which is again when an admin gives it back. Null while nobody is. */
   offeredAt: string | null
 }
+
+/** What an admin finds in the list of orders. */
+export type AdminWork = AdminOrderSummary | AdminPrescriptionSummary
 
 export type AdminOrderEvent = {
   id: number
@@ -58,6 +66,8 @@ export type AdminOrder = AdminOrderSummary & {
   /** The photo of the prescription that an item needed, or those that the whole order came from. */
   prescriptionPaths: string[]
   items: OrderItem[]
+  /** How a quote became this order, before anything else. Empty for an order from a cart. */
+  prescriptionEvents: PrescriptionEvent[]
   /** The oldest first. */
   events: AdminOrderEvent[]
 }
@@ -78,6 +88,7 @@ type SummaryRow = Pick<
 > & { center: { id: number; name_ar: string; name_en: string }; offer: { created_at: string } | null }
 
 const toSummary = (row: SummaryRow): AdminOrderSummary => ({
+  kind: 'order',
   id: row.id,
   number: row.number,
   status: row.status,
@@ -90,12 +101,12 @@ const toSummary = (row: SummaryRow): AdminOrderSummary => ({
   offeredAt: row.offer?.created_at ?? null,
 })
 
-/** Every order that is not over, the oldest first. */
+/** Everything that is not over, the oldest first. */
 export function adminOpenOrdersQuery(client: LaffaClient) {
   return queryOptions({
     queryKey: [...ADMIN_ORDERS_KEY, 'open'],
-    async queryFn(): Promise<AdminOrderSummary[]> {
-      const rows = await sendAll((from, to) =>
+    async queryFn(): Promise<AdminWork[]> {
+      const readOrders = sendAll((from, to) =>
         client
           .from('orders')
           .select(SUMMARY)
@@ -104,7 +115,8 @@ export function adminOpenOrdersQuery(client: LaffaClient) {
           .order('id')
           .range(from, to),
       )
-      return rows.map(toSummary)
+      const [rows, prescriptions] = await Promise.all([readOrders, readOpenPrescriptions(client)])
+      return oldest<AdminWork>([rows.map(toSummary), prescriptions])
     },
     refetchInterval: OFTEN,
   })
@@ -112,28 +124,35 @@ export function adminOpenOrdersQuery(client: LaffaClient) {
 
 const PAGE_SIZE = 30
 
-/** The orders that are over, the newest first. */
+/** What is over, the newest first. */
 export function adminDoneOrdersQuery(client: LaffaClient) {
   return infiniteQueryOptions({
     queryKey: [...ADMIN_ORDERS_KEY, 'done'],
-    async queryFn({ pageParam }): Promise<AdminOrderSummary[]> {
+    async queryFn({ pageParam }): Promise<AdminWork[]> {
       let request = client.from('orders').select(SUMMARY).in('status', ['rejected', 'cancelled', 'delivered', 'failed'])
       if (pageParam) request = request.lt('created_at', pageParam)
-      const { data } = await send(request.order('created_at', { ascending: false }).limit(PAGE_SIZE))
-      return (data ?? []).map(toSummary)
+      const [{ data }, prescriptions] = await Promise.all([
+        send(request.order('created_at', { ascending: false }).limit(PAGE_SIZE)),
+        readDonePrescriptions(client, { before: pageParam, limit: PAGE_SIZE }),
+      ])
+      // What does not fit comes with the next page.
+      return newest<AdminWork>([(data ?? []).map(toSummary), prescriptions], PAGE_SIZE)
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? null : (last.at(-1)?.createdAt ?? null)),
   })
 }
 
-/** The one order with this number, or none. */
+/** The one order or prescription with this number, or none. */
 export function adminOrderByNumberQuery(client: LaffaClient, number: number) {
   return queryOptions({
     queryKey: [...ADMIN_ORDERS_KEY, 'number', number],
-    async queryFn(): Promise<AdminOrderSummary[]> {
-      const { data } = await send(client.from('orders').select(SUMMARY).eq('number', number))
-      return (data ?? []).map(toSummary)
+    async queryFn(): Promise<AdminWork[]> {
+      const [{ data }, prescriptions] = await Promise.all([
+        send(client.from('orders').select(SUMMARY).eq('number', number)),
+        readPrescriptionsByNumber(client, number),
+      ])
+      return [...(data ?? []).map(toSummary), ...prescriptions]
     },
     refetchInterval: OFTEN,
   })
@@ -163,12 +182,16 @@ const toEvents = (rows: readonly HistoryRow[], customerId: string, cancelReason:
       reason: row.to_status === 'cancelled' ? cancelReason : row.reason,
     }))
 
+/** What an order that began as a prescription still has of it, with the times that an order from a cart does not have. */
+const PRESCRIPTION = 'prescription:prescription_requests(customer_note, created_at, quoted_at, closed_at, images:prescription_images(image_path, position))' as const
+
+/** An order, or under the same id a prescription that is none yet. */
 export function adminOrderQuery(client: LaffaClient, id: string) {
   return queryOptions({
     queryKey: [...ADMIN_ORDERS_KEY, 'one', id],
-    async queryFn(): Promise<AdminOrder> {
+    async queryFn(): Promise<AdminOrder | AdminPrescription> {
       if (!isUuid(id)) throw new AppError('order_not_found')
-      const { data: row } = await send(
+      const readOrder = () => send(
         client
           .from('orders')
           .select(
@@ -183,7 +206,14 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
           .eq('id', id)
           .maybeSingle(),
       )
-      if (!row) throw new AppError('order_not_found')
+      let { data: row } = await readOrder()
+      if (!row) {
+        const prescription = await readAdminPrescription(client, id)
+        if (prescription && prescription.status !== 'accepted') return prescription
+        // It was accepted between the two answers.
+        if (prescription) ({ data: row } = await readOrder())
+        if (!row) throw new AppError('order_not_found')
+      }
       const { count } = await send(
         client.from('orders').select('id', { count: 'exact', head: true }).eq('customer_id', row.customer_id).eq('status', 'failed').lt('created_at', row.created_at),
       )
@@ -204,11 +234,18 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
         note: noteOf(row),
         prescriptionPaths: prescriptionsOf(row),
         items: toOrderItems(row.items),
-        events: toEvents(row.history, row.customer_id, row.cancel_reason?.reason ?? null),
+        prescriptionEvents: row.prescription ? toPrescriptionEvents(row.prescription, 'accepted', row.items_total_cents, null) : [],
+        events: toEvents(row.history, row.customer_id, row.cancel_reason?.reason ?? null).filter(
+          // Those two were made with the quote, in the moment when the customer accepted it.
+          ({ kind }) => !row.prescription || (kind !== 'pending' && kind !== 'accepted'),
+        ),
       }
     },
     // An order that is over does not change any more.
-    refetchInterval: ({ state: { data } }) => (data && OPEN.includes(data.status) ? OFTEN : false),
+    refetchInterval({ state: { data } }) {
+      if (!data) return false
+      return (data.kind === 'order' ? OPEN.includes(data.status) : isPrescriptionOpen(data.status)) ? OFTEN : false
+    },
   })
 }
 
@@ -284,13 +321,14 @@ export async function adminCancelOrder(
 
 let watchers = 0
 
-/** Calls back when any order changes, and each time the connection is there again. Returns what ends it. */
+/** Calls back when any order or prescription changes, and each time the connection is there again. Returns what ends it. */
 export function watchAllOrders(client: LaffaClient, onChange: () => void): () => void {
   // supabase-js gives the same channel for the same name, also one that the page before is still closing.
   watchers += 1
   const channel = client
     .channel(`all-orders-${watchers}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests' }, onChange)
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') onChange()
     })

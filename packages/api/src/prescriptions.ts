@@ -3,7 +3,8 @@ import { queryOptions } from '@tanstack/react-query'
 
 import { QUOTE_KEY } from './cart'
 import { type LaffaClient, requireUser, send } from './client'
-import { toNames } from './names'
+import { CHOICE, type Choice, toChoice, toNames } from './names'
+import { sendAll } from './pages'
 
 // A prescription that a customer sent to a pharmacy. An accepted one is an order with the same id and number, and
 // is read as one: my-orders.ts and orders.ts put the two together.
@@ -206,6 +207,105 @@ export async function acceptQuote(client: LaffaClient, { id, quotedAt, addressId
 
 export async function declineQuote(client: LaffaClient, id: string, quotedAt: string): Promise<void> {
   await send(client.rpc('decline_prescription_quote', { p_id: id, p_quoted_at: quotedAt }))
+}
+
+// For admins, who read all of them and change none
+
+export type AdminPrescriptionSummary = Pick<Common, 'kind' | 'id' | 'number' | 'status' | 'zone' | 'createdAt'> & {
+  storeName: string
+  storeNameEn: string | null
+  customerName: string
+  center: Choice
+}
+
+export type PrescriptionEvent = {
+  kind: 'sent' | 'quoted' | 'accepted' | 'declined' | 'rejected' | 'cancelled' | 'expired'
+  at: string
+  /** What a quote came to. */
+  cents: number | null
+  /** Why the pharmacy could not help. */
+  reason: string | null
+}
+
+export type AdminPrescription = AdminPrescriptionSummary & Common & {
+  customerId: string
+  customerPhone: string | null
+  store: { phone: string; address: string }
+  /** The oldest first. A corrected quote has the time of the last one. */
+  events: PrescriptionEvent[]
+}
+
+const SUMMARY = `id, number, status, zone_name_ar, zone_name_en, created_at, store_name, store_name_en, customer_name, zone:zones(center:centers(${CHOICE}))` as const
+type SummaryRow = Pick<
+  RequestRow,
+  'id' | 'number' | 'status' | 'zone_name_ar' | 'zone_name_en' | 'created_at' | 'store_name' | 'store_name_en' | 'customer_name'
+> & { zone: { center: { id: number; name_ar: string; name_en: string } } }
+
+const toSummary = (row: SummaryRow): AdminPrescriptionSummary => ({
+  kind: 'prescription',
+  id: row.id,
+  number: row.number,
+  status: row.status,
+  zone: toNames({ name_ar: row.zone_name_ar, name_en: row.zone_name_en }),
+  createdAt: row.created_at,
+  storeName: row.store_name,
+  storeNameEn: row.store_name_en,
+  customerName: row.customer_name,
+  center: toChoice(row.zone.center),
+})
+
+/** Those of every pharmacy that wait for somebody, the oldest first. */
+export async function readOpenPrescriptions(client: LaffaClient): Promise<AdminPrescriptionSummary[]> {
+  const rows = await sendAll((from, to) =>
+    client.from('prescription_requests').select(SUMMARY).in('status', OPEN).order('created_at').order('id').range(from, to),
+  )
+  return rows.map(toSummary)
+}
+
+/** Those that are over, the newest first. */
+export async function readDonePrescriptions(client: LaffaClient, { before, limit }: Page): Promise<AdminPrescriptionSummary[]> {
+  let request = client.from('prescription_requests').select(SUMMARY).in('status', OVER)
+  if (before) request = request.lt('created_at', before)
+  const { data } = await send(request.order('created_at', { ascending: false }).limit(limit))
+  return (data ?? []).map(toSummary)
+}
+
+/** The one with this number, unless it is an order. */
+export async function readPrescriptionsByNumber(client: LaffaClient, number: number): Promise<AdminPrescriptionSummary[]> {
+  const { data } = await send(client.from('prescription_requests').select(SUMMARY).eq('number', number).neq('status', 'accepted'))
+  return (data ?? []).map(toSummary)
+}
+
+type Told = Pick<RequestRow, 'created_at' | 'quoted_at' | 'closed_at'>
+
+/** From the times that it has, as there is no table of its steps. `quotedCents` is what the quote came to. */
+export function toPrescriptionEvents(row: Told, status: PrescriptionStatus, quotedCents: number, reason: string | null): PrescriptionEvent[] {
+  const event = (kind: PrescriptionEvent['kind'], at: string, more: Partial<PrescriptionEvent> = {}): PrescriptionEvent => ({ kind, at, cents: null, reason: null, ...more })
+  return [
+    event('sent', row.created_at),
+    ...(row.quoted_at === null ? [] : [event('quoted', row.quoted_at, { cents: quotedCents })]),
+    ...(row.closed_at === null || status === 'pending' || status === 'quoted' ? [] : [event(status, row.closed_at, { reason })]),
+  ]
+}
+
+export async function readAdminPrescription(client: LaffaClient, id: string): Promise<AdminPrescription | null> {
+  const { data: row } = await send(
+    client
+      .from('prescription_requests')
+      .select(`${SUMMARY}, ${COMMON}, customer_id, store:stores(phone, address), customer:profiles!prescription_requests_customer_id_fkey(phone)`)
+      .eq('id', id)
+      .maybeSingle(),
+  )
+  if (!row) return null
+  const common = toCommon(row)
+  return {
+    ...common,
+    ...toSummary(row),
+    customerId: row.customer_id,
+    customerPhone: row.customer.phone,
+    store: row.store,
+    events: toPrescriptionEvents(row, row.status, quotedCents(common.items), row.status_reason),
+  }
 }
 
 // For the pharmacy

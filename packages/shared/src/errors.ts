@@ -33,6 +33,7 @@ export const APP_ERROR_CODES = [
   'store_phone_invalid',
   'store_address_invalid',
   'commission_invalid',
+  'quote_minutes_invalid',
   'date_invalid',
   'date_order_invalid',
   'center_needs_zone',

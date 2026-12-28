@@ -222,12 +222,22 @@ export const moneySettingsSchema = z
     free_months: card.freeMonths,
   }))
 
+/** From ten minutes to a day, as in the database. */
+const quoteMinutes = () =>
+  z.string(code('quote_minutes_invalid')).transform((value, ctx) => {
+    const minutes = count(10).safeParse(value)
+    if (minutes.success && minutes.data <= 1440) return minutes.data
+    ctx.addIssue({ code: 'custom', message: 'quote_minutes_invalid' })
+    return z.NEVER
+  })
+
 export const limitsSettingsSchema = z
-  .object({ merchant: count(), driver: count(), craftsman: count() })
+  .object({ merchant: count(), driver: count(), craftsman: count(), quote: quoteMinutes() })
   .transform((card) => ({
     merchant_response_minutes: card.merchant,
     driver_accept_minutes: card.driver,
     craftsman_accept_minutes: card.craftsman,
+    quote_minutes: card.quote,
   }))
 
 export const afterSettingsSchema = z

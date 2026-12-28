@@ -119,6 +119,7 @@
     "store_phone_invalid": "اكتب رقم تليفون صح.",
     "store_address_invalid": "اكتب العنوان، من 3 لـ 200 حرف.",
     "commission_invalid": "اكتب نسبة من 0 لـ 100.",
+    "quote_minutes_invalid": "اكتب من 10 دقايق لـ 1440 (يوم كامل).",
     "date_invalid": "اختار تاريخ صح.",
     "date_order_invalid": "تاريخ النهاية لازم يبقى بعد البداية.",
     "center_needs_zone": "المركز الشغال لازم يبقى فيه منطقة مفتوحة على الأقل.",
