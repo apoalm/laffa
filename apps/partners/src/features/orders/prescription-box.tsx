@@ -102,25 +102,31 @@ export function PrescriptionRow({ paths }: GalleryProps) {
   const [first = ''] = paths
   const { data: src } = useQuery({ ...signedMediaQuery(useSupabase(), first), enabled: first !== '' })
   if (first === '') return null
-  if (isWide) return <PrescriptionBox paths={paths} />
   return (
     <Box>
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={id}
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex w-full cursor-pointer items-center gap-3 rounded-lg text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <span className="size-14 shrink-0 overflow-hidden rounded-lg bg-navy-50">{src && <img src={src} alt="" className="size-full object-cover" />}</span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-option font-extrabold">{t('merchant.rx.photo')}</span>{' '}
-          <span className="block text-hint text-muted-foreground">{t('merchant.rx.photos', { count: paths.length })}</span>
-        </span>
-        <ChevronRight aria-hidden className={cn('size-5 shrink-0', isOpen ? 'rotate-90' : 'rtl:-scale-x-100')} />
-      </button>
-      <div id={id} hidden={!isOpen} className="pt-3">
-        {isOpen && <PrescriptionPhotos paths={paths} />}
+      <h3 className="text-option font-extrabold">
+        {isWide ? (
+          t('merchant.rx.photo')
+        ) : (
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={id}
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex w-full cursor-pointer items-center gap-3 rounded-lg text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span className="size-14 shrink-0 overflow-hidden rounded-lg bg-navy-50">{src && <img src={src} alt="" className="size-full object-cover" />}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block">{t('merchant.rx.photo')}</span>{' '}
+              <span className="block text-hint font-normal text-muted-foreground">{t('merchant.rx.photos', { count: paths.length })}</span>
+            </span>
+            <ChevronRight aria-hidden className={cn('size-5 shrink-0', isOpen ? 'rotate-90' : 'rtl:-scale-x-100')} />
+          </button>
+        )}
+      </h3>
+      {/* It is there at every width, so the photo they are at stays when the screen is turned. */}
+      <div id={id} hidden={!isWide && !isOpen} className="pt-3">
+        <PrescriptionPhotos paths={paths} />
       </div>
     </Box>
   )

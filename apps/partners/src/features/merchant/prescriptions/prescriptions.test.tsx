@@ -166,19 +166,20 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await screen.findByRole('button', { name: 'Edit the quote' })
   })
 
-  it('has the number of the request beside the form, and the prescription after the quote', async () => {
+  it('has the number of the request over the form, and keeps the prescription at hand after the quote', async () => {
     const page = await openPage(`/merchant/orders/${id}`)
     await write()
-    if (!isWide) {
-      await heading('Quote')
-      expect(screen.getByRole('heading', { name: 'Quote' }).closest('header')?.textContent).toContain('Prescription #1050')
-    }
+    const title = await heading(isWide ? 'Prescription #1050' : 'Quote', isWide ? 2 : 1)
+    expect(title.closest('header')?.textContent).toContain('Prescription #1050')
     cleanup()
     Object.assign(mine(), QUOTED)
     await openPage(page.path())
     await screen.findByRole('button', { name: 'Edit the quote' })
+    expect(screen.getByText('Brufen 400').closest('s')?.textContent).toBe('Not available: Brufen 400')
+    expect(screen.getByRole('heading', { name: /^Prescription( 2 photos)?$/, level: 3 })).toBeTruthy()
     // A phone has the photos behind a row, and nothing is missing there.
-    if (!isWide) {
+    if (isWide) expect(screen.queryByRole('button', { name: 'Prescription 2 photos' })).toBeNull()
+    else {
       expect(screen.queryByRole('button', { name: 'Enlarge Prescription 1' })).toBeNull()
       const opener = screen.getByRole('button', { name: 'Prescription 2 photos' })
       expect(opener.getAttribute('aria-expanded')).toBe('false')
@@ -187,6 +188,10 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     }
     await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
     await press('Prescription 2')
+    await screen.findByRole('button', { name: 'Enlarge Prescription 2' })
+    // The photo they are at stays through another width.
+    resize(!isWide)
+    if (isWide) await press('Prescription 2 photos')
     await screen.findByRole('button', { name: 'Enlarge Prescription 2' })
   })
 
