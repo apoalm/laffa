@@ -10,7 +10,7 @@ import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { FileText, Moon, Search, Store as StoreIcon, Tag } from 'lucide-react'
+import { Moon, Search, Store as StoreIcon, Tag } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -189,11 +189,6 @@ function OpenStore({ store, itemId, onOpenItem }: { store: Store } & Omit<StoreP
               </div>
             </section>
           ))}
-          {products.some(({ requiresPrescription }) => requiresPrescription) && (
-            <Banner icon={<FileText aria-hidden />} title={t('store.rxTitle')}>
-              <p>{t('store.rxBody')}</p>
-            </Banner>
-          )}
         </div>
         <div className="sticky top-6 max-lg:hidden">
           <CartPanel />

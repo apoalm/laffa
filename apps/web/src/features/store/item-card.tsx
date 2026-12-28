@@ -4,11 +4,12 @@ import { Badge } from '@laffa/ui/components/badge'
 import { Stepper } from '@laffa/ui/components/stepper'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { Clock, FileText, Plus } from 'lucide-react'
+import { Clock, Plus } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { OwnText } from '../../components/own-text'
+import { RxBadge } from '../../components/rx-badge'
 import { ownName } from '../../lib/names'
 import { cartActions, useCart } from '../cart/cart-store'
 import { toLine, useAddToCart } from '../cart/use-add-to-cart'
@@ -95,12 +96,7 @@ export function ItemCard({ product, store, section, now, canOrder, opens, onOpen
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
           <ItemPrice product={product} offers={store.offers} now={now} dim={isSoldOut} />
           {isSoldOut && <Badge variant="soldout">{t('item.soldOut')}</Badge>}
-          {product.requiresPrescription && (
-            <Badge variant="rx">
-              <FileText aria-hidden />
-              {t('item.needsRx')}
-            </Badge>
-          )}
+          {product.requiresPrescription && <RxBadge />}
           {!isSoldOut && !canOrder && opens && (
             <Badge variant="closed">
               <Clock aria-hidden />
@@ -136,7 +132,7 @@ export function ItemCard({ product, store, section, now, canOrder, opens, onOpen
             type="button"
             data-add
             aria-label={t('item.addNamed', { name })}
-            disabled={!canOrder || product.requiresPrescription}
+            disabled={!canOrder}
             onClick={onAdd}
             className="absolute end-1 bottom-1 z-10 flex size-11 cursor-pointer items-center justify-center rounded-full bg-card text-orange-600 shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:bg-sand-200 disabled:text-sand-600"
           >

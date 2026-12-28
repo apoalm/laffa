@@ -46,3 +46,8 @@ admin-money.png                     ← الأدمن · الشحن والمحا�
 admin-coupons-rewards.png           ← الأدمن · الكوبونات والمكافآت
 admin-complaints.png                ← الأدمن · الشكاوى والعميل
 wallet-en.png                       ← المحافظ بالإنجليزي
+customer-prescription-cart.png      ← العميل · السلة وصورة الروشتة (اتوافق عليه 28 ديسمبر 2026، وكل لوحة ليها نسخة -en)
+customer-prescription-send.png      ← العميل · اطلب بالروشتة · الإرسال
+customer-prescription-follow.png    ← العميل · اطلب بالروشتة · المتابعة وعرض السعر
+merchant-prescription.png           ← الصيدلية · طلب الروشتة وعرض السعر
+admin-prescription.png              ← الأدمن · طلب الروشتة، والمندوب · كيس مقفول

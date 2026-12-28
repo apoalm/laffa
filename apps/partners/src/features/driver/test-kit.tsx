@@ -21,7 +21,7 @@ export const order = (n: number, status: string, more: Row = {}): Row => ({
   items_total_cents: 25_200, delivery_fee_cents: 1500, is_returnable: false, returned_at: null, failure: null, accepted_at: inMinutes(-8), prep_minutes: 20,
   delivered_at: status === 'delivered' ? '2026-12-24T12:10:00Z' : null, created_at: `2026-12-24T10:${String(n).padStart(2, '0')}:00Z`,
   payment: { cash_due_cents: 26_700 }, history: [{ id: 3, to_status: 'driver_assigned', actor_id: ME }], entries: [], complaints: [],
-  store_phone: '0880000001', store_address: 'شارع الجيش', customer_name: 'منى أحمد', note: 'رنّ عليا',
+  store_phone: '0880000001', store_address: 'شارع الجيش', customer_name: 'منى أحمد', note: 'رنّ عليا', has_prescription: false,
   contact: ['driver_assigned', 'picked_up'].includes(status)
     ? { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3', latitude: 27.44, longitude: 30.81 }
     : null,

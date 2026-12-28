@@ -36,6 +36,8 @@ export type Cart = {
   centerId: number
   lines: CartLine[]
   note: string
+  /** The photo for the items that need a prescription, once it is uploaded. It is deleted after a week without an order. */
+  prescriptionPath: string | null
   /** Names this order for the database, which takes it once. A cart that changed is another order. */
   requestId: string
 } | null
@@ -69,7 +71,7 @@ export function addLine(
   line: CartLine,
   newId: () => string,
 ): NonNullable<Cart> | 'other_store' | 'full' {
-  if (!cart) return { ...storeOf(store), lines: [withAmount(line, amountOf(line))], note: '', requestId: newId() }
+  if (!cart) return { ...storeOf(store), lines: [withAmount(line, amountOf(line))], note: '', prescriptionPath: null, requestId: newId() }
   if (cart.storeId !== store.id) return 'other_store'
   const old = cart.lines.find(({ key }) => key === line.key)
   if (!old && cart.lines.length >= MAX_LINES) return 'full'
@@ -99,6 +101,9 @@ export function setAmount(cart: Cart, key: string, amount: number, newId: () => 
 }
 
 export const setNote = (cart: Cart, note: string, newId: () => string): Cart => cart && { ...cart, note, requestId: newId() }
+
+export const setPrescription = (cart: Cart, prescriptionPath: string | null, newId: () => string): Cart =>
+  cart && { ...cart, prescriptionPath, requestId: newId() }
 
 /** What a line costs. private.line_cents in the database does the same, and both have the same tests. */
 export function lineCents({ unitCents, pieces = 0, grams }: Pick<CartLine, 'unitCents'> & Amount): number {
@@ -140,6 +145,8 @@ export const cartSchema = z.object({
   centerId: z.number().int(),
   lines: z.array(savedLine.refine((line) => (line.pieces === undefined) !== (line.grams === undefined))).min(1),
   note: z.string(),
+  // Older versions of the site had none.
+  prescriptionPath: z.string().nullable().default(null),
   requestId: z.string(),
 })
 
@@ -150,7 +157,8 @@ const cents = z.number().int()
 const quoteLine = z
   .object({
     product_id: z.string().nullable(),
-    problem: z.enum(['gone', 'sold_out', 'prescription', 'quantity', 'options']).nullable(),
+    problem: z.enum(['gone', 'sold_out', 'quantity', 'options']).nullable(),
+    needs_prescription: z.boolean(),
     name: z.string().nullable(),
     name_en: z.string().nullable(),
     sale_unit: z.enum(['piece', 'kg']).nullable(),
@@ -175,6 +183,8 @@ const quoteLine = z
     productId: line.product_id,
     /** Why it cannot be ordered. It is in no sum then. */
     problem: line.problem,
+    /** It is not ordered without a photo of the prescription. */
+    needsPrescription: line.needs_prescription,
     name: line.name,
     nameEn: line.name_en,
     unit: line.sale_unit,

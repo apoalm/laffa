@@ -76,6 +76,7 @@ describe('what a customer pays', () => {
 describe('placing an order', () => {
   const order = {
     ...cart, userId: 'user-1', requestId: 'r', addressId: 'a', note: 'بسرعة', totalCents: 4000, couponCode: null, walletCents: 0,
+    prescriptionPath: null,
   }
 
   it('sends the total that the customer saw, and no other price', async () => {
@@ -96,6 +97,12 @@ describe('placing an order', () => {
     const { client, calls } = createStubClient({ body: 'order-1' })
     await placeOrder(client, { ...order, couponCode: 'LAFFA20', walletCents: 3000, totalCents: 500 })
     expect(calls[0]?.body).toMatchObject({ p_coupon_code: 'LAFFA20', p_wallet_cents: 3000, p_total_cents: 500 })
+  })
+
+  it('sends the photo of the prescription along', async () => {
+    const { client, calls } = createStubClient({ body: 'order-1' })
+    await placeOrder(client, { ...order, prescriptionPath: 'prescription/1.webp' })
+    expect(calls[0]?.body).toMatchObject({ p_prescription_path: 'prescription/1.webp' })
   })
 
   it('never orders for the next person at this device', async () => {

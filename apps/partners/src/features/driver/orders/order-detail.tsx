@@ -28,6 +28,7 @@ import { type Failure, FailSheet } from '../../orders/fail-sheet'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
 import { storeName } from '../../orders/route-text'
+import { SealedBag } from '../../orders/sealed-bag'
 import { useShift } from '../shift/shift'
 import { CustomerBox, PayBox, Steps, StoreBox } from './order-parts'
 import { mustGoBack, orderState } from './order-state'
@@ -38,6 +39,7 @@ type Step = { kind: 'pickUp' } | { kind: 'deliver' } | { kind: 'fail'; failure: 
 
 function Items({ order }: { order: DriverOrder }) {
   const { t } = useTranslation()
+  if (order.hasPrescription) return <SealedBag />
   const list = (
     <ul className="-my-2.5 divide-y divide-sand-200">
       {order.items.map((item) => (

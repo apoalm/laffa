@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { Detail, DetailPart, Facts } from '../../dashboard/detail'
-import { PrivatePhoto, PublicPhoto } from './photo'
+import { PrivatePhoto, PublicPhoto } from '../../../components/photo'
 import { RoleBadge, RoleIcon } from './role'
 
 /** Customers and admins know a store by its name. */

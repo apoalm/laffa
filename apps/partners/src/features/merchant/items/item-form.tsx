@@ -26,7 +26,7 @@ import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
-import { UploadPhotoField } from '../../../components/upload-photo-field'
+import { UploadPhotoField } from '@laffa/web-core/components/upload-photo-field'
 import { usePhotoUpload } from '@laffa/web-core/lib/use-photo-upload'
 import { imageUrl } from '../../../env'
 import { showFirstError } from '../../../lib/show-first-error'

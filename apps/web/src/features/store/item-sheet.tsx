@@ -15,11 +15,11 @@ import { Loading } from '@laffa/web-core/components/loading'
 import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
-import { FileText } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { OwnText } from '../../components/own-text'
+import { RxBadge } from '../../components/rx-badge'
 import { imageUrl } from '../../env'
 import { ownName } from '../../lib/names'
 import { ClosedLine } from '../browse/store-look'
@@ -113,7 +113,7 @@ export function ItemSheet({ store, product, onClose }: ItemSheetProps) {
   const name = ownName(locale, product)
   const line = toLine(product, store.offers, now, { options, amount })
   const isWeight = product.unit === 'kg'
-  const canAdd = canOrder && product.isAvailable && !product.requiresPrescription && Boolean(groups)
+  const canAdd = canOrder && product.isAvailable && Boolean(groups)
 
   function onAdd() {
     setIsChecked(true)
@@ -173,21 +173,11 @@ export function ItemSheet({ store, product, onClose }: ItemSheetProps) {
       <div className="flex flex-wrap items-center gap-2">
         <ItemPrice product={product} offers={store.offers} now={now} dim={!product.isAvailable} />
         {!product.isAvailable && <Badge variant="soldout">{t('item.soldOut')}</Badge>}
-        {product.requiresPrescription && (
-          <Badge variant="rx">
-            <FileText aria-hidden />
-            {t('item.needsRx')}
-          </Badge>
-        )}
+        {product.requiresPrescription && <RxBadge />}
       </div>
       {/* The page behind says it too, but a link can open the item at once. */}
       <ClosedLine status={status} now={now} />
       {isElsewhere && <OtherTown centerId={store.center.id} />}
-      {product.requiresPrescription && (
-        <Notice tone="info" title={t('store.rxTitle')}>
-          {t('store.rxBody')}
-        </Notice>
-      )}
       {isWeight && (
         <div className="flex flex-col gap-3 rounded-xl bg-background p-4">
           <div>

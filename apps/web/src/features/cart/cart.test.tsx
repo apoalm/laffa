@@ -15,7 +15,7 @@ const line = (productId: string, name: string, more: object = {}) => ({
   key: productId, productId, optionIds: [], pieces: 1, name, nameEn: null, optionNames: [], unitCents: 5000, beforeCents: null, ...more,
 })
 const priced = (product_id: string, more: object = {}) => ({
-  product_id, problem: null, name: product_id, name_en: null, sale_unit: 'piece', pieces: 1, grams: null, options: [], offer_id: null,
+  product_id, problem: null, needs_prescription: false, name: product_id, name_en: null, sale_unit: 'piece', pieces: 1, grams: null, options: [], offer_id: null,
   unit_original_cents: 5000, unit_price_cents: 5000, original_cents: 5000, total_cents: 5000, ...more,
 })
 const answer = (more: object = {}) => {
@@ -165,7 +165,6 @@ describe('what the store and the town ask for', () => {
     ['gone', 'Cola sold out. Remove it to continue.'],
     ['quantity', 'Cola sold out. Remove it to continue.'],
     ['options', 'The choices of Cola changed. Remove it and add it again.'],
-    ['prescription', 'Prescription items can’t be ordered online yet'],
   ])('is to remove a line that is %s', async (problem, text) => {
     answer({ lines: [priced('kofta'), priced('cola', { problem, name: problem === 'gone' ? null : 'Cola', total_cents: null, original_cents: null })] })
     await openPage('/cart')

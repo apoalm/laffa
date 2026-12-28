@@ -112,6 +112,7 @@ export function createStore() {
   const stub = createStubClient(async (call) => {
     const { method, path, query, body } = call
     if (method === 'GET') return state.isDown || state.fails.includes(path) ? { status: 500, body: {} } : (wallet.reply(call) ?? read(path, query))
+    if (path === '/functions/v1/signed-media-url') return { body: { url: 'https://private.test/rx.webp' }, headers: { 'content-type': 'application/json' } }
     if (state.hold) await state.hold
     return state.answer?.(path) ?? wallet.reply(call) ?? write(method, path, query, body as Record<string, unknown>)
   })

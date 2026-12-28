@@ -57,16 +57,18 @@ export function useCartQuote(order?: { zoneId: number | null; userId: string | n
   const laffa = quote && 'cashDueCents' in quote ? (quote as OrderQuote) : null
 
   /** The line as the database has it. Its price counts only while the answer is about this very cart. */
-  function lineOf(line: CartLine): { priced: PricedLine | undefined; problem: Problem | null } {
+  function lineOf(line: CartLine): { priced: PricedLine | undefined; problem: Problem | null; needsPrescription: boolean } {
+    // Whatever its amount is by now. The card for the photo must not come and go with each press.
+    const needsPrescription = quote?.lines.some((one) => one.productId === line.productId && one.needsPrescription) ?? false
     if (!isOld) {
       const priced = quote?.lines[cart?.lines.indexOf(line) ?? -1]
-      return { priced, problem: priced?.problem ?? null }
+      return { priced, problem: priced?.problem ?? null, needsPrescription }
     }
     // Lines may have moved since. A problem stays in sight, so that the page does not flicker.
     const last = quote?.lines.find(
       (one) => one.productId === line.productId && one.pieces === (line.pieces ?? null) && one.grams === (line.grams ?? null),
     )
-    return { priced: undefined, problem: last?.problem ?? null }
+    return { priced: undefined, problem: last?.problem ?? null, needsPrescription }
   }
 
   return {

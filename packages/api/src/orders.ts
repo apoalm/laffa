@@ -37,10 +37,14 @@ export type OrderItem = {
   grams: number | null
   options: { group: string; name: string }[]
   totalCents: number
+  /** It was ordered with a prescription. */
+  needsPrescription: boolean
 }
 
 export type Order = OrderSummary & {
   note: string | null
+  /** The photo of the prescription, if an item needed one. */
+  prescriptionPath: string | null
   originalCents: number
   itemsDiscountCents: number
   orderDiscountCents: number
@@ -149,7 +153,17 @@ function toOptions(options: unknown): OrderItem['options'] {
 type ItemRow = Pick<
   Database['public']['Tables']['order_items']['Row'],
   'id' | 'name' | 'pieces' | 'grams' | 'options' | 'line_total_cents' | 'position'
->
+> & {
+  /** Left out where nobody may see it. */
+  prescription_path?: string | null
+}
+
+/** One photo is for all the items that need it. */
+export const prescriptionOf = (rows: readonly ItemRow[]): string | null => rows.find((row) => row.prescription_path)?.prescription_path ?? null
+
+/** The note of an order with a prescription is in a place of its own, which its driver does not read. */
+export const noteOf = (row: { note: string | null; private_note: { note: string } | null }): string | null =>
+  row.note ?? row.private_note?.note ?? null
 
 /** In the order of the cart. */
 export const toOrderItems = (rows: readonly ItemRow[]): OrderItem[] =>
@@ -162,6 +176,7 @@ export const toOrderItems = (rows: readonly ItemRow[]): OrderItem[] =>
       grams: item.grams,
       options: toOptions(item.options),
       totalCents: item.line_total_cents,
+      needsPrescription: Boolean(item.prescription_path),
     }))
 
 export function orderQuery(client: LaffaClient, id: string) {
@@ -172,8 +187,8 @@ export function orderQuery(client: LaffaClient, id: string) {
         client
           .from('orders')
           .select(
-            `${COLUMNS}, note, items_original_cents, items_discount_cents, offer_discount_cents,
-             items:order_items(id, name, pieces, grams, options, line_total_cents, position)`,
+            `${COLUMNS}, note, private_note:order_private_notes(note), items_original_cents, items_discount_cents, offer_discount_cents,
+             items:order_items(id, name, pieces, grams, options, line_total_cents, prescription_path, position)`,
           )
           .eq('id', id)
           .single(),
@@ -183,7 +198,8 @@ export function orderQuery(client: LaffaClient, id: string) {
       })
       return {
         ...toOrder(row, row.items.length),
-        note: row.note,
+        note: noteOf(row),
+        prescriptionPath: prescriptionOf(row.items),
         originalCents: row.items_original_cents,
         itemsDiscountCents: row.items_discount_cents,
         orderDiscountCents: row.offer_discount_cents,

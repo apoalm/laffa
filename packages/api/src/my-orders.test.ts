@@ -102,6 +102,11 @@ describe('one order', () => {
     expect(calls[0]).toMatchObject({ path: 'orders', query: { id: `eq.${ID}` } })
   })
 
+  it('has the note of an order with a prescription too', async () => {
+    const { client } = createStubClient({ body: [full({ note: null, private_note: { note: 'للأطفال' } })] })
+    await expect(read(myOrderQuery(client, ID))).resolves.toMatchObject({ note: 'للأطفال' })
+  })
+
   it.each([['user-1', true], ['admin', false], [null, false]])('cancelled by %s', async (actor_id, isMine) => {
     const history = [{ id: 1, to_status: 'pending', created_at: 'a', actor_id: 'user-1' }, { id: 2, to_status: 'cancelled', created_at: 'b', actor_id }]
     const { client } = createStubClient({ body: [full({ status: 'cancelled', history })] })

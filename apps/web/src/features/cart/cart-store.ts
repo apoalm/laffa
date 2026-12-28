@@ -1,4 +1,4 @@
-import { addLines, amountOf, type Cart, type CartLine, cartSchema, type CartStore, setAmount, setNote } from '@laffa/shared'
+import { addLines, amountOf, type Cart, type CartLine, cartSchema, type CartStore, setAmount, setNote, setPrescription } from '@laffa/shared'
 import { newId } from '@laffa/web-core/lib/new-id'
 import { create } from 'zustand'
 import { z } from 'zod'
@@ -16,7 +16,7 @@ const NONE: Discount = { couponCode: null, usesWallet: false }
 type Saved = {
   cart: Cart
   discount: Discount
-  /** Whose coupon it is. Null for a guest, who takes it along when they sign in. */
+  /** Whose coupon and whose prescription it is. Null for a guest, who takes it along when they sign in. */
   owner: string | null
 }
 
@@ -133,9 +133,12 @@ export const cartActions = {
   belongTo(userId: string | null) {
     const saved = readAll()
     if (saved.owner === userId) return
-    writeAll({ ...saved, owner: userId, discount: saved.owner === null ? saved.discount : NONE })
+    // The items may stay, but a prescription says what somebody has, and so may a note. A guest takes theirs along.
+    const cart = saved.cart && { ...saved.cart, prescriptionPath: null, note: saved.owner === null ? saved.cart.note : '' }
+    writeAll({ cart, owner: userId, discount: saved.owner === null ? saved.discount : NONE })
   },
   setNote: (note: string) => write(setNote(read(), note, newId)),
+  setPrescription: (path: string | null) => write(setPrescription(read(), path, newId)),
   clear: () => write(null),
   /** After its order. What came in while it was sent stays. */
   takeOut(sent: NonNullable<Cart>) {
@@ -143,7 +146,8 @@ export const cartActions = {
     const cart = read()
     if (cart?.requestId === sent.requestId) return write(null)
     if (cart?.storeId !== sent.storeId) return
-    let rest: Cart = cart
+    // The next order needs its own.
+    let rest: Cart = { ...cart, prescriptionPath: null }
     for (const line of sent.lines) {
       const left = rest?.lines.find(({ key }) => key === line.key)
       if (left) rest = setAmount(rest, line.key, amountOf(left) - amountOf(line), newId)

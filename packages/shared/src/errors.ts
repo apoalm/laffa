@@ -53,6 +53,8 @@ export const APP_ERROR_CODES = [
   'too_many_options',
   'category_not_empty',
   'prescription_not_allowed',
+  'prescription_required',
+  'prescription_missing',
   'hours_invalid',
   'discount_invalid',
   'discount_too_big',

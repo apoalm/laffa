@@ -465,7 +465,7 @@ describe('ordering again', () => {
     network.answers['rpc/quote_cart'] = ({ body }: Request) => ({
       body: quote({
         lines: (body as { p_items: { product_id: string; pieces?: number; grams?: number }[] }).p_items.map((one, index) => ({
-          product_id: one.product_id, problem: problems[index] ?? null, name: null, name_en: null, sale_unit: null, pieces: one.pieces ?? null,
+          product_id: one.product_id, problem: problems[index] ?? null, needs_prescription: false, name: null, name_en: null, sale_unit: null, pieces: one.pieces ?? null,
           grams: one.grams ?? null, options: [], offer_id: null, unit_original_cents: null, unit_price_cents: null, original_cents: null, total_cents: null,
         })),
       }),

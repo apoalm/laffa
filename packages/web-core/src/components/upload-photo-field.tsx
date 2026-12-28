@@ -2,7 +2,7 @@ import { UploadField } from '@laffa/ui/components/upload-field'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { canRetry, type PhotoUpload } from '@laffa/web-core/lib/use-photo-upload'
+import { canRetry, type PhotoUpload } from '../lib/use-photo-upload'
 
 type UploadPhotoFieldProps = {
   label: string

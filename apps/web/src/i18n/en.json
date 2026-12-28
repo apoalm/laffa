@@ -122,8 +122,6 @@
     "call": "Call",
     "orderOffer": "{{discount}} off your order",
     "orderOfferHint": "When your items reach {{min}} · until {{date}}",
-    "rxTitle": "Prescription items can’t be ordered online yet",
-    "rxBody": "Call the pharmacy from “Hours & address”.",
     "gone": "This store isn’t here",
     "goneBody": "It may have left Laffa, or the link is wrong.",
     "menu": "Menu"
@@ -219,7 +217,19 @@
     "nothingToPay": "Nothing to pay",
     "nothingToPayHint": "Your balance and discount cover it. Just take it from the courier.",
     "priceBodyLaffa": "Your coupon or balance changed. The total is now {{now}} instead of {{before}}.",
-    "priceBodyWallet": "{{now}} will come out of your balance instead of {{before}}."
+    "priceBodyWallet": "{{now}} will come out of your balance instead of {{before}}.",
+    "rx": {
+      "title": "Prescription photo",
+      "required": "Required",
+      "why": "For {{items}}. The order can’t be sent without it.",
+      "guest": "You’ll add it after you sign in. Your cart stays as it is.",
+      "add": "Take or choose a photo",
+      "hint": "Make sure the medicines are easy to read",
+      "photo": "Prescription",
+      "private": "Only the pharmacy and Laffa see the photo. The courier doesn’t.",
+      "againTitle": "Add the photo again",
+      "againBody": "It was deleted after a week. The rest of your cart is unchanged."
+    }
   },
   "review": {
     "star_one": "{{count}} star",

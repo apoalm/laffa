@@ -249,15 +249,24 @@ describe('adding', () => {
   })
 })
 
+it('lets everybody add an item that needs a prescription, and says that it does', async () => {
+  await openPage(PATH)
+  await heading('Pills')
+  expect(screen.getByText('Needs prescription')).toBeTruthy()
+  await press('Add Pills')
+  expect(lines()).toEqual([['pills', 1]])
+  await press('Pills')
+  const sheet = within(await screen.findByRole('dialog', { name: 'Pills' }))
+  expect(sheet.getByText('Needs prescription')).toBeTruthy()
+  expect(sheet.getByRole<HTMLButtonElement>('button', { name: /Add to cart/ }).disabled).toBe(false)
+})
+
 describe('what cannot be ordered', () => {
-  it('is an item that is sold out, or needs a prescription', async () => {
+  it('is an item that is sold out', async () => {
     await openPage(PATH)
     await heading('Ribs')
     expect(screen.queryByRole('button', { name: 'Add Ribs' })).toBeNull()
     expect(screen.getByText('Sold out')).toBeTruthy()
-    expect(button('Add Pills').disabled).toBe(true)
-    expect(screen.getByText('Needs prescription')).toBeTruthy()
-    expect(screen.getByText('Prescription items can’t be ordered online yet')).toBeTruthy()
   })
 
   it.each([
@@ -292,7 +301,7 @@ describe('a page that stays open', () => {
 describe('the cart beside the menu', () => {
   const kofta = { ...other, key: 'cola', productId: 'cola', pieces: 1, name: 'Cola', unitCents: 1600, beforeCents: 2000 }
   const priced = (more: object) => ({
-    product_id: 'cola', problem: null, name: 'Cola', name_en: null, sale_unit: 'piece', pieces: 1, grams: null, options: [], offer_id: null,
+    product_id: 'cola', problem: null, needs_prescription: false, name: 'Cola', name_en: null, sale_unit: 'piece', pieces: 1, grams: null, options: [], offer_id: null,
     unit_original_cents: 2000, unit_price_cents: 2000, original_cents: 2000, total_cents: 2000, ...more,
   })
   const panel = async () => within(await screen.findByRole('complementary', { name: 'Your cart' }))

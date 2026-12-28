@@ -33,7 +33,7 @@ import { storeName } from '../../orders/route-text'
 import { CustomerLink } from '../customers/customer-link'
 import { OrderBadge } from '../orders/order-badge'
 import { useLimits } from '../orders/use-open-orders'
-import { PrivatePhoto } from '../partners/photo'
+import { PrivatePhoto } from '../../../components/photo'
 import { type ComplaintTab, STATUS_LOOKS } from './complaint-look'
 
 type Schema = ReturnType<typeof complaintAnswerSchema>
