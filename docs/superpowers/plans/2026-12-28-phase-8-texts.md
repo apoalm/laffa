@@ -15,6 +15,7 @@
 | `prescription_changed` | 2 | الطلب ده اتغيّر. شوف حالته الجديدة. | This request has changed. Check where it is now. |
 | `quote_changed` | 2 | الصيدلية عدّلت العرض. راجعه تاني. | The pharmacy changed the quote. Check it again. |
 | `quote_expired` | 2 | العرض خلصت مدته. | The quote has expired. |
+| `quote_minutes_invalid` | 3 | اكتب من 10 دقايق لـ 1440 (يوم كامل). | Enter 10 to 1440 minutes (a full day). |
 | `quote_invalid` | 2 | راجع الأصناف والأسعار. لازم صنف واحد على الأقل متوفر. | Check the items and prices. At least one item must be available. |
 
 ## موقع العميل (`apps/web`)
@@ -160,6 +161,7 @@
 | `noAnswer` (عدد) | الصيدلية مردتش من {{count}} دقايق | No reply for {{count}} minutes |
 | `noAnswerHint` | كلّمها. العميل يقدر يلغي ويبعت لصيدلية تانية. | Call them. The customer can cancel and try another pharmacy. |
 | `customerNote` | ملاحظة العميل: | Customer’s note: |
+| `pharmacy` | الصيدلية | Pharmacy |
 | `event.sent` | العميل بعت الروشتة | The customer sent the prescription |
 | `event.quoted` | الصيدلية بعتت عرض {{price}} | The pharmacy sent a quote of {{price}} |
 | `event.accepted` | العميل وافق | The customer accepted |

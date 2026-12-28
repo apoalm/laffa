@@ -10,7 +10,7 @@ import {
 // Items that need a prescription, and prescriptions that the pharmacy prices. customer.spec.ts has the rest of an order.
 
 const { web, shared, partners } = ar
-const { merchant, driver: driving } = partners
+const { merchant, driver: driving, admin } = partners
 const MEDICINE = 'أوجمنتين 1 جم'
 
 const starting = (text: string) => new RegExp(`^${text.split('{{')[0]!.trim()}`)
@@ -202,6 +202,15 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await expect(page).toHaveURL(`${WEB}/orders/${request!.id}`)
   await page.screenshot(shot('trip-ar-390-reviewing'))
 
+  // An admin finds it by its number, sees the photos, and has nothing to press but the phones.
+  const office = await signInPartner(browser, boss, LAPTOP)
+  await office.getByRole('searchbox', { name: admin.orders.search, exact: true }).fill(String(request!.number))
+  await office.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` }).click()
+  await expect(office.getByText('علبة واحدة بس')).toBeVisible()
+  for (const count of [1, 2]) await expect(office.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} ${count}` }), exact: true })).toBeVisible()
+  await expect(office.getByText(admin.rx.event.sent, { exact: true })).toBeVisible()
+  await expect(office.getByRole('button', { name: admin.orders.cancel, exact: true })).toHaveCount(0)
+
   // The pharmacy reads it beside the form, and writes the prices.
   await store.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` }).click()
   await expect(store.getByText('علبة واحدة بس')).toBeVisible()
@@ -216,6 +225,8 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await quoteItem(store, 2).getByLabel(merchant.rx.item, { exact: true }).fill('Brufen 400')
   await quoteItem(store, 2).getByRole('switch').click()
   await store.getByLabel(merchant.rx.customerNote, { exact: true }).fill('اسأل دكتورك على بديل')
+  // Three items further down, the prescription is still there to read.
+  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true })).toBeInViewport({ ratio: 0.9 })
   await store.screenshot({ ...shot('trip-ar-1280-quote-form'), fullPage: false })
   await store.getByRole('button', { name: starting(merchant.rx.send) }).click()
   await expect(store.getByText(merchant.rx.sent, { exact: true })).toBeVisible()
@@ -229,6 +240,8 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await expect(page.getByText('اسأل دكتورك على بديل')).toBeVisible()
   const accept = page.getByRole('button', { name: starting(web.rx.follow.accept) })
   await expect(accept).toContainText('296')
+  await expect(office.getByText(starting(admin.rx.event.quoted))).toContainText('281')
+  await office.screenshot(shot('trip-ar-1280-admin-quoted'))
   await page.screenshot(shot('trip-ar-390-quote'))
 
   // Nobody else reads any of it.
@@ -241,6 +254,11 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await expect(page.getByRole('heading', { name: web.rx.follow.preparing, exact: true })).toBeVisible()
   await expect(page).toHaveURL(`${WEB}/orders/${request!.id}`)
   await page.screenshot(shot('trip-ar-390-accepted'))
+  // The page of the admin goes on with the order, and still tells how it began.
+  await expect(office.getByRole('heading', { name: `${merchant.orders.order} #${request!.number}`, exact: true })).toBeVisible()
+  for (const text of [admin.rx.event.sent, admin.rx.event.accepted]) await expect(office.getByText(text, { exact: true })).toBeVisible()
+  await expect(office.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` })).toHaveCount(1)
+  await office.screenshot(shot('trip-ar-1280-admin-order'))
   expect(await mine('GET', 'orders?select=id,number,status,has_prescription')).toEqual([{ ...request, status: 'accepted', has_prescription: true }])
   await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
   await expect(store.getByRole('heading', { name: `${merchant.orders.order} #${request!.number}`, exact: true })).toBeVisible()
@@ -263,7 +281,9 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   expect(said).toEqual([])
 })
 
-for (const [locale, phone, customer] of [['ar', '+201100000165', '+201100000166'], ['en', '+201100000167', '+201100000168']] as const) {
+for (const [locale, phone, customer, boss] of [
+  ['ar', '+201100000165', '+201100000166', '+201100000169'], ['en', '+201100000167', '+201100000168', '+201100000170'],
+] as const) {
   test(`a prescription fits every screen (${locale})`, async ({ browser }) => {
     test.slow()
     const words = locale === 'ar' ? ar : en
@@ -271,7 +291,8 @@ for (const [locale, phone, customer] of [['ar', '+201100000165', '+201100000166'
     const name = `صيدلية الدكتورة منى عبد العزيز محمود ${locale}`
     const { call, storeId } = await openPharmacy(phone, name)
     const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
-    for (const one of [phone, customer]) await changeAccount(one, { locale })
+    await seedAdmin(boss)
+    for (const one of [phone, customer, boss]) await changeAccount(one, { locale })
     const { page, said } = await visitor(browser, call, LAPTOP)
     await open(page, `${WEB}/login`)
     await enterPhone(page, customer)
@@ -304,7 +325,20 @@ for (const [locale, phone, customer] of [['ar', '+201100000165', '+201100000166'
     await expect(page.getByRole('heading', { name: rx.follow.reviewing, exact: true })).toBeVisible()
     await shoot(page, 'reviewing')
 
-    const [request] = (await mine('GET', 'prescription_requests?select=id')) as { id: string }[]
+    const [request] = (await mine('GET', 'prescription_requests?select=id,number')) as { id: string; number: number }[]
+
+    // A quarter of an hour later nobody has answered, and an admin is told.
+    const office = await signInPartner(browser, boss, LAPTOP)
+    await office.clock.setFixedTime(new Date(Date.now() + 14 * 60_000))
+    await open(office, `${PARTNERS}/admin/orders`)
+    const waiting = office.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` })
+    await expect(waiting).toContainText(name)
+    await shoot(office, 'admin-list')
+    await waiting.click()
+    await expect(office.getByRole('note').filter({ hasText: words.partners.admin.rx.noAnswerHint })).toBeVisible()
+    await expect(office.getByRole('button', { name: fill(words.shared.upload.open, { name: words.partners.merchant.rx.photo }), exact: true })).toBeVisible()
+    await shoot(office, 'admin-request')
+
     await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
     const { merchant: shop } = words.partners
     const line = store.getByRole('group').filter({ has: store.getByLabel(shop.rx.item, { exact: true }) }).first()
