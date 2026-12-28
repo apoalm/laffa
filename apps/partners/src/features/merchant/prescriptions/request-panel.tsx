@@ -8,7 +8,7 @@ import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { Pencil } from 'lucide-react'
+import { Clock, Pencil } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,7 +17,7 @@ import { Detail, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
 import { Box } from '../../orders/box'
 import { OrderNote } from '../../orders/order-note'
-import { PrescriptionBox, PrescriptionPhotos, SmallPrescription } from '../../orders/prescription-box'
+import { PrescriptionPhotos, PrescriptionRow, SmallPrescription } from '../../orders/prescription-box'
 import { ReasonSheet } from '../../orders/reason-sheet'
 import { OrderAge } from '../orders/order-card'
 import { requestState } from '../orders/order-state'
@@ -54,9 +54,8 @@ function SentQuote({ request: { items, pharmacistNote } }: { request: Prescripti
             {item.unitCents === null ? (
               <span className="min-w-0 flex-1 text-muted-foreground wrap-anywhere">
                 <s>
-                  <bdi>{item.name}</bdi>
-                </s>{' '}
-                <Badge variant="closed">{t('merchant.rx.notAvailable')}</Badge>
+                  {t('merchant.rx.notAvailable')}: <bdi>{item.name}</bdi>
+                </s>
               </span>
             ) : (
               <>
@@ -185,7 +184,7 @@ function QuoteWriter({ request, onClose, onStop }: WriterProps) {
   return (
     <Detail
       {...frame}
-      {...(!isLook && { title: t('merchant.rx.quote'), badge: <SmallPrescription paths={request.photos} /> })}
+      {...(!isLook && { title: t('merchant.rx.quote'), pageSubtitle: frame.title, badge: <SmallPrescription paths={request.photos} /> })}
       onClose={isLook ? onClose : (stop ?? (() => setIsWriting(false)))}
       footer={
         <div className="flex flex-wrap gap-3">
@@ -252,11 +251,11 @@ function RequestView({ request, onClose, onCorrect }: { request: PrescriptionReq
       onClose={onClose}
     >
       {isWaiting && request.quotedAt && request.expiresAt && (
-        <Notice tone="info">{t('merchant.rx.waiting', { sent: formatClock(request.quotedAt, locale), until: formatClock(request.expiresAt, locale) })}</Notice>
+        <Notice tone="info" icon={Clock}>{t('merchant.rx.waiting', { sent: formatClock(request.quotedAt, locale), until: formatClock(request.expiresAt, locale) })}</Notice>
       )}
       {request.items.length > 0 && <SentQuote request={request} />}
       {isWaiting && <PayBox cents={quotedCents(request.items)} />}
-      <PrescriptionBox paths={request.photos} />
+      <PrescriptionRow paths={request.photos} />
       <Sender request={request}>{request.reason && <Facts facts={[[t('merchant.orders.failure.label'), <bdi key="reason">{request.reason}</bdi>]]} />}</Sender>
     </Detail>
   )

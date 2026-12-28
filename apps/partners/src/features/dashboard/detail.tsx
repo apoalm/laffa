@@ -13,6 +13,8 @@ type DetailProps = {
   hideTitle?: boolean
   /** Under the title. Only on a wide screen, like the icon. */
   subtitle?: string
+  /** Under the title of the page on a phone, for a step that has a title of its own. */
+  pageSubtitle?: ReactNode
   icon?: ReactNode
   badge?: ReactNode
   /** Beside the title. Only on a wide screen, so the content has to offer the same. */
@@ -29,7 +31,7 @@ type DetailProps = {
  *
  * Both widths render the same elements around the children, so a form keeps what is typed when the width changes.
  */
-export function Detail({ title, hideTitle, subtitle, icon, badge, action, footer, onClose, children }: DetailProps) {
+export function Detail({ title, hideTitle, subtitle, pageSubtitle, icon, badge, action, footer, onClose, children }: DetailProps) {
   const { t } = useTranslation()
   const isWide = useIsWide()
   return (
@@ -42,7 +44,7 @@ export function Detail({ title, hideTitle, subtitle, icon, badge, action, footer
     >
       <div className={isWide ? 'relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5' : 'contents'}>
         {!isWide ? (
-          <PageHeader title={title} onBack={onClose} backLabel={t('common.back')} end={badge} />
+          <PageHeader title={title} subtitle={pageSubtitle} onBack={onClose} backLabel={t('common.back')} end={badge} />
         ) : hideTitle ? (
           <h2 className="sr-only">{title}</h2>
         ) : title ? (

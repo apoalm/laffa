@@ -760,6 +760,8 @@
     "rx": {
       "photo": "Prescription",
       "check": "Check it before you accept.",
+      "photos_one": "{{count}} photo",
+      "photos_other": "{{count}} photos",
       "zoom": "Press the photo to enlarge it.",
       "request": "Prescription",
       "state": {

@@ -1,4 +1,4 @@
-import { CircleAlert, Info, TriangleAlert } from 'lucide-react'
+import { CircleAlert, Info, type LucideIcon, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { cn } from '../lib/utils'
@@ -9,8 +9,17 @@ const tones = {
   info: { box: 'bg-navy-50 text-navy-800', Icon: Info },
 }
 
-export function Notice({ tone, title, children }: { tone: keyof typeof tones; title?: string; children: ReactNode }) {
-  const { box, Icon } = tones[tone]
+type NoticeProps = {
+  tone: keyof typeof tones
+  title?: string
+  /** Instead of the icon of its tone. */
+  icon?: LucideIcon
+  children: ReactNode
+}
+
+export function Notice({ tone, title, icon, children }: NoticeProps) {
+  const { box } = tones[tone]
+  const Icon = icon ?? tones[tone].Icon
   return (
     <div role="note" className={cn('flex gap-3 rounded-xl px-4 py-3 text-small', box)}>
       <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />

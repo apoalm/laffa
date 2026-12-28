@@ -181,7 +181,7 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await open(page, `${WEB}/stores/${storeId}`)
   await page.getByRole('link', { name: starting(web.rx.title) }).click()
   await expect(page.getByRole('heading', { name: web.rx.guestTitle, exact: true })).toBeVisible()
-  await page.screenshot(shot('ar-390-send-guest'))
+  await page.screenshot(shot('trip-ar-390-guest'))
   await follow(page, web.rx.signIn)
   await enterPhone(page, customer)
   await enterPassword(page)
@@ -195,12 +195,12 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   }
   expect(uploads.map(({ kind }) => kind)).toEqual(['prescription', 'prescription'])
   await page.getByLabel(web.rx.note, { exact: true }).fill('علبة واحدة بس')
-  await page.screenshot(shot('ar-390-send'))
+  await page.screenshot(shot('trip-ar-390-send'))
   await press(page, web.rx.send)
   await expect(page.getByRole('heading', { name: web.rx.follow.reviewing, exact: true })).toBeVisible()
   const [request] = (await mine('GET', 'prescription_requests?select=id,number')) as { id: string; number: number }[]
   await expect(page).toHaveURL(`${WEB}/orders/${request!.id}`)
-  await page.screenshot(shot('ar-390-reviewing'))
+  await page.screenshot(shot('trip-ar-390-reviewing'))
 
   // The pharmacy reads it beside the form, and writes the prices.
   await store.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` }).click()
@@ -216,16 +216,20 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await quoteItem(store, 2).getByLabel(merchant.rx.item, { exact: true }).fill('Brufen 400')
   await quoteItem(store, 2).getByRole('switch').click()
   await store.getByLabel(merchant.rx.customerNote, { exact: true }).fill('اسأل دكتورك على بديل')
-  await store.screenshot({ ...shot('ar-1280-quote-form'), fullPage: false })
+  await store.screenshot({ ...shot('trip-ar-1280-quote-form'), fullPage: false })
   await store.getByRole('button', { name: starting(merchant.rx.send) }).click()
   await expect(store.getByText(merchant.rx.sent, { exact: true })).toBeVisible()
+
+  await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
+  await expect(store.getByRole('button', { name: merchant.rx.edit, exact: true })).toBeVisible()
+  await store.screenshot(shot('trip-ar-1280-waiting'))
 
   // The page of the customer hears of it by itself. 185 and 96, and the delivery.
   await expect(page.getByRole('heading', { name: web.rx.follow.quote, exact: true })).toBeVisible()
   await expect(page.getByText('اسأل دكتورك على بديل')).toBeVisible()
   const accept = page.getByRole('button', { name: starting(web.rx.follow.accept) })
   await expect(accept).toContainText('296')
-  await page.screenshot(shot('ar-390-quote'))
+  await page.screenshot(shot('trip-ar-390-quote'))
 
   // Nobody else reads any of it.
   for (const path of ['prescription_requests?select=id', 'prescription_images?select=image_path', 'prescription_quote_items?select=name']) {
@@ -236,7 +240,7 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await accept.click()
   await expect(page.getByRole('heading', { name: web.rx.follow.preparing, exact: true })).toBeVisible()
   await expect(page).toHaveURL(`${WEB}/orders/${request!.id}`)
-  await page.screenshot(shot('ar-390-accepted'))
+  await page.screenshot(shot('trip-ar-390-accepted'))
   expect(await mine('GET', 'orders?select=id,number,status,has_prescription')).toEqual([{ ...request, status: 'accepted', has_prescription: true }])
   await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
   await expect(store.getByRole('heading', { name: `${merchant.orders.order} #${request!.number}`, exact: true })).toBeVisible()
@@ -318,6 +322,10 @@ for (const [locale, phone, customer] of [['ar', '+201100000165', '+201100000166'
     await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
     await expect(store.getByRole('button', { name: shop.rx.edit, exact: true })).toBeVisible()
     await shoot(store, 'waiting')
+    await store.setViewportSize(PHONE)
+    await store.getByRole('button', { name: starting(shop.rx.photo), expanded: false }).click()
+    await expect(store.getByRole('button', { name: fill(words.shared.upload.open, { name: shop.rx.photo }), exact: true })).toBeVisible()
+    await store.screenshot(shot(`${locale}-390-waiting-open`))
 
     await expect(page.getByRole('button', { name: starting(rx.follow.accept) })).toBeVisible()
     await shoot(page, 'quote')

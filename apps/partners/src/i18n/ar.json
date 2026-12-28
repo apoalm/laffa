@@ -816,6 +816,12 @@
     "rx": {
       "photo": "الروشتة",
       "check": "راجعها قبل ما تقبل.",
+      "photos_zero": "مفيش صور",
+      "photos_one": "صورة واحدة",
+      "photos_two": "صورتين",
+      "photos_few": "{{count}} صور",
+      "photos_many": "{{count}} صورة",
+      "photos_other": "{{count}} صورة",
       "zoom": "دوس على الصورة عشان تكبّرها.",
       "request": "طلب روشتة",
       "state": {

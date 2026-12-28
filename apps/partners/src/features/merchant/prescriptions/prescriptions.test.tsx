@@ -166,6 +166,30 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await screen.findByRole('button', { name: 'Edit the quote' })
   })
 
+  it('has the number of the request beside the form, and the prescription after the quote', async () => {
+    const page = await openPage(`/merchant/orders/${id}`)
+    await write()
+    if (!isWide) {
+      await heading('Quote')
+      expect(screen.getByRole('heading', { name: 'Quote' }).closest('header')?.textContent).toContain('Prescription #1050')
+    }
+    cleanup()
+    Object.assign(mine(), QUOTED)
+    await openPage(page.path())
+    await screen.findByRole('button', { name: 'Edit the quote' })
+    // A phone has the photos behind a row, and nothing is missing there.
+    if (!isWide) {
+      expect(screen.queryByRole('button', { name: 'Enlarge Prescription 1' })).toBeNull()
+      const opener = screen.getByRole('button', { name: 'Prescription 2 photos' })
+      expect(opener.getAttribute('aria-expanded')).toBe('false')
+      await userEvent.click(opener)
+      expect(opener.getAttribute('aria-expanded')).toBe('true')
+    }
+    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
+    await press('Prescription 2')
+    await screen.findByRole('button', { name: 'Enlarge Prescription 2' })
+  })
+
   it('shows what became of it if the customer was faster', async () => {
     db.state.answer = (path) => {
       if (path !== 'rpc/quote_prescription') return undefined
