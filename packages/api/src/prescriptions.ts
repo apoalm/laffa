@@ -223,6 +223,8 @@ export type PrescriptionEvent = {
   at: string
   /** What a quote came to. */
   cents: number | null
+  /** How long the pharmacy needs, as the quote says. */
+  prepMinutes: number | null
   /** Why the pharmacy could not help. */
   reason: string | null
 }
@@ -276,14 +278,16 @@ export async function readPrescriptionsByNumber(client: LaffaClient, number: num
   return (data ?? []).map(toSummary)
 }
 
-type Told = Pick<RequestRow, 'created_at' | 'quoted_at' | 'closed_at'>
+type Told = Pick<RequestRow, 'created_at' | 'quoted_at' | 'closed_at' | 'prep_minutes'>
 
 /** From the times that it has, as there is no table of its steps. `quotedCents` is what the quote came to. */
 export function toPrescriptionEvents(row: Told, status: PrescriptionStatus, quotedCents: number, reason: string | null): PrescriptionEvent[] {
-  const event = (kind: PrescriptionEvent['kind'], at: string, more: Partial<PrescriptionEvent> = {}): PrescriptionEvent => ({ kind, at, cents: null, reason: null, ...more })
+  const event = (kind: PrescriptionEvent['kind'], at: string, more: Partial<PrescriptionEvent> = {}): PrescriptionEvent => ({
+    kind, at, cents: null, prepMinutes: null, reason: null, ...more,
+  })
   return [
     event('sent', row.created_at),
-    ...(row.quoted_at === null ? [] : [event('quoted', row.quoted_at, { cents: quotedCents })]),
+    ...(row.quoted_at === null ? [] : [event('quoted', row.quoted_at, { cents: quotedCents, prepMinutes: row.prep_minutes })]),
     ...(row.closed_at === null || status === 'pending' || status === 'quoted' ? [] : [event(status, row.closed_at, { reason })]),
   ]
 }

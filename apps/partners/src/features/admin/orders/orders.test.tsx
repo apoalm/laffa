@@ -129,7 +129,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await screen.findByText('Panadol')
     expect(plain(screen.getByText('Brufen 400').closest('s'))).toBe('Not available: Brufen 400')
     expect(screen.queryByRole('note')).toBeNull()
-    expect(events()).toEqual([expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281$/)])
+    expect(events()).toEqual([expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281Takes 25 min to prepare$/)])
     cleanup()
     await open(3)
     await screen.findByText('What happened')
@@ -149,7 +149,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     })
     await screen.findByRole('heading', { name: 'Order #1002', level: isWide ? 2 : 1 })
     expect(events()).toEqual([
-      expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281$/), expect.stringMatching(/The customer accepted$/),
+      expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281Takes 20 min to prepare$/), expect.stringMatching(/The customer accepted$/),
     ])
     expect(button('Cancel order')).toBeTruthy()
   })

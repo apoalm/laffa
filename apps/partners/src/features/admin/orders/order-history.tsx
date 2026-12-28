@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useNow } from '../../../lib/use-now'
 import { Box } from '../../orders/box'
 
-type Line = { key: string; at: string; text: string; reason: string | null; isByLaffa?: boolean }
+type Line = { key: string; at: string; text: string; hint?: string | null; reason: string | null; isByLaffa?: boolean }
 
 function History({ lines }: { lines: readonly Line[] }) {
   const { t } = useTranslation()
@@ -17,13 +17,14 @@ function History({ lines }: { lines: readonly Line[] }) {
     <Box>
       <h3 className="pb-2 text-option font-extrabold">{t('admin.orders.history')}</h3>
       <ol className="flex flex-col gap-2 text-small">
-        {lines.map(({ key, at, text, reason, isByLaffa }) => (
+        {lines.map(({ key, at, text, hint, reason, isByLaffa }) => (
           <li key={key} data-event className="flex gap-3">
             <time dateTime={at} className="w-18 shrink-0 text-muted-foreground">
               {cairoDaysAgo(at, now) === 0 ? formatClock(at, locale) : formatDateTime(at, locale)}
             </time>
             <div className="min-w-0 wrap-anywhere">
               <p>{text}</p>
+              {hint && <p className="text-hint text-muted-foreground">{hint}</p>}
               {reason && <p className="text-hint text-muted-foreground">{t('admin.orders.reason', { reason: `\u2068${reason}\u2069` })}</p>}
               {isByLaffa && <p className="text-hint text-muted-foreground">{t('admin.orders.byLaffa')}</p>}
             </div>
@@ -37,8 +38,8 @@ function History({ lines }: { lines: readonly Line[] }) {
 function usePrescriptionLines(events: readonly PrescriptionEvent[]): Line[] {
   const { t } = useTranslation()
   const locale = useLocale()
-  return events.map(({ kind, at, cents, reason }) => ({
-    key: kind, at, reason, text: t(`admin.rx.event.${kind}`, { price: formatPrice(cents ?? 0, locale) }),
+  return events.map(({ kind, at, cents, prepMinutes, reason }) => ({
+    key: kind, at, reason, hint: prepMinutes === null ? null : t('admin.rx.prep', { count: prepMinutes }), text: t(`admin.rx.event.${kind}`, { price: formatPrice(cents ?? 0, locale) }),
   }))
 }
 

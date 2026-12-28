@@ -152,7 +152,7 @@ export function adminOrderByNumberQuery(client: LaffaClient, number: number) {
         send(client.from('orders').select(SUMMARY).eq('number', number)),
         readPrescriptionsByNumber(client, number),
       ])
-      return [...(data ?? []).map(toSummary), ...prescriptions]
+      return newest<AdminWork>([(data ?? []).map(toSummary), prescriptions])
     },
     refetchInterval: OFTEN,
   })
@@ -234,7 +234,7 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
         note: noteOf(row),
         prescriptionPaths: prescriptionsOf(row),
         items: toOrderItems(row.items),
-        prescriptionEvents: row.prescription ? toPrescriptionEvents(row.prescription, 'accepted', row.items_total_cents, null) : [],
+        prescriptionEvents: row.prescription ? toPrescriptionEvents({ ...row.prescription, prep_minutes: row.prep_minutes }, 'accepted', row.items_total_cents, null) : [],
         events: toEvents(row.history, row.customer_id, row.cancel_reason?.reason ?? null).filter(
           // Those two were made with the quote, in the moment when the customer accepted it.
           ({ kind }) => !row.prescription || (kind !== 'pending' && kind !== 'accepted'),

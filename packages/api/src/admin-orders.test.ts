@@ -58,12 +58,20 @@ const QUOTED = {
 
 describe('the orders of every store', () => {
   it('reads what is not over, the oldest first, with the time when drivers were offered it', async () => {
-    const { client, calls } = stubBoth([row(), row({ status: 'pending', offer: null, created_at: '2026-12-24T10:02:00Z' })], [rx()])
-    await expect(read(adminOpenOrdersQuery(client))).resolves.toEqual([SUMMARY, RX, { ...SUMMARY, status: 'pending', offeredAt: null, createdAt: '2026-12-24T10:02:00Z' }])
+    const { client, calls } = stubBoth([row(), row({ id: 'late', status: 'pending', offer: null, created_at: '2026-12-24T10:02:00Z' })], [rx({ id: 'rx' })])
+    await expect(read(adminOpenOrdersQuery(client))).resolves.toEqual([SUMMARY, { ...RX, id: 'rx' }, { ...SUMMARY, id: 'late', status: 'pending', offeredAt: null, createdAt: '2026-12-24T10:02:00Z' }])
     expect(calls.find(({ path }) => path === 'prescription_requests')?.query).toMatchObject({ status: 'in.(pending,quoted)', order: 'created_at.asc,id.asc' })
     expect(calls.find(({ path }) => path === 'orders')).toMatchObject({
       path: 'orders', query: { status: 'in.(pending,accepted,driver_assigned,picked_up)', order: 'created_at.asc,id.asc' },
     })
+  })
+
+  it('has one row for a prescription that became an order between the two answers', async () => {
+    const both = () => stubBoth([row({ number: 1050 })], [rx({ status: 'quoted' })]).client
+    for (const query of [adminOpenOrdersQuery(both()), adminOrderByNumberQuery(both(), 1050)]) {
+      const found = await read<{ kind: string }[]>(query)
+      expect(found.map(({ kind }) => kind)).toEqual(['order'])
+    }
   })
 
   it('asks about an open order again, and not about one that is over', () => {
@@ -81,7 +89,7 @@ describe('the orders of every store', () => {
   })
 
   it('reads what is over, page by page', async () => {
-    const { client, calls } = stubBoth([row({ status: 'delivered', offer: null })], [rx({ status: 'expired' })])
+    const { client, calls } = stubBoth([row({ status: 'delivered', offer: null })], [rx({ id: 'rx', status: 'expired' })])
     const query = adminDoneOrdersQuery(client)
     const { pages } = await new QueryClient().fetchInfiniteQuery(query)
     expect(pages[0]?.map(({ kind, status }) => [kind, status])).toEqual([['prescription', 'expired'], ['order', 'delivered']])
@@ -96,8 +104,8 @@ describe('the orders of every store', () => {
   it('leaves for the next page what does not fit, and loses nothing', async () => {
     const at = (minute: number) => new Date(Date.parse('2026-12-24T00:00:00Z') + minute * 60_000).toISOString()
     const { client, calls } = stubBoth(
-      Array.from({ length: 30 }, (_, index) => row({ status: 'delivered', offer: null, created_at: at(100 - index * 2) })),
-      Array.from({ length: 30 }, (_, index) => rx({ status: 'expired', created_at: at(99 - index * 2) })),
+      Array.from({ length: 30 }, (_, index) => row({ id: `o${index}`, status: 'delivered', offer: null, created_at: at(100 - index * 2) })),
+      Array.from({ length: 30 }, (_, index) => rx({ id: `rx${index}`, status: 'expired', created_at: at(99 - index * 2) })),
     )
     const { pages } = await new QueryClient().fetchInfiniteQuery({ ...adminDoneOrdersQuery(client), pages: 2 })
     expect(pages[0]).toHaveLength(30)
@@ -146,8 +154,9 @@ describe('one order', () => {
     const order = await read<AdminOrder>(adminOrderQuery(stubOrder(full({ note: null, prescription, history })).client, ID))
     expect(order).toMatchObject({ note: 'علبة', prescriptionPaths: ['prescription/1.webp'] })
     expect(order.prescriptionEvents).toEqual([
-      { kind: 'sent', at: '2026-12-24T10:00:00Z', cents: null, reason: null }, { kind: 'quoted', at: '2026-12-24T10:20:00Z', cents: 25_200, reason: null },
-      { kind: 'accepted', at: '2026-12-24T10:31:00Z', cents: null, reason: null },
+      { kind: 'sent', at: '2026-12-24T10:00:00Z', cents: null, prepMinutes: null, reason: null },
+      { kind: 'quoted', at: '2026-12-24T10:20:00Z', cents: 25_200, prepMinutes: 20, reason: null },
+      { kind: 'accepted', at: '2026-12-24T10:31:00Z', cents: null, prepMinutes: null, reason: null },
     ])
     expect(order.events.map(({ kind }) => kind)).toEqual(['claimed'])
     // Any other order begins as it always did.
@@ -201,7 +210,7 @@ describe('one order', () => {
 
 describe('one prescription', () => {
   const readRx = (more: object = {}) => read<AdminPrescription>(adminOrderQuery(stubBoth([], [fullRx(more)]).client, ID))
-  const happened = async (more: object) => (await readRx(more)).events.map(({ kind, at, cents, reason }) => [kind, at.slice(11, 16), cents, reason])
+  const happened = async (more: object) => (await readRx(more)).events.map(({ kind, at, cents, prepMinutes, reason }) => [kind, at.slice(11, 16), cents, prepMinutes, reason])
 
   it('has both sides with their phone, and the photos in their order', async () => {
     await expect(readRx()).resolves.toMatchObject({
@@ -211,14 +220,14 @@ describe('one prescription', () => {
   })
 
   it('tells what happened, and what the quote came to', async () => {
-    const sent = ['sent', '10:01', null, null]
-    const quoted = ['quoted', '10:20', 9600, null]
+    const sent = ['sent', '10:01', null, null, null]
+    const quoted = ['quoted', '10:20', 9600, 25, null]
     expect(await happened({})).toEqual([sent])
     expect(await happened(QUOTED)).toEqual([sent, quoted])
-    expect(await happened({ ...QUOTED, status: 'declined', closed_at: '2026-12-24T10:31:00Z' })).toEqual([sent, quoted, ['declined', '10:31', null, null]])
-    expect(await happened({ ...QUOTED, status: 'expired', closed_at: '2026-12-24T12:20:00Z' })).toEqual([sent, quoted, ['expired', '12:20', null, null]])
-    expect(await happened({ status: 'cancelled', closed_at: '2026-12-24T10:05:00Z' })).toEqual([sent, ['cancelled', '10:05', null, null]])
-    expect(await happened({ status: 'rejected', status_reason: 'الصورة مش واضحة', closed_at: '2026-12-24T10:05:00Z' })).toEqual([sent, ['rejected', '10:05', null, 'الصورة مش واضحة']])
+    expect(await happened({ ...QUOTED, status: 'declined', closed_at: '2026-12-24T10:31:00Z' })).toEqual([sent, quoted, ['declined', '10:31', null, null, null]])
+    expect(await happened({ ...QUOTED, status: 'expired', closed_at: '2026-12-24T12:20:00Z' })).toEqual([sent, quoted, ['expired', '12:20', null, null, null]])
+    expect(await happened({ status: 'cancelled', closed_at: '2026-12-24T10:05:00Z' })).toEqual([sent, ['cancelled', '10:05', null, null, null]])
+    expect(await happened({ status: 'rejected', status_reason: 'الصورة مش واضحة', closed_at: '2026-12-24T10:05:00Z' })).toEqual([sent, ['rejected', '10:05', null, null, 'الصورة مش واضحة']])
   })
 
   it('is read as its order once the customer accepted, also between two answers', async () => {

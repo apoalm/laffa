@@ -284,6 +284,8 @@
       "noAnswer_other": "No reply for {{count}} minutes",
       "noAnswerHint": "Call them. The customer can cancel and try another pharmacy.",
       "customerNote": "Customer’s note:",
+      "prep_one": "Takes {{count}} min to prepare",
+      "prep_other": "Takes {{count}} min to prepare",
       "event": {
         "sent": "The customer sent the prescription",
         "quoted": "The pharmacy sent a quote of {{price}}",

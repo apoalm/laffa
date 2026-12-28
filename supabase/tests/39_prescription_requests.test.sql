@@ -1,7 +1,7 @@
 -- a customer sends a prescription, the pharmacy answers with a quote, and an accepted quote is an order with the same number.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(138);
+select plan(144);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -407,6 +407,20 @@ from (values
   ('private.my_prescription(uuid)', 'for update', 'whatever a customer answers holds the request'),
   ('private.prescription_of_my_store(uuid)', 'for update', 'as does what the pharmacy answers')
 ) as t (name, lock, what);
+-- how long a quote is valid is for admins to say
+
+set local role authenticated;
+select pg_temp.sign_in(7);
+select lives_ok('update public.platform_settings set quote_minutes = 1440', 'an admin says how long a quote is valid');
+select is((select quote_minutes from public.platform_settings), 1440::smallint, 'and reads it');
+select throws_ok(format('update public.platform_settings set quote_minutes = %s', t.minutes), '23514', null, format('but not %s minutes', t.minutes))
+from (values (9), (1441)) as t (minutes);
+select pg_temp.sign_in(3);
+update public.platform_settings set quote_minutes = 60;
+select is_empty('select quote_minutes from public.platform_settings', 'a pharmacy does not see it');
+reset role;
+select is((select quote_minutes from public.platform_settings), 1440::smallint, 'and does not change it');
+
 select ok(
   not has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('authenticated', p.oid, 'execute'), format('guests cannot call %s', p.proname)
 )

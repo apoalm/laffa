@@ -162,6 +162,7 @@
 | `noAnswerHint` | كلّمها. العميل يقدر يلغي ويبعت لصيدلية تانية. | Call them. The customer can cancel and try another pharmacy. |
 | `customerNote` | ملاحظة العميل: | Customer’s note: |
 | `pharmacy` | الصيدلية | Pharmacy |
+| `prep` (عدد) | التجهيز بياخد {{count}} دقايق | Takes {{count}} min to prepare |
 | `event.sent` | العميل بعت الروشتة | The customer sent the prescription |
 | `event.quoted` | الصيدلية بعتت عرض {{price}} | The pharmacy sent a quote of {{price}} |
 | `event.accepted` | العميل وافق | The customer accepted |
