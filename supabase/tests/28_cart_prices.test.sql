@@ -130,7 +130,7 @@ select is(
 select is(
   pg_temp.line(pg_temp.item(1, 2, array[1])),
   jsonb_build_object(
-    'product_id', pg_temp.product(1), 'problem', null, 'name', 'كفتة', 'name_en', 'Kofta', 'sale_unit', 'piece', 'pieces', 2, 'grams', null,
+    'product_id', pg_temp.product(1), 'problem', null, 'needs_prescription', false, 'name', 'كفتة', 'name_en', 'Kofta', 'sale_unit', 'piece', 'pieces', 2, 'grams', null,
     'options', jsonb_build_array(jsonb_build_object(
       'id', pg_temp.opt(1), 'group', 'إضافات', 'group_en', 'Extras', 'name', 'جبنة', 'name_en', 'Cheese', 'price_cents', 1500
     )),
