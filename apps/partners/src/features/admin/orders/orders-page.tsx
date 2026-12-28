@@ -1,4 +1,4 @@
-import { adminDoneOrdersQuery, adminOrderByNumberQuery, type AdminOrderSummary } from '@laffa/api'
+import { adminDoneOrdersQuery, adminOrderByNumberQuery, type AdminWork } from '@laffa/api'
 import { formatNumber } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { ChoiceRow } from '@laffa/ui/components/choice-row'
@@ -26,7 +26,7 @@ const EMPTY = {
   done: { title: 'admin.orders.emptyDone', hint: undefined },
 } as const
 
-function OrderList({ orders, tab }: { orders: readonly AdminOrderSummary[]; tab: AdminOrderTab }) {
+function OrderList({ orders, tab }: { orders: readonly AdminWork[]; tab: AdminOrderTab }) {
   const { t } = useTranslation()
   const alertOf = useAlertOf()
   if (orders.length === 0) {
@@ -104,7 +104,7 @@ type AdminOrdersPageProps = {
   detail: ReactNode
 }
 
-/** Every order of every store. */
+/** Every order of every store, and every prescription that is none yet. */
 export function AdminOrdersPage({ tab, number, detail }: AdminOrdersPageProps) {
   const { t } = useTranslation()
   const locale = useLocale()

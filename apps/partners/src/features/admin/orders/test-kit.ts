@@ -37,12 +37,30 @@ export function order(n: number, status: string, more: Row = {}): Row {
 /** Nobody took it for this long. */
 export const untaken = (n: number, minutes: number) => order(n, 'accepted', { created_at: ago(minutes + 2), offer: { created_at: ago(minutes) } })
 
+/** The number of a prescription is 1000 and its n, as it will be of its order. It is fresh, unless a test says since when it waits. */
+export const prescription = (n: number, more: Row = {}): Row => ({
+  id: uuid(n), number: 1000 + n, status: 'pending', store_name: `صيدلية ${n}`, store_name_en: `Pharmacy ${n}`, customer_name: 'منى أحمد', customer_id: 'c-1',
+  zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: ago(1), zone: { center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } },
+  customer_note: 'لو مفيش كلّموني', pharmacist_note: null, status_reason: null, quoted_at: null, expires_at: null, closed_at: null, prep_minutes: null,
+  store: { phone: '0880000002', address: 'شارع الجيش' }, customer: { phone: '+201000000001' },
+  images: [{ image_path: 'prescription/1.webp', position: 0 }, { image_path: 'prescription/2.webp', position: 1 }], items: [], ...more,
+})
+/** What it has once the pharmacy sent a quote of 281. */
+export const quoted = (minutes: number): Row => ({
+  status: 'quoted', quoted_at: ago(minutes), expires_at: ago(minutes - 120), prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
+  items: [
+    { id: 1, name: 'Augmentin 1g', pieces: 1, unit_price_cents: 18_500, position: 1 }, { id: 2, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 2 },
+    { id: 3, name: 'Brufen 400', pieces: 1, unit_price_cents: null, position: 3 },
+  ],
+})
+
 const driver = (id: string, is_available: boolean) => ({ is_available, profile: { id, full_name: DRIVERS[id], phone: '+201000000002' } })
 
 export function createOffice() {
   /** A test changes it before it opens a page, and the pages write to it. */
   const db = {
     orders: [] as Row[],
+    prescriptions: [] as Row[],
     drivers: [driver('d-3', false), driver('d-1', true), driver('d-2', true)],
     settings: { merchant_response_minutes: 10, driver_accept_minutes: 12, failed_orders_alert: 3 } as Row,
     /** What the customer did not take before. */
@@ -59,11 +77,12 @@ export function createOffice() {
     if (path === 'platform_settings') return { body: db.settings }
     if (path === 'drivers') return { body: db.drivers }
     if (path === 'centers') return { body: { max_open_orders_per_driver: 2 } }
-    if (path !== 'orders') throw new Error(`The admin reads ${path}.`)
-    if (query.id) return { body: db.orders.filter((row) => query.id === `eq.${String(row.id)}`) }
-    if (query.number) return { body: db.orders.filter((row) => query.number === `eq.${String(row.number)}`) }
+    if (path !== 'orders' && path !== 'prescription_requests') throw new Error(`The admin reads ${path}.`)
+    const rows = path === 'orders' ? db.orders : db.prescriptions
+    if (query.id) return { body: rows.filter((row) => query.id === `eq.${String(row.id)}`) }
+    if (query.number) return { body: rows.filter((row) => query.number === `eq.${String(row.number)}` && query.status !== `neq.${String(row.status)}`) }
     const statuses = query.status?.slice(4, -1).split(',') ?? []
-    return { body: db.orders.filter((row) => statuses.includes(String(row.status))) }
+    return { body: rows.filter((row) => statuses.includes(String(row.status))) }
   }
 
   function write(path: string, body: Row): Reply {

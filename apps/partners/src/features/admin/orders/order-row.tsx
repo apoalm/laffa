@@ -1,4 +1,4 @@
-import type { AdminOrderSummary } from '@laffa/api'
+import type { AdminWork } from '@laffa/api'
 import { nameIn, type OrderAlert } from '@laffa/shared'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
@@ -8,7 +8,7 @@ import { routeText } from '../../orders/route-text'
 import { OrderBadge } from './order-badge'
 import type { AdminOrderTab } from './order-state'
 
-type OrderRowProps = { order: AdminOrderSummary; alert?: OrderAlert | null; search: { tab: AdminOrderTab; number?: number } }
+type OrderRowProps = { order: AdminWork; alert?: OrderAlert | null; search: { tab: AdminOrderTab; number?: number } }
 
 export function OrderRow({ order, alert, search }: OrderRowProps) {
   const { t } = useTranslation()
@@ -24,9 +24,9 @@ export function OrderRow({ order, alert, search }: OrderRowProps) {
       >
         <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <span className="font-extrabold">
-            {t('merchant.orders.order')} <bdi>#{order.number}</bdi>
+            {t(order.kind === 'order' ? 'merchant.orders.order' : 'merchant.rx.request')} <bdi>#{order.number}</bdi>
           </span>{' '}
-          <OrderBadge status={order.status} alert={alert} />
+          <OrderBadge work={order} alert={alert} />
         </span>{' '}
         <span className="mt-1 block text-hint text-muted-foreground wrap-anywhere">{routeText(t, locale, order)}</span>{' '}
         <span className="block text-hint text-muted-foreground wrap-anywhere">

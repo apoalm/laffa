@@ -278,6 +278,22 @@
       "coupon": "Coupon",
       "couponHint": "Customers see the code and its terms from the banner."
     },
+    "rx": {
+      "pharmacy": "Pharmacy",
+      "noAnswer_one": "No reply for {{count}} minute",
+      "noAnswer_other": "No reply for {{count}} minutes",
+      "noAnswerHint": "Call them. The customer can cancel and try another pharmacy.",
+      "customerNote": "Customer’s note:",
+      "event": {
+        "sent": "The customer sent the prescription",
+        "quoted": "The pharmacy sent a quote of {{price}}",
+        "accepted": "The customer accepted",
+        "declined": "The customer said no",
+        "rejected": "The pharmacy declined",
+        "cancelled": "The customer cancelled",
+        "expired": "The quote expired"
+      }
+    },
     "settings": {
       "general": {
         "title": "General",
@@ -301,7 +317,9 @@
         "hint": "After these, the admin gets an alert.",
         "merchant": "Merchant answers the order",
         "driver": "A driver accepts the order",
-        "craftsman": "A craftsman accepts the request"
+        "craftsman": "A craftsman accepts the request",
+        "quote": "How long a quote is valid, in minutes",
+        "quoteHint": "After that the customer can’t accept. Quotes already sent don’t change."
       },
       "after": {
         "title": "After the order",

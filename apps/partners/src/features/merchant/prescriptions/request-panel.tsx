@@ -1,5 +1,5 @@
 import { ORDERS_KEY, type PrescriptionRequest, quotedCents, quotePrescription, rejectPrescription } from '@laffa/api'
-import { formatClock, formatNumber, formatPrice, nameIn, type PrescriptionQuote } from '@laffa/shared'
+import { formatClock, formatPrice, nameIn, type PrescriptionQuote } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { Notice } from '@laffa/ui/components/notice'
@@ -15,10 +15,10 @@ import { useTranslation } from 'react-i18next'
 import { useNow } from '../../../lib/use-now'
 import { Detail, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
-import { Box } from '../../orders/box'
 import { OrderNote } from '../../orders/order-note'
 import { PrescriptionPhotos, PrescriptionRow, SmallPrescription } from '../../orders/prescription-box'
 import { ReasonSheet } from '../../orders/reason-sheet'
+import { SentQuote } from '../../orders/sent-quote'
 import { OrderAge } from '../orders/order-card'
 import { requestState } from '../orders/order-state'
 import { useReception } from '../reception/reception'
@@ -37,43 +37,6 @@ function PayBox({ cents }: { cents: number }) {
       </div>
       <p className="text-h3 text-yellow-300">{formatPrice(cents, useLocale())}</p>
     </div>
-  )
-}
-
-/** What the customer got from the pharmacy. */
-function SentQuote({ request: { items, pharmacistNote } }: { request: PrescriptionRequest }) {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  return (
-    <Box>
-      <h3 className="text-option font-extrabold">{t('merchant.rx.quote')}</h3>
-      <ul className="divide-y divide-sand-200">
-        {items.map((item) => (
-          <li key={item.id} className="flex gap-3 py-2.5">
-            <span className="min-w-8 shrink-0 font-extrabold">{item.unitCents === null ? '–' : `${formatNumber(item.pieces, locale)} ×`}</span>
-            {item.unitCents === null ? (
-              <span className="min-w-0 flex-1 text-muted-foreground wrap-anywhere">
-                <s>
-                  {t('merchant.rx.notAvailable')}: <bdi>{item.name}</bdi>
-                </s>
-              </span>
-            ) : (
-              <>
-                <span className="min-w-0 flex-1 font-extrabold wrap-anywhere">
-                  <bdi>{item.name}</bdi>
-                </span>
-                <span className="shrink-0 font-semibold">{formatPrice(item.pieces * item.unitCents, locale)}</span>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-      {pharmacistNote && (
-        <p className="border-t border-sand-200 pt-2.5 text-small wrap-anywhere">
-          <span className="text-muted-foreground">{t('merchant.rx.customerNote')}:</span> <bdi>{pharmacistNote}</bdi>
-        </p>
-      )}
-    </Box>
   )
 }
 

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { adminBootstrap, findRow, openPage, press, refuse, row, screenSize, stubBrowser } from '../../dashboard/test-kit'
-import { ADMIN, ago, createOffice, order, step, untaken, uuid } from './test-kit'
+import { ADMIN, ago, createOffice, order, prescription, quoted, step, untaken, uuid } from './test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -80,6 +80,89 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await userEvent.click(tab('Finished'))
     await waitFor(() => expect(rows()).toEqual(['#1005']))
     expect(plain(row('Order #1005'))).toContain('Delivered')
+  })
+
+  it('has prescriptions among them, and says which pharmacy does not answer', async () => {
+    office.db.orders.push(untaken(1, 12))
+    office.db.prescriptions.push(
+      prescription(2, { created_at: ago(14) }), prescription(3, { created_at: ago(9) }),
+      // The pharmacy did its part, however long the customer takes.
+      prescription(4, { created_at: ago(80), ...quoted(70) }),
+      prescription(5, { status: 'rejected', closed_at: ago(3) }), prescription(6, { ...quoted(130), status: 'expired', closed_at: ago(10) }),
+      prescription(7, { status: 'cancelled', closed_at: ago(3) }), prescription(8, { ...quoted(20), status: 'declined', closed_at: ago(3) }),
+    )
+    await openPage('/admin/orders')
+    expect(plain(await findRow('Prescription #1002'))).toMatch(/^Prescription #1002 No reply for 14 min(utes)? Pharmacy 2 to El Hamra منى أحمد · El Qusiya$/)
+    expect(tab('Need you 2')).toBeTruthy()
+    expect(within(screen.getByRole('navigation')).getByRole('link', { name: /^Orders ?2 orders need you$/ })).toBeTruthy()
+    await userEvent.click(tab('In progress 2'))
+    expect(plain(await findRow('Prescription #1003'))).toContain('Waiting for the store')
+    expect(plain(row('Prescription #1004'))).toContain('With customer')
+    await userEvent.click(tab('Finished'))
+    expect(plain(await findRow('Prescription #1005'))).toContain('The pharmacy declined')
+    expect(plain(row('Prescription #1006'))).toContain('Quote expired')
+    expect(plain(row('Prescription #1007'))).toContain('Cancelled')
+    expect(plain(row('Prescription #1008'))).toContain('Customer said no')
+  })
+
+  it('shows a prescription that waits, with both phones, and nothing to change it', async () => {
+    office.db.prescriptions.push(prescription(2, { created_at: ago(14) }))
+    await open(2)
+    await screen.findByRole('heading', { name: 'Prescription #1002', level: isWide ? 2 : 1 })
+    const warning = plain(await screen.findByRole('note'))
+    expect(warning).toMatch(/^No reply for 14 min(utes)?\. Call them\. The customer can cancel and try another pharmacy\.$/)
+    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+    expect(hrefs).toEqual(expect.arrayContaining(['tel:0880000002', 'tel:+201000000001']))
+    expect(plain(screen.getByText('Customer’s note:').parentElement)).toBe('Customer’s note: لو مفيش كلّموني')
+    await userEvent.click(await screen.findByRole('button', { name: 'Enlarge Prescription 2' }))
+    await userEvent.click(within(await dialog('Prescription 2')).getByRole('button', { name: 'Close' }))
+    expect(events()).toEqual([expect.stringMatching(/The customer sent the prescription$/)])
+    for (const name of ['Cancel order', 'Decline', 'Write a quote', 'Assign a driver']) expect(button(name)).toBeNull()
+    expect(office.writes()).toEqual([])
+  })
+
+  it('shows the quote, what happened, and why the pharmacy could not help', async () => {
+    office.db.prescriptions.push(
+      prescription(2, { created_at: ago(90), ...quoted(20) }), prescription(3, { status: 'rejected', status_reason: 'الصورة مش واضحة', closed_at: ago(3) }),
+    )
+    await open(2)
+    await screen.findByText('Panadol')
+    expect(plain(screen.getByText('Brufen 400').closest('s'))).toBe('Not available: Brufen 400')
+    expect(screen.queryByRole('note')).toBeNull()
+    expect(events()).toEqual([expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281$/)])
+    cleanup()
+    await open(3)
+    await screen.findByText('What happened')
+    expect(events().at(-1)).toMatch(/The pharmacy declinedReason: الصورة مش واضحة$/)
+  })
+
+  it('goes on with the order once the customer accepts, and tells how it began', async () => {
+    office.db.prescriptions.push(prescription(2, { created_at: ago(30), ...quoted(20) }))
+    await open(2)
+    await screen.findByText('Panadol')
+    const times = { created_at: ago(30), quoted_at: ago(20), closed_at: ago(0) }
+    await change(() => {
+      Object.assign(office.db.prescriptions[0]!, { status: 'accepted', closed_at: ago(0) })
+      office.db.orders.push(order(2, 'accepted', {
+        items_total_cents: 28_100, prescription: { customer_note: 'لو مفيش كلّموني', ...times, images: [{ image_path: 'prescription/1.webp', position: 0 }] },
+      }))
+    })
+    await screen.findByRole('heading', { name: 'Order #1002', level: isWide ? 2 : 1 })
+    expect(events()).toEqual([
+      expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281$/), expect.stringMatching(/The customer accepted$/),
+    ])
+    expect(button('Cancel order')).toBeTruthy()
+  })
+
+  it('finds a prescription by its number, and only once when it is an order', async () => {
+    office.db.prescriptions.push(prescription(2, { status: 'expired', closed_at: ago(3) }), prescription(3, { ...quoted(9), status: 'accepted', closed_at: ago(3) }))
+    office.db.orders.push(order(3, 'delivered'))
+    await openPage('/admin/orders?number=1002')
+    await findRow('Prescription #1002')
+    cleanup()
+    await openPage('/admin/orders?number=1003')
+    await findRow('Order #1003')
+    expect(screen.queryByRole('link', { name: /^Prescription #/ })).toBeNull()
   })
 
   it('shows an order as soon as it waited too long, without a reload', async () => {
