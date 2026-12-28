@@ -163,10 +163,13 @@ function QuoteWriter({ request, onClose, onStop }: WriterProps) {
       }
     >
       <div className="@container shrink-0">
-        <div className="grid gap-4 @lg:grid-cols-2 @lg:items-start">
+        <div className="grid gap-4 @lg:grid-cols-2">
           {isLook && (
             <div className="flex min-w-0 flex-col gap-3">
-              <PrescriptionPhotos paths={request.photos} />
+              {/* Beside a long quote it stays in sight, over what the customer wrote. */}
+              <div className="@lg:sticky @lg:top-0 @lg:z-10 @lg:bg-card @lg:pb-1">
+                <PrescriptionPhotos paths={request.photos} />
+              </div>
               <Sender request={request} />
             </div>
           )}
