@@ -179,7 +179,7 @@ reset role;
 
 select results_eq(
   $$select format('%s.%s', schemaname, tablename) collate "default" from pg_publication_tables where pubname = 'supabase_realtime' order by 1$$,
-  array['public.order_offers', 'public.orders'], 'realtime sends changes of orders and offers only'
+  array['public.order_offers', 'public.orders', 'public.prescription_requests'], 'realtime sends changes of orders, offers and prescriptions only'
 );
 
 -- the functions of test-orders.sql and test-months.sql
