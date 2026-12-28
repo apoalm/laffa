@@ -137,8 +137,7 @@ describe('a cart that was kept', () => {
   it('is read as it was written', () => expect(cartSchema.parse(JSON.parse(JSON.stringify(cart)))).toEqual(cart))
 
   it('has no prescription if an older version of the site wrote it', () => {
-    const { prescriptionPath: _, ...old } = cart
-    expect(cartSchema.parse(old).prescriptionPath).toBeNull()
+    expect(cartSchema.parse({ ...cart, prescriptionPath: undefined }).prescriptionPath).toBeNull()
   })
   it.each([
     ['no lines', { ...cart, lines: [] }],
@@ -146,6 +145,14 @@ describe('a cart that was kept', () => {
     ['a price that is none', { ...cart, lines: [line({ unitCents: Number.NaN })] }],
     ['something else', { cart: true }],
   ])('is refused with %s', (_, value) => expect(cartSchema.safeParse(JSON.parse(JSON.stringify(value))).success).toBe(false))
+})
+
+it('is another order with another photo of the prescription', () => {
+  const cart = add(null, line())
+  const next = setPrescription(cart, 'prescription/1.webp', newId)
+  expect(next).toEqual({ ...cart, prescriptionPath: 'prescription/1.webp', requestId: expect.any(String) })
+  expect(next?.requestId).not.toBe(cart.requestId)
+  expect(setPrescription(null, 'prescription/1.webp', newId)).toBeNull()
 })
 
 it('sums the lines', () => {
