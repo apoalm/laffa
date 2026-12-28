@@ -118,7 +118,7 @@ function OrderBox({ complaint }: { complaint: Complaint }) {
         <h3 className="font-extrabold">
           {t('merchant.orders.order')} <bdi>#{complaint.orderNumber}</bdi>
         </h3>
-        <OrderBadge status={order.status} />
+        <OrderBadge work={{ kind: 'order', status: order.status }} />
         <Link
           to="/admin/orders/$orderId"
           params={{ orderId: order.id }}

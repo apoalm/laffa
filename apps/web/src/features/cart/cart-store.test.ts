@@ -29,7 +29,8 @@ describe('the cart on the device', () => {
     expect(saved()).toMatchObject({ version: 1, cart: { storeId: 's1' } })
     const second = await openTab()
     expect(second.cart()?.lines).toMatchObject([{ productId: 'kofta', pieces: 2 }])
-  })
+    // The first one also waits for everything that the module imports.
+  }, 15_000)
 
   it('is the same in two tabs, also in one that slept', async () => {
     const [first, second] = [await openTab(), await openTab()]

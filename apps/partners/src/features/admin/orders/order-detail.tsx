@@ -36,6 +36,7 @@ import { CancelSheet } from './cancel-sheet'
 import { OrderBadge } from './order-badge'
 import { OrderHistory } from './order-history'
 import { type Action, ACTIONS, type Asked, isStillAsked } from './order-state'
+import { PrescriptionPanel } from './prescription-detail'
 import { useAlertOf, useLimits } from './use-open-orders'
 
 /** Everybody whom an admin may have to call. */
@@ -196,7 +197,7 @@ function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOfflin
         </>
       }
       // The header of a phone has no room for more than the state.
-      badge={<OrderBadge status={order.status} alert={isWide ? alert : null} />}
+      badge={<OrderBadge work={order} alert={isWide ? alert : null} />}
       footer={
         actions.length > 0 && (
           <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
@@ -268,9 +269,10 @@ function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOfflin
   )
 }
 
-/** The order that is open in the list. */
+/** The order that is open in the list, or the prescription until it is one. */
 export function AdminOrderDetail({ id, onClose }: { id: string; onClose(): void }) {
   const { data: order, error, isFetching, refetch } = useQuery(adminOrderQuery(useSupabase(), id))
+  if (order?.kind === 'prescription') return <PrescriptionPanel request={order} isOffline={error !== null} onClose={onClose} />
   if (order) return <OrderPanel order={order} isOffline={error !== null} onClose={onClose} />
   return (
     <Detail onClose={onClose}>

@@ -2,10 +2,11 @@ import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
-  adminCancelOrder, adminDoneOrdersQuery, adminOpenOrdersQuery, adminOrderByNumberQuery, adminOrderQuery, assignOrder, centerDriversQuery, releaseOrder,
+  type AdminOrder, adminCancelOrder, adminDoneOrdersQuery, adminOpenOrdersQuery, adminOrderByNumberQuery, adminOrderQuery, assignOrder, centerDriversQuery, releaseOrder,
   watchAllOrders,
 } from './admin-orders'
 import type { LaffaClient } from './client'
+import type { AdminPrescription } from './prescriptions'
 import { createStubClient } from './stub-client'
 
 const ID = '00000000-0000-4000-a000-000000000001'
@@ -17,7 +18,7 @@ const row = (more: object = {}) => ({
   created_at: '2026-12-24T10:00:00Z', center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, offer: { created_at: '2026-12-24T10:02:00Z' }, ...more,
 })
 const SUMMARY = {
-  id: ID, number: 1042, status: 'accepted', storeName: 'مشويات', storeNameEn: 'Grills', customerName: 'منى أحمد', zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
+  kind: 'order', id: ID, number: 1042, status: 'accepted', storeName: 'مشويات', storeNameEn: 'Grills', customerName: 'منى أحمد', zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
   center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:00:00Z', offeredAt: '2026-12-24T10:02:00Z',
 }
 const step = (id: number, from_status: string | null, to_status: string, more: object = {}) => ({
@@ -33,24 +34,54 @@ const full = (more: object = {}) => row({
 })
 /** Answers the order, and how many the customer did not take before. */
 const stubOrder = (order: object | null, failed = 0) =>
-  createStubClient(({ method }) => method === 'HEAD' ? { headers: { 'content-range': `*/${failed}` } } : { body: order ? [order] : [] })
+  createStubClient(({ method, path }) => method === 'HEAD' ? { headers: { 'content-range': `*/${failed}` } } : { body: order && path === 'orders' ? [order] : [] })
+/** Answers orders and prescriptions, each from their own table. */
+const stubBoth = (orders: object[], prescriptions: object[]) => createStubClient(({ path }) => ({ body: path === 'orders' ? orders : prescriptions }))
+
+const rx = (more: object = {}) => ({
+  id: ID, number: 1050, status: 'pending', store_name: 'صيدلية منى', store_name_en: null, customer_name: 'منى أحمد', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra',
+  created_at: '2026-12-24T10:01:00Z', zone: { center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } }, ...more,
+})
+const RX = {
+  kind: 'prescription', id: ID, number: 1050, status: 'pending', storeName: 'صيدلية منى', storeNameEn: null, customerName: 'منى أحمد', zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
+  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:01:00Z',
+}
+const fullRx = (more: object = {}) => rx({
+  customer_id: 'c-1', customer_note: 'علبة واحدة', pharmacist_note: null, status_reason: null, quoted_at: null, expires_at: null, closed_at: null, prep_minutes: null,
+  store: { phone: '0880000002', address: 'شارع الجيش' }, customer: { phone: '+201000000001' },
+  images: [{ image_path: 'prescription/2.webp', position: 2 }, { image_path: 'prescription/1.webp', position: 1 }], items: [], ...more,
+})
+const QUOTED = {
+  status: 'quoted', quoted_at: '2026-12-24T10:20:00Z', expires_at: '2026-12-24T12:20:00Z', prep_minutes: 25,
+  items: [{ id: 2, name: 'Brufen', pieces: 1, unit_price_cents: null, position: 2 }, { id: 1, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 1 }],
+}
 
 describe('the orders of every store', () => {
   it('reads what is not over, the oldest first, with the time when drivers were offered it', async () => {
-    const { client, calls } = createStubClient({ body: [row(), row({ status: 'pending', offer: null })] })
-    await expect(read(adminOpenOrdersQuery(client))).resolves.toEqual([SUMMARY, { ...SUMMARY, status: 'pending', offeredAt: null }])
-    expect(calls[0]).toMatchObject({
+    const { client, calls } = stubBoth([row(), row({ id: 'late', status: 'pending', offer: null, created_at: '2026-12-24T10:02:00Z' })], [rx({ id: 'rx' })])
+    await expect(read(adminOpenOrdersQuery(client))).resolves.toEqual([SUMMARY, { ...RX, id: 'rx' }, { ...SUMMARY, id: 'late', status: 'pending', offeredAt: null, createdAt: '2026-12-24T10:02:00Z' }])
+    expect(calls.find(({ path }) => path === 'prescription_requests')?.query).toMatchObject({ status: 'in.(pending,quoted)', order: 'created_at.asc,id.asc' })
+    expect(calls.find(({ path }) => path === 'orders')).toMatchObject({
       path: 'orders', query: { status: 'in.(pending,accepted,driver_assigned,picked_up)', order: 'created_at.asc,id.asc' },
     })
   })
 
-  it('asks about an open order again, and not about one that is over', () => {
-    const every = (status: string) => {
-      const { refetchInterval } = adminOrderQuery(createStubClient().client, ID)
-      return typeof refetchInterval === 'function' && refetchInterval({ state: { data: { status } } } as never)
+  it('has one row for a prescription that became an order between the two answers', async () => {
+    const both = () => stubBoth([row({ number: 1050 })], [rx({ status: 'quoted' })]).client
+    for (const query of [adminOpenOrdersQuery(both()), adminOrderByNumberQuery(both(), 1050)]) {
+      const found = await read<{ kind: string }[]>(query)
+      expect(found.map(({ kind }) => kind)).toEqual(['order'])
     }
-    expect(['pending', 'accepted', 'driver_assigned', 'picked_up'].map(every)).toEqual([15_000, 15_000, 15_000, 15_000])
-    expect(['delivered', 'rejected', 'cancelled', 'failed'].map(every)).toEqual([false, false, false, false])
+  })
+
+  it('asks about an open order again, and not about one that is over', () => {
+    const every = (status: string, kind = 'order') => {
+      const { refetchInterval } = adminOrderQuery(createStubClient().client, ID)
+      return typeof refetchInterval === 'function' && refetchInterval({ state: { data: { kind, status } } } as never)
+    }
+    expect(['pending', 'accepted', 'driver_assigned', 'picked_up'].map((status) => every(status))).toEqual([15_000, 15_000, 15_000, 15_000])
+    expect(['delivered', 'rejected', 'cancelled', 'failed'].map((status) => every(status))).toEqual([false, false, false, false])
+    expect(['pending', 'quoted', 'declined', 'rejected', 'cancelled', 'expired'].map((status) => every(status, 'prescription'))).toEqual([15_000, 15_000, false, false, false, false])
   })
 
   it('asks again by itself', () => {
@@ -58,21 +89,39 @@ describe('the orders of every store', () => {
   })
 
   it('reads what is over, page by page', async () => {
-    const { client, calls } = createStubClient({ body: [row({ status: 'delivered', offer: null })] })
+    const { client, calls } = stubBoth([row({ status: 'delivered', offer: null })], [rx({ id: 'rx', status: 'expired' })])
     const query = adminDoneOrdersQuery(client)
     const { pages } = await new QueryClient().fetchInfiniteQuery(query)
-    expect(pages[0]).toHaveLength(1)
-    expect(calls[0]?.query).toMatchObject({ status: 'in.(rejected,cancelled,delivered,failed)', order: 'created_at.desc', limit: '30' })
+    expect(pages[0]?.map(({ kind, status }) => [kind, status])).toEqual([['prescription', 'expired'], ['order', 'delivered']])
+    // An accepted one is an order.
+    expect(calls.find(({ path }) => path === 'prescription_requests')?.query).toMatchObject({ status: 'in.(declined,rejected,cancelled,expired)', order: 'created_at.desc', limit: '30' })
+    expect(calls.find(({ path }) => path === 'orders')?.query).toMatchObject({ status: 'in.(rejected,cancelled,delivered,failed)', order: 'created_at.desc', limit: '30' })
     const page = (length: number) => Array.from({ length }, (_, index) => ({ createdAt: `t${index}` })) as never[]
     expect(query.getNextPageParam(page(30), [], null, [])).toBe('t29')
     expect(query.getNextPageParam(page(29), [], null, [])).toBeNull()
   })
 
+  it('leaves for the next page what does not fit, and loses nothing', async () => {
+    const at = (minute: number) => new Date(Date.parse('2026-12-24T00:00:00Z') + minute * 60_000).toISOString()
+    const { client, calls } = stubBoth(
+      Array.from({ length: 30 }, (_, index) => row({ id: `o${index}`, status: 'delivered', offer: null, created_at: at(100 - index * 2) })),
+      Array.from({ length: 30 }, (_, index) => rx({ id: `rx${index}`, status: 'expired', created_at: at(99 - index * 2) })),
+    )
+    const { pages } = await new QueryClient().fetchInfiniteQuery({ ...adminDoneOrdersQuery(client), pages: 2 })
+    expect(pages[0]).toHaveLength(30)
+    expect(pages[0]?.at(-1)?.createdAt).toBe(at(71))
+    expect(calls.slice(2).map(({ query }) => query.created_at)).toEqual([`lt.${at(71)}`, `lt.${at(71)}`])
+  })
+
   it('finds one by its number, whatever became of it', async () => {
-    const { client, calls } = createStubClient({ body: [row()] })
+    const { client, calls } = stubBoth([row()], [])
     await expect(read(adminOrderByNumberQuery(client, 1042))).resolves.toEqual([SUMMARY])
-    expect(calls[0]?.query).toMatchObject({ number: 'eq.1042' })
-    expect(calls[0]?.query.status).toBeUndefined()
+    expect(calls.find(({ path }) => path === 'orders')?.query).toMatchObject({ number: 'eq.1042' })
+    expect(calls.find(({ path }) => path === 'orders')?.query.status).toBeUndefined()
+    const prescriptions = stubBoth([], [rx({ status: 'rejected' })])
+    await expect(read(adminOrderByNumberQuery(prescriptions.client, 1050))).resolves.toEqual([{ ...RX, status: 'rejected' }])
+    // Its order has the same number.
+    expect(prescriptions.calls.find(({ path }) => path === 'prescription_requests')?.query).toMatchObject({ number: 'eq.1050', status: 'neq.accepted' })
   })
 })
 
@@ -97,6 +146,22 @@ describe('one order', () => {
     const { client, calls } = stubOrder(full(), 3)
     await expect(read(adminOrderQuery(client, ID))).resolves.toMatchObject({ failedBefore: 3 })
     expect(calls.find(({ method }) => method === 'HEAD')?.query).toMatchObject({ customer_id: 'eq.c-1', status: 'eq.failed', created_at: 'lt.2026-12-24T10:00:00Z' })
+  })
+
+  it('tells what happened before a quote became an order, in the place of what an order begins with', async () => {
+    const prescription = { customer_note: 'علبة', created_at: '2026-12-24T10:00:00Z', quoted_at: '2026-12-24T10:20:00Z', closed_at: '2026-12-24T10:31:00Z', images: [{ image_path: 'prescription/1.webp', position: 0 }] }
+    const history = [step(1, null, 'pending', { actor_id: 'c-1' }), step(2, 'pending', 'accepted', { actor_id: 'c-1' }), step(3, 'accepted', 'driver_assigned', { driver_id: 'd-1', actor_id: 'd-1' })]
+    const order = await read<AdminOrder>(adminOrderQuery(stubOrder(full({ note: null, prescription, history })).client, ID))
+    expect(order).toMatchObject({ note: 'علبة', prescriptionPaths: ['prescription/1.webp'] })
+    expect(order.prescriptionEvents).toEqual([
+      { kind: 'sent', at: '2026-12-24T10:00:00Z', cents: null, prepMinutes: null, reason: null },
+      { kind: 'quoted', at: '2026-12-24T10:20:00Z', cents: 25_200, prepMinutes: 20, reason: null },
+      { kind: 'accepted', at: '2026-12-24T10:31:00Z', cents: null, prepMinutes: null, reason: null },
+    ])
+    expect(order.events.map(({ kind }) => kind)).toEqual(['claimed'])
+    // Any other order begins as it always did.
+    const other = await read<AdminOrder>(adminOrderQuery(stubOrder(full()).client, ID))
+    expect([other.prescriptionEvents, other.events.map(({ kind }) => kind)]).toEqual([[], ['pending', 'accepted']])
   })
 
   it('says that there is no such order, also for a link that was cut short', async () => {
@@ -143,6 +208,39 @@ describe('one order', () => {
   })
 })
 
+describe('one prescription', () => {
+  const readRx = (more: object = {}) => read<AdminPrescription>(adminOrderQuery(stubBoth([], [fullRx(more)]).client, ID))
+  const happened = async (more: object) => (await readRx(more)).events.map(({ kind, at, cents, prepMinutes, reason }) => [kind, at.slice(11, 16), cents, prepMinutes, reason])
+
+  it('has both sides with their phone, and the photos in their order', async () => {
+    await expect(readRx()).resolves.toMatchObject({
+      ...RX, customerId: 'c-1', store: { phone: '0880000002', address: 'شارع الجيش' }, customerPhone: '+201000000001', note: 'علبة واحدة',
+      photos: ['prescription/1.webp', 'prescription/2.webp'], items: [],
+    })
+  })
+
+  it('tells what happened, and what the quote came to', async () => {
+    const sent = ['sent', '10:01', null, null, null]
+    const quoted = ['quoted', '10:20', 9600, 25, null]
+    expect(await happened({})).toEqual([sent])
+    expect(await happened(QUOTED)).toEqual([sent, quoted])
+    expect(await happened({ ...QUOTED, status: 'declined', closed_at: '2026-12-24T10:31:00Z' })).toEqual([sent, quoted, ['declined', '10:31', null, null, null]])
+    expect(await happened({ ...QUOTED, status: 'expired', closed_at: '2026-12-24T12:20:00Z' })).toEqual([sent, quoted, ['expired', '12:20', null, null, null]])
+    expect(await happened({ status: 'cancelled', closed_at: '2026-12-24T10:05:00Z' })).toEqual([sent, ['cancelled', '10:05', null, null, null]])
+    expect(await happened({ status: 'rejected', status_reason: 'الصورة مش واضحة', closed_at: '2026-12-24T10:05:00Z' })).toEqual([sent, ['rejected', '10:05', null, null, 'الصورة مش واضحة']])
+  })
+
+  it('is read as its order once the customer accepted, also between two answers', async () => {
+    let reads = 0
+    const { client } = createStubClient(({ method, path }) => {
+      if (method === 'HEAD') return { headers: { 'content-range': '*/0' } }
+      if (path === 'prescription_requests') return { body: [fullRx({ ...QUOTED, status: 'accepted' })] }
+      return { body: (reads += 1) === 1 ? [] : [full()] }
+    })
+    await expect(read(adminOrderQuery(client, ID))).resolves.toMatchObject({ kind: 'order', number: 1042 })
+  })
+})
+
 describe('the drivers of a center', () => {
   const driver = (id: string, is_available: boolean) => ({ is_available, profile: { id, full_name: id, phone: '+201000000002' } })
 
@@ -180,7 +278,7 @@ it('steps in through the database, with the driver whom the admin saw', async ()
   ])
 })
 
-it('hears of every order, and stops', () => {
+it('hears of every order and prescription, and stops', () => {
   const on = vi.fn()
   const channel = { on: (...args: unknown[]) => (on(...args), channel), subscribe: (said: (status: string) => void) => (said('SUBSCRIBED'), channel) }
   const removeChannel = vi.fn()
@@ -188,6 +286,7 @@ it('hears of every order, and stops', () => {
   const onChange = vi.fn()
   const stop = watchAllOrders(client, onChange)
   expect(on).toHaveBeenCalledWith('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, onChange)
+  expect(on).toHaveBeenCalledWith('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests' }, onChange)
   // For what came before the connection was there.
   expect(onChange).toHaveBeenCalledTimes(1)
   stop()

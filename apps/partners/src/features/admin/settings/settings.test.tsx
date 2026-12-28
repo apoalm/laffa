@@ -28,7 +28,7 @@ beforeEach(() => {
     app_settings: { default_locale: 'ar', support_phone: '01000000009' },
     platform_settings: {
       default_commission_bps: 1250, driver_fee_cents: 350, subscription_cents: null, free_months: 2, merchant_response_minutes: 10,
-      driver_accept_minutes: 15, craftsman_accept_minutes: 30, complaint_hours: 24, review_days: 7, failed_orders_alert: 3,
+      driver_accept_minutes: 15, craftsman_accept_minutes: 30, complaint_hours: 24, review_days: 7, failed_orders_alert: 3, quote_minutes: 120,
       instapay_address: 'laffa@instapay', vodafone_cash_number: null,
     },
   }
@@ -106,9 +106,23 @@ describe('a card', () => {
     await save('After the order')
     await waitFor(() => expect(writes()).toHaveLength(2))
     expect(writes()).toEqual([
-      ['platform_settings', { merchant_response_minutes: 10, driver_accept_minutes: 20, craftsman_accept_minutes: 30 }],
+      ['platform_settings', { merchant_response_minutes: 10, driver_accept_minutes: 20, craftsman_accept_minutes: 30, quote_minutes: 120 }],
       ['platform_settings', { complaint_hours: 24, review_days: 14, failed_orders_alert: 3 }],
     ])
+  })
+
+  it('about how long a quote is valid, from ten minutes to a day', async () => {
+    await open()
+    const label = 'How long a quote is valid, in minutes'
+    expect(field(label).value).toBe('120')
+    await fill(label, '5')
+    await save('Time limits')
+    await card('Time limits').findByText('Enter 10 to 1440 minutes (a full day).')
+    expect(writes()).toEqual([])
+    await fill(label, '180')
+    await save('Time limits')
+    await screen.findByText('Saved.')
+    expect(writes()).toMatchObject([['platform_settings', { quote_minutes: 180 }]])
   })
 
   it('says where partners send money, and an empty one is none', async () => {

@@ -4,7 +4,7 @@ import type { OrderStatus } from '@laffa/shared'
 export const ADMIN_ORDER_TABS = ['help', 'active', 'done'] as const
 export type AdminOrderTab = (typeof ADMIN_ORDER_TABS)[number]
 
-type Look = 'open' | 'closed' | 'paused' | 'soldout'
+export type Look = 'open' | 'closed' | 'paused' | 'soldout'
 export const LOOKS: Record<OrderStatus, Look> = {
   pending: 'paused',
   accepted: 'paused',

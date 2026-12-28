@@ -25,6 +25,7 @@ export function LimitsCard({ settings }: { settings: PlatformSettings }) {
       merchant: String(settings.merchant_response_minutes),
       driver: String(settings.driver_accept_minutes),
       craftsman: String(settings.craftsman_accept_minutes),
+      quote: String(settings.quote_minutes),
     },
   })
   const submit = handleSubmit(save)
@@ -40,6 +41,9 @@ export function LimitsCard({ settings }: { settings: PlatformSettings }) {
           <UnitInput unit={t('admin.settings.units.minute')} inputMode="numeric" {...register(name)} />
         </Field>
       ))}
+      <Field label={t('admin.settings.limits.quote')} hint={t('admin.settings.limits.quoteHint')} error={fieldError(formState.errors.quote)}>
+        <UnitInput unit={t('admin.settings.units.minute')} inputMode="numeric" {...register('quote')} />
+      </Field>
     </SettingsCard>
   )
 }

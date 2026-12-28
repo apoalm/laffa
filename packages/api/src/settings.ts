@@ -20,7 +20,7 @@ export function publicSettingsQuery(client: LaffaClient) {
   })
 }
 
-export type PlatformSettings = Omit<Database['public']['Tables']['platform_settings']['Row'], 'id' | 'updated_at' | 'quote_minutes'>
+export type PlatformSettings = Omit<Database['public']['Tables']['platform_settings']['Row'], 'id' | 'updated_at'>
 
 /** The numbers that only admins see. */
 export function platformSettingsQuery(client: LaffaClient) {
@@ -32,7 +32,7 @@ export function platformSettingsQuery(client: LaffaClient) {
           .from('platform_settings')
           .select(
             `default_commission_bps, driver_fee_cents, subscription_cents, free_months, merchant_response_minutes,
-             driver_accept_minutes, craftsman_accept_minutes, complaint_hours, review_days, failed_orders_alert,
+             driver_accept_minutes, craftsman_accept_minutes, complaint_hours, review_days, failed_orders_alert, quote_minutes,
              instapay_address, vodafone_cash_number`,
           )
           .single(),

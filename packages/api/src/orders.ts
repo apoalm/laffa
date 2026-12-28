@@ -179,7 +179,7 @@ type ItemRow = Pick<
 
 type FromPrescription = { customer_note: string | null; images: { image_path: string; position: number }[] } | null
 /** What an order that began as a prescription still has of it. */
-export const PRESCRIPTION = 'prescription:prescription_requests(customer_note, images:prescription_images(image_path, position))' as const
+const PRESCRIPTION = 'prescription:prescription_requests(customer_note, images:prescription_images(image_path, position))' as const
 
 /** One photo is for all the items of a cart that need it. */
 export function prescriptionsOf({ items, prescription }: { items: readonly ItemRow[]; prescription?: FromPrescription }): string[] {

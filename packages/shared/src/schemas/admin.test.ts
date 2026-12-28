@@ -165,8 +165,8 @@ describe('settings', () => {
     expect(moneySettingsSchema.parse({ commission: '10', driverFee: '3', subscription: ' ', freeMonths: '0' })).toEqual({
       default_commission_bps: 1000, driver_fee_cents: 300, subscription_cents: null, free_months: 0,
     })
-    expect(limitsSettingsSchema.parse({ merchant: '10', driver: '10', craftsman: '30' })).toEqual({
-      merchant_response_minutes: 10, driver_accept_minutes: 10, craftsman_accept_minutes: 30,
+    expect(limitsSettingsSchema.parse({ merchant: '10', driver: '10', craftsman: '30', quote: '120' })).toEqual({
+      merchant_response_minutes: 10, driver_accept_minutes: 10, craftsman_accept_minutes: 30, quote_minutes: 120,
     })
     expect(afterSettingsSchema.parse({ complaint: '24', review: '7', failed: '3' })).toEqual({
       complaint_hours: 24, review_days: 7, failed_orders_alert: 3,
@@ -178,7 +178,10 @@ describe('settings', () => {
     expect(errors(moneySettingsSchema, { commission: '101', driverFee: '', subscription: '0', freeMonths: '' })).toEqual({
       commission: 'commission_invalid', driverFee: 'price_invalid', subscription: 'price_invalid', freeMonths: 'number_invalid',
     })
-    expect(errors(limitsSettingsSchema, { merchant: '0', driver: '10', craftsman: '30' })).toEqual({ merchant: 'number_invalid' })
+    expect(errors(limitsSettingsSchema, { merchant: '0', driver: '10', craftsman: '30', quote: '120' })).toEqual({ merchant: 'number_invalid' })
+    // As the database has it.
+    for (const quote of ['', '9', '1441']) expect(errors(limitsSettingsSchema, { merchant: '1', driver: '1', craftsman: '1', quote })).toEqual({ quote: 'quote_minutes_invalid' })
+    for (const quote of ['10', '1440']) expect(errors(limitsSettingsSchema, { merchant: '1', driver: '1', craftsman: '1', quote })).toEqual({})
   })
 })
 

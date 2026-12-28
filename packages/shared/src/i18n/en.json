@@ -119,6 +119,7 @@
     "store_phone_invalid": "Enter a valid phone number.",
     "store_address_invalid": "Enter the address, 3 to 200 letters.",
     "commission_invalid": "Enter a percentage from 0 to 100.",
+    "quote_minutes_invalid": "Enter 10 to 1440 minutes (a full day).",
     "date_invalid": "Choose a valid date.",
     "date_order_invalid": "The end date must be after the start date.",
     "center_needs_zone": "An open center needs at least one open area.",
