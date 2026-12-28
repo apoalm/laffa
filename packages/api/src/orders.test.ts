@@ -50,6 +50,18 @@ describe('reading orders', () => {
     })
   })
 
+  it('reads the prescription, and the note that its driver does not see', async () => {
+    const item = { id: 1, name: 'Augmentin', pieces: 1, grams: null, options: [], line_total_cents: 18500, position: 1, prescription_path: 'prescription/1.webp' }
+    const { client } = createStubClient({
+      body: row({ note: null, private_note: { note: 'للأطفال' }, items: [item, { ...item, id: 2, name: 'Panadol', position: 2, prescription_path: null }] }),
+    })
+    await expect(read(orderQuery(client, 'o'))).resolves.toMatchObject({
+      note: 'للأطفال', prescriptionPath: 'prescription/1.webp', items: [{ name: 'Augmentin', needsPrescription: true }, { name: 'Panadol', needsPrescription: false }],
+    })
+    const { client: other } = createStubClient({ body: row({ note: 'بسرعة', private_note: null, items: [{ ...item, prescription_path: null }] }) })
+    await expect(read(orderQuery(other, 'o'))).resolves.toMatchObject({ note: 'بسرعة', prescriptionPath: null })
+  })
+
   it('says why the store or Laffa called it off', async () => {
     const reasonOf = async (more: object) =>
       (await read<{ reason: string | null }>(orderQuery(createStubClient({ body: row({ items: [], ...more }) }).client, 'o'))).reason

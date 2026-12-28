@@ -68,6 +68,8 @@ type NewOrder = {
   couponCode: string | null
   /** What the customer saw come out of their balance, or nothing. */
   walletCents: number
+  /** The photo of their prescription. The database asks for it if an item needs one, and forgets it otherwise. */
+  prescriptionPath: string | null
   /** The cash that they saw. The database refuses with "price_changed" if one of the two is another amount by now. */
   totalCents: number
 }
@@ -85,6 +87,7 @@ export async function placeOrder(client: LaffaClient, order: NewOrder): Promise<
       p_total_cents: order.totalCents,
       p_wallet_cents: order.walletCents,
       ...(order.couponCode !== null && { p_coupon_code: order.couponCode }),
+      ...(order.prescriptionPath !== null && { p_prescription_path: order.prescriptionPath }),
     }),
   )
   return data as string

@@ -126,6 +126,52 @@ describe('the cart on the device', () => {
   })
 })
 
+describe('the photo of a prescription', () => {
+  const PHOTO = 'prescription/1.webp'
+
+  it('is there again after a reload, and makes another order', async () => {
+    const tab = await openTab()
+    tab.setPrescription(PHOTO)
+    expect(tab.cart()).toBeNull()
+    tab.add(shop, line('pills'))
+    const before = tab.cart()?.requestId
+    tab.setPrescription(PHOTO)
+    expect(tab.cart()?.requestId).not.toBe(before)
+    expect((await openTab()).cart()?.prescriptionPath).toBe(PHOTO)
+  })
+
+  it('never stays for the next one at this device, but the items do', async () => {
+    const tab = await openTab()
+    tab.belongTo('user-1')
+    tab.add(shop, line('pills'))
+    for (const next of [null, 'user-2']) {
+      tab.setPrescription(PHOTO)
+      tab.belongTo(next)
+      expect(tab.cart()).toMatchObject({ prescriptionPath: null, lines: [{ productId: 'pills' }] })
+    }
+  })
+
+  it('stays while the same person goes on', async () => {
+    const tab = await openTab()
+    tab.belongTo('user-1')
+    tab.add(shop, line('pills'))
+    tab.setPrescription(PHOTO)
+    tab.belongTo('user-1')
+    tab.add(shop, line('cola'))
+    expect(tab.cart()?.prescriptionPath).toBe(PHOTO)
+  })
+
+  it('goes with its order, also when something came in meanwhile', async () => {
+    const tab = await openTab()
+    tab.add(shop, line('pills'))
+    tab.setPrescription(PHOTO)
+    const sent = tab.cart()!
+    tab.add(shop, line('cola'))
+    tab.takeOut(sent)
+    expect(tab.cart()).toMatchObject({ prescriptionPath: null, lines: [{ productId: 'cola' }] })
+  })
+})
+
 describe('the coupon and the wallet', () => {
   const NONE = { couponCode: null, usesWallet: false }
 

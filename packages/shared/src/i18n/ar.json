@@ -141,6 +141,8 @@
     "too_many_options": "أقصى حد 10 مجموعات، و30 اختيار في المجموعة.",
     "category_not_empty": "الفئة دي فيها أصناف. انقلهم الأول أو اخفي الفئة.",
     "prescription_not_allowed": "القسم ده مفيهوش أصناف بروشتة.",
+    "prescription_required": "ارفع صورة الروشتة عشان تكمّل.",
+    "prescription_missing": "صورة الروشتة مش موجودة. ارفعها تاني.",
     "hours_invalid": "اكتب ميعاد الفتح والقفل.",
     "discount_invalid": "اكتب نسبة من 1 لـ 99.",
     "discount_too_big": "الخصم لازم يبقى أقل من السعر.",

@@ -64,6 +64,8 @@ export type DriverOrder = DriverOrderSummary & {
     location: { latitude: number; longitude: number } | null
   } | null
   note: string | null
+  /** The driver gets a closed bag then. The database shows them neither the items nor the note. */
+  hasPrescription: boolean
   items: OrderItem[]
   /** The newest first. */
   reports: DriverReport[]
@@ -213,7 +215,7 @@ export function driverOrderQuery(client: LaffaClient, id: string, userId: string
         client
           .from('orders')
           .select(
-            `${SUMMARY}, store_phone, store_address, customer_name, note,
+            `${SUMMARY}, store_phone, store_address, customer_name, note, has_prescription,
              contact:order_contacts(phone, street, landmark, floor, latitude, longitude),
              items:order_items(id, name, pieces, grams, options, line_total_cents, position),
              complaints(id, description, status, resolution, created_at)`,
@@ -237,6 +239,7 @@ export function driverOrderQuery(client: LaffaClient, id: string, userId: string
             contact.latitude === null || contact.longitude === null ? null : { latitude: contact.latitude, longitude: contact.longitude },
         },
         note: row.note,
+        hasPrescription: row.has_prescription,
         items: toOrderItems(row.items),
         reports: row.complaints
           .toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))

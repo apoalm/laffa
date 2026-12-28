@@ -19,7 +19,7 @@ const row = (more: object = {}) => ({
 })
 const contact = { phone: '+201000000001', street: 'شارع المدارس', landmark: null, floor: '3', latitude: 27.44, longitude: 30.81 }
 const full = (more: object = {}) => row({
-  store_phone: '0880000001', store_address: 'شارع الجيش', customer_name: 'منى أحمد', note: 'رنّ عليا', contact, complaints: [],
+  store_phone: '0880000001', store_address: 'شارع الجيش', customer_name: 'منى أحمد', note: 'رنّ عليا', has_prescription: false, contact, complaints: [],
   items: [
     { id: 2, name: 'سلطة', pieces: 1, grams: null, options: [], line_total_cents: 1500, position: 2 },
     { id: 1, name: 'كفتة', pieces: 2, grams: null, options: [{ group: 'الحجم', name: 'كبير' }], line_total_cents: 23_700, position: 1 },
@@ -121,6 +121,12 @@ describe('the orders of a driver', () => {
       contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: null, floor: '3', location: { latitude: 27.44, longitude: 30.81 } },
       items: [{ id: 1, name: 'كفتة', options: [{ group: 'الحجم', name: 'كبير' }] }, { id: 2 }],
     })
+  })
+
+  it('knows only that an order has a prescription, and does not even ask for the photo or the note', async () => {
+    const { client, calls } = createStubClient({ body: [full({ has_prescription: true, note: null, items: [] })] })
+    await expect(read(driverOrderQuery(client, ID, 'user-1'))).resolves.toMatchObject({ hasPrescription: true, note: null, items: [] })
+    expect(calls[0]?.query.select).not.toMatch(/prescription_path|order_private_notes/)
   })
 
   it('has no contact after the delivery, and no place without both numbers', async () => {

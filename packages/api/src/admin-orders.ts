@@ -3,7 +3,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { isUuid, type LaffaClient, send } from './client'
 import { CHOICE, type Choice, toChoice } from './names'
-import { type OrderItem, toOrderItems } from './orders'
+import { noteOf, type OrderItem, prescriptionOf, toOrderItems } from './orders'
 import { sendAll } from './pages'
 
 // Admins only: they read every order, and step in when one is stuck. Closing one that is on its way is
@@ -55,6 +55,8 @@ export type AdminOrder = AdminOrderSummary & {
   /** What a coupon and the balance of the customer took off. */
   laffaCents: number
   note: string | null
+  /** The photo of the prescription, if an item needed one. */
+  prescriptionPath: string | null
   items: OrderItem[]
   /** The oldest first. */
   events: AdminOrderEvent[]
@@ -171,10 +173,10 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
           .from('orders')
           .select(
             `${SUMMARY}, customer_id, driver_id, store_phone, store_address, driver_name, driver_phone, note, failure, is_returnable, prep_minutes,
-             cancel_reason:order_cancel_reasons(reason),
+             cancel_reason:order_cancel_reasons(reason), private_note:order_private_notes(note),
              items_total_cents, delivery_fee_cents, payment:order_payments(cash_due_cents),
              contact:order_contacts(phone, street, landmark, floor),
-             items:order_items(id, name, pieces, grams, options, line_total_cents, position),
+             items:order_items(id, name, pieces, grams, options, line_total_cents, prescription_path, position),
              history:order_status_history(id, from_status, to_status, driver_id, actor_id, reason, created_at,
                driver:profiles!order_status_history_driver_id_fkey(full_name))`,
           )
@@ -199,7 +201,8 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
         collectCents: row.payment?.cash_due_cents ?? 0,
         feeCents: row.delivery_fee_cents,
         laffaCents: row.payment ? row.items_total_cents + row.delivery_fee_cents - row.payment.cash_due_cents : 0,
-        note: row.note,
+        note: noteOf(row),
+        prescriptionPath: prescriptionOf(row.items),
         items: toOrderItems(row.items),
         events: toEvents(row.history, row.customer_id, row.cancel_reason?.reason ?? null),
       }

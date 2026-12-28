@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 
 import {
-  addLine, addLines, type CartLine, cartCents, cartCount, cartSchema, lineCents, lineKey, MAX_LINES, quoteSchema, setAmount, setNote, toQuoteItems,
+  addLine, addLines, type CartLine, cartCents, cartCount, cartSchema, lineCents, lineKey, MAX_LINES, quoteSchema, setAmount, setNote, setPrescription, toQuoteItems,
 } from './cart'
 
 const shop = { id: 's1', name: 'مشويات الحاج', nameEn: 'El Hag Grill', centerId: 7 }
@@ -35,7 +35,7 @@ describe('what a line costs', () => {
 describe('adding', () => {
   it('starts a cart with the store', () => {
     expect(addLine(null, shop, line(), () => 'first')).toEqual({
-      storeId: 's1', storeName: 'مشويات الحاج', storeNameEn: 'El Hag Grill', centerId: 7, lines: [line()], note: '', requestId: 'first',
+      storeId: 's1', storeName: 'مشويات الحاج', storeNameEn: 'El Hag Grill', centerId: 7, lines: [line()], note: '', prescriptionPath: null, requestId: 'first',
     })
   })
 
@@ -135,6 +135,11 @@ it('counts pieces, and something by weight as one', () => {
 describe('a cart that was kept', () => {
   const cart = add(add(null, line()), line({ productId: 'tomato', pieces: undefined, grams: 250 }))
   it('is read as it was written', () => expect(cartSchema.parse(JSON.parse(JSON.stringify(cart)))).toEqual(cart))
+
+  it('has no prescription if an older version of the site wrote it', () => {
+    const { prescriptionPath: _, ...old } = cart
+    expect(cartSchema.parse(old).prescriptionPath).toBeNull()
+  })
   it.each([
     ['no lines', { ...cart, lines: [] }],
     ['a line without an amount', { ...cart, lines: [line({ pieces: undefined })] }],
@@ -153,12 +158,12 @@ describe('an answer of quote_cart', () => {
     state: 'open',
     lines: [
       {
-        product_id: 'p', problem: null, name: 'كفتة', name_en: 'Kofta', sale_unit: 'piece', pieces: 2, grams: null, offer_id: 'f',
+        product_id: 'p', problem: null, needs_prescription: true, name: 'كفتة', name_en: 'Kofta', sale_unit: 'piece', pieces: 2, grams: null, offer_id: 'f',
         options: [{ id: 'o', group: 'إضافات', group_en: 'Extras', name: 'جبنة', name_en: 'Cheese', price_cents: 1500 }],
         unit_original_cents: 13500, unit_price_cents: 11100, original_cents: 27000, total_cents: 22200,
       },
       {
-        product_id: null, problem: 'gone', name: null, name_en: null, sale_unit: null, pieces: 1, grams: null, offer_id: null, options: [],
+        product_id: null, problem: 'gone', needs_prescription: false, name: null, name_en: null, sale_unit: null, pieces: 1, grams: null, offer_id: null, options: [],
         unit_original_cents: null, unit_price_cents: null, original_cents: null, total_cents: null,
       },
     ],
@@ -172,12 +177,12 @@ describe('an answer of quote_cart', () => {
       state: 'open',
       lines: [
         {
-          productId: 'p', problem: null, name: 'كفتة', nameEn: 'Kofta', unit: 'piece', pieces: 2, grams: null, offerId: 'f',
+          productId: 'p', problem: null, needsPrescription: true, name: 'كفتة', nameEn: 'Kofta', unit: 'piece', pieces: 2, grams: null, offerId: 'f',
           options: [{ id: 'o', group: 'إضافات', groupEn: 'Extras', name: 'جبنة', nameEn: 'Cheese', priceCents: 1500 }],
           unitOriginalCents: 13500, unitPriceCents: 11100, originalCents: 27000, totalCents: 22200,
         },
         {
-          productId: null, problem: 'gone', name: null, nameEn: null, unit: null, pieces: 1, grams: null, offerId: null, options: [],
+          productId: null, problem: 'gone', needsPrescription: false, name: null, nameEn: null, unit: null, pieces: 1, grams: null, offerId: null, options: [],
           unitOriginalCents: null, unitPriceCents: null, originalCents: null, totalCents: null,
         },
       ],

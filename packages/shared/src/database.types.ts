@@ -1272,6 +1272,33 @@ export type Database = {
           },
         ]
       }
+      order_private_notes: {
+        Row: {
+          created_at: string
+          note: string
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          note: string
+          order_id: string
+        }
+        Update: {
+          created_at?: string
+          note?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_private_notes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_status_history: {
         Row: {
           actor_id: string | null
@@ -1342,6 +1369,7 @@ export type Database = {
           driver_name: string | null
           driver_phone: string | null
           failure: Database["public"]["Enums"]["delivery_failure"] | null
+          has_prescription: boolean
           id: string
           is_returnable: boolean
           items_discount_cents: number
@@ -1380,6 +1408,7 @@ export type Database = {
           driver_name?: string | null
           driver_phone?: string | null
           failure?: Database["public"]["Enums"]["delivery_failure"] | null
+          has_prescription?: boolean
           id?: string
           is_returnable: boolean
           items_discount_cents?: number
@@ -1417,6 +1446,7 @@ export type Database = {
           driver_name?: string | null
           driver_phone?: string | null
           failure?: Database["public"]["Enums"]["delivery_failure"] | null
+          has_prescription?: boolean
           id?: string
           is_returnable?: boolean
           items_discount_cents?: number
@@ -3274,6 +3304,7 @@ export type Database = {
           p_coupon_code?: string
           p_items: Json
           p_note: string
+          p_prescription_path?: string
           p_request_id: string
           p_store_id: string
           p_total_cents: number

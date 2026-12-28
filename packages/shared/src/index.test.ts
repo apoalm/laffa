@@ -123,6 +123,7 @@ describe('package entry', () => {
       'sectionSchema',
       'setAmount',
       'setNote',
+      'setPrescription',
       'signInFormSchema',
       'spokenTime',
       'storeDetailsSchema',

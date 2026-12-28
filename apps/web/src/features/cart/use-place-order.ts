@@ -92,12 +92,14 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
       onAddressSaved(addressId)
     }
 
-    const { storeId, requestId, note } = cart
+    const { storeId, requestId, note, prescriptionPath } = cart
     const items = toQuoteItems(cart)
     rememberSent(userId, { requestId, storeId })
     try {
       const { totalCents, couponCode, walletCents } = order
-      const orderId = await placeOrder(client, { userId, requestId, storeId, items, addressId, note, totalCents, couponCode, walletCents })
+      const orderId = await placeOrder(client, {
+        userId, requestId, storeId, items, addressId, note, totalCents, couponCode, walletCents, prescriptionPath,
+      })
       return { orderId, cart }
     } catch (error) {
       const code = codeOf(error)

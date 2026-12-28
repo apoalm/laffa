@@ -3,6 +3,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { isUuid, type LaffaClient, send } from './client'
 import { toNames } from './names'
+import { noteOf } from './orders'
 
 // The orders of a customer.
 
@@ -237,6 +238,7 @@ export function myOrderQuery(client: LaffaClient, id: string) {
           .select(
             `${SUMMARY}, customer_id, zone_name_ar, zone_name_en, items_original_cents, items_discount_cents, offer_discount_cents,
              delivery_fee_cents, delivery_minutes, prep_minutes, accepted_at, driver_name, driver_phone, note, status_reason, failure,
+             private_note:order_private_notes(note),
              contact:order_contacts(address_label, street, landmark, floor),
              history:order_status_history(id, to_status, created_at, actor_id), complaints(id, kind, description, status, resolution, created_at)`,
           )
@@ -257,7 +259,7 @@ export function myOrderQuery(client: LaffaClient, id: string) {
         prepMinutes: row.prep_minutes,
         acceptedAt: row.accepted_at,
         driver: row.driver_name === null ? null : { name: row.driver_name, phone: row.driver_phone },
-        note: row.note,
+        note: noteOf(row),
         reason: row.status_reason,
         failure: row.failure,
         address: contact && { label: contact.address_label, street: contact.street, landmark: contact.landmark, floor: contact.floor },
