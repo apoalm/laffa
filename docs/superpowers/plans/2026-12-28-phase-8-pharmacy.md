@@ -225,4 +225,48 @@ Branch: `feat/phase-8-send`. الشاشات: `customer-prescription-send` و`cus
 
 # الجزء 3
 
-بيتكتب بنفس التفصيل بعد ما الجزء 2 يدخل. المحتوى في "الأجزاء" في ملف التصميم.
+Branch: `feat/phase-8-admin`. الشاشة: `admin-prescription`. النصوص: `admin.rx`. **من غير migration:** قراءة الأدمن وصلاحية `quote_minutes` من الجزء 2، ومتختبرين في `39`.
+
+**Review Focus:**
+1. الطلب بيتقبل والأدمن فاتحه: نفس الصفحة بتبقى الأوردر، ومفيش صف مكرر في القايمة ولا في البحث (Task 13، و14).
+2. الصيدلية ردت: الطلب يخرج من "محتاجة تدخل"، حتى لو العميل لسه مردش (Task 14).
+3. طلب اتقفل وصفحة "خلصت" فيها أكتر من 30: مفيش حاجة تضيع بين الصفحات (Task 13).
+4. مدة أقل من 10 دقايق أو أكتر من يوم: بتترفض في الشاشة قبل الداتابيز (Task 15).
+5. الصيدلي بيكتب الصنف العاشر على اللابتوب: صورة الروشتة لسه قدامه (Task 15).
+
+### Task 13: القراءة
+
+**Files:** Modify: `packages/api/src/{admin-orders,prescriptions,settings}.ts` واختباراتهم، و`packages/shared/src/schemas/admin.ts`، و`errors.ts`.
+
+**Interfaces, produces:**
+- `AdminPrescriptionSummary` و`AdminPrescription` (`kind: 'prescription'`)، و`AdminOrderSummary.kind: 'order'`، و`AdminWork` = واحد من الاتنين.
+- `adminOpenOrdersQuery` و`adminDoneOrdersQuery` و`adminOrderByNumberQuery` بيرجعوا `AdminWork[]`، و`adminOrderQuery` بيرجع `AdminOrder | AdminPrescription`. الطلب المقبول مبيرجعش: أوردره موجود.
+- `PrescriptionEvent = { kind: 'sent' | 'quoted' | 'accepted' | 'declined' | 'rejected' | 'cancelled' | 'expired'; at; cents; reason }`. في الطلب `events`، وفي الأوردر اللي جه من عرض `prescriptionEvents` مكان "العميل طلب" و"المحل قبل".
+- `watchAllOrders` بيسمع الجدولين. و`PlatformSettings.quote_minutes`.
+
+- [ ] **Commit:** `Read prescriptions as an admin`.
+
+### Task 14: "الأوردرات" عند الأدمن
+
+**Files:** Create: `admin/orders/prescription-detail.tsx`. Move: عرض السعر من `merchant/prescriptions/request-panel.tsx` لـ `orders/sent-quote.tsx` (بقى مشترك). Modify: `admin/orders/{orders-page,order-row,order-badge,order-history,order-detail,use-open-orders,test-kit}`.
+
+| الحالة | المتوقع |
+|---|---|
+| `pending` عدّى مهلة رد المحل | "محتاجة تدخل"، و"الصيدلية مردتش من …"، ومعدود في القايمة الجانبية |
+| `pending` جديد، و`quoted` مهما طوّل | "شغالة" |
+| اتقفل | "خلصت"، بحالته |
+| البحث بالرقم | الطلب أو أوردره، واحد بس |
+| التفاصيل | الصيدلية والعميل برقم كل واحد، والصور بتكبر، والملاحظة، والعرض، واللي حصل. **من غير أي زرار بيغيّر الطلب** |
+| اتقبل والصفحة مفتوحة | بتبقى الأوردر |
+
+- [ ] على العرضين. **Commit:** `Show prescriptions to admins`.
+
+### Task 15: مدة العرض، وصورة ثابتة للصيدلي
+
+- [ ] `quoteMinutes` في كارت "المهل"، من 10 لـ 1440. **Commit:** `Let admins choose how long a quote is valid`.
+- [ ] الصورة ثابتة فوق وهو بينزل في الفورم، على اللابتوب بس. **Commit:** `Keep the prescription in sight while its quote is written`.
+
+### Task 16: الرحلة والتسليم
+
+- [ ] الأدمن في رحلة الروشتة في `e2e/pharmacy.spec.ts`، وصوره على 360 و390 و1280 في اللغتين. و`ARCHITECTURE.md`، و`2026-12-28-phase-8-handover.md`. وبعدها الفحص الكامل، ومراجعة مستقلة، وأسأل قبل الـ push والـ PR.
+- [ ] رقمين التجربة: أعرض الفرق في `config.jsonc` وأستنى الموافقة.
