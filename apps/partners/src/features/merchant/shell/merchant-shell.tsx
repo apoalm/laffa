@@ -78,7 +78,7 @@ export function MerchantShell({ userId, children }: { userId: string; children: 
   if (store.data) {
     return (
       <MyStoreContext value={store.data}>
-        <ReceptionProvider storeId={store.data.id}>
+        <ReceptionProvider store={store.data}>
           <OpenDashboard name={store.data.name}>{children}</OpenDashboard>
         </ReceptionProvider>
       </MyStoreContext>

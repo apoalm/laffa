@@ -1,13 +1,14 @@
-import { type OrderSummary, type OrderTab } from '@laffa/api'
+import { type OrderSummary, type OrderTab, type PrescriptionRequest, quotedCents, type StoreWork } from '@laffa/api'
 import { formatDateTime, formatPrice, nameIn, timeAgo } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CallLink } from '../../orders/call-link'
-import { orderState } from './order-state'
+import { orderState, requestState } from './order-state'
 
 export function CallDriver({ driver, className }: { driver: NonNullable<OrderSummary['driver']>; className?: string }) {
   const { t } = useTranslation()
@@ -17,8 +18,22 @@ export function CallDriver({ driver, className }: { driver: NonNullable<OrderSum
   )
 }
 
-/** How long ago an order came. */
-export function OrderAge({ order, now, className }: { order: OrderSummary; now: number; className?: string }) {
+const CARD = 'rounded-xl border-2 border-transparent bg-card shadow-sm has-[[aria-current=page]]:border-navy-800'
+
+const CardLink = ({ id, tab, children }: { id: string; tab: OrderTab; children: ReactNode }) => (
+  <Link
+    to="/merchant/orders/$orderId"
+    params={{ orderId: id }}
+    search={{ tab }}
+    activeOptions={{ includeSearch: false }}
+    className="block rounded-xl p-3 focus-visible:outline-2 focus-visible:outline-ring"
+  >
+    {children}
+  </Link>
+)
+
+/** How long ago it came. */
+export function OrderAge({ order, now, className }: { order: Pick<StoreWork, 'createdAt'>; now: number; className?: string }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const ago = timeAgo(order.createdAt, now)
@@ -29,21 +44,45 @@ export function OrderAge({ order, now, className }: { order: OrderSummary; now: 
   )
 }
 
-export function OrderCard({ order, tab, now }: { order: OrderSummary; tab: OrderTab; now: number }) {
+/** A prescription that is no order yet. What it comes to is known once the pharmacist wrote it. */
+function RequestCard({ request, tab, now }: { request: PrescriptionRequest; tab: OrderTab; now: number }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { text, look } = requestState(t, request, now)
+  const cents = quotedCents(request.items)
+  return (
+    <li className={CARD}>
+      <CardLink id={request.id} tab={tab}>
+        <span className="flex items-center justify-between gap-2">
+          <span className="font-extrabold">
+            {t('merchant.rx.request')} <bdi>#{request.number}</bdi>
+          </span>{' '}
+          <Badge variant={look}>{text}</Badge>
+        </span>{' '}
+        <span className="mt-1 block text-hint text-muted-foreground wrap-anywhere">
+          <bdi>{request.customerName}</bdi> · {nameIn(locale, request.zone)}
+        </span>{' '}
+        <span className="flex items-center justify-between gap-2">
+          <OrderAge order={request} now={now} />
+          {cents > 0 && <span className="font-extrabold">{formatPrice(cents, locale)}</span>}
+        </span>
+      </CardLink>
+    </li>
+  )
+}
+
+export const WorkCard = ({ work, ...props }: { work: StoreWork; tab: OrderTab; now: number }) =>
+  work.kind === 'order' ? <OrderCard order={work} {...props} /> : <RequestCard request={work} {...props} />
+
+function OrderCard({ order, tab, now }: { order: OrderSummary; tab: OrderTab; now: number }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { text, look } = orderState(t, order, now)
   // On its way out of the store, the driver is whom the merchant may have to call.
   const driver = tab === 'active' ? order.driver : null
   return (
-    <li className="rounded-xl border-2 border-transparent bg-card shadow-sm has-[[aria-current=page]]:border-navy-800">
-      <Link
-        to="/merchant/orders/$orderId"
-        params={{ orderId: order.id }}
-        search={{ tab }}
-        activeOptions={{ includeSearch: false }}
-        className="block rounded-xl p-3 focus-visible:outline-2 focus-visible:outline-ring"
-      >
+    <li className={CARD}>
+      <CardLink id={order.id} tab={tab}>
         <span className="flex items-center justify-between gap-2">
           <span className="font-extrabold">
             {t('merchant.orders.order')} <bdi>#{order.number}</bdi>
@@ -60,7 +99,7 @@ export function OrderCard({ order, tab, now }: { order: OrderSummary; tab: Order
           <span className="text-hint text-muted-foreground">{t('merchant.orders.items', { count: order.itemCount })}</span>{' '}
           <span className="font-extrabold">{formatPrice(order.totalCents, locale)}</span>
         </span>
-      </Link>
+      </CardLink>
       {driver && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-200 px-3 py-2">
           <p className="min-w-0 text-small">

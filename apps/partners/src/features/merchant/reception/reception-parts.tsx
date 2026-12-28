@@ -1,4 +1,4 @@
-import { formatPrice } from '@laffa/shared'
+import { formatPrice, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
@@ -83,16 +83,16 @@ export function ReceptionBar() {
     <div className="sticky top-0 z-20 mx-auto flex w-full max-w-phone shrink-0 flex-col gap-2 bg-background px-5 pt-3 lg:static lg:mx-0 lg:max-w-none lg:px-6 lg:pt-4">
       {order && (
         <section
-          aria-label={t('merchant.reception.newOrder')}
+          aria-label={t(order.kind === 'order' ? 'merchant.reception.newOrder' : 'merchant.rx.request')}
           className="flex items-center gap-3 rounded-xl bg-primary px-4 py-2.5 text-small text-primary-foreground"
         >
           <BellRing aria-hidden className="size-5 shrink-0" />
           <p role="status" className="min-w-0 flex-1">
             <span className="block font-extrabold">
-              {t('merchant.reception.newOrder')} <bdi>#{order.number}</bdi>
+              {t(order.kind === 'order' ? 'merchant.reception.newOrder' : 'merchant.rx.request')} <bdi>#{order.number}</bdi>
             </span>
             <span className="block wrap-anywhere">
-              <bdi>{order.customerName}</bdi> · {formatPrice(order.totalCents, locale)}
+              <bdi>{order.customerName}</bdi> · {order.kind === 'order' ? formatPrice(order.totalCents, locale) : nameIn(locale, order.zone)}
             </span>
           </p>
           <Button

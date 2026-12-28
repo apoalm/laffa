@@ -25,6 +25,20 @@ export const order = (id: string, number: number, status: string, more: object =
   ...more,
 })
 
+/** A prescription that waits for a price, and one that has it. */
+export const prescription = (id: string, number: number, more: object = {}): Row => ({
+  id, number, status: 'pending', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: '2026-12-24T10:00:00Z', quoted_at: null, expires_at: null, closed_at: null,
+  prep_minutes: null, customer_note: 'علبة واحدة', pharmacist_note: null, status_reason: null, customer_name: 'منى أحمد',
+  images: [{ image_path: 'prescription/1.webp', position: 1 }, { image_path: 'prescription/2.webp', position: 2 }], items: [], ...more,
+})
+export const QUOTED = {
+  status: 'quoted', quoted_at: '2026-12-24T10:20:00.123456+00:00', expires_at: '2026-12-24T12:20:00Z', prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
+  items: [
+    { id: 1, name: 'Augmentin 1g', pieces: 1, unit_price_cents: 18_500, position: 1 }, { id: 2, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 2 },
+    { id: 3, name: 'Brufen 400', pieces: 1, unit_price_cents: null, position: 3 },
+  ],
+}
+
 /** Something to wait for, and what ends the waiting. */
 export function createHold() {
   let release = () => {}
@@ -36,7 +50,7 @@ export function createStore() {
   const store = {
     id: ids.store, name: 'مشويات التجربة', name_en: null, description: null, description_en: null, phone: '01000000001',
     address: 'شارع الجيش', logo_path: null as string | null, cover_path: null as string | null, min_order_cents: 0, is_paused: false,
-    zone_id: 3, center_id: 1, center: { id: 1, ...names('El Qusiya') } as object | null,
+    zone_id: 3, center_id: 1, center: { id: 1, ...names('El Qusiya'), max_order_cents: 100_000 } as object | null,
     section: { id: 4, ...names('Restaurants'), icon: 'utensils', color: 'yellow', allows_prescription: false } as object | null,
     hours: [] as { weekday: number; opens_at: string; closes_at: string }[],
   }
@@ -48,6 +62,7 @@ export function createStore() {
     products: [product(ids.kofta, ids.grills, 'كفتة', 12000), product(ids.juice, ids.drinks, 'ليمون', 2500, { is_available: false })],
     offers: [] as Row[],
     orders: [] as Row[],
+    prescription_requests: [] as Row[],
     profiles: [{ id: 'user-1', full_name: 'Hoda' }] as Row[],
   }
   const state = {
@@ -67,6 +82,9 @@ export function createStore() {
   function read(path: string, query: Record<string, string>): Reply {
     const rows = tables[path as keyof typeof tables] ?? []
     if (path === 'stores') return { body: { ...store } }
+    if (path === 'prescription_requests') {
+      return { body: rows.filter((row) => (query.id ? query.id === `eq.${row.id}` : query.status?.includes(String(row.status)))) }
+    }
     if (query.id) {
       const row = rows.find(({ id }) => query.id === `eq.${id}`)
       return row ? { body: { ...row } } : { status: 406, body: { code: 'PGRST116', message: 'no rows' } }
@@ -92,6 +110,15 @@ export function createStore() {
       return { status: 204 }
     }
     if (path === 'rpc/save_product') return { body: body.p_id ?? 'new-product' }
+    const request = tables.prescription_requests.find(({ id }) => id === body?.p_id)
+    if (request && path === 'rpc/reject_prescription') Object.assign(request, { status: 'rejected', status_reason: body.p_reason })
+    if (request && path === 'rpc/quote_prescription') {
+      const items = (body.p_items as { name: string; pieces: number; price_cents: number | null }[]).map((item, index) => ({
+        id: index + 1, name: item.name, pieces: item.pieces, unit_price_cents: item.price_cents, position: index + 1,
+      }))
+      Object.assign(request, QUOTED, { items, prep_minutes: body.p_prep_minutes, pharmacist_note: body.p_note ?? null, quoted_at: new Date().toISOString() })
+    }
+    if (request) return { status: 204 }
     const orderId = body?.p_order_id
     if (orderId) {
       const target = tables.orders.find(({ id }) => id === orderId)!

@@ -2,7 +2,7 @@ import { AppError, type Database, type Named, type OrderStatus } from '@laffa/sh
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send, supabaseCodeOf } from './client'
-import { newest, sendAll } from './pages'
+import { newest, oldest, sendAll } from './pages'
 import { photosOf, type PrescriptionRequest, readPrescription, readPrescriptions } from './prescriptions'
 
 type Enums = Database['public']['Enums']
@@ -130,7 +130,7 @@ export function openOrdersQuery(client: LaffaClient, store: Store) {
       )
       const [rows, prescriptions] = await Promise.all([readOrders, store.section?.allowsPrescription ? readPrescriptions(client, store.id) : []])
       const orders = rows.map(({ items, ...row }) => toOrder(row, items[0]?.count ?? 0))
-      return newest<StoreWork>([orders, prescriptions]).reverse()
+      return oldest<StoreWork>([orders, prescriptions])
     },
     refetchInterval: 15_000,
     refetchIntervalInBackground: true,

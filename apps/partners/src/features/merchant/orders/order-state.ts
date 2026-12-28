@@ -1,4 +1,4 @@
-import { type OrderSummary, waitsForReturn } from '@laffa/api'
+import { type OrderSummary, type PrescriptionRequest, waitsForReturn } from '@laffa/api'
 import type { TFunction } from 'i18next'
 
 type Look = 'open' | 'closed' | 'paused' | 'new' | 'soldout'
@@ -7,13 +7,32 @@ const MINUTE = 60_000
 /** For this long an order counts as one that has just come. */
 const FRESH = 2 * MINUTE
 
+type State = { text: string; look: Look }
+
+const newOrWaiting = (t: TFunction, createdAt: string, now: number): State =>
+  now - Date.parse(createdAt) < FRESH
+    ? { text: t('merchant.orders.state.new'), look: 'new' }
+    : { text: t('merchant.orders.state.waiting'), look: 'soldout' }
+
+/** The same for a prescription that is no order. */
+export function requestState(t: TFunction, { status, createdAt }: PrescriptionRequest, now: number): State {
+  switch (status) {
+    case 'pending':
+      return newOrWaiting(t, createdAt, now)
+    case 'cancelled':
+      return { text: t('merchant.orders.state.cancelled'), look: 'closed' }
+    case 'accepted':
+      return { text: t('merchant.rx.request'), look: 'open' }
+    default:
+      return { text: t(`merchant.rx.state.${status}`), look: status === 'quoted' ? 'paused' : status === 'rejected' ? 'soldout' : 'closed' }
+  }
+}
+
 /** Where an order stands, in the words of the store. */
-export function orderState(t: TFunction, order: OrderSummary, now: number): { text: string; look: Look } {
+export function orderState(t: TFunction, order: OrderSummary, now: number): State {
   switch (order.status) {
     case 'pending':
-      return now - Date.parse(order.createdAt) < FRESH
-        ? { text: t('merchant.orders.state.new'), look: 'new' }
-        : { text: t('merchant.orders.state.waiting'), look: 'soldout' }
+      return newOrWaiting(t, order.createdAt, now)
     case 'accepted': {
       const readyAt = Date.parse(order.acceptedAt ?? order.createdAt) + (order.prepMinutes ?? 0) * MINUTE
       const left = Math.ceil((readyAt - now) / MINUTE)

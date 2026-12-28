@@ -1,4 +1,4 @@
-import { acceptOrder, confirmReturn, type Order, orderQuery, ORDERS_KEY, orderTab, type OrderTab, rejectOrder, waitsForReturn } from '@laffa/api'
+import { acceptOrder, confirmReturn, type Order, orderQuery, ORDERS_KEY, type OrderTab, rejectOrder, waitsForReturn, workTab } from '@laffa/api'
 import { AppError, formatDateTime, formatPrice, nameIn } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
@@ -22,6 +22,7 @@ import { useChange } from '../../dashboard/use-change'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
 import { PrescriptionBox } from '../../orders/prescription-box'
+import { RequestPanel } from '../prescriptions/request-panel'
 import { useReception } from '../reception/reception'
 import { AcceptSheet } from './accept-sheet'
 import { CallDriver, OrderAge } from './order-card'
@@ -123,7 +124,7 @@ function OrderPanel({ order, onClose }: { order: Order; onClose(): void }) {
           ))}
         </ul>
       </DetailPart>
-      {order.prescriptionPath && <PrescriptionBox path={order.prescriptionPath} hint={isPending ? t('merchant.rx.check') : undefined} />}
+      {order.prescriptionPaths.length > 0 && <PrescriptionBox paths={order.prescriptionPaths} hint={isPending ? t('merchant.rx.check') : undefined} />}
       {order.note && <OrderNote text={order.note} />}
       <Facts
         facts={[
@@ -174,7 +175,8 @@ export function OrderDetail({ id, tab }: { id: string; tab: OrderTab }) {
   const navigate = useNavigate()
   const order = useQuery(orderQuery(useSupabase(), id))
   // Back to where the order is now: it may have moved to another tab.
-  const close = () => void navigate({ to: '/merchant/orders', search: { tab: order.data ? orderTab(order.data) : tab } })
+  const close = () => void navigate({ to: '/merchant/orders', search: { tab: order.data ? workTab(order.data) : tab } })
+  if (order.data?.kind === 'prescription') return <RequestPanel request={order.data} onClose={close} />
   if (order.data) return <OrderPanel order={order.data} onClose={close} />
   return (
     <Detail onClose={close}>
