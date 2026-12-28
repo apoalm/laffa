@@ -1,7 +1,7 @@
 -- a customer sends a prescription, the pharmacy answers with a quote, and an accepted quote is an order with the same number.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(118);
+select plan(129);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -35,6 +35,11 @@ from (values (3, 'pharmacies'), (4, 'pharmacies'), (8, 'restaurants'), (9, 'phar
 join public.sections as s on s.slug = t.section, public.zones as z where z.name_en = 'near';
 insert into public.store_hours (store_id, weekday, opens_at, closes_at)
 select pg_temp.store(n), d, '00:00', '00:00' from unnest(array[3, 4, 8]) as n, generate_series(0, 6) as d;
+-- customers see a store once it has something to sell.
+insert into public.store_categories (id, store_id, name)
+select format('00000000-0000-4000-a000-%s', lpad(n::text, 12, '0'))::uuid, pg_temp.store(n), 'أصناف' from unnest(array[3, 4, 8, 9]) as n;
+insert into public.products (store_id, category_id, name, sale_unit, price_cents)
+select c.store_id, c.id, 'صنف', 'piece', 4800 from public.store_categories as c;
 -- the prices of a quote are final: this offer may not touch them.
 insert into public.offers (store_id, target, discount_type, percent, starts_at, ends_at)
 values (pg_temp.store(3), 'store', 'percent', 50, now() - interval '1 day', now() + interval '1 day');
@@ -51,7 +56,7 @@ from (values
 ) as t (path, owner, age, arrived);
 insert into public.coupons (code, discount_type, amount_cents, min_order_cents, starts_at, max_uses_per_customer, is_active)
 values ('TENOFF', 'amount', 1000, 0, now() - interval '1 day', 1, true);
-insert into public.wallet_entries (profile_id, type, amount_cents, reason) values (pg_temp.person(1), 'adjustment', 3000, 'test');
+insert into public.wallet_entries (profile_id, type, amount_cents, reason) values (pg_temp.person(1), 'gift', 3000, 'test');
 
 create function pg_temp.sign_in(n integer) returns void language sql as $$
   select set_config('request.jwt.claims', format('{"sub": "%s", "role": "authenticated"}', pg_temp.person(n)), true) $$;

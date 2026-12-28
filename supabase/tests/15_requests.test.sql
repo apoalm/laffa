@@ -268,7 +268,7 @@ create function pg_temp.move_prescription(request_id uuid, target text) returns 
     status = target::public.prescription_status,
     prep_minutes = case when target in ('quoted', 'accepted') then 15 end,
     order_id = case when target = 'accepted' then '00000000-0000-4000-c000-000000000001'::uuid end
-  where id = request_id;
+  where id = move_prescription.request_id;
 $$;
 
 create temp table prescription_paths (status text primary key, steps text[]);
