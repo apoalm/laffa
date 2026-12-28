@@ -159,7 +159,10 @@ function Quoted({ prescription, userId }: { prescription: MyPrescription; userId
   const { stores } = useTownShop()
   const addresses = useAddresses(userId)
   const [picked, setPicked] = useState<string | null>(null)
-  const [isAsking, setIsAsking] = useState(false)
+  /** The quote that they were asked about. */
+  const [asked, setAsked] = useState<string | null>(null)
+  // Nobody turns down what they did not see: the pharmacy corrected it during the question.
+  const isOldQuestion = asked !== null && asked !== prescription.quotedAt
   // Its delivery was priced for this area.
   const own = addresses.data?.find(({ id, zone }) => id === prescription.addressId && zone?.id === prescription.zoneId)
   const address = own ?? addresses.data?.find(({ id, zone }) => id === picked && zone !== null)
@@ -191,18 +194,21 @@ function Quoted({ prescription, userId }: { prescription: MyPrescription; userId
             </Card>
           )}
           <BottomBar className="max-lg:order-2">
-            {problem && <Problem error={null} text={t(`errors.${problem}`)} />}
+            {(problem || isOldQuestion) && <Problem error={null} text={t(`errors.${isOldQuestion ? 'quote_changed' : (problem ?? 'unknown')}`)} />}
             {isClosed && <Notice tone="error">{opens ? t('rx.follow.closed', { time: opens }) : t('errors.store_closed')}</Notice>}
             <Button
               type="button"
               block
               loading={quote.isAccepting || isWaiting}
               disabled={!isWaiting && (!price || quote.isOld || isClosed || quote.isDeclining)}
-              onClick={quote.accept}
+              onClick={() => {
+                setAsked(null)
+                quote.accept()
+              }}
             >
               {price ? t('rx.follow.accept', { price: formatPrice(summed.dueCents, locale) }) : t(isWaiting ? 'common.loading' : 'rx.follow.quote')}
             </Button>
-            <Button type="button" variant="outline" block disabled={quote.isAccepting} onClick={() => setIsAsking(true)}>
+            <Button type="button" variant="outline" block disabled={quote.isAccepting} loading={quote.isDeclining} onClick={() => setAsked(prescription.quotedAt)}>
               {t('rx.follow.decline')}
             </Button>
           </BottomBar>
@@ -220,15 +226,15 @@ function Quoted({ prescription, userId }: { prescription: MyPrescription; userId
         <SentCard prescription={prescription} />
       </div>
       <ConfirmDialog
-        open={isAsking}
-        onOpenChange={setIsAsking}
+        open={asked !== null && !isOldQuestion}
+        onOpenChange={(open) => !open && setAsked(null)}
         icon={Ban}
         tone="red"
         title={t('rx.follow.declineTitle')}
         confirmLabel={t('rx.follow.declineYes')}
         onConfirm={() => {
           quote.decline()
-          setIsAsking(false)
+          setAsked(null)
         }}
         cancelLabel={t('common.back')}
       >

@@ -7,7 +7,7 @@ import { toast } from '@laffa/ui/components/toaster'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -123,6 +123,7 @@ function QuoteWriter({ request, onClose, onStop }: WriterProps) {
   const locale = useLocale()
   const client = useSupabase()
   const navigate = useNavigate()
+  const router = useRouter()
   const isWide = useIsWide()
   const { newOrders } = useReception()
   const frame = useFrame(request)
@@ -134,6 +135,8 @@ function QuoteWriter({ request, onClose, onStop }: WriterProps) {
   const [isRejecting, setIsRejecting] = useState(false)
 
   function next() {
+    // The answer took long, and they are somewhere else by now.
+    if (!router.state.location.pathname.endsWith(`/orders/${request.id}`)) return
     const other = newOrders.find(({ id }) => id !== request.id)
     void (isWide && other
       ? navigate({ to: '/merchant/orders/$orderId', params: { orderId: other.id }, search: { tab: 'new' }, replace: true })
@@ -156,6 +159,12 @@ function QuoteWriter({ request, onClose, onStop }: WriterProps) {
   })
   const submit = quote.form.handleSubmit((values) => send.mutate(values))
 
+  /** What was written for a correction is given up with it. Leaving the page keeps it. */
+  const stop = onStop && (() => {
+    quote.forget()
+    onStop()
+  })
+
   const isLook = isWide || !isWriting
   const isForm = isWide || isWriting
   const sendButton = (
@@ -169,7 +178,7 @@ function QuoteWriter({ request, onClose, onStop }: WriterProps) {
     </Button>
   )
   const backButton = (
-    <Button type="button" variant="outline" onClick={onStop} className="flex-1">
+    <Button type="button" variant="outline" onClick={stop} className="flex-1">
       {t('common.back')}
     </Button>
   )
@@ -177,7 +186,7 @@ function QuoteWriter({ request, onClose, onStop }: WriterProps) {
     <Detail
       {...frame}
       {...(!isLook && { title: t('merchant.rx.quote'), badge: <SmallPrescription paths={request.photos} /> })}
-      onClose={isLook ? onClose : (onStop ?? (() => setIsWriting(false)))}
+      onClose={isLook ? onClose : (stop ?? (() => setIsWriting(false)))}
       footer={
         <div className="flex flex-wrap gap-3">
           {isForm ? (

@@ -52,7 +52,12 @@ export async function openPage(href: string) {
   const router = getRouter()
   router.update({ ...router.options, history: createMemoryHistory({ initialEntries: [href] }) })
   await act(async () => void render(<RouterProvider router={router} />, { container: document }))
-  return { path: () => router.state.location.pathname, href: () => router.state.location.href }
+  return {
+    path: () => router.state.location.pathname,
+    href: () => router.state.location.href,
+    /** Leaves the page without a press on it. */
+    go: (to: string) => router.navigate({ href: to }),
+  }
 }
 
 export type Reply = { status?: number; body?: unknown }

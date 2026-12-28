@@ -48,7 +48,7 @@ function OrderList({ orders, tab }: { orders: StoreWork[]; tab: OrderTab }) {
 }
 
 function OpenOrders({ tab }: { tab: Exclude<OrderTab, 'done'> }) {
-  const orders = useQuery(openOrdersQuery(useSupabase(), useMyStore()))
+  const orders = useQuery(openOrdersQuery(useSupabase(), useMyStore().id))
   if (orders.data) return <OrderList orders={orders.data.filter((order) => workTab(order) === tab)} tab={tab} />
   if (!orders.isError) return <Loading />
   return <LoadFailed error={orders.error} isRetrying={orders.isFetching} onRetry={() => void orders.refetch()} />
@@ -56,7 +56,7 @@ function OpenOrders({ tab }: { tab: Exclude<OrderTab, 'done'> }) {
 
 function DoneOrders() {
   const { t } = useTranslation()
-  const orders = useInfiniteQuery(doneOrdersQuery(useSupabase(), useMyStore()))
+  const orders = useInfiniteQuery(doneOrdersQuery(useSupabase(), useMyStore().id))
   if (!orders.data) {
     if (!orders.isError) return <Loading />
     return <LoadFailed error={orders.error} isRetrying={orders.isFetching} onRetry={() => void orders.refetch()} />
@@ -79,7 +79,7 @@ export function OrdersPage({ tab, detail }: { tab: OrderTab; detail: ReactNode }
   const locale = useLocale()
   const navigate = useNavigate()
   const { isReceiving, isOffline } = useReception()
-  const { data: open = [] } = useQuery(openOrdersQuery(useSupabase(), useMyStore()))
+  const { data: open = [] } = useQuery(openOrdersQuery(useSupabase(), useMyStore().id))
   const options = ORDER_TABS.map((value) => {
     const label = t(`merchant.orders.tabs.${value}`)
     const count = open.filter((order) => workTab(order) === value).length

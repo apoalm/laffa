@@ -29,7 +29,6 @@ const theirs = (id: string, created_at: string) => ({
 const both = (orders: unknown, prescriptions: unknown) =>
   createStubClient(({ path }) => (path === 'orders' ? { body: orders } : { body: prescriptions }))
 const read = <T>(query: { queryKey: readonly unknown[] }) => new QueryClient().fetchQuery(query as never) as Promise<T>
-const pharmacy = { id: 'p1', section: { allowsPrescription: true } }
 
 describe('the customer', () => {
   it('has prescriptions among their orders, the newest first', async () => {
@@ -117,11 +116,11 @@ describe('the customer', () => {
 describe('the pharmacy', () => {
   it('has prescriptions among its orders, the oldest first', async () => {
     const { client, calls } = both([theirs('early', '2026-12-24T11:00:00Z'), theirs('late', '2026-12-24T13:00:00Z')], [request({ status: 'pending' })])
-    const work = await read<StoreWork[]>(openOrdersQuery(client, pharmacy))
+    const work = await read<StoreWork[]>(openOrdersQuery(client, 'p1'))
     expect(work.map(({ id }) => id)).toEqual(['early', ID, 'late'])
     expect(work[1]).toMatchObject({ kind: 'prescription', customerName: 'منى أحمد', zone: { nameEn: 'El Hamra' } })
     for (const { query } of calls) expect(query.select).not.toMatch(/customer_id|address_id|request_id/)
-    const { pages } = await new QueryClient().fetchInfiniteQuery(doneOrdersQuery(client, pharmacy))
+    const { pages } = await new QueryClient().fetchInfiniteQuery(doneOrdersQuery(client, 'p1'))
     expect(pages[0]?.map(({ id }) => id)).toEqual(['late', ID, 'early'])
   })
 

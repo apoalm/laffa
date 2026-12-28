@@ -1,12 +1,15 @@
 import {
-  acceptQuote, declineQuote, MY_ORDERS_KEY, type MyPrescription, prescriptionPriceQuery, QUOTE_KEY, SHOP_KEY, WALLET_KEY,
+  acceptQuote, ADDRESSES_KEY, declineQuote, MY_ORDERS_KEY, type MyPrescription, PLACES_KEY, prescriptionPriceQuery, QUOTE_KEY, SHOP_KEY, WALLET_KEY,
 } from '@laffa/api'
 import { AppError, type AppErrorCode } from '@laffa/shared'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { Summed } from '../cart/cart-summary'
+
+/** The address is gone, or nobody delivers there any more. Once the page knows, it asks for another one. */
+const isAboutPlace = (code: AppErrorCode | null) => code === 'zone_not_available' || code === 'address_not_found'
 
 const codeOf = (error: unknown): AppErrorCode => (error instanceof AppError ? error.code : 'unknown')
 
@@ -29,6 +32,13 @@ export function useQuote({ id, quotedAt }: MyPrescription, addressId: string | n
     refetchInterval: 60_000,
   })
 
+  const isPlaceGone = price.isError && isAboutPlace(codeOf(price.error))
+  useEffect(() => {
+    if (!isPlaceGone) return
+    void queryClient.invalidateQueries({ queryKey: ADDRESSES_KEY })
+    void queryClient.invalidateQueries({ queryKey: PLACES_KEY })
+  }, [isPlaceGone, price.errorUpdatedAt, queryClient])
+
   const answer = useMutation({
     mutationFn: (given: Answer) =>
       given.kind === 'decline'
@@ -40,6 +50,7 @@ export function useQuote({ id, quotedAt }: MyPrescription, addressId: string | n
       const code = error ? codeOf(error) : null
       if (code) old.push([...QUOTE_KEY, 'prescription', id])
       if (code === 'store_closed' || code === 'store_not_available') old.push(SHOP_KEY)
+      if (isAboutPlace(code)) old.push(ADDRESSES_KEY, PLACES_KEY)
       await Promise.all(old.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
     },
   })

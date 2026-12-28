@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { bootstrapFor, findRow, heading, openPage, press, refuse, resize, row, screenSize, stubBrowser } from '../../dashboard/test-kit'
-import { createStore, order, prescription, QUOTED } from '../test-kit'
+import { createHold, createStore, order, prescription, QUOTED } from '../test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -203,10 +203,58 @@ it('rings on every page, and says what it is', async () => {
   expect(bar.getByRole('status').textContent).toMatch(/Prescription #1050.*El Hamra/)
 })
 
-it('never asks for prescriptions in a store that gets none', async () => {
+it('still has those that wait after the section stopped taking them', async () => {
   screenSize.isWide = true
   Object.assign(db.store.section!, { allows_prescription: false })
   await openPage('/merchant/orders')
-  await screen.findByText('No new orders')
-  expect(db.reads('prescription_requests')).toEqual([])
+  await findRow('Prescription #1050')
+})
+
+describe('an answer that takes long', () => {
+  const slowly = async (action: () => Promise<void>, leave: () => Promise<unknown>) => {
+    const line = createHold()
+    db.state.hold = line.hold
+    await action()
+    await leave()
+    line.release()
+  }
+  beforeEach(() => {
+    screenSize.isWide = true
+    db.tables.orders.push(order('oldest', 1040, 'pending', { created_at: '2026-12-24T09:00:00Z' }), order('other', 1042, 'pending'))
+  })
+
+  it('does not take the pharmacist away from the order they opened meanwhile', async () => {
+    const page = await openPage(`/merchant/orders/${id}`)
+    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
+    await fillItem(0, 'A', '1', '10')
+    await slowly(() => press(/^Send quote/), () => userEvent.click(row('Order #1042')))
+    await screen.findByText('The quote was sent.')
+    expect(page.path()).toBe('/merchant/orders/other')
+  })
+
+  it('nor from another page', async () => {
+    const page = await openPage(`/merchant/orders/${id}`)
+    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
+    await press('Decline')
+    await slowly(
+      () => press('Decline the request'),
+      () => act(() => page.go('/merchant/items')),
+    )
+    await waitFor(() => expect(mine().status).toBe('rejected'))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(page.path()).toBe('/merchant/items')
+  })
+})
+
+it('forgets a correction that was given up', async () => {
+  screenSize.isWide = true
+  Object.assign(mine(), QUOTED)
+  await openPage(`/merchant/orders/${id}`)
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit the quote' }))
+  await type(item(1).getByLabelText('Price each'), '999')
+  await press('Back')
+  cleanup()
+  await openPage(`/merchant/orders/${id}`)
+  await userEvent.click(await screen.findByRole('button', { name: 'Edit the quote' }))
+  expect(item(1).getByLabelText<HTMLInputElement>('Price each').value).toBe('48')
 })

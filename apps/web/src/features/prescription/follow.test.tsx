@@ -48,10 +48,11 @@ const price = ({ body }: Request) => {
   const fee = p_address_id === 'home' ? HOME_FEE : 2500
   const coupon = p_coupon_code ? { code: p_coupon_code, problem: null, discount_cents: 1000, min_order_cents: 0, missing_cents: 0 } : null
   const wallet = p_use_wallet ? 3000 : 0
-  const total = 28_100 + fee
+  const items = db.request.quoted_at === at('14:40') ? 15_000 : 28_100
+  const total = items + fee
   return {
     body: {
-      ...quote({ items_original_cents: 28_100, items_total_cents: 28_100, delivery_fee_cents: fee, total_cents: total }), coupon, wallet_balance_cents: 3000, wallet_cents: wallet,
+      ...quote({ items_original_cents: items, items_total_cents: items, delivery_fee_cents: fee, total_cents: total }), coupon, wallet_balance_cents: 3000, wallet_cents: wallet,
       cash_due_cents: total - wallet - (coupon ? 1000 : 0), quoted_at: db.request.quoted_at,
     },
   }
@@ -185,10 +186,51 @@ describe('the quote', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('The pharmacy changed the quote. Check it again.')
     expect(within(screen.getByRole('region', { name: 'Items' })).getAllByRole('listitem')).toHaveLength(1)
     network.answers['rpc/accept_prescription_quote'] = { body: ID }
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Accept, / }).matches(':disabled, [aria-disabled="true"]')).toBe(false))
-    await press(/^Accept, /)
-    await waitFor(() => expect(sent('accept_prescription_quote').at(-1)).toMatchObject({ p_quoted_at: at('14:40') }))
+    await press(/^Accept, EGP\s165$/)
+    await waitFor(() => expect(sent('accept_prescription_quote').at(-1)).toMatchObject({ p_quoted_at: at('14:40'), p_total_cents: 16_500 }))
   })
+
+  it('is not turned down unseen if it is corrected during the question', async () => {
+    await open()
+    await press('No, thanks')
+    await screen.findByRole('alertdialog')
+    await change({ request: quoted({ quoted_at: at('14:40') }) })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect((await screen.findByRole('alert')).textContent).toBe('The pharmacy changed the quote. Check it again.')
+    expect(sent('decline_prescription_quote')).toEqual([])
+    await press('No, thanks')
+    await press('Yes, turn it down')
+    await waitFor(() => expect(sent('decline_prescription_quote')).toEqual([{ p_id: ID, p_quoted_at: at('14:40') }]))
+  })
+
+  it.each([['zone_not_available', 'the price'], ['address_not_found', 'the price'], ['zone_not_available', 'the answer']])(
+    'asks where to when %s comes with %s', async (code, from) => {
+      const refuseHome = (one: Request) => ((one.body as { p_address_id: string }).p_address_id === 'home' ? refuse(code) : price(one))
+      const close = () => {
+        const work = address('work', 'Work', { zone_id: 4, zone: { id: 4, name_ar: 'g', name_en: 'El Gomhoreya', center_id: 7 } })
+        network.answers.customer_addresses = { body: [address('home', 'Home', { zone: null }), work] }
+        network.answers['rpc/price_prescription'] = refuseHome
+      }
+      network.answers['rpc/accept_prescription_quote'] = () => {
+        close()
+        return refuse(code)
+      }
+      if (from === 'the price') {
+        let isFirst = true
+        network.answers['rpc/price_prescription'] = (one: Request) => {
+          if (!isFirst) return refuseHome(one)
+          isFirst = false
+          close()
+          return refuse(code)
+        }
+      }
+      await open()
+      if (from === 'the answer') await press(/^Accept, /)
+      expect(await screen.findByText('The address you chose has changed. Choose one.')).toBeTruthy()
+      await userEvent.click(screen.getByRole('radio', { name: 'Work' }))
+      expect(await screen.findByRole('button', { name: /^Accept, EGP\s306$/ })).toBeTruthy()
+    },
+  )
 
   it('shows the new price before anybody pays it', async () => {
     network.answers['rpc/accept_prescription_quote'] = refuse('price_changed')

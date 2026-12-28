@@ -1,4 +1,4 @@
-import { type MyStore, openOrdersQuery, ORDERS_KEY, type StoreWork, watchOrders, workTab } from '@laffa/api'
+import { openOrdersQuery, ORDERS_KEY, type StoreWork, watchOrders, workTab } from '@laffa/api'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react'
@@ -27,11 +27,10 @@ export function useReception(): Reception {
 const NONE: StoreWork[] = []
 
 /** Watches the orders and the prescriptions of the store on every page of the dashboard, and rings until each new one is answered. */
-export function ReceptionProvider({ store, children }: { store: MyStore; children: ReactNode }) {
+export function ReceptionProvider({ storeId, children }: { storeId: string; children: ReactNode }) {
   const client = useSupabase()
   const queryClient = useQueryClient()
-  const storeId = store.id
-  const { data: orders = NONE, isError: isOffline } = useQuery(openOrdersQuery(client, store))
+  const { data: orders = NONE, isError: isOffline } = useQuery(openOrdersQuery(client, storeId))
   const newOrders = useMemo(() => orders.filter((order) => workTab(order) === 'new'), [orders])
   const sound = useSound()
   const { isOn: isReceiving, ring, hush } = sound

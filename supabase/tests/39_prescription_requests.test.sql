@@ -1,7 +1,7 @@
 -- a customer sends a prescription, the pharmacy answers with a quote, and an accepted quote is an order with the same number.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(129);
+select plan(138);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -55,7 +55,10 @@ from (values
   ('complaint_photo/a.webp', 1, '1 minute', true)
 ) as t (path, owner, age, arrived);
 insert into public.coupons (code, discount_type, amount_cents, min_order_cents, starts_at, max_uses_per_customer, is_active)
-values ('TENOFF', 'amount', 1000, 0, now() - interval '1 day', 1, true);
+values
+  ('TENOFF', 'amount', 1000, 0, now() - interval '1 day', 1, true),
+  -- nobody asks for the price with it first.
+  ('UNSEEN', 'amount', 1000, 0, now() - interval '1 day', 1, true);
 insert into public.wallet_entries (profile_id, type, amount_cents, reason) values (pg_temp.person(1), 'gift', 3000, 'test');
 
 create function pg_temp.sign_in(n integer) returns void language sql as $$
@@ -210,6 +213,9 @@ create temp table quotes as select 1 as n, (pg_temp.sent(1)).quoted_at as at;
 grant all on quotes to authenticated;
 select pg_temp.offer(1, note => 'اسأل دكتورك');
 select is((pg_temp.sent(1)).quoted_at, (select at from quotes), 'the same quote again is a second press, and stays the same quote');
+select pg_temp.offer(1, note => 'اسأل دكتورك', seen => (select at from quotes));
+select ok((pg_temp.sent(1)).quoted_at > (select at from quotes), 'somebody who has seen it and sends it again gives the customer more time');
+update quotes set at = (pg_temp.sent(1)).quoted_at;
 select is(
   pg_temp.says('select pg_temp.offer(1, minutes => 30)'), 'prescription_changed', 'another device that has not seen the quote does not write over it'
 );
@@ -249,7 +255,8 @@ from (values
   ('29600, seen => (select at from quotes)', 'quote_changed', 'a quote that was corrected is shown again first'),
   ('29500', 'price_changed', 'nobody pays what they did not see'), ('30600, 3', 'done', 'the fee follows another address'),
   ('29600, 3', 'price_changed', 'and is seen first'), ('29600, 2', 'address_not_found', 'the address is theirs'),
-  ('29600, 4', 'zone_not_available', 'and its area open'), ('26600, wallet => 2000', 'price_changed', 'the balance is what they saw')
+  ('29600, 4', 'zone_not_available', 'and its area open'),
+  ('28600, code => ''UNSEEN''', 'price_changed', 'a coupon that they did not try first does not count, or its price would tell that it exists'), ('26600, wallet => 2000', 'price_changed', 'the balance is what they saw')
 ) as t (args, said, what);
 select pg_temp.sign_in(2);
 select is(pg_temp.says('select pg_temp.accept(1, address => 2)'), 'prescription_not_found', 'nobody accepts for another customer');
@@ -260,6 +267,13 @@ select pg_temp.sign_in(1);
 select is(pg_temp.says('select pg_temp.accept(1)'), 'store_closed', 'a pharmacy that closed prepares nothing');
 reset role;
 update public.stores set is_paused = false where id = pg_temp.store(3);
+update public.profiles set status = 'suspended' where id = pg_temp.person(3);
+set local role authenticated;
+select is(pg_temp.says('select pg_temp.accept(1)'), 'store_not_available', 'nor does one that was suspended');
+select is(pg_temp.says('select pg_temp.price(1)'), 'store_not_available', 'whose quote has no price any more');
+select is(pg_temp.says('select pg_temp.send(90)'), 'store_not_available', 'and which gets no other prescription');
+reset role;
+update public.profiles set status = 'active' where id = pg_temp.person(3);
 update public.prescription_requests set expires_at = now() where id = pg_temp.id_of(1);
 set local role authenticated;
 select is(pg_temp.says('select pg_temp.accept(1)'), 'quote_expired', 'a quote whose time is over is not accepted, also before the job has come by');
@@ -385,6 +399,14 @@ reset role;
 select ok(
   pg_get_functiondef('public.request_prescription(uuid, uuid, uuid, text[], text)'::regprocedure) ~ 'for key share', 'a request holds its photos until it is written'
 );
+-- one session cannot race with itself, and holds these rows since it sent the request. so this looks for the locks that make another one wait.
+select ok(pg_get_functiondef(t.name::regprocedure) ~ t.lock, t.what)
+from (values
+  ('public.accept_prescription_quote(uuid, timestamptz, uuid, integer, text, integer)', 'from public\.profiles as p where p\.id = [^;]* for update', 'accepting holds the customer, for their balance'),
+  ('public.accept_prescription_quote(uuid, timestamptz, uuid, integer, text, integer)', 'from public\.coupons as c[^;]*for update', 'and the coupon, for its last use'),
+  ('private.my_prescription(uuid)', 'for update', 'whatever a customer answers holds the request'),
+  ('private.prescription_of_my_store(uuid)', 'for update', 'as does what the pharmacy answers')
+) as t (name, lock, what);
 select ok(
   not has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('authenticated', p.oid, 'execute'), format('guests cannot call %s', p.proname)
 )

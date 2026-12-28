@@ -576,15 +576,14 @@ begin
     raise exception 'order_too_big' using errcode = 'P0001';
   end if;
 
-  if target.status = 'quoted' then
+  -- whoever has seen this quote and sends it again means it: the customer gets the whole time once more.
+  if target.status = 'quoted' and target.quoted_at is distinct from p_quoted_at then
     select jsonb_agg(jsonb_build_object('name', i.name, 'pieces', i.pieces, 'price_cents', i.unit_price_cents) order by i.position) into old_items
     from public.prescription_quote_items as i where i.request_id = target.id;
     -- the first answer got lost, and the pharmacist pressed again.
     if old_items = items and target.prep_minutes = p_prep_minutes and target.pharmacist_note is not distinct from clean_note then
       return;
     end if;
-  end if;
-  if target.quoted_at is distinct from p_quoted_at then
     raise exception 'prescription_changed' using errcode = 'P0001';
   end if;
 

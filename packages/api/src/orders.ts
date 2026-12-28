@@ -56,9 +56,6 @@ export type Order = OrderSummary & {
 /** What a store has to do: an order, or a prescription that is none yet. */
 export type StoreWork = OrderSummary | PrescriptionRequest
 
-/** Whose work it is. Only some stores get prescriptions. */
-type Store = { id: string; section: { allowsPrescription: boolean } | null }
-
 /** The key of everything about orders. */
 export const ORDERS_KEY = ['orders']
 export const OPEN_ORDERS_KEY = [...ORDERS_KEY, 'open']
@@ -114,7 +111,7 @@ export function workTab(work: StoreWork): OrderTab {
  * The orders that somebody has to do something about, the oldest first. It asks again every 15 seconds, also
  * while the page is hidden: a sound has to follow even if realtime lost its connection without noticing.
  */
-export function openOrdersQuery(client: LaffaClient, store: Store) {
+export function openOrdersQuery(client: LaffaClient, storeId: string) {
   return queryOptions({
     queryKey: OPEN_ORDERS_KEY,
     async queryFn(): Promise<StoreWork[]> {
@@ -122,13 +119,13 @@ export function openOrdersQuery(client: LaffaClient, store: Store) {
         client
           .from('orders')
           .select(`${COLUMNS}, items:order_items(count)`)
-          .eq('store_id', store.id)
+          .eq('store_id', storeId)
           .or('status.in.(pending,accepted,driver_assigned,picked_up),and(status.eq.failed,is_returnable.is.true,returned_at.is.null)')
           .order('created_at')
           .order('id')
           .range(from, to),
       )
-      const [rows, prescriptions] = await Promise.all([readOrders, store.section?.allowsPrescription ? readPrescriptions(client, store.id) : []])
+      const [rows, prescriptions] = await Promise.all([readOrders, readPrescriptions(client, storeId)])
       const orders = rows.map(({ items, ...row }) => toOrder(row, items[0]?.count ?? 0))
       return oldest<StoreWork>([orders, prescriptions])
     },
@@ -140,19 +137,19 @@ export function openOrdersQuery(client: LaffaClient, store: Store) {
 const PAGE_SIZE = 30
 
 /** The orders that are over, the newest first. */
-export function doneOrdersQuery(client: LaffaClient, store: Store) {
+export function doneOrdersQuery(client: LaffaClient, storeId: string) {
   return infiniteQueryOptions({
     queryKey: [...ORDERS_KEY, 'done'],
     async queryFn({ pageParam }): Promise<StoreWork[]> {
       let request = client
         .from('orders')
         .select(`${COLUMNS}, items:order_items(count)`)
-        .eq('store_id', store.id)
+        .eq('store_id', storeId)
         .or('status.in.(delivered,rejected,cancelled),and(status.eq.failed,or(is_returnable.is.false,returned_at.not.is.null))')
       if (pageParam) request = request.lt('created_at', pageParam)
       const [{ data }, prescriptions] = await Promise.all([
         send(request.order('created_at', { ascending: false }).limit(PAGE_SIZE)),
-        store.section?.allowsPrescription ? readPrescriptions(client, store.id, { before: pageParam, limit: PAGE_SIZE }) : [],
+        readPrescriptions(client, storeId, { before: pageParam, limit: PAGE_SIZE }),
       ])
       const orders = (data ?? []).map(({ items, ...row }) => toOrder(row, items[0]?.count ?? 0))
       // What does not fit comes with the next page.

@@ -12,8 +12,6 @@ const row = (more: object = {}) => ({
   created_at: '2026-12-24T10:00:00Z', accepted_at: null, prep_minutes: null, driver_name: null, driver_phone: null, is_returnable: false,
   returned_at: null, failure: null, status_reason: null, ...more,
 })
-/** It gets no prescriptions, and asks for none. */
-const grills = { id: 's', section: { allowsPrescription: false } }
 const read = <T>(query: { queryKey: readonly unknown[] }) => new QueryClient().fetchQuery(query as never) as Promise<T>
 
 test.each<[OrderStatus, boolean, string | null, string]>([
@@ -32,8 +30,8 @@ test.each<[OrderStatus, boolean, string | null, string]>([
 
 describe('reading orders', () => {
   it('reads what is open, and keeps asking while nobody looks', async () => {
-    const { client, calls } = createStubClient({ body: [row({ driver_name: 'محمود', driver_phone: '+201000000002', items: [{ count: 3 }] })] })
-    const query = openOrdersQuery(client, grills)
+    const { client, calls } = createStubClient(({ path }) => ({ body: path === 'orders' ? [row({ driver_name: 'محمود', driver_phone: '+201000000002', items: [{ count: 3 }] })] : [] }))
+    const query = openOrdersQuery(client, 's')
     await expect(read(query)).resolves.toMatchObject([
       { number: 1042, customerName: 'منى أحمد', itemCount: 3, totalCents: 25200, zone: { nameEn: 'El Hamra' }, driver: { name: 'محمود' } },
     ])
@@ -74,15 +72,15 @@ describe('reading orders', () => {
 
   it('never asks for what a merchant may not see', async () => {
     const { client, calls } = createStubClient({ body: [] })
-    await read(openOrdersQuery(client, grills))
+    await read(openOrdersQuery(client, 's'))
     await read(orderQuery(client, 'o')).catch(() => {})
-    await new QueryClient().fetchInfiniteQuery(doneOrdersQuery(client, grills))
-    expect(calls).toHaveLength(3)
+    await new QueryClient().fetchInfiniteQuery(doneOrdersQuery(client, 's'))
+    expect(calls.map(({ path }) => path)).toEqual(['orders', 'prescription_requests', 'orders', 'orders', 'prescription_requests'])
     for (const { query } of calls) expect(query.select).not.toMatch(/order_contacts|order_payments|customer_id/)
   })
 
   it('goes on after the last order of a page', () => {
-    const { getNextPageParam } = doneOrdersQuery(createStubClient().client, grills)
+    const { getNextPageParam } = doneOrdersQuery(createStubClient().client, 's')
     const page = (length: number) => Array.from({ length }, (_, index) => ({ createdAt: `t${index}` })) as never[]
     expect(getNextPageParam(page(30), [], null, [])).toBe('t29')
     expect(getNextPageParam(page(29), [], null, [])).toBeNull()
