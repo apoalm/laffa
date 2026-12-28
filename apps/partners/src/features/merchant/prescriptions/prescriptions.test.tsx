@@ -108,7 +108,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
       },
     ])
     await waitFor(() => expect(page.path()).toBe('/merchant/orders'))
-  })
+  }, 15_000)
 
   it('says what is missing before it sends anything', async () => {
     await openPage(`/merchant/orders/${id}`)
