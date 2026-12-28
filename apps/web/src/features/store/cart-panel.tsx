@@ -5,6 +5,7 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { RxBadge } from '../../components/rx-badge'
 import { cartStoreName, ownName } from '../../lib/names'
 import { cartActions, useCart } from '../cart/cart-store'
 import { CartSummary } from '../cart/cart-summary'
@@ -16,7 +17,7 @@ import { usePlace } from '../place/use-place'
 function PanelLine({ line, lineOf }: { line: CartLine; lineOf: CartQuote['lineOf'] }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { priced, problem } = lineOf(line)
+  const { priced, problem, needsPrescription } = lineOf(line)
   return (
     <li className={cn('flex items-center justify-between gap-3 py-3', problem && '-mx-2 rounded-xl bg-red-50 px-2')}>
       <div className="min-w-0">
@@ -32,11 +33,12 @@ function PanelLine({ line, lineOf }: { line: CartLine; lineOf: CartQuote['lineOf
           <p className="text-hint font-semibold text-red-700">
             {problem === 'options'
               ? t('cart.optionsChanged', { name: ownName(locale, line) })
-              : t(problem === 'prescription' ? 'item.needsRx' : 'item.soldOut')}
+              : t('item.soldOut')}
           </p>
         ) : (
           <p className="text-small font-extrabold">{formatPrice(priced?.totalCents ?? lineCents(line), locale)}</p>
         )}
+        {needsPrescription && <RxBadge />}
       </div>
       {problem ? (
         <Button type="button" variant="ghost" onClick={() => cartActions.remove(line.key)} className="px-3 text-small text-danger">

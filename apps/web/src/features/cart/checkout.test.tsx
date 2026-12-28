@@ -15,7 +15,7 @@ vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstr
 vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () => mocks.client.current }))
 
 const priced = (product_id: string, more: object = {}) => ({
-  product_id, problem: null, name: product_id, name_en: null, sale_unit: 'piece', pieces: 1, grams: null, options: [], offer_id: null,
+  product_id, problem: null, needs_prescription: false, name: product_id, name_en: null, sale_unit: 'piece', pieces: 1, grams: null, options: [], offer_id: null,
   unit_original_cents: 10_000, unit_price_cents: 10_000, original_cents: 10_000, total_cents: 10_000, ...more,
 })
 /** Items for 100 pounds, and what each area costs. */

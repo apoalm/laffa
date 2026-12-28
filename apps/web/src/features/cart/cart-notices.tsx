@@ -77,9 +77,7 @@ function PendingNote() {
 function ProblemNote({ line, problem }: { line: CartLine; problem: Problem }) {
   const { t } = useTranslation()
   const name = ownName(useLocale(), line)
-  const icon = <CircleAlert aria-hidden />
-  if (problem === 'prescription') return <Note tone="stop" icon={icon} title={t('store.rxTitle')}>{t('store.rxBody')}</Note>
-  return <Note tone="stop" icon={icon} title={t(problem === 'options' ? 'cart.optionsChanged' : 'cart.soldOut', { name })} />
+  return <Note tone="stop" icon={<CircleAlert aria-hidden />} title={t(problem === 'options' ? 'cart.optionsChanged' : 'cart.soldOut', { name })} />
 }
 
 type CartNoticesProps = {

@@ -8,6 +8,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { RxBadge } from '../../components/rx-badge'
 import { cartStoreName, ownName } from '../../lib/names'
 import { StoreLogo } from '../browse/store-look'
 import { ItemPicture } from '../store/item-picture'
@@ -28,7 +29,7 @@ function Line({ line, lineOf, store, onRemove }: LineProps) {
   const locale = useLocale()
   const name = ownName(locale, line)
   const product = store?.categories.flatMap(({ products }) => products).find(({ id }) => id === line.productId)
-  const { priced, problem } = lineOf(line)
+  const { priced, problem, needsPrescription } = lineOf(line)
   const cents = priced?.totalCents ?? lineCents(line)
   const before = priced ? priced.originalCents : line.beforeCents === null ? null : lineCents({ ...line, unitCents: line.beforeCents })
   return (
@@ -44,13 +45,14 @@ function Line({ line, lineOf, store, onRemove }: LineProps) {
           </p>
         )}
         {problem ? (
-          problem !== 'options' && problem !== 'prescription' && <p className="text-hint font-semibold text-red-700">{t('item.soldOut')}</p>
+          problem !== 'options' && <p className="text-hint font-semibold text-red-700">{t('item.soldOut')}</p>
         ) : (
           <p className="flex flex-wrap items-center gap-x-2 text-option font-extrabold">
             <span className={cn(before !== null && before > cents && 'text-success')}>{formatPrice(cents, locale)}</span>
             {before !== null && before > cents && <WasPrice cents={before} />}
           </p>
         )}
+        {needsPrescription && <RxBadge />}
       </div>
       <div className="flex shrink-0 flex-col items-end">
         {problem ? (

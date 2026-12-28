@@ -3,7 +3,7 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery } from '@tanstack/react-query'
 import type { ComponentProps } from 'react'
 
-import { UploadPhotoField } from '../../components/upload-photo-field'
+import { UploadPhotoField } from '@laffa/web-core/components/upload-photo-field'
 
 type PhotoFieldProps = Omit<ComponentProps<typeof UploadPhotoField>, 'storedUrl'> & {
   /** Where the photo is stored, if it was uploaded. */
