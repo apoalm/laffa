@@ -18,6 +18,7 @@ import { Banner } from '../../components/banner'
 import { ownName } from '../../lib/names'
 import { OtherTown } from '../place/other-town'
 import { usePlace } from '../place/use-place'
+import { StoreCard as PrescriptionCard } from '../prescription/entry-cards'
 import { BackButton } from '../shell/back-button'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { CartPanel } from './cart-panel'
@@ -63,7 +64,7 @@ function useTownOf(store: Store) {
 function Notices({ store }: { store: Store }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { now, status, isElsewhere, opens } = useOrdering(store)
+  const { now, status, isElsewhere, canOrder, opens } = useOrdering(store)
   useTownOf(store)
   const offers = store.offers.filter((offer) => offer.target === 'order' && offerRunsAt(offer, now))
   return (
@@ -74,6 +75,7 @@ function Notices({ store }: { store: Store }) {
           {opens && <p>{t('store.closedBody', { time: opens })}</p>}
         </Banner>
       )}
+      {store.section.allowsPrescription && canOrder && <PrescriptionCard storeId={store.id} />}
       {offers.map((offer) => (
         <div key={offer.id} className="flex items-center gap-3 rounded-xl bg-card p-3 shadow-sm">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-yellow-900">

@@ -21,6 +21,10 @@ export * from './offers'
 export * from './orders'
 export * from './partners'
 export * from './places'
+export {
+  acceptQuote, cancelPrescription, declineQuote, isPrescriptionOpen, type MyPrescription, myPrescriptionQuery, type PrescriptionItem, type PrescriptionRequest,
+  prescriptionPriceQuery, quotedCents, quotePrescription, rejectPrescription, requestPrescription,
+} from './prescriptions'
 export * from './profile'
 export * from './rewards'
 export * from './settings'

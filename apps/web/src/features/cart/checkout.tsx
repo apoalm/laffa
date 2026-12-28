@@ -13,7 +13,7 @@ import { useAddressText } from '../address/address-text'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { CartLines } from './cart-lines'
 import { CartNotices } from './cart-notices'
-import { useDiscount } from './cart-store'
+import { cartActions, useDiscount } from './cart-store'
 import { CartSummary } from './cart-summary'
 import { CouponBox } from './coupon-box'
 import { ClosedDialog, PriceDialog } from './order-dialogs'
@@ -93,8 +93,8 @@ export function Checkout({ cart, onSent }: { cart: NonNullable<Cart>; onSent(ord
         <NoteField note={cart.note} />
       </div>
       <div className="contents lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-3">
-        <CouponBox state={state} isGuest={isGuest} />
-        {laffa && <WalletSwitch quote={laffa} />}
+        <CouponBox laffa={laffa} isLoading={state.isLoading} isGuest={isGuest} couponCode={discount.couponCode} onChange={cartActions.setCoupon} />
+        {laffa && <WalletSwitch quote={laffa} isOn={discount.usesWallet} onChange={cartActions.setUsesWallet} />}
         <section aria-labelledby={titleId} className="rounded-xl bg-card p-4 shadow-sm">
           <h2 id={titleId} className="mb-1 text-title font-extrabold">
             {t('cart.summary')}

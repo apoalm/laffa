@@ -268,13 +268,13 @@ create function pg_temp.move_prescription(request_id uuid, target text) returns 
     status = target::public.prescription_status,
     prep_minutes = case when target in ('quoted', 'accepted') then 15 end,
     order_id = case when target = 'accepted' then '00000000-0000-4000-c000-000000000001'::uuid end
-  where id = request_id;
+  where id = move_prescription.request_id;
 $$;
 
 create temp table prescription_paths (status text primary key, steps text[]);
 insert into prescription_paths values
   ('pending', '{}'), ('quoted', '{quoted}'), ('accepted', '{quoted,accepted}'),
-  ('declined', '{quoted,declined}'), ('rejected', '{rejected}'), ('cancelled', '{cancelled}');
+  ('declined', '{quoted,declined}'), ('expired', '{quoted,expired}'), ('rejected', '{rejected}'), ('cancelled', '{cancelled}');
 create function pg_temp.try_prescription(origin text, target text) returns text language plpgsql as $$
 declare
   request_id uuid;
@@ -300,12 +300,12 @@ from prescription_paths as a join prescription_paths as b on b.status <> a.statu
 
 select results_eq(
   $$select origin || ' > ' || target from prescription_transitions where result = 'moved' order by 1$$,
-  array['pending > cancelled', 'pending > quoted', 'pending > rejected', 'quoted > accepted', 'quoted > declined'],
-  'a prescription moves only along these five steps'
+  array['pending > cancelled', 'pending > quoted', 'pending > rejected', 'quoted > accepted', 'quoted > declined', 'quoted > expired'],
+  'a prescription moves only along these six steps'
 );
 select results_eq(
   $$select result, count(*) from prescription_transitions where result <> 'moved' group by result$$,
-  $$values ('invalid_status_transition', 25::bigint)$$, 'every other step of a prescription is refused'
+  $$values ('invalid_status_transition', 36::bigint)$$, 'every other step of a prescription is refused'
 );
 
 select pg_temp.add_prescription(1);

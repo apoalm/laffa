@@ -60,6 +60,8 @@ type RadioGroupItemProps = Omit<ComponentProps<typeof Radix.Item>, 'children'> &
   children: ReactNode
   /** Under the name. */
   hint?: string
+  /** Between the circle and the name. */
+  icon?: ReactNode
   /** Shown at the end of the row, such as an extra price. */
   extra?: ReactNode
 }
@@ -76,7 +78,7 @@ export function RadioCircle(props: Omit<ComponentProps<typeof Radix.Item>, 'chil
 }
 
 /** A whole row is the target: the label wraps the circle and the name. */
-export function RadioGroupItem({ children, hint, extra, className, ...props }: RadioGroupItemProps) {
+export function RadioGroupItem({ children, hint, icon, extra, className, ...props }: RadioGroupItemProps) {
   const hintId = useId()
   return (
     <label
@@ -86,6 +88,7 @@ export function RadioGroupItem({ children, hint, extra, className, ...props }: R
       )}
     >
       <RadioCircle aria-describedby={hint ? hintId : undefined} {...props} />
+      {icon}
       {/* The wrapper follows the page direction; bdi isolates the name itself. */}
       <span className="min-w-0 flex-1 wrap-anywhere">
         <bdi className={cn(hint && 'font-extrabold')}>{children}</bdi>

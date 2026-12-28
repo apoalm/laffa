@@ -1,4 +1,4 @@
-import { doneOrdersQuery, openOrdersQuery, ORDER_TABS, type OrderSummary, orderTab, type OrderTab } from '@laffa/api'
+import { doneOrdersQuery, openOrdersQuery, ORDER_TABS, type OrderTab, type StoreWork, workTab } from '@laffa/api'
 import { formatNumber } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { ChoiceRow } from '@laffa/ui/components/choice-row'
@@ -19,7 +19,7 @@ import { Split } from '../../dashboard/split'
 import { useReception } from '../reception/reception'
 import { LivePill, StartCard } from '../reception/reception-parts'
 import { useMyStore } from '../shell/my-store'
-import { OrderCard } from './order-card'
+import { WorkCard } from './order-card'
 
 const EMPTY = {
   new: { title: 'merchant.orders.emptyNew', hint: 'merchant.orders.emptyNewHint' },
@@ -27,7 +27,7 @@ const EMPTY = {
   done: { title: 'merchant.orders.emptyDone', hint: undefined },
 } as const
 
-function OrderList({ orders, tab }: { orders: OrderSummary[]; tab: OrderTab }) {
+function OrderList({ orders, tab }: { orders: StoreWork[]; tab: OrderTab }) {
   const { t } = useTranslation()
   const now = useNow()
   if (orders.length === 0) {
@@ -41,7 +41,7 @@ function OrderList({ orders, tab }: { orders: OrderSummary[]; tab: OrderTab }) {
   return (
     <ul className="flex flex-col gap-3">
       {orders.map((order) => (
-        <OrderCard key={order.id} order={order} tab={tab} now={now} />
+        <WorkCard key={order.id} work={order} tab={tab} now={now} />
       ))}
     </ul>
   )
@@ -49,7 +49,7 @@ function OrderList({ orders, tab }: { orders: OrderSummary[]; tab: OrderTab }) {
 
 function OpenOrders({ tab }: { tab: Exclude<OrderTab, 'done'> }) {
   const orders = useQuery(openOrdersQuery(useSupabase(), useMyStore().id))
-  if (orders.data) return <OrderList orders={orders.data.filter((order) => orderTab(order) === tab)} tab={tab} />
+  if (orders.data) return <OrderList orders={orders.data.filter((order) => workTab(order) === tab)} tab={tab} />
   if (!orders.isError) return <Loading />
   return <LoadFailed error={orders.error} isRetrying={orders.isFetching} onRetry={() => void orders.refetch()} />
 }
@@ -82,7 +82,7 @@ export function OrdersPage({ tab, detail }: { tab: OrderTab; detail: ReactNode }
   const { data: open = [] } = useQuery(openOrdersQuery(useSupabase(), useMyStore().id))
   const options = ORDER_TABS.map((value) => {
     const label = t(`merchant.orders.tabs.${value}`)
-    const count = open.filter((order) => orderTab(order) === value).length
+    const count = open.filter((order) => workTab(order) === value).length
     return { value, label: count > 0 ? `${label} ${formatNumber(count, locale)}` : label }
   })
   return (
@@ -107,7 +107,7 @@ export function OrdersPage({ tab, detail }: { tab: OrderTab; detail: ReactNode }
       }
       list={tab === 'done' ? <DoneOrders /> : <OpenOrders key={tab} tab={tab} />}
       detail={detail}
-      empty={tab === 'done' || open.some((order) => orderTab(order) === tab) ? t('merchant.orders.pick') : undefined}
+      empty={tab === 'done' || open.some((order) => workTab(order) === tab) ? t('merchant.orders.pick') : undefined}
     />
   )
 }

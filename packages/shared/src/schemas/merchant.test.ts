@@ -2,7 +2,8 @@ import { describe, expect, it, test } from 'vitest'
 import type { z } from 'zod'
 
 import {
-  accountSchema, categorySchema, offerSchema, optionGroupSchema, prepTimeSchema, productSchema, storeDetailsSchema, storeHoursSchema,
+  accountSchema, categorySchema, offerSchema, optionGroupSchema, prepTimeSchema, prescriptionQuoteSchema, productSchema, quoteCents, quoteLineCents,
+  storeDetailsSchema, storeHoursSchema,
 } from './merchant'
 
 /** The code of every field that is wrong. */
@@ -137,4 +138,35 @@ describe('offerSchema', () => {
     [{ isSometimes: true, days: [1], fromTime: '15:00' }, { toTime: 'hours_invalid' }],
     [{ isSometimes: true, days: [1], fromTime: '15:00', toTime: '15:00' }, { toTime: 'hours_invalid' }],
   ])('refuses %o', (more, errors) => expect(errorsOf(schema, offer(more))).toEqual(errors))
+})
+
+describe('the quote for a prescription', () => {
+  const item = (more: object = {}) => ({ name: ' Augmentin 1g ', pieces: '1', price: '185', isAvailable: true, ...more })
+  const quote = (more: object = {}) => ({ items: [item()], minutes: '20', note: '', ...more })
+
+  it('reads what a pharmacist types', () => {
+    expect(prescriptionQuoteSchema.parse(quote({ items: [item(), item({ name: 'Panadol', pieces: '٢', price: '48.50' }), item({ name: 'Brufen', pieces: '', price: 'x', isAvailable: false })], note: ' اسأل دكتورك ' }))).toEqual({
+      items: [
+        { name: 'Augmentin 1g', pieces: 1, price_cents: 18_500 }, { name: 'Panadol', pieces: 2, price_cents: 4850 }, { name: 'Brufen', pieces: 1, price_cents: null },
+      ],
+      minutes: 20, note: 'اسأل دكتورك',
+    })
+  })
+
+  test.each([
+    [{ items: [] }, { items: 'quote_invalid' }],
+    [{ items: [item({ isAvailable: false })] }, { items: 'quote_invalid' }],
+    [{ items: [item({ name: ' ' })] }, { 'items.0.name': 'item_name_invalid' }],
+    [{ items: [item({ pieces: '0' })] }, { 'items.0.pieces': 'number_invalid' }],
+    [{ items: [item({ pieces: '100' })] }, { 'items.0.pieces': 'number_invalid' }],
+    [{ items: [item({ price: '0' })] }, { 'items.0.price': 'price_invalid' }],
+    [{ minutes: '4' }, { minutes: 'prep_time_invalid' }],
+    [{ note: 'a'.repeat(501) }, { note: 'text_too_long' }],
+  ])('refuses %o', (more, errors) => expect(errorsOf(prescriptionQuoteSchema, quote(more))).toEqual(errors))
+
+  it('adds up what can be read so far', () => {
+    expect(quoteLineCents(item({ pieces: '2' }))).toBe(37_000)
+    expect(quoteLineCents(item({ price: '' }))).toBeNull()
+    expect(quoteCents([item(), item({ pieces: '2', price: '48' }), item({ isAvailable: false }), item({ price: 'x' })])).toBe(28_100)
+  })
 })

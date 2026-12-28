@@ -204,3 +204,46 @@ export const prepTimeSchema = z.object({
     return z.NEVER
   }),
 })
+
+// The quote for a prescription
+
+const MAX_PIECES = 99
+const piecesOf = (value: string) => {
+  const pieces = count().safeParse(value).data
+  return pieces !== undefined && pieces <= MAX_PIECES ? pieces : null
+}
+
+const quoteItemSchema = z
+  .object({ name: text(1, 100, 'item_name_invalid'), pieces: z.string(), price: z.string(), isAvailable: z.boolean() })
+  .transform(({ name, pieces, price: priceText, isAvailable }, ctx) => {
+    // Nobody has to say how much something costs that is not there.
+    if (!isAvailable) return { name, pieces: 1, price_cents: null }
+    const amount = piecesOf(pieces)
+    const cents = price(1).safeParse(priceText).data
+    if (amount === null) refuse(ctx, ['pieces'], 'number_invalid')
+    if (cents === undefined) refuse(ctx, ['price'], 'price_invalid')
+    return { name, pieces: amount ?? 1, price_cents: cents ?? null }
+  })
+
+/** What a pharmacist writes for a prescription. The price is what the customer pays: offers of the store do not count. */
+export const prescriptionQuoteSchema = z.object({
+  items: z
+    .array(quoteItemSchema)
+    .min(1, code('quote_invalid'))
+    .max(50, code('quote_invalid'))
+    .refine((items) => items.some(({ price_cents }) => price_cents !== null), code('quote_invalid')),
+  minutes: prepTimeSchema.shape.minutes,
+  note: optional(text(1, 500, 'text_too_long')),
+})
+export type PrescriptionQuote = z.output<typeof prescriptionQuoteSchema>
+
+type TypedItem = { pieces: string; price: string; isAvailable: boolean }
+
+/** What a line comes to while it is being written, or null as long as nobody can say. */
+export function quoteLineCents({ pieces, price: priceText, isAvailable }: TypedItem): number | null {
+  const amount = piecesOf(pieces)
+  const cents = price(1).safeParse(priceText).data
+  return isAvailable && amount !== null && cents !== undefined ? amount * cents : null
+}
+
+export const quoteCents = (items: readonly TypedItem[]) => items.reduce((sum, item) => sum + (quoteLineCents(item) ?? 0), 0)

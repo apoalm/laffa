@@ -1,4 +1,4 @@
-import { openOrdersQuery, ORDERS_KEY, type OrderSummary, orderTab, watchOrders } from '@laffa/api'
+import { openOrdersQuery, ORDERS_KEY, type StoreWork, watchOrders, workTab } from '@laffa/api'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, type ReactNode, useContext, useEffect, useMemo } from 'react'
@@ -11,7 +11,7 @@ type Reception = {
   /** The orders could not be read the last time, so one may be missing. */
   isOffline: boolean
   /** Those that wait for an answer, the oldest first. */
-  newOrders: OrderSummary[]
+  newOrders: StoreWork[]
   /** Call it from a press. */
   start(): Promise<void>
 }
@@ -24,14 +24,14 @@ export function useReception(): Reception {
   return reception
 }
 
-const NONE: OrderSummary[] = []
+const NONE: StoreWork[] = []
 
-/** Watches the orders of the store on every page of the dashboard, and rings until each new one is answered. */
+/** Watches the orders and the prescriptions of the store on every page of the dashboard, and rings until each new one is answered. */
 export function ReceptionProvider({ storeId, children }: { storeId: string; children: ReactNode }) {
   const client = useSupabase()
   const queryClient = useQueryClient()
   const { data: orders = NONE, isError: isOffline } = useQuery(openOrdersQuery(client, storeId))
-  const newOrders = useMemo(() => orders.filter((order) => orderTab(order) === 'new'), [orders])
+  const newOrders = useMemo(() => orders.filter((order) => workTab(order) === 'new'), [orders])
   const sound = useSound()
   const { isOn: isReceiving, ring, hush } = sound
 

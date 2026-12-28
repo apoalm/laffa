@@ -132,6 +132,97 @@ Branch: `feat/phase-8-cart`.
 
 ---
 
-# الجزء 2 والجزء 3
+# الجزء 2: "اطلب بالروشتة"
 
-بيتكتبوا بنفس التفصيل بعد ما الجزء اللي قبلهم يدخل. المحتوى في "الأجزاء" في ملف التصميم.
+Branch: `feat/phase-8-send`. الشاشات: `customer-prescription-send` و`customer-prescription-follow` و`merchant-prescription`. النصوص: الـ keys اللي جنبها PR 2.
+
+**Review Focus:**
+1. الصيدلية عدّلت العرض والعميل بيدوس "موافق": `quote_changed`، والشاشة بتجيب العرض الجديد (Task 7، و10).
+2. الرد على الإرسال ضاع والعميل داس تاني: طلب واحد (Task 7، و9).
+3. الموافقة بعد المدة وقبل المهمة: `quote_expired` (Task 7).
+4. العنوان اتمسح أو منطقته اتقفلت بعد الإرسال: العميل بيختار غيره، والإجمالي بيتحسب عليه (Task 7، و10).
+5. الصيدلي نص العرض وفتح أوردر تاني، أو غيّر عرض الشاشة: اللي كتبه يفضل (Task 11).
+
+### Task 7: الداتابيز
+
+**Files:** Create: `supabase/migrations/20261228180000_prescription_expired.sql` (قيمة الـ enum لوحدها)، و`20261228181000_prescription_requests.sql`، و`supabase/tests/39_prescription_requests.test.sql`. Modify: `25_merchant_orders.test.sql` (قايمة الـ Realtime).
+
+**Interfaces, produces:**
+- `request_prescription(p_request_id uuid, p_store_id uuid, p_address_id uuid, p_photos text[], p_note text) → uuid`
+- `cancel_prescription(p_id uuid)`، و`reject_prescription(p_id uuid, p_reason text)`
+- `quote_prescription(p_id uuid, p_items jsonb, p_prep_minutes integer, p_note text, p_quoted_at timestamptz)`. الصنف: `{"name", "pieces", "price_cents"}`، و`price_cents` فاضي = مش متوفر. و`p_quoted_at` = العرض اللي بيتعدّل، أو null.
+- `price_prescription(p_id uuid, p_address_id uuid, p_coupon_code text, p_use_wallet boolean) → jsonb`، بنفس شكل `quote_order`، ومعاه `quoted_at`.
+- `accept_prescription_quote(p_id uuid, p_quoted_at timestamptz, p_address_id uuid, p_total_cents integer, p_coupon_code text, p_wallet_cents integer) → uuid`، و`decline_prescription_quote(p_id uuid, p_quoted_at timestamptz)`
+- أعمدة: `prescription_requests.{request_id, status_reason, expires_at, closed_at}`، و`prescription_images.position`، و`platform_settings.quote_minutes`.
+- `private.write_order` لـ `place_order` والموافقة، و`private.take_off` للكوبون والرصيد.
+
+| الحالة | المتوقع |
+|---|---|
+| إرسال: من غير صور، و4 صور، وصورة حد تاني، ومحل مش صيدلية، ومقفول، وعنوان حد تاني، ومنطقة مقفولة، ورابع طلب | كود لكل واحد |
+| نفس `request_id` مرتين | طلب واحد |
+| عرض: فاضي، و51 صنف، واسم فاضي، و100 قطعة، وسعر صفر، وكله مش متوفر، وفوق حد المركز، ووقت تجهيز غلط، وصيدلية تانية | مرفوض |
+| تعديل العرض | العرض الجديد مكان القديم، والمدة من الأول. ومن جهاز شايف عرض قديم: `prescription_changed` |
+| الموافقة | أوردر `accepted` بنفس الـ id والرقم ووقت التجهيز، والكوبون والرصيد والعنوان متسجلين، ومعروض على المناديب، و`has_prescription` |
+| الموافقة مرتين | نفس الأوردر |
+| على عرض قديم، وبعد المدة، والمحل مقفول، وسعر تاني، وعنوان اتمسح | مرفوض، والطلب زي ما هو |
+| المهمة | `quoted` اللي خلصت = `expired`، والباقي زي ما هو |
+| كل الانتقالات | المسموح بس |
+| الطلب والصور والعرض ولينك الصورة: العميل، وعميل تاني، والصيدلية، وصيدلية تانية، ومندوب الأوردر، ومندوب تاني، والأدمن، والزائر، وصيدلية اتوقفت | العميل والصيدلية والأدمن |
+| صورة عمرها 8 أيام في طلب | مبتتمسحش |
+
+- [ ] الاختبارات تقع، وبعدها الـ migrations. **Commit:** `Test ordering with a prescription`، و`Order with a prescription`.
+
+### Task 8: القراءة والكتابة
+
+**Files:** Create: `packages/api/src/prescriptions.ts`, `packages/shared/src/prescriptions.ts` + اختباراتهم. Modify: `my-orders.ts`, `orders.ts`, `admin-orders.ts`, `errors.ts`, `database.types.ts`, و`i18n`.
+
+**Interfaces, produces:**
+- `MyOrderPage = MyOrder | MyPrescription` من `myOrderQuery`، بيتفرقوا بـ `kind`. والقوايم كمان، ومترتبة بالوقت مع بعض.
+- عند الصيدلية نفس الفكرة: `openOrdersQuery` و`doneOrdersQuery` و`orderQuery` بيرجعوا `Order | PrescriptionRequest`.
+- `prescriptionPath: string | null` في أوردر الصيدلية والأدمن بيبقى `prescriptionPaths: string[]`.
+- `quoteFormSchema` (الأصناف، ووقت التجهيز، والملاحظة) و`quoteTotal`.
+
+- [ ] **Commit:** `Read and answer prescriptions`.
+
+### Task 9: الإرسال
+
+**Files:** Create: `apps/web/src/routes/_town/prescription.tsx`, `apps/web/src/features/prescription/{send-page,photos-card,pharmacy-choice,entry-cards}.tsx` و`use-send-prescription.ts`. Modify: `section-page.tsx`, `store-page.tsx`.
+
+`/prescription?store=…&again=…`: `store` صيدلية متحددة، و`again` طلب قديم بناخد صوره وملاحظته.
+
+| الحالة | المتوقع |
+|---|---|
+| كارت القسم وكارت الصيدلية | بس في قسم مفعّل فيه الروشتة |
+| زائر | الدخول، ويرجع لنفس الصيدلية |
+| من غير صورة، وصورة بتترفع | الزرار مقفول، وبيحمّل |
+| الصيدليات | المفتوحة بس. ولو مفيش: "مفيش صيدلية مفتوحة" |
+| إرسال | صفحة الطلب |
+| الرد ضاع | الضغطة التانية بنفس `request_id` |
+
+- [ ] **Commit:** `Send a prescription to a pharmacy`.
+
+### Task 10: المتابعة والموافقة
+
+**Files:** Create: `apps/web/src/features/prescription/{follow-page,quote-card,follow-head,follow-timeline}.tsx`. Modify: `order-page.tsx`, `orders-page.tsx`, `order-row.tsx`, `order-timeline.tsx`, `coupon-box.tsx`, `wallet-switch.tsx` (ياخدوا القيمة من بره، والسلة تفضل زي ما هي).
+
+كل حالة في الرسمة ليها اختبار: مراجعة وإلغاء، وعرض بكوبون ورصيد، وموافقة، ورفض، و`quote_changed`، وخلصت مدته، واعتذار، وعنوان لازم يتغير، ومحل مقفول. وبعد الموافقة نفس الصفحة بتبقى الأوردر.
+
+- [ ] **Commit:** `Follow a prescription, and accept its quote`.
+
+### Task 11: الصيدلية
+
+**Files:** Create: `apps/partners/src/features/merchant/prescriptions/{request-detail,quote-form,quote-view}.tsx` و`use-quote-form.ts`. Modify: `reception.tsx`, `orders-page.tsx`, `order-card.tsx`, `order-detail.tsx`, `prescription-box.tsx` (كذا صورة).
+
+- [ ] الصوت، والقايمة، والعرض جنب الروشتة على اللابتوب وفي خطوة لوحدها على الموبايل، والتعديل، والاعتذار، والعرض الأكبر من الحد. **Commit:** `Let pharmacies answer prescriptions`.
+
+### Task 12: الرحلة
+
+**Files:** Modify: `e2e/pharmacy.spec.ts`، و`docs/ARCHITECTURE.md`.
+
+- [ ] روشتة من الإرسال للتسليم، على 390 و1280، بالصور. وبعدها lint وtypecheck وtests، ومراجعة مستقلة، وأسأل قبل الـ push والـ PR.
+
+---
+
+# الجزء 3
+
+بيتكتب بنفس التفصيل بعد ما الجزء 2 يدخل. المحتوى في "الأجزاء" في ملف التصميم.

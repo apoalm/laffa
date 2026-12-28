@@ -218,7 +218,7 @@ function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOfflin
       {order.status === 'picked_up' && <Notice tone="info">{t('admin.orders.pickedUpNotice')}</Notice>}
       {isWide ? <Columns>{people}</Columns> : people}
       {note}
-      {order.prescriptionPath && <PrescriptionBox path={order.prescriptionPath} />}
+      {order.prescriptionPaths.length > 0 && <PrescriptionBox paths={order.prescriptionPaths} />}
       {items}
       {isWide ? (
         <Columns>

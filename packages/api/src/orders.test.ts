@@ -30,7 +30,7 @@ test.each<[OrderStatus, boolean, string | null, string]>([
 
 describe('reading orders', () => {
   it('reads what is open, and keeps asking while nobody looks', async () => {
-    const { client, calls } = createStubClient({ body: [row({ driver_name: 'محمود', driver_phone: '+201000000002', items: [{ count: 3 }] })] })
+    const { client, calls } = createStubClient(({ path }) => ({ body: path === 'orders' ? [row({ driver_name: 'محمود', driver_phone: '+201000000002', items: [{ count: 3 }] })] : [] }))
     const query = openOrdersQuery(client, 's')
     await expect(read(query)).resolves.toMatchObject([
       { number: 1042, customerName: 'منى أحمد', itemCount: 3, totalCents: 25200, zone: { nameEn: 'El Hamra' }, driver: { name: 'محمود' } },
@@ -56,10 +56,10 @@ describe('reading orders', () => {
       body: row({ note: null, private_note: { note: 'للأطفال' }, items: [item, { ...item, id: 2, name: 'Panadol', position: 2, prescription_path: null }] }),
     })
     await expect(read(orderQuery(client, 'o'))).resolves.toMatchObject({
-      note: 'للأطفال', prescriptionPath: 'prescription/1.webp', items: [{ name: 'Augmentin', needsPrescription: true }, { name: 'Panadol', needsPrescription: false }],
+      note: 'للأطفال', prescriptionPaths: ['prescription/1.webp'], items: [{ name: 'Augmentin', needsPrescription: true }, { name: 'Panadol', needsPrescription: false }],
     })
     const { client: other } = createStubClient({ body: row({ note: 'بسرعة', private_note: null, items: [{ ...item, prescription_path: null }] }) })
-    await expect(read(orderQuery(other, 'o'))).resolves.toMatchObject({ note: 'بسرعة', prescriptionPath: null })
+    await expect(read(orderQuery(other, 'o'))).resolves.toMatchObject({ note: 'بسرعة', prescriptionPaths: [] })
   })
 
   it('says why the store or Laffa called it off', async () => {
@@ -75,7 +75,7 @@ describe('reading orders', () => {
     await read(openOrdersQuery(client, 's'))
     await read(orderQuery(client, 'o')).catch(() => {})
     await new QueryClient().fetchInfiniteQuery(doneOrdersQuery(client, 's'))
-    expect(calls).toHaveLength(3)
+    expect(calls.map(({ path }) => path)).toEqual(['orders', 'prescription_requests', 'orders', 'orders', 'prescription_requests'])
     for (const { query } of calls) expect(query.select).not.toMatch(/order_contacts|order_payments|customer_id/)
   })
 
@@ -87,7 +87,8 @@ describe('reading orders', () => {
   })
 
   it('says that an order does not exist', async () => {
-    const { client } = createStubClient({ status: 406, body: { code: 'PGRST116', message: 'no rows' } })
+    const missing = { status: 406, body: { code: 'PGRST116', message: 'no rows' } }
+    const { client } = createStubClient(({ path }) => (path === 'orders' ? missing : { body: [] }))
     await expect(read(orderQuery(client, 'o'))).rejects.toMatchObject({ code: 'order_not_found' })
   })
 })

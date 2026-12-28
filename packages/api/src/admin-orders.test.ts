@@ -89,8 +89,8 @@ describe('one order', () => {
   it('has the prescription, and the note that its driver does not see', async () => {
     const item = { id: 1, name: 'Augmentin', pieces: 1, grams: null, options: [], line_total_cents: 18_500, position: 1, prescription_path: 'prescription/1.webp' }
     const { client } = stubOrder(full({ note: null, private_note: { note: 'للأطفال' }, items: [item] }))
-    await expect(read(adminOrderQuery(client, ID))).resolves.toMatchObject({ prescriptionPath: 'prescription/1.webp', note: 'للأطفال' })
-    await expect(read(adminOrderQuery(stubOrder(full()).client, ID))).resolves.toMatchObject({ prescriptionPath: null, note: 'رنّ عليا' })
+    await expect(read(adminOrderQuery(client, ID))).resolves.toMatchObject({ prescriptionPaths: ['prescription/1.webp'], note: 'للأطفال' })
+    await expect(read(adminOrderQuery(stubOrder(full()).client, ID))).resolves.toMatchObject({ prescriptionPaths: [], note: 'رنّ عليا' })
   })
 
   it('counts what the customer did not take before this one', async () => {

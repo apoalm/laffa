@@ -52,14 +52,19 @@ export async function openPage(href: string) {
   const router = getRouter()
   router.update({ ...router.options, history: createMemoryHistory({ initialEntries: [href] }) })
   await act(async () => void render(<RouterProvider router={router} />, { container: document }))
-  return { path: () => router.state.location.pathname, href: () => router.state.location.href }
+  return {
+    path: () => router.state.location.pathname,
+    href: () => router.state.location.href,
+    /** Leaves the page without a press on it. */
+    go: (to: string) => router.navigate({ href: to }),
+  }
 }
 
 export type Reply = { status?: number; body?: unknown }
 export const refuse = (message: string): Reply => ({ status: 400, body: { code: 'P0001', message } })
 
 export const heading = (name: string, level?: number) => screen.findByRole('heading', { name, level })
-export const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+export const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
 /** A row of a list, which starts with this name. */
 export const row = (name: string) => screen.getByRole('link', { name: new RegExp(`^${name}`) })
 export const findRow = (name: string) => screen.findByRole('link', { name: new RegExp(`^${name}`) })

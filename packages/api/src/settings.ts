@@ -20,7 +20,7 @@ export function publicSettingsQuery(client: LaffaClient) {
   })
 }
 
-export type PlatformSettings = Omit<Database['public']['Tables']['platform_settings']['Row'], 'id' | 'updated_at'>
+export type PlatformSettings = Omit<Database['public']['Tables']['platform_settings']['Row'], 'id' | 'updated_at' | 'quote_minutes'>
 
 /** The numbers that only admins see. */
 export function platformSettingsQuery(client: LaffaClient) {

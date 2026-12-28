@@ -44,8 +44,11 @@ export function TotalRow({ children }: { children: ReactNode }) {
   )
 }
 
+/** Also for a price that is not of the cart. */
+export type Summed = Pick<CartQuote, 'quote' | 'laffa' | 'dueCents' | 'isOld' | 'isGone' | 'failure'>
+
 /** The numbers of the database, and never our own. Pale while they are old. */
-function Rows({ state, quote, zone, pickZone }: { state: CartQuote; quote: Quote; zone: string | null; pickZone?: ReactNode }) {
+function Rows({ state, quote, zone, pickZone }: { state: Summed; quote: Quote; zone: string | null; pickZone?: ReactNode }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { laffa, dueCents, isOld } = state
@@ -78,7 +81,7 @@ function Rows({ state, quote, zone, pickZone }: { state: CartQuote; quote: Quote
 }
 
 /** What the cart costs, or why nobody can say. `pickZone` is for a page without an address. */
-export function CartSummary({ state, zone, pickZone }: { state: CartQuote; zone: string | null; pickZone?: ReactNode }) {
+export function CartSummary({ state, zone, pickZone }: { state: Summed; zone: string | null; pickZone?: ReactNode }) {
   const { t } = useTranslation()
   const { quote, isGone, failure } = state
   if (!quote && !failure) return <Loading rows={2} />

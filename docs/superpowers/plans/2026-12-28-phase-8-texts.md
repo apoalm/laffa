@@ -123,6 +123,7 @@
 | `state.rejected` | 2 | اعتذرت عنه | You declined |
 | `write` | 2 | اكتب عرض السعر | Write a quote |
 | `quote` | 2 | عرض السعر | Quote |
+| `photos` | 2 | صورة واحدة، صورتين، {{count}} صور | {{count}} photos |
 | `item` | 2 | الصنف | Item |
 | `pieces` | 2 | الكمية | Quantity |
 | `priceEach` | 2 | سعر الواحدة | Price each |

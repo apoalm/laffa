@@ -4,6 +4,8 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import { isUuid, type LaffaClient, send } from './client'
 import { toNames } from './names'
 import { noteOf } from './orders'
+import { newest } from './pages'
+import { isPrescriptionOpen, type MyPrescription, readMyPrescription, readMyPrescriptions } from './prescriptions'
 
 // The orders of a customer.
 
@@ -68,6 +70,7 @@ export type MyOrderItem = {
 }
 
 export type MyOrderSummary = {
+  kind: 'order'
   id: string
   /** What the site called it before it was sent. */
   requestId: string | null
@@ -89,7 +92,12 @@ export type MyOrderSummary = {
   }
   createdAt: string
   items: MyOrderItem[]
+  /** It began as a prescription, which the pharmacy priced: its items are not from the menu. */
+  isFromPrescription: boolean
 }
+
+/** What a customer asked for: an order, or a prescription that is none yet. */
+export type MyOrderRow = MyOrderSummary | MyPrescription
 
 export type MyComplaint = {
   id: string
@@ -121,6 +129,8 @@ export type MyOrder = MyOrderSummary & {
   isCancelledByMe: boolean
   /** The newest first. */
   complaints: MyComplaint[]
+  /** When the prescription came to its steps, for an order that began as one. */
+  prescription: { createdAt: string; quotedAt: string | null; closedAt: string | null } | null
 }
 
 const OPEN = ['pending', 'accepted', 'driver_assigned', 'picked_up'] as const satisfies readonly OrderStatus[]
@@ -128,12 +138,17 @@ const OVER = ['delivered', 'rejected', 'cancelled', 'failed'] as const satisfies
 /** Whether something is still going to happen with it. */
 export const isOnItsWay = (status: OrderStatus) => (OPEN as readonly OrderStatus[]).includes(status)
 
+/** The same for whatever is under the id of an order. */
+export const isGoingOn = (row: Pick<MyOrderRow, 'kind' | 'status'>) =>
+  row.kind === 'prescription' ? isPrescriptionOpen(row.status as MyPrescription['status']) : isOnItsWay(row.status as OrderStatus)
+
 /** Realtime may lose its connection without noticing. */
 const ASK_AGAIN = 30_000
 
 const SUMMARY = `id, request_id, number, status, store_id, store_name, store_name_en, center_id, created_at,
   store:stores(logo_path, section:sections(color, icon)), payment:order_payments(cash_due_cents, coupon_id, coupon_discount_cents, wallet_cents),
-  items:order_items(id, product_id, name, name_en, pieces, grams, unit_original_cents, unit_price_cents, options, line_total_cents, position)` as const
+  items:order_items(id, product_id, name, name_en, pieces, grams, unit_original_cents, unit_price_cents, options, line_total_cents, position),
+  prescription:prescription_requests(created_at, quoted_at, closed_at, customer_note)` as const
 
 type ItemRow = Pick<
   Tables['order_items']['Row'],
@@ -148,6 +163,7 @@ type SummaryRow = Pick<
   store: { logo_path: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> | null } | null
   payment: Pick<Tables['order_payments']['Row'], 'cash_due_cents' | 'coupon_id' | 'coupon_discount_cents' | 'wallet_cents'> | null
   items: ItemRow[]
+  prescription: Pick<Tables['prescription_requests']['Row'], 'created_at' | 'quoted_at' | 'closed_at' | 'customer_note'> | null
 }
 
 /** The options are a copy from the menu, which the database wrote as json. */
@@ -175,6 +191,7 @@ const toItem = (row: ItemRow): MyOrderItem => ({
 })
 
 const toMyOrder = (row: SummaryRow): MyOrderSummary => ({
+  kind: 'order',
   id: row.id,
   requestId: row.request_id,
   number: row.number,
@@ -192,17 +209,19 @@ const toMyOrder = (row: SummaryRow): MyOrderSummary => ({
   },
   createdAt: row.created_at,
   items: row.items.toSorted((a, b) => a.position - b.position || a.id - b.id).map(toItem),
+  isFromPrescription: Boolean(row.prescription),
 })
 
 /** What is on its way to the customer, the newest first. */
 export function myOrdersQuery(client: LaffaClient, userId: string) {
   return queryOptions({
     queryKey: [...MY_ORDERS_KEY, 'open', userId],
-    async queryFn(): Promise<MyOrderSummary[]> {
-      const { data } = await send(
-        client.from('orders').select(SUMMARY).eq('customer_id', userId).in('status', OPEN).order('created_at', { ascending: false }),
-      )
-      return (data ?? []).map(toMyOrder)
+    async queryFn(): Promise<MyOrderRow[]> {
+      const [{ data }, prescriptions] = await Promise.all([
+        send(client.from('orders').select(SUMMARY).eq('customer_id', userId).in('status', OPEN).order('created_at', { ascending: false })),
+        readMyPrescriptions(client, userId),
+      ])
+      return newest<MyOrderRow>([(data ?? []).map(toMyOrder), prescriptions])
     },
     refetchInterval: ({ state }) => (state.data?.length ? ASK_AGAIN : false),
   })
@@ -214,25 +233,32 @@ const PAGE_SIZE = 20
 export function myPastOrdersQuery(client: LaffaClient, userId: string) {
   return infiniteQueryOptions({
     queryKey: [...MY_ORDERS_KEY, 'past', userId],
-    async queryFn({ pageParam }): Promise<MyOrderSummary[]> {
+    async queryFn({ pageParam }): Promise<MyOrderRow[]> {
       let request = client.from('orders').select(SUMMARY).eq('customer_id', userId).in('status', OVER)
       if (pageParam) request = request.lt('created_at', pageParam)
-      const { data } = await send(request.order('created_at', { ascending: false }).limit(PAGE_SIZE))
-      return (data ?? []).map(toMyOrder)
+      const [{ data }, prescriptions] = await Promise.all([
+        send(request.order('created_at', { ascending: false }).limit(PAGE_SIZE)),
+        readMyPrescriptions(client, userId, { before: pageParam, limit: PAGE_SIZE }),
+      ])
+      // What does not fit comes with the next page.
+      return newest<MyOrderRow>([(data ?? []).map(toMyOrder), prescriptions], PAGE_SIZE)
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? null : (last.at(-1)?.createdAt ?? null)),
   })
 }
 
-/** One order with all that its customer may know. */
+/**
+ * One order with all that its customer may know. Until there is one, the prescription under the same id: a page that is
+ * open when the quote is accepted goes on with the order.
+ */
 export function myOrderQuery(client: LaffaClient, id: string) {
   return queryOptions({
     queryKey: [...MY_ORDERS_KEY, 'one', id],
-    async queryFn(): Promise<MyOrder> {
+    async queryFn(): Promise<MyOrder | MyPrescription> {
       // The database would call a link that was cut short an error.
       if (!isUuid(id)) throw new AppError('order_not_found')
-      const { data: row } = await send(
+      const readOrder = () => send(
         client
           .from('orders')
           .select(
@@ -245,7 +271,14 @@ export function myOrderQuery(client: LaffaClient, id: string) {
           .eq('id', id)
           .maybeSingle(),
       )
-      if (!row) throw new AppError('order_not_found')
+      let { data: row } = await readOrder()
+      if (!row) {
+        const prescription = await readMyPrescription(client, id)
+        if (prescription && prescription.status !== 'accepted') return prescription
+        // It was accepted between the two answers.
+        if (prescription) ({ data: row } = await readOrder())
+        if (!row) throw new AppError('order_not_found')
+      }
       const { contact } = row
       const history = row.history.toSorted((a, b) => a.id - b.id)
       return {
@@ -260,6 +293,9 @@ export function myOrderQuery(client: LaffaClient, id: string) {
         acceptedAt: row.accepted_at,
         driver: row.driver_name === null ? null : { name: row.driver_name, phone: row.driver_phone },
         note: noteOf(row),
+        prescription: row.prescription && {
+          createdAt: row.prescription.created_at, quotedAt: row.prescription.quoted_at, closedAt: row.prescription.closed_at,
+        },
         reason: row.status_reason,
         failure: row.failure,
         address: contact && { label: contact.address_label, street: contact.street, landmark: contact.landmark, floor: contact.floor },
@@ -270,7 +306,7 @@ export function myOrderQuery(client: LaffaClient, id: string) {
           .map(({ id: complaintId, kind, description, status, resolution }) => ({ id: complaintId, kind, description, status, answer: resolution })),
       }
     },
-    refetchInterval: ({ state }) => (state.data && isOnItsWay(state.data.status) ? ASK_AGAIN : false),
+    refetchInterval: ({ state }) => (state.data && isGoingOn(state.data) ? ASK_AGAIN : false),
   })
 }
 
@@ -282,7 +318,7 @@ export async function cancelOrder(client: LaffaClient, id: string): Promise<void
 let watchers = 0
 
 /**
- * Calls back when an order of the customer changes, and each time the connection is there again, for what
+ * Calls back when an order or a prescription of the customer changes, and each time the connection is there again, for what
  * happened in the meantime. It only says that there is something to read. Returns what ends it.
  */
 export function watchMyOrders(client: LaffaClient, userId: string, onChange: () => void): () => void {
@@ -291,6 +327,7 @@ export function watchMyOrders(client: LaffaClient, userId: string, onChange: () 
   const channel = client
     .channel(`orders-of-${userId}-${watchers}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${userId}` }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests', filter: `customer_id=eq.${userId}` }, onChange)
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') onChange()
     })

@@ -16,6 +16,7 @@ import { Route as SuspendedRouteImport } from './routes/suspended'
 import { Route as TownRouteImport } from './routes/town'
 import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as TownIndexRouteImport } from './routes/_town/index'
+import { Route as TownPrescriptionRouteImport } from './routes/_town/prescription'
 import { Route as TownSearchRouteImport } from './routes/_town/search'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountWalletRouteImport } from './routes/account.wallet'
@@ -61,6 +62,11 @@ const WrongAppRoute = WrongAppRouteImport.update({
 const TownIndexRoute = TownIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => TownRouteRoute,
+} as any)
+const TownPrescriptionRoute = TownPrescriptionRouteImport.update({
+  id: '/prescription',
+  path: '/prescription',
   getParentRoute: () => TownRouteRoute,
 } as any)
 const TownSearchRoute = TownSearchRouteImport.update({
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/suspended': typeof SuspendedRoute
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
+  '/prescription': typeof TownPrescriptionRoute
   '/search': typeof TownSearchRoute
   '/account/wallet': typeof AccountWalletRoute
   '/dev/ui': typeof DevUiRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/suspended': typeof SuspendedRoute
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
+  '/prescription': typeof TownPrescriptionRoute
   '/search': typeof TownSearchRoute
   '/account/wallet': typeof AccountWalletRoute
   '/dev/ui': typeof DevUiRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/suspended': typeof SuspendedRoute
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
+  '/_town/prescription': typeof TownPrescriptionRoute
   '/_town/search': typeof TownSearchRoute
   '/account/wallet': typeof AccountWalletRoute
   '/dev/ui': typeof DevUiRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/town'
     | '/wrong-app'
+    | '/prescription'
     | '/search'
     | '/account/wallet'
     | '/dev/ui'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/town'
     | '/wrong-app'
+    | '/prescription'
     | '/search'
     | '/account/wallet'
     | '/dev/ui'
@@ -236,6 +247,7 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/town'
     | '/wrong-app'
+    | '/_town/prescription'
     | '/_town/search'
     | '/account/wallet'
     | '/dev/ui'
@@ -318,6 +330,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof TownIndexRouteImport
+      parentRoute: typeof TownRouteRoute
+    }
+    '/_town/prescription': {
+      id: '/_town/prescription'
+      path: '/prescription'
+      fullPath: '/prescription'
+      preLoaderRoute: typeof TownPrescriptionRouteImport
       parentRoute: typeof TownRouteRoute
     }
     '/_town/search': {
@@ -408,12 +427,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface TownRouteRouteChildren {
+  TownPrescriptionRoute: typeof TownPrescriptionRoute
   TownSearchRoute: typeof TownSearchRoute
   TownIndexRoute: typeof TownIndexRoute
   TownSectionsSlugRoute: typeof TownSectionsSlugRoute
 }
 
 const TownRouteRouteChildren: TownRouteRouteChildren = {
+  TownPrescriptionRoute: TownPrescriptionRoute,
   TownSearchRoute: TownSearchRoute,
   TownIndexRoute: TownIndexRoute,
   TownSectionsSlugRoute: TownSectionsSlugRoute,

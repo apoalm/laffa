@@ -22,6 +22,8 @@ export type MyStore = {
   centerId: number
   /** Null if an admin hid it. The store itself is still there. */
   center: Choice | null
+  /** The largest order that its town takes. Null with the center. */
+  maxOrderCents: number | null
   section: (Choice & { icon: string; color: Database['public']['Enums']['brand_color']; allowsPrescription: boolean }) | null
   hours: DayHours[]
 }
@@ -38,7 +40,7 @@ export function myStoreQuery(client: LaffaClient, userId: string) {
           .from('stores')
           .select(
             `id, name, name_en, description, description_en, phone, address, logo_path, cover_path, min_order_cents, is_paused,
-             zone_id, center_id, center:centers(${CHOICE}), section:sections(${CHOICE}, icon, color, allows_prescription),
+             zone_id, center_id, center:centers(${CHOICE}, max_order_cents), section:sections(${CHOICE}, icon, color, allows_prescription),
              hours:store_hours(weekday, opens_at, closes_at)`,
           )
           .eq('merchant_id', userId)
@@ -62,6 +64,7 @@ export function myStoreQuery(client: LaffaClient, userId: string) {
         zoneId: row.zone_id,
         centerId: row.center_id,
         center: center && toChoice(center),
+        maxOrderCents: center?.max_order_cents ?? null,
         section: section && {
           ...toChoice(section),
           icon: section.icon,

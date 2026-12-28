@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
-  addItem, ar, type Call, changeAccount, en, enterPassword, enterPhone, fakeUploads, fill, follow, LAPTOP, listen, makePhoto, open, openStore, PHONE,
+  addItem, ar, type Call, changeAccount, en, enterPassword, enterPhone, fakeUploads, fill, follow, LAPTOP, listen, makePhoto, open, openStore, PARTNERS, PHONE,
   placeOf, press, seedAdmin, seedCustomer, seedDriver, signInPartner, title, WEB,
 } from './helpers'
 
-// An item that needs a prescription, from the menu to the bag. customer.spec.ts has the rest of an order.
+// Items that need a prescription, and prescriptions that the pharmacy prices. customer.spec.ts has the rest of an order.
 
 const { web, shared, partners } = ar
 const { merchant, driver: driving } = partners
@@ -156,6 +156,189 @@ for (const [locale, phone, customer] of [['ar', '+201100000148', '+201100000149'
     // The width of the screen changes, and the photo stays.
     await shoot('cart-done')
     await expect(region.getByText(words.shared.upload.done, { exact: true })).toBeVisible()
+    expect(said).toEqual([])
+  })
+}
+
+const shot = (name: string) => ({ path: fileURLToPath(new URL(`./screens/pharmacy-${name}.png`, import.meta.url)), fullPage: true })
+/** The line of the quote form with this number. */
+const quoteItem = (page: Page, index: number) => page.getByRole('group').filter({ has: page.getByLabel(merchant.rx.item, { exact: true }) }).nth(index)
+
+test('a prescription goes to a pharmacy, comes back with a price, and becomes an order', async ({ browser }) => {
+  test.slow()
+  const [phone, driver, boss, customer, stranger] = ['+201100000160', '+201100000161', '+201100000162', '+201100000163', '+201100000164']
+  const { call, storeId } = await openPharmacy(phone, 'صيدلية العرض')
+  const courier = await seedDriver({ phone: driver, name: 'محمود سيد', admin: await seedAdmin(boss) })
+  const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const other = await seedCustomer({ phone: stranger, name: 'سارة' })
+  const store = await signInPartner(browser, phone, LAPTOP)
+  const bike = await signInPartner(browser, driver)
+  await press(bike, driving.shift.start)
+  await press(store, merchant.reception.start)
+  const { page, said, uploads } = await visitor(browser, call)
+
+  // A guest signs in, and comes back to the same pharmacy.
+  await open(page, `${WEB}/stores/${storeId}`)
+  await page.getByRole('link', { name: starting(web.rx.title) }).click()
+  await expect(page.getByRole('heading', { name: web.rx.guestTitle, exact: true })).toBeVisible()
+  await page.screenshot(shot('trip-ar-390-guest'))
+  await follow(page, web.rx.signIn)
+  await enterPhone(page, customer)
+  await enterPassword(page)
+  await expect(page).toHaveURL(`${WEB}/prescription?store=${storeId}`)
+  await expect(page.getByRole('heading', { name: 'صيدلية العرض', exact: true })).toBeVisible()
+
+  const photos = page.getByRole('region', { name: web.rx.photos, exact: true })
+  for (const count of [1, 2]) {
+    await photos.locator('input[type=file]').setInputFiles(await makePhoto(page))
+    await expect(photos.getByText(shared.upload.done, { exact: true })).toHaveCount(count)
+  }
+  expect(uploads.map(({ kind }) => kind)).toEqual(['prescription', 'prescription'])
+  await page.getByLabel(web.rx.note, { exact: true }).fill('علبة واحدة بس')
+  await page.screenshot(shot('trip-ar-390-send'))
+  await press(page, web.rx.send)
+  await expect(page.getByRole('heading', { name: web.rx.follow.reviewing, exact: true })).toBeVisible()
+  const [request] = (await mine('GET', 'prescription_requests?select=id,number')) as { id: string; number: number }[]
+  await expect(page).toHaveURL(`${WEB}/orders/${request!.id}`)
+  await page.screenshot(shot('trip-ar-390-reviewing'))
+
+  // The pharmacy reads it beside the form, and writes the prices.
+  await store.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` }).click()
+  await expect(store.getByText('علبة واحدة بس')).toBeVisible()
+  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true })).toBeVisible()
+  await quoteItem(store, 0).getByLabel(merchant.rx.item, { exact: true }).fill('Augmentin 1g, 14 tab')
+  await quoteItem(store, 0).getByLabel(merchant.rx.priceEach, { exact: true }).fill('185')
+  await press(store, merchant.rx.addItem)
+  await quoteItem(store, 1).getByLabel(merchant.rx.item, { exact: true }).fill('Panadol Extra')
+  await quoteItem(store, 1).getByLabel(merchant.rx.pieces, { exact: true }).fill('2')
+  await quoteItem(store, 1).getByLabel(merchant.rx.priceEach, { exact: true }).fill('48')
+  await press(store, merchant.rx.addItem)
+  await quoteItem(store, 2).getByLabel(merchant.rx.item, { exact: true }).fill('Brufen 400')
+  await quoteItem(store, 2).getByRole('switch').click()
+  await store.getByLabel(merchant.rx.customerNote, { exact: true }).fill('اسأل دكتورك على بديل')
+  await store.screenshot({ ...shot('trip-ar-1280-quote-form'), fullPage: false })
+  await store.getByRole('button', { name: starting(merchant.rx.send) }).click()
+  await expect(store.getByText(merchant.rx.sent, { exact: true })).toBeVisible()
+
+  await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
+  await expect(store.getByRole('button', { name: merchant.rx.edit, exact: true })).toBeVisible()
+  await store.screenshot(shot('trip-ar-1280-waiting'))
+
+  // The page of the customer hears of it by itself. 185 and 96, and the delivery.
+  await expect(page.getByRole('heading', { name: web.rx.follow.quote, exact: true })).toBeVisible()
+  await expect(page.getByText('اسأل دكتورك على بديل')).toBeVisible()
+  const accept = page.getByRole('button', { name: starting(web.rx.follow.accept) })
+  await expect(accept).toContainText('296')
+  await page.screenshot(shot('trip-ar-390-quote'))
+
+  // Nobody else reads any of it.
+  for (const path of ['prescription_requests?select=id', 'prescription_images?select=image_path', 'prescription_quote_items?select=name']) {
+    expect(await courier('GET', path), path).toEqual([])
+    expect(await other('GET', path), path).toEqual([])
+  }
+
+  await accept.click()
+  await expect(page.getByRole('heading', { name: web.rx.follow.preparing, exact: true })).toBeVisible()
+  await expect(page).toHaveURL(`${WEB}/orders/${request!.id}`)
+  await page.screenshot(shot('trip-ar-390-accepted'))
+  expect(await mine('GET', 'orders?select=id,number,status,has_prescription')).toEqual([{ ...request, status: 'accepted', has_prescription: true }])
+  await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
+  await expect(store.getByRole('heading', { name: `${merchant.orders.order} #${request!.number}`, exact: true })).toBeVisible()
+  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true })).toBeVisible()
+
+  await bike.getByRole('article', { name: 'صيدلية العرض', exact: true }).getByRole('button', { name: driving.offers.accept, exact: true }).click()
+  await press(bike, driving.offers.askConfirm)
+  await expect(bike.getByText(driving.orders.bag, { exact: true })).toBeVisible()
+  for (const secret of ['Augmentin', 'Panadol', 'علبة واحدة', 'اسأل دكتورك']) await expect(bike.getByText(secret)).toHaveCount(0)
+  for (const path of ['prescription_requests?select=id', 'prescription_images?select=image_path', 'prescription_quote_items?select=name', 'order_items?select=name']) {
+    expect(await courier('GET', path), path).toEqual([])
+  }
+  await press(bike, driving.orders.pickUp)
+  await press(bike, driving.orders.pickUpConfirm)
+  await press(bike, driving.orders.deliver)
+  await press(bike, driving.orders.deliverConfirm)
+  await expect(page.getByText(web.rx.follow.deliveredBody, { exact: true })).toBeVisible()
+  await open(page, `${WEB}/orders`)
+  await expect(page.getByRole('link', { name: starting(web.rx.follow.sendAgain) })).toBeVisible()
+  expect(said).toEqual([])
+})
+
+for (const [locale, phone, customer] of [['ar', '+201100000165', '+201100000166'], ['en', '+201100000167', '+201100000168']] as const) {
+  test(`a prescription fits every screen (${locale})`, async ({ browser }) => {
+    test.slow()
+    const words = locale === 'ar' ? ar : en
+    const { rx } = words.web
+    const name = `صيدلية الدكتورة منى عبد العزيز محمود ${locale}`
+    const { call, storeId } = await openPharmacy(phone, name)
+    const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
+    for (const one of [phone, customer]) await changeAccount(one, { locale })
+    const { page, said } = await visitor(browser, call, LAPTOP)
+    await open(page, `${WEB}/login`)
+    await enterPhone(page, customer)
+    await enterPassword(page)
+    await expect(page).not.toHaveURL(/login/)
+    const store = await signInPartner(browser, phone, LAPTOP)
+    const shoot = async (on: Page, what: string) => {
+      await on.evaluate(() => document.fonts.ready)
+      for (const viewport of [{ width: 360, height: 740 }, PHONE, LAPTOP]) {
+        await on.setViewportSize(viewport)
+        const wider = await on.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        expect.soft(wider, `${what} at ${viewport.width}`).toBe(0)
+        await on.screenshot(shot(`${locale}-${viewport.width}-${what}`))
+      }
+    }
+
+    await open(page, `${WEB}/sections/pharmacies`)
+    await expect(page.getByRole('region', { name: rx.title, exact: true })).toBeVisible()
+    await shoot(page, 'section')
+    await open(page, `${WEB}/prescription`)
+    await page.getByRole('radio', { name, exact: true }).click()
+    const photos = page.getByRole('region', { name: rx.photos, exact: true })
+    await photos.locator('input[type=file]').setInputFiles(await makePhoto(page))
+    await expect(photos.getByText(words.shared.upload.done, { exact: true })).toHaveCount(1)
+    await page.getByLabel(rx.note, { exact: true }).fill('لو مفيش أوجمنتين كلّموني ببديل')
+    await shoot(page, 'send-list')
+    // The width of the screen changes, and nothing that was written is lost.
+    await expect(photos.getByText(words.shared.upload.done, { exact: true })).toHaveCount(1)
+    await press(page, rx.send)
+    await expect(page.getByRole('heading', { name: rx.follow.reviewing, exact: true })).toBeVisible()
+    await shoot(page, 'reviewing')
+
+    const [request] = (await mine('GET', 'prescription_requests?select=id')) as { id: string }[]
+    await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
+    const { merchant: shop } = words.partners
+    const line = store.getByRole('group').filter({ has: store.getByLabel(shop.rx.item, { exact: true }) }).first()
+    await line.getByLabel(shop.rx.item, { exact: true }).fill('Augmentin 1g, 14 film-coated tablets')
+    await line.getByLabel(shop.rx.priceEach, { exact: true }).fill('1560')
+    await expect(store.getByText(starting(shop.rx.tooBig))).toBeVisible()
+    await store.setViewportSize({ width: 360, height: 740 })
+    await shoot(store, 'prescription')
+    await store.setViewportSize(PHONE)
+    await press(store, shop.rx.write)
+    await shoot(store, 'quote-form')
+    await line.getByLabel(shop.rx.priceEach, { exact: true }).fill('185')
+    await store.getByRole('button', { name: starting(shop.rx.send) }).click()
+    await expect(store.getByText(shop.rx.sent, { exact: true })).toBeVisible()
+    await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
+    await expect(store.getByRole('button', { name: shop.rx.edit, exact: true })).toBeVisible()
+    await shoot(store, 'waiting')
+    await store.setViewportSize(PHONE)
+    await store.getByRole('button', { name: starting(shop.rx.photo), expanded: false }).click()
+    await expect(store.getByRole('button', { name: fill(words.shared.upload.open, { name: shop.rx.photo }), exact: true })).toBeVisible()
+    await store.screenshot(shot(`${locale}-390-waiting-open`))
+
+    await expect(page.getByRole('button', { name: starting(rx.follow.accept) })).toBeVisible()
+    await shoot(page, 'quote')
+    await press(page, rx.follow.decline)
+    await press(page, rx.follow.declineYes)
+    await expect(page.getByRole('heading', { name: rx.follow.declined, exact: true })).toBeVisible()
+    await shoot(page, 'declined')
+    await open(page, `${WEB}/orders`)
+    await expect(page.getByText(words.web.orders.rx.line, { exact: true })).toBeVisible()
+    await shoot(page, 'my-orders')
+    await open(page, `${WEB}/stores/${storeId}`)
+    await expect(page.getByRole('link', { name: starting(rx.title) })).toBeVisible()
+    await shoot(page, 'store-card')
     expect(said).toEqual([])
   })
 }

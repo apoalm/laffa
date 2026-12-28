@@ -11,6 +11,7 @@ import { Link } from '@tanstack/react-router'
 import { Clock, Search, Star, Store } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SectionCard } from '../prescription/entry-cards'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { useNow } from '../shell/use-now'
 import { AllClosed } from './all-closed'
@@ -93,6 +94,7 @@ function Stores({ section, stores, sectionOf, filters, onFilter }: StoresProps) 
   }
   return (
     <>
+      {section.allowsPrescription && open.length > 0 && <SectionCard />}
       {open.length === 0 && (
         <AllClosed title={t('browse.sectionClosed', { section: nameIn(locale, section) })} stores={closed} now={now}>
           {t('browse.browseUntil')}
