@@ -306,14 +306,6 @@
     },
     "rx": {
       "pharmacy": "الصيدلية",
-      "noAnswer_zero": "الصيدلية مردتش من {{count}} دقيقة",
-      "noAnswer_one": "الصيدلية مردتش من دقيقة",
-      "noAnswer_two": "الصيدلية مردتش من دقيقتين",
-      "noAnswer_few": "الصيدلية مردتش من {{count}} دقايق",
-      "noAnswer_many": "الصيدلية مردتش من {{count}} دقيقة",
-      "noAnswer_other": "الصيدلية مردتش من {{count}} دقيقة",
-      "noAnswerHint": "كلّمها. العميل يقدر يلغي ويبعت لصيدلية تانية.",
-      "customerNote": "ملاحظة العميل:",
       "prep_zero": "التجهيز بياخد {{count}} دقيقة",
       "prep_one": "التجهيز بياخد دقيقة",
       "prep_two": "التجهيز بياخد دقيقتين",
@@ -352,7 +344,8 @@
         "pharmacy": "الصيدلية حاولت تبعت رقم أو لينك، {{time}}",
         "customer": "العميل حاول يبعت رقم أو لينك، {{time}}",
         "note": "الرسالة متبعتتش."
-      }
+      },
+      "total": "الإجمالي"
     },
     "settings": {
       "general": {
@@ -535,7 +528,13 @@
         "title": "التقييم والشكوى",
         "complaint": "الشكوى",
         "none": "مفيش",
-        "openComplaint": "افتح الشكوى"
+        "openComplaint": "افتح الشكوى",
+        "stars_zero": "من غير نجوم",
+        "stars_one": "نجمة واحدة",
+        "stars_two": "نجمتين",
+        "stars_few": "{{count}} نجوم",
+        "stars_many": "{{count}} نجمة",
+        "stars_other": "{{count}} نجمة"
       }
     },
     "money": {

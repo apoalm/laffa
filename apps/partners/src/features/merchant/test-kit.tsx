@@ -30,7 +30,7 @@ export const prescription = (id: string, number: number, more: object = {}): Row
   id, number, status: 'pending', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: '2026-12-24T10:00:00Z', quoted_at: null, expires_at: null, closed_at: null,
   prep_minutes: null, customer_note: 'علبة واحدة', pharmacist_note: null, status_reason: null, customer_name: 'منى أحمد',
   images: [{ image_path: 'prescription/1.webp', position: 1 }, { image_path: 'prescription/2.webp', position: 2 }], items: [],
-  waiting_since: '2026-12-24T10:00:00Z', first_reply_at: null, closes_at: null, pharmacy_unread: 0, messages: [], past: [], blocked: [], order: null, ...more,
+  waiting_since: '2026-12-24T10:00:00Z', first_reply_at: null, closes_at: null, pharmacy_unread: 0, messages: [], past: [], blocked: [], order: null, delivery_fee_cents: 1500, ...more,
 })
 export const QUOTED = {
   status: 'quoted', waiting_since: null, first_reply_at: '2026-12-24T10:20:00.123456+00:00', closes_at: '2026-12-24T12:20:00Z', quoted_at: '2026-12-24T10:20:00.123456+00:00', expires_at: '2026-12-24T12:20:00Z', prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',

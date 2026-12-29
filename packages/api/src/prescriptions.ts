@@ -221,7 +221,7 @@ export async function declineQuote(client: LaffaClient, id: string, quotedAt: st
 
 // For admins, who read all of them and change none
 
-export type AdminPrescriptionSummary = Pick<Common, 'kind' | 'id' | 'number' | 'status' | 'zone' | 'createdAt' | 'waitingSince'> & {
+export type AdminPrescriptionSummary = Pick<Common, 'kind' | 'id' | 'number' | 'status' | 'zone' | 'createdAt' | 'waitingSince' | 'quotedAt'> & {
   /** When the pharmacy answered for the first time, and when either side wrote for the last time. */
   firstReplyAt: string | null
   lastMessageAt: string
@@ -250,12 +250,12 @@ export type AdminPrescription = AdminPrescriptionSummary & Common & {
   events: PrescriptionEvent[]
 }
 
-const SUMMARY = `id, number, status, zone_name_ar, zone_name_en, created_at, store_name, store_name_en, customer_name, waiting_since, first_reply_at, last_message_at,
+const SUMMARY = `id, number, status, zone_name_ar, zone_name_en, created_at, store_name, store_name_en, customer_name, quoted_at, waiting_since, first_reply_at, last_message_at,
   zone:zones(center:centers(${CHOICE}))` as const
 type SummaryRow = Pick<
   RequestRow,
   | 'id' | 'number' | 'status' | 'zone_name_ar' | 'zone_name_en' | 'created_at' | 'store_name' | 'store_name_en' | 'customer_name' | 'waiting_since'
-  | 'first_reply_at' | 'last_message_at'
+  | 'first_reply_at' | 'last_message_at' | 'quoted_at'
 > & { zone: { center: { id: number; name_ar: string; name_en: string } } }
 
 const toSummary = (row: SummaryRow): AdminPrescriptionSummary => ({
@@ -269,6 +269,7 @@ const toSummary = (row: SummaryRow): AdminPrescriptionSummary => ({
   storeNameEn: row.store_name_en,
   customerName: row.customer_name,
   waitingSince: row.waiting_since,
+  quotedAt: row.quoted_at,
   firstReplyAt: row.first_reply_at,
   lastMessageAt: row.last_message_at,
   center: toChoice(row.zone.center),

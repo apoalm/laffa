@@ -15,6 +15,13 @@ const MEDICINE = 'أوجمنتين 1 جم'
 
 const starting = (text: string) => new RegExp(`^${text.split('{{')[0]!.trim()}`)
 const placeButton = (page: Page) => page.getByRole('button', { name: starting(web.cart.place) })
+/** Writes a message, and sends it with the button. */
+async function say(page: Page, words: typeof ar, label: string, text: string) {
+  await page.getByRole('textbox', { name: label, exact: true }).fill(text)
+  await press(page, words.shared.chat.send)
+}
+const chatOf = (page: Page, words = ar) => page.getByRole('log', { name: words.shared.chat.tab, exact: true })
+const quoteOf = (page: Page, words = ar) => page.getByRole('region', { name: words.shared.chat.quote, exact: true })
 const card = (page: Page) => page.getByRole('region', { name: web.cart.rx.title, exact: true })
 
 async function visitor(browser: Browser, call: Call, viewport = PHONE) {
@@ -207,14 +214,36 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await office.getByRole('searchbox', { name: admin.orders.search, exact: true }).fill(String(request!.number))
   await office.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` }).click()
   await expect(office.getByText('علبة واحدة بس')).toBeVisible()
-  for (const count of [1, 2]) await expect(office.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} ${count}` }), exact: true })).toBeVisible()
+  for (const count of [1, 2]) await expect(office.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} ${count}` }), exact: true }).first()).toBeVisible()
   await expect(office.getByText(admin.rx.event.sent, { exact: true })).toBeVisible()
   await expect(office.getByRole('button', { name: admin.orders.cancel, exact: true })).toHaveCount(0)
 
-  // The pharmacy reads it beside the form, and writes the prices.
+  // The pharmacy reads it beside the form, asks something, and hears back.
   await store.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` }).click()
   await expect(store.getByText('علبة واحدة بس')).toBeVisible()
-  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true })).toBeVisible()
+  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true }).first()).toBeVisible()
+  await say(store, ar, merchant.rx.chat.write, 'Panadol علبة 24 خلصت، موجود 48. تمام؟')
+  await expect(chatOf(page)).toContainText('موجود 48')
+  await expect(page.getByRole('heading', { name: web.rx.chat.talking, exact: true })).toBeVisible()
+  await say(page, ar, web.rx.chat.write, 'تمام')
+  await expect(chatOf(store)).toContainText('تمام')
+  await expect(chatOf(office)).toContainText('موجود 48')
+  await page.screenshot(shot('trip-ar-390-chat'))
+
+  // A phone number goes nowhere, from neither side, and the admin sees the attempt.
+  await say(page, ar, web.rx.chat.write, 'رقمي ٠١٠ ١٢٣٤ ٥٦٧٨')
+  await expect(page.getByRole('alert')).toContainText(shared.chat.blocked)
+  await page.screenshot(shot('trip-ar-390-blocked'))
+  await page.getByRole('textbox', { name: web.rx.chat.write, exact: true }).fill('')
+  await say(store, ar, merchant.rx.chat.write, 'كلمنا 0882331234')
+  await expect(store.getByRole('alert')).toContainText(shared.chat.blocked)
+  await store.getByRole('textbox', { name: merchant.rx.chat.write, exact: true }).fill('')
+  await expect(chatOf(office)).toContainText('كلمنا 0882331234', { timeout: 30_000 })
+  await expect(chatOf(page)).not.toContainText('0882331234')
+  await expect(chatOf(store)).not.toContainText('٥٦٧٨')
+  await office.screenshot(shot('trip-ar-1280-admin-chat'))
+
+  // The prices are written beside the chat.
   await quoteItem(store, 0).getByLabel(merchant.rx.item, { exact: true }).fill('Augmentin 1g, 14 tab')
   await quoteItem(store, 0).getByLabel(merchant.rx.priceEach, { exact: true }).fill('185')
   await press(store, merchant.rx.addItem)
@@ -224,9 +253,8 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await press(store, merchant.rx.addItem)
   await quoteItem(store, 2).getByLabel(merchant.rx.item, { exact: true }).fill('Brufen 400')
   await quoteItem(store, 2).getByRole('switch').click()
-  await store.getByLabel(merchant.rx.customerNote, { exact: true }).fill('اسأل دكتورك على بديل')
   // Three items further down, the prescription is still there to read.
-  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true })).toBeInViewport({ ratio: 0.9 })
+  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true }).last()).toBeInViewport({ ratio: 0.9 })
   await store.screenshot({ ...shot('trip-ar-1280-quote-form'), fullPage: false })
   await store.getByRole('button', { name: starting(merchant.rx.send) }).click()
   await expect(store.getByText(merchant.rx.sent, { exact: true })).toBeVisible()
@@ -236,39 +264,62 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await store.screenshot(shot('trip-ar-1280-waiting'))
 
   // The page of the customer hears of it by itself. 185 and 96, and the delivery.
-  await expect(page.getByRole('heading', { name: web.rx.follow.quote, exact: true })).toBeVisible()
-  await expect(page.getByText('اسأل دكتورك على بديل')).toBeVisible()
-  const accept = page.getByRole('button', { name: starting(web.rx.follow.accept) })
-  await expect(accept).toContainText('296')
+  await expect(quoteOf(page)).toContainText('296')
   await expect(office.getByText(starting(admin.rx.event.quoted))).toContainText('281')
-  await office.screenshot(shot('trip-ar-1280-admin-quoted'))
   await page.screenshot(shot('trip-ar-390-quote'))
 
+  // The customer wants less, and the pharmacy sends another quote. The old one stays in the chat.
+  await say(page, ar, web.rx.chat.write, 'علبة Panadol واحدة بس')
+  await expect(chatOf(store)).toContainText('علبة Panadol واحدة بس')
+  await press(store, merchant.rx.edit)
+  await quoteItem(store, 1).getByLabel(merchant.rx.pieces, { exact: true }).fill('1')
+  await store.getByRole('button', { name: starting(merchant.rx.send) }).click()
+  await expect(quoteOf(page)).toContainText('248')
+  await expect(chatOf(page).getByText(shared.chat.replaced, { exact: true })).toBeVisible()
+  await office.screenshot(shot('trip-ar-1280-admin-quoted'))
+  await page.screenshot(shot('trip-ar-390-second-quote'))
+
   // Nobody else reads any of it.
-  for (const path of ['prescription_requests?select=id', 'prescription_images?select=image_path', 'prescription_quote_items?select=name']) {
+  const secrets = [
+    'prescription_requests?select=id', 'prescription_images?select=image_path', 'prescription_quote_items?select=name', 'prescription_messages?select=id',
+    'prescription_past_quotes?select=quoted_at', 'prescription_blocked_messages?select=id',
+  ]
+  for (const path of secrets) {
     expect(await courier('GET', path), path).toEqual([])
     expect(await other('GET', path), path).toEqual([])
   }
 
-  await accept.click()
+  expect(await mine('GET', 'prescription_blocked_messages?select=id')).toEqual([])
+  expect(await call('GET', 'prescription_blocked_messages?select=id')).toEqual([])
+
+  await press(page, web.rx.chat.accept)
+  const sheet = page.getByRole('dialog', { name: web.rx.chat.confirm, exact: true })
+  const place = sheet.getByRole('button', { name: starting(web.rx.chat.place) })
+  await expect(place).toContainText('248')
+  await page.screenshot({ ...shot('trip-ar-390-confirm'), fullPage: false })
+  await place.click()
   await expect(page.getByRole('heading', { name: web.rx.follow.preparing, exact: true })).toBeVisible()
   await expect(page).toHaveURL(`${WEB}/orders/${request!.id}`)
   await page.screenshot(shot('trip-ar-390-accepted'))
   // The page of the admin goes on with the order, and still tells how it began.
   await expect(office.getByRole('heading', { name: `${merchant.orders.order} #${request!.number}`, exact: true })).toBeVisible()
-  for (const text of [admin.rx.event.sent, admin.rx.event.accepted]) await expect(office.getByText(text, { exact: true })).toBeVisible()
+  for (const text of [admin.rx.event.sent, admin.rx.event.firstReply, admin.rx.event.accepted]) await expect(office.getByText(text, { exact: true }).first()).toBeVisible()
   await expect(office.getByRole('main').getByRole('link').filter({ hasText: `#${request!.number}` })).toHaveCount(1)
   await office.screenshot(shot('trip-ar-1280-admin-order'))
   expect(await mine('GET', 'orders?select=id,number,status,has_prescription')).toEqual([{ ...request, status: 'accepted', has_prescription: true }])
   await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
   await expect(store.getByRole('heading', { name: `${merchant.orders.order} #${request!.number}`, exact: true })).toBeVisible()
-  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true })).toBeVisible()
+  await expect(store.getByRole('button', { name: fill(shared.upload.open, { name: `${merchant.rx.photo} 1` }), exact: true }).first()).toBeVisible()
+  // They still talk while it is prepared.
+  await say(store, ar, merchant.rx.chat.write, 'بجهزه دلوقتي')
+  await expect(chatOf(page)).toContainText('بجهزه دلوقتي')
+  await store.screenshot(shot('trip-ar-1280-order-chat'))
 
   await bike.getByRole('article', { name: 'صيدلية العرض', exact: true }).getByRole('button', { name: driving.offers.accept, exact: true }).click()
   await press(bike, driving.offers.askConfirm)
   await expect(bike.getByText(driving.orders.bag, { exact: true })).toBeVisible()
-  for (const secret of ['Augmentin', 'Panadol', 'علبة واحدة', 'اسأل دكتورك']) await expect(bike.getByText(secret)).toHaveCount(0)
-  for (const path of ['prescription_requests?select=id', 'prescription_images?select=image_path', 'prescription_quote_items?select=name', 'order_items?select=name']) {
+  for (const secret of ['Augmentin', 'Panadol', 'علبة واحدة', 'بجهزه']) await expect(bike.getByText(secret)).toHaveCount(0)
+  for (const path of [...secrets, 'order_items?select=name']) {
     expect(await courier('GET', path), path).toEqual([])
   }
   await press(bike, driving.orders.pickUp)
@@ -276,6 +327,15 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await press(bike, driving.orders.deliver)
   await press(bike, driving.orders.deliverConfirm)
   await expect(page.getByText(web.rx.follow.deliveredBody, { exact: true })).toBeVisible()
+  // The chat is closed, and can still be read. The admin has all of it in one place.
+  await page.getByRole('tab', { name: shared.chat.tab, exact: true }).click()
+  await expect(page.getByText(shared.chat.closed, { exact: true })).toBeVisible()
+  await expect(chatOf(page)).toContainText('بجهزه دلوقتي')
+  await page.screenshot(shot('trip-ar-390-closed'))
+  await expect(chatOf(office)).toContainText('بجهزه دلوقتي')
+  await expect(office.getByText(starting(admin.rx.event.quotedAgain))).toContainText('233')
+  await office.screenshot(shot('trip-ar-1280-admin-whole-order'))
+  await expect(store.getByText(shared.chat.closed, { exact: true })).toBeVisible()
   await open(page, `${WEB}/orders`)
   await expect(page.getByRole('link', { name: starting(web.rx.follow.sendAgain) })).toBeVisible()
   expect(said).toEqual([])
@@ -323,6 +383,8 @@ for (const [locale, phone, customer, boss] of [
     await expect(photos.getByText(words.shared.upload.done, { exact: true })).toHaveCount(1)
     await press(page, rx.send)
     await expect(page.getByRole('heading', { name: rx.follow.reviewing, exact: true })).toBeVisible()
+    await say(page, words, rx.chat.write, 'عندك Otrivin؟')
+    await expect(chatOf(page, words)).toContainText('عندك Otrivin؟')
     await shoot(page, 'reviewing')
 
     const [request] = (await mine('GET', 'prescription_requests?select=id,number')) as { id: string; number: number }[]
@@ -335,20 +397,24 @@ for (const [locale, phone, customer, boss] of [
     await expect(waiting).toContainText(name)
     await shoot(office, 'admin-list')
     await waiting.click()
-    await expect(office.getByRole('note').filter({ hasText: words.partners.admin.rx.noAnswerHint })).toBeVisible()
-    await expect(office.getByRole('button', { name: fill(words.shared.upload.open, { name: words.partners.merchant.rx.photo }), exact: true })).toBeVisible()
+    await expect(office.getByRole('note').filter({ hasText: words.partners.admin.rx.lateHint })).toBeVisible()
+    await expect(office.getByRole('button', { name: fill(words.shared.upload.open, { name: words.partners.merchant.rx.photo }), exact: true }).first()).toBeVisible()
     await shoot(office, 'admin-request')
 
     await open(store, `${PARTNERS}/merchant/orders/${request!.id}`)
     const { merchant: shop } = words.partners
+    await say(store, words, shop.rx.chat.write, 'أيوه موجود، هضيفه في العرض. أي حاجة تانية؟')
+    await expect(chatOf(store, words)).toContainText('هضيفه في العرض')
+    await shoot(store, 'chat')
+    await say(store, words, shop.rx.chat.write, 'wa.me/201012345678')
+    await expect(store.getByRole('alert')).toBeVisible()
+    await shoot(store, 'blocked')
+    await store.getByRole('textbox', { name: shop.rx.chat.write, exact: true }).fill('')
     const line = store.getByRole('group').filter({ has: store.getByLabel(shop.rx.item, { exact: true }) }).first()
     await line.getByLabel(shop.rx.item, { exact: true }).fill('Augmentin 1g, 14 film-coated tablets')
     await line.getByLabel(shop.rx.priceEach, { exact: true }).fill('1560')
     await expect(store.getByText(starting(shop.rx.tooBig))).toBeVisible()
-    await store.setViewportSize({ width: 360, height: 740 })
-    await shoot(store, 'prescription')
-    await store.setViewportSize(PHONE)
-    await press(store, shop.rx.write)
+    // What was written on a wide screen is in front of whoever turns it.
     await shoot(store, 'quote-form')
     await line.getByLabel(shop.rx.priceEach, { exact: true }).fill('185')
     await store.getByRole('button', { name: starting(shop.rx.send) }).click()
@@ -357,16 +423,32 @@ for (const [locale, phone, customer, boss] of [
     await expect(store.getByRole('button', { name: shop.rx.edit, exact: true })).toBeVisible()
     await shoot(store, 'waiting')
     await store.setViewportSize(PHONE)
+    await store.getByRole('tab', { name: words.shared.chat.details, exact: true }).click()
     await store.getByRole('button', { name: starting(shop.rx.photo), expanded: false }).click()
     await expect(store.getByRole('button', { name: fill(words.shared.upload.open, { name: shop.rx.photo }), exact: true })).toBeVisible()
     await store.screenshot(shot(`${locale}-390-waiting-open`))
 
-    await expect(page.getByRole('button', { name: starting(rx.follow.accept) })).toBeVisible()
+    await expect(quoteOf(page, words)).toBeVisible()
+    await expect(page.getByRole('button', { name: starting(rx.chat.place) })).toBeVisible()
     await shoot(page, 'quote')
+    await page.setViewportSize({ width: 360, height: 740 })
+    await press(page, rx.chat.accept)
+    await expect(page.getByRole('dialog', { name: rx.chat.confirm, exact: true }).getByRole('button', { name: starting(rx.chat.place) })).toBeVisible()
+    await page.screenshot({ ...shot(`${locale}-360-confirm`), fullPage: false })
+    await press(page, words.shared.common.close)
     await press(page, rx.follow.decline)
-    await press(page, rx.follow.declineYes)
+    await expect(page.getByRole('dialog', { name: rx.chat.noTitle, exact: true })).toBeVisible()
+    await page.screenshot({ ...shot(`${locale}-360-no`), fullPage: false })
+    await press(page, rx.chat.noClose)
     await expect(page.getByRole('heading', { name: rx.follow.declined, exact: true })).toBeVisible()
     await shoot(page, 'declined')
+
+    // How the chats of this pharmacy end.
+    const [{ merchant_id: owner }] = (await call('GET', `stores?id=eq.${storeId}&select=merchant_id`)) as [{ merchant_id: string }]
+    await open(office, `${PARTNERS}/admin/partners/${owner}?tab=approved&chats=all`)
+    await expect(office.getByText(words.partners.admin.partners.chats.attempts, { exact: true })).toBeVisible()
+    await expect(office.getByRole('link', { name: new RegExp(`#${request!.number}`) })).toContainText(words.partners.admin.partners.chats.tried.pharmacy)
+    await shoot(office, 'admin-pharmacy')
     await open(page, `${WEB}/orders`)
     await expect(page.getByText(words.web.orders.rx.line, { exact: true })).toBeVisible()
     await shoot(page, 'my-orders')

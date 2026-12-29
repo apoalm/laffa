@@ -43,7 +43,7 @@ export const prescription = (n: number, more: Row = {}): Row => ({
   id: uuid(n), number: 1000 + n, status: 'pending', store_name: `صيدلية ${n}`, store_name_en: `Pharmacy ${n}`, customer_name: 'منى أحمد', customer_id: 'c-1',
   zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: ago(1), zone: { center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } },
   customer_note: 'لو مفيش كلّموني', pharmacist_note: null, status_reason: null, quoted_at: null, expires_at: null, closed_at: null, prep_minutes: null,
-  waiting_since: more.created_at ?? ago(1), first_reply_at: null, last_message_at: more.created_at ?? ago(1), closes_at: null, messages: [], past: [], blocked: [], order: null,
+  waiting_since: more.created_at ?? ago(1), first_reply_at: null, last_message_at: more.created_at ?? ago(1), closes_at: null, messages: [], past: [], blocked: [], order: null, delivery_fee_cents: 1500,
   store: { phone: '0880000002', address: 'شارع الجيش' }, customer: { phone: '+201000000001' },
   images: [{ image_path: 'prescription/1.webp', position: 0 }, { image_path: 'prescription/2.webp', position: 1 }], items: [], ...more,
 })

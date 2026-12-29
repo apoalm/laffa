@@ -8,5 +8,14 @@ function OpenOrder() {
   const { orderId } = Route.useParams()
   const search = Route.useSearch()
   const navigate = useNavigate()
-  return <AdminOrderDetail key={orderId} id={orderId} onClose={() => void navigate({ to: '/admin/orders', search })} />
+  const { view, ...list } = search
+  return (
+    <AdminOrderDetail
+      key={orderId}
+      id={orderId}
+      view={view ?? null}
+      onView={(next) => void navigate({ to: '/admin/orders/$orderId', params: { orderId }, search: { ...list, view: next }, replace: true, resetScroll: false })}
+      onClose={() => void navigate({ to: '/admin/orders', search: list })}
+    />
+  )
 }

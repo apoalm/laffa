@@ -80,7 +80,7 @@ export function ChatBubble({ isMine, name, time, dateTime, state, children }: Ch
       data-mine={isMine}
       className={cn(
         'max-w-[84%] rounded-2xl px-3.5 py-2 text-option wrap-anywhere',
-        isMine ? 'self-end rounded-ee-sm bg-navy-800 text-white' : 'self-start rounded-ss-sm bg-card shadow-sm',
+        isMine ? 'self-end rounded-ee-lg bg-navy-800 text-white' : 'self-start rounded-ss-lg bg-card shadow-sm',
         state && !state.isFailed && 'opacity-60',
       )}
     >

@@ -40,11 +40,11 @@ const stubBoth = (orders: object[], prescriptions: object[]) => createStubClient
 
 const rx = (more: object = {}) => ({
   id: ID, number: 1050, status: 'pending', store_name: 'صيدلية منى', store_name_en: null, customer_name: 'منى أحمد', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra',
-  created_at: '2026-12-24T10:01:00Z', zone: { center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } }, waiting_since: '2026-12-24T10:01:00Z', first_reply_at: null, last_message_at: '2026-12-24T10:01:00Z', ...more,
+  created_at: '2026-12-24T10:01:00Z', zone: { center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } }, waiting_since: '2026-12-24T10:01:00Z', first_reply_at: null, last_message_at: '2026-12-24T10:01:00Z', quoted_at: null, ...more,
 })
 const RX = {
   kind: 'prescription', id: ID, number: 1050, status: 'pending', storeName: 'صيدلية منى', storeNameEn: null, customerName: 'منى أحمد', zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
-  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:01:00Z', waitingSince: '2026-12-24T10:01:00Z',
+  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:01:00Z', waitingSince: '2026-12-24T10:01:00Z', quotedAt: null,
   firstReplyAt: null, lastMessageAt: '2026-12-24T10:01:00Z',
 }
 const fullRx = (more: object = {}) => rx({

@@ -8,16 +8,16 @@ import { Loading } from '@laffa/web-core/components/loading'
 import { Detail } from '../../dashboard/detail'
 import { isApproved } from './partner-detail'
 import { PartnerReview } from './partner-review'
-import { PartnerTermsPanel } from './partner-terms'
+import { type ChatsView, PartnerTermsPanel } from './partner-terms'
 
 /** The partner who is open in the list. Their status decides what there is to do. */
-export function PartnerPanel({ id, tab }: { id: string; tab: PartnerTab }) {
+export function PartnerPanel({ id, tab, chats }: { id: string; tab: PartnerTab; chats: ChatsView }) {
   const navigate = useNavigate()
   const partner = useQuery(partnerQuery(useSupabase(), id))
   const close = () => void navigate({ to: '/admin/partners', search: { tab } })
   if (partner.data) {
-    const Panel = isApproved(partner.data) ? PartnerTermsPanel : PartnerReview
-    return <Panel partner={partner.data} seenAt={partner.dataUpdatedAt} onClose={close} />
+    const props = { partner: partner.data, seenAt: partner.dataUpdatedAt, onClose: close }
+    return isApproved(partner.data) ? <PartnerTermsPanel {...props} chats={chats} /> : <PartnerReview {...props} />
   }
   return (
     <Detail onClose={close}>

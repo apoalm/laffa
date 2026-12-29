@@ -302,10 +302,6 @@
     },
     "rx": {
       "pharmacy": "Pharmacy",
-      "noAnswer_one": "No reply for {{count}} minute",
-      "noAnswer_other": "No reply for {{count}} minutes",
-      "noAnswerHint": "Call them. The customer can cancel and try another pharmacy.",
-      "customerNote": "Customer’s note:",
       "prep_one": "Takes {{count}} min to prepare",
       "prep_other": "Takes {{count}} min to prepare",
       "event": {
@@ -332,7 +328,8 @@
         "pharmacy": "The pharmacy tried to send a number or link, {{time}}",
         "customer": "The customer tried to send a number or link, {{time}}",
         "note": "It wasn’t sent."
-      }
+      },
+      "total": "Total"
     },
     "settings": {
       "general": {
@@ -495,7 +492,9 @@
         "title": "Rating and complaint",
         "complaint": "Complaint",
         "none": "None",
-        "openComplaint": "Open complaint"
+        "openComplaint": "Open complaint",
+        "stars_one": "{{count}} star",
+        "stars_other": "{{count}} stars"
       }
     },
     "money": {

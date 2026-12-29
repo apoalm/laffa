@@ -1,7 +1,6 @@
 import { cancelPrescription, MY_ORDERS_KEY, type MyPrescription, statusOf } from '@laffa/api'
 import { formatClock, opensText } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
-import { Card } from '@laffa/ui/components/card'
 import { ConfirmDialog } from '@laffa/ui/components/confirm-dialog'
 import { Sheet } from '@laffa/ui/components/sheet'
 import type { ChatState } from '@laffa/web-core/lib/use-chat'

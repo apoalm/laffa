@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  bootstrapOf, choosePlace, EVENING, GROUPS, heading, MENU, network, NOW, openPage, press, quote, refuse, type Request, resetBrowser, storeAnswers, storeId,
+  bootstrapOf, choosePlace, EVENING, GROUPS, heading, MENU, network, NOW, openPage, press, quote, refuse, type Request, resetBrowser, SECTIONS, storeAnswers, storeId,
   stubBrowser,
 } from '../../test-kit'
 import { cartActions, currentCart } from '../cart/cart-store'

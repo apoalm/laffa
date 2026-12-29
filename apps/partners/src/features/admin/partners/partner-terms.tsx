@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type Governorate, type Partner, PARTNERS_KEY, placesQuery, platformSettingsQuery, setPartnerTerms } from '@laffa/api'
+import { type ChatFilter, type Governorate, type Partner, PARTNERS_KEY, placesQuery, platformSettingsQuery, setPartnerTerms } from '@laffa/api'
 import {
   AppError,
   type AppErrorCode,
@@ -16,6 +16,7 @@ import { Field } from '@laffa/ui/components/field'
 import { Input } from '@laffa/ui/components/input'
 import { RadioGroup, RadioGroupItem } from '@laffa/ui/components/radio-group'
 import { SelectField } from '@laffa/ui/components/select-field'
+import { Tabs } from '@laffa/ui/components/tabs'
 import { toast } from '@laffa/ui/components/toaster'
 import { UnitInput } from '@laffa/ui/components/unit-input'
 import { useFieldError } from '@laffa/ui/lib/use-field-error'
@@ -30,7 +31,8 @@ import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { DetailPart } from '../../dashboard/detail'
-import { PartnerDetail, PartnerFacts, PartnerPhotos } from './partner-detail'
+import { PartnerDetail, PartnerFacts, partnerName, PartnerPhotos } from './partner-detail'
+import { PharmacyChats } from './pharmacy-chats'
 import { StatusActions } from './status-actions'
 import { isOutdated } from './use-review'
 
@@ -174,8 +176,11 @@ function TermsForm({ id, partner, places, defaultCommissionBps, onSave }: TermsF
   )
 }
 
+/** The chats of a pharmacy, in the place of its terms. */
+export type ChatsView = { isShown: boolean; filter: ChatFilter; onShow(isShown: boolean): void; onFilter(filter: ChatFilter): void }
+
 /** An approved partner: where they work and what they pay, and whether they may work at all. */
-export function PartnerTermsPanel({ partner, seenAt, onClose }: { partner: Partner; seenAt: number; onClose(): void }) {
+export function PartnerTermsPanel({ partner, seenAt, chats, onClose }: { partner: Partner; seenAt: number; chats: ChatsView; onClose(): void }) {
   const { t } = useTranslation()
   const client = useSupabase()
   const queryClient = useQueryClient()
@@ -203,21 +208,13 @@ export function PartnerTermsPanel({ partner, seenAt, onClose }: { partner: Partn
     </Button>
   )
   const status = <StatusActions partner={partner} />
-  return (
-    <PartnerDetail
-      partner={partner}
-      onClose={onClose}
-      footer={
-        isWide ? (
-          <div className="flex gap-3">
-            {saveButton}
-            {status}
-          </div>
-        ) : (
-          saveButton && <div className="flex">{saveButton}</div>
-        )
-      }
-    >
+  const pharmacy = partner.store?.takesPrescriptions ? partner.store : null
+  const isChats = pharmacy !== null && chats.isShown
+  const content = (
+    <>
+      {isChats && pharmacy && <PharmacyChats storeId={pharmacy.id} filter={chats.filter} onFilter={chats.onFilter} />}
+      {/* It stays, or a look at the chats would lose what was typed. */}
+      <div hidden={isChats} className={isChats ? undefined : 'contents'}>
       <PartnerFacts partner={partner} seenAt={seenAt} />
       <DetailPart>
         {isReady ? (
@@ -240,6 +237,38 @@ export function PartnerTermsPanel({ partner, seenAt, onClose }: { partner: Partn
       </DetailPart>
       <PartnerPhotos partner={partner} />
       {!isWide && <div className="flex flex-col">{status}</div>}
+      </div>
+    </>
+  )
+  return (
+    <PartnerDetail
+      partner={partner}
+      onClose={onClose}
+      footer={
+        isChats ? undefined : isWide ? (
+          <div className="flex gap-3">
+            {saveButton}
+            {status}
+          </div>
+        ) : (
+          saveButton && <div className="flex">{saveButton}</div>
+        )
+      }
+    >
+      {pharmacy ? (
+        <Tabs
+          isEven
+          label={partnerName(partner)}
+          value={isChats ? 'chats' : 'details'}
+          tabs={[{ value: 'details', label: t('admin.partners.chats.details') }, { value: 'chats', label: t('admin.partners.chats.tab') }]}
+          onChange={(next) => chats.onShow(next === 'chats')}
+          className="flex flex-col gap-4 pt-4"
+        >
+          {content}
+        </Tabs>
+      ) : (
+        content
+      )}
     </PartnerDetail>
   )
 }
