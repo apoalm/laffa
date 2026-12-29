@@ -140,7 +140,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     office.db.prescriptions.push(prescription(2, { created_at: ago(30), ...quoted(20) }))
     await open(2)
     await screen.findByText('Panadol')
-    const times = { created_at: ago(30), quoted_at: ago(20), closed_at: ago(0) }
+    const times = { created_at: ago(30), first_reply_at: ago(20), quoted_at: ago(20), closed_at: ago(0), past: [] }
     await change(() => {
       Object.assign(office.db.prescriptions[0]!, { status: 'accepted', closed_at: ago(0) })
       office.db.orders.push(order(2, 'accepted', {

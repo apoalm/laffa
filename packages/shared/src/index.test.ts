@@ -45,6 +45,7 @@ describe('package entry', () => {
       'cartSchema',
       'categorySchema',
       'centerLimitsSchema',
+      'chatAlert',
       'complaintAnswerSchema',
       'complaintSchema',
       'couponCodeOf',

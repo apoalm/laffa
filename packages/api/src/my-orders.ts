@@ -94,6 +94,8 @@ export type MyOrderSummary = {
   items: MyOrderItem[]
   /** It began as a prescription, which the pharmacy priced: its items are not from the menu. */
   isFromPrescription: boolean
+  /** What the pharmacy wrote since the customer looked. */
+  unread: number
 }
 
 /** What a customer asked for: an order, or a prescription that is none yet. */
@@ -148,7 +150,7 @@ const ASK_AGAIN = 30_000
 const SUMMARY = `id, request_id, number, status, store_id, store_name, store_name_en, center_id, created_at,
   store:stores(logo_path, section:sections(color, icon)), payment:order_payments(cash_due_cents, coupon_id, coupon_discount_cents, wallet_cents),
   items:order_items(id, product_id, name, name_en, pieces, grams, unit_original_cents, unit_price_cents, options, line_total_cents, position),
-  prescription:prescription_requests(created_at, quoted_at, closed_at, customer_note)` as const
+  prescription:prescription_requests(created_at, quoted_at, closed_at, customer_note, customer_unread)` as const
 
 type ItemRow = Pick<
   Tables['order_items']['Row'],
@@ -163,7 +165,7 @@ type SummaryRow = Pick<
   store: { logo_path: string | null; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> | null } | null
   payment: Pick<Tables['order_payments']['Row'], 'cash_due_cents' | 'coupon_id' | 'coupon_discount_cents' | 'wallet_cents'> | null
   items: ItemRow[]
-  prescription: Pick<Tables['prescription_requests']['Row'], 'created_at' | 'quoted_at' | 'closed_at' | 'customer_note'> | null
+  prescription: Pick<Tables['prescription_requests']['Row'], 'created_at' | 'quoted_at' | 'closed_at' | 'customer_note' | 'customer_unread'> | null
 }
 
 /** The options are a copy from the menu, which the database wrote as json. */
@@ -210,6 +212,7 @@ const toMyOrder = (row: SummaryRow): MyOrderSummary => ({
   createdAt: row.created_at,
   items: row.items.toSorted((a, b) => a.position - b.position || a.id - b.id).map(toItem),
   isFromPrescription: Boolean(row.prescription),
+  unread: row.prescription?.customer_unread ?? 0,
 })
 
 /** What is on its way to the customer, the newest first. */

@@ -13,6 +13,7 @@ const ID = '00000000-0000-4000-a000-000000000001'
 const request = (more: object = {}) => ({
   id: ID, number: 1050, status: 'quoted', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: '2026-12-24T12:14:00Z', quoted_at: '2026-12-24T12:20:00.123456+00:00',
   expires_at: '2026-12-24T14:20:00Z', closed_at: null, prep_minutes: 20, customer_note: 'علبة واحدة', pharmacist_note: 'اسأل دكتورك', status_reason: null,
+  waiting_since: null, closes_at: '2026-12-24T14:20:00Z', first_reply_at: '2026-12-24T12:17:00Z', customer_unread: 2, pharmacy_unread: 1, messages: [{ body: 'عندك Otrivin؟' }],
   images: [{ image_path: 'prescription/2.webp', position: 2 }, { image_path: 'prescription/1.webp', position: 1 }],
   items: [{ id: 2, name: 'Brufen', pieces: 1, unit_price_cents: null, position: 2 }, { id: 1, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 1 }],
   customer_name: 'منى أحمد', store_id: 'p1', store_name: 'صيدلية', store_name_en: null, address_id: 'home', zone_id: 3,
@@ -24,7 +25,7 @@ const mine = (id: string, created_at: string, more: object = {}) => ({
 })
 const theirs = (id: string, created_at: string) => ({
   id, number: 1, status: 'pending', customer_name: 'منى', zone_name_ar: 'أ', zone_name_en: 'A', items_total_cents: 1, created_at, accepted_at: null, prep_minutes: null,
-  driver_name: null, driver_phone: null, is_returnable: true, returned_at: null, failure: null, status_reason: null, cancel_reason: null, items: [{ count: 1 }],
+  driver_name: null, driver_phone: null, is_returnable: true, returned_at: null, failure: null, status_reason: null, cancel_reason: null, items: [{ count: 1 }], prescription: null,
 })
 const both = (orders: unknown, prescriptions: unknown) =>
   createStubClient(({ path }) => (path === 'orders' ? { body: orders } : { body: prescriptions }))
@@ -57,7 +58,7 @@ describe('the customer', () => {
     const { client } = both([], [request()])
     await expect(read(myOrderQuery(client, ID))).resolves.toMatchObject({
       kind: 'prescription', number: 1050, status: 'quoted', storeId: 'p1', addressId: 'home', zoneId: 3, note: 'علبة واحدة', pharmacistNote: 'اسأل دكتورك',
-      quotedAt: '2026-12-24T12:20:00.123456+00:00', photos: ['prescription/1.webp', 'prescription/2.webp'],
+      closesAt: '2026-12-24T14:20:00Z', waitingSince: null, unread: 2, quotedAt: '2026-12-24T12:20:00.123456+00:00', photos: ['prescription/1.webp', 'prescription/2.webp'],
       items: [{ name: 'Panadol', pieces: 2, unitCents: 4800 }, { name: 'Brufen', unitCents: null }],
     })
     await expect(read(myOrderQuery(both([], []).client, ID))).rejects.toMatchObject({ code: 'order_not_found' })
@@ -65,13 +66,13 @@ describe('the customer', () => {
 
   it('is read as its order if it was accepted in between', async () => {
     let isThere = false
-    const row = mine('o', 'now', { note: null, private_note: null, history: [], complaints: [], contact: null, driver_name: null, prescription: { created_at: 'a', quoted_at: 'b', closed_at: 'c', customer_note: 'x' } })
+    const row = mine('o', 'now', { note: null, private_note: null, history: [], complaints: [], contact: null, driver_name: null, prescription: { created_at: 'a', quoted_at: 'b', closed_at: 'c', customer_note: 'x', customer_unread: 4 } })
     const { client } = createStubClient(({ path }) => {
       if (path === 'orders') return { body: isThere ? [row] : [] }
       isThere = true
       return { body: [request({ status: 'accepted' })] }
     })
-    await expect(read(myOrderQuery(client, ID))).resolves.toMatchObject({ kind: 'order', isFromPrescription: true, note: 'x', prescription: { createdAt: 'a', quotedAt: 'b', closedAt: 'c' } })
+    await expect(read(myOrderQuery(client, ID))).resolves.toMatchObject({ kind: 'order', isFromPrescription: true, unread: 4, note: 'x', prescription: { createdAt: 'a', quotedAt: 'b', closedAt: 'c' } })
   })
 
   it('asks again as long as an answer may come', () => {
@@ -118,7 +119,9 @@ describe('the pharmacy', () => {
     const { client, calls } = both([theirs('early', '2026-12-24T11:00:00Z'), theirs('late', '2026-12-24T13:00:00Z')], [request({ status: 'pending' })])
     const work = await read<StoreWork[]>(openOrdersQuery(client, 'p1'))
     expect(work.map(({ id }) => id)).toEqual(['early', ID, 'late'])
-    expect(work[1]).toMatchObject({ kind: 'prescription', customerName: 'منى أحمد', zone: { nameEn: 'El Hamra' } })
+    expect(work[1]).toMatchObject({ kind: 'prescription', customerName: 'منى أحمد', zone: { nameEn: 'El Hamra' }, unread: 1, firstReplyAt: '2026-12-24T12:17:00Z', lastMessage: 'عندك Otrivin؟' })
+    // Only the newest message comes along.
+    expect(calls.find(({ path }) => path === 'prescription_requests')?.query).toMatchObject({ 'messages.order': 'created_at.desc', 'messages.limit': '1' })
     for (const { query } of calls) expect(query.select).not.toMatch(/customer_id|address_id|request_id/)
     const { pages } = await new QueryClient().fetchInfiniteQuery(doneOrdersQuery(client, 'p1'))
     expect(pages[0]?.map(({ id }) => id)).toEqual(['late', ID, 'early'])
@@ -130,15 +133,18 @@ describe('the pharmacy', () => {
   })
 
   it('still sees the photos and the note once it is an order, as admins do', async () => {
-    const prescription = { customer_note: 'علبة واحدة', images: [{ image_path: 'prescription/2.webp', position: 2 }, { image_path: 'prescription/1.webp', position: 1 }] }
+    const prescription = { customer_note: 'علبة واحدة', pharmacy_unread: 3, past: [], images: [{ image_path: 'prescription/2.webp', position: 2 }, { image_path: 'prescription/1.webp', position: 1 }] }
     const { client } = createStubClient({ body: { ...theirs('o', 'now'), note: null, private_note: null, prescription, items: [] } })
-    await expect(read(orderQuery(client, ID))).resolves.toMatchObject({ kind: 'order', note: 'علبة واحدة', prescriptionPaths: ['prescription/1.webp', 'prescription/2.webp'] })
-    const row = { ...theirs('o', 'now'), store_name: 'S', center: { id: 1, name_ar: 'ق', name_en: 'Q' }, note: null, private_note: null, prescription, items: [], history: [], contact: null, payment: null, offer: null }
+    await expect(read(orderQuery(client, ID))).resolves.toMatchObject({ kind: 'order', isFromPrescription: true, unread: 3, note: 'علبة واحدة', prescriptionPaths: ['prescription/1.webp', 'prescription/2.webp'] })
+    const row = { ...theirs('o', 'now'), store_name: 'S', center: { id: 1, name_ar: 'ق', name_en: 'Q' }, note: null, private_note: null, prescription, items: [], history: [], contact: null, payment: null, offer: null, store_review: null, driver_review: null, complaints: [] }
     await expect(read(adminOrderQuery(createStubClient({ body: [row] }).client, ID))).resolves.toMatchObject({ note: 'علبة واحدة', prescriptionPaths: ['prescription/1.webp', 'prescription/2.webp'] })
   })
 
+  it('has one again when the customer asks for something after the quote', () =>
+    expect(workTab({ kind: 'prescription', status: 'quoted', waitingSince: 'now' } as StoreWork)).toBe('new'))
+
   test.each([['pending', 'new'], ['quoted', 'active'], ['declined', 'done'], ['rejected', 'done'], ['cancelled', 'done'], ['expired', 'done']] as const)('%s is %s', (status, tab) =>
-    expect(workTab({ kind: 'prescription', status } as StoreWork)).toBe(tab))
+    expect(workTab({ kind: 'prescription', status, waitingSince: null } as StoreWork)).toBe(tab))
 
   it('answers through the database', async () => {
     const { client, calls } = createStubClient({ status: 204 })

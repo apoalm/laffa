@@ -29,6 +29,8 @@ export type OrderSummary = {
   failure: Enums['delivery_failure'] | null
   /** Why it was rejected or cancelled. */
   reason: string | null
+  /** What the customer wrote since the store looked, if they have a chat about a prescription. */
+  unread: number
 }
 
 export type OrderItem = {
@@ -44,6 +46,8 @@ export type OrderItem = {
 }
 
 export type Order = OrderSummary & {
+  /** It began as a prescription, so there is a chat. */
+  isFromPrescription: boolean
   note: string | null
   /** The photo of the prescription that an item needed, or those that the whole order came from. */
   prescriptionPaths: string[]
@@ -69,7 +73,9 @@ type Row = Pick<
   | 'prep_minutes' | 'driver_name' | 'driver_phone' | 'is_returnable' | 'returned_at' | 'failure' | 'status_reason'
 > & { cancel_reason: { reason: string } | null }
 
-const toOrder = (row: Row, itemCount: number): OrderSummary => ({
+type Chat = { pharmacy_unread: number } | null
+
+const toOrder = (row: Row, itemCount: number, chat: Chat): OrderSummary => ({
   kind: 'order',
   id: row.id,
   number: row.number,
@@ -86,6 +92,7 @@ const toOrder = (row: Row, itemCount: number): OrderSummary => ({
   returnedAt: row.returned_at,
   failure: row.failure,
   reason: row.status_reason ?? row.cancel_reason?.reason ?? null,
+  unread: chat?.pharmacy_unread ?? 0,
 })
 
 /** A failed order that has to come back is still work for the store. */
@@ -104,7 +111,9 @@ export function orderTab(order: Pick<OrderSummary, 'status' | 'isReturnable' | '
 export function workTab(work: StoreWork): OrderTab {
   if (work.kind === 'order') return orderTab(work)
   // An accepted one is an order.
-  return work.status === 'pending' ? 'new' : work.status === 'quoted' || work.status === 'accepted' ? 'active' : 'done'
+  // Without a quote the pharmacy owes one, and after it the customer may have asked for something else.
+  if (work.status === 'pending' || (work.status === 'quoted' && work.waitingSince !== null)) return 'new'
+  return work.status === 'quoted' || work.status === 'accepted' ? 'active' : 'done'
 }
 
 /**
@@ -118,7 +127,7 @@ export function openOrdersQuery(client: LaffaClient, storeId: string) {
       const readOrders = sendAll((from, to) =>
         client
           .from('orders')
-          .select(`${COLUMNS}, items:order_items(count)`)
+          .select(`${COLUMNS}, items:order_items(count), prescription:prescription_requests(pharmacy_unread)`)
           .eq('store_id', storeId)
           .or('status.in.(pending,accepted,driver_assigned,picked_up),and(status.eq.failed,is_returnable.is.true,returned_at.is.null)')
           .order('created_at')
@@ -126,7 +135,7 @@ export function openOrdersQuery(client: LaffaClient, storeId: string) {
           .range(from, to),
       )
       const [rows, prescriptions] = await Promise.all([readOrders, readPrescriptions(client, storeId)])
-      const orders = rows.map(({ items, ...row }) => toOrder(row, items[0]?.count ?? 0))
+      const orders = rows.map(({ items, prescription, ...row }) => toOrder(row, items[0]?.count ?? 0, prescription))
       return oldest<StoreWork>([orders, prescriptions])
     },
     refetchInterval: 15_000,
@@ -143,7 +152,7 @@ export function doneOrdersQuery(client: LaffaClient, storeId: string) {
     async queryFn({ pageParam }): Promise<StoreWork[]> {
       let request = client
         .from('orders')
-        .select(`${COLUMNS}, items:order_items(count)`)
+        .select(`${COLUMNS}, items:order_items(count), prescription:prescription_requests(pharmacy_unread)`)
         .eq('store_id', storeId)
         .or('status.in.(delivered,rejected,cancelled),and(status.eq.failed,or(is_returnable.is.false,returned_at.not.is.null))')
       if (pageParam) request = request.lt('created_at', pageParam)
@@ -151,7 +160,7 @@ export function doneOrdersQuery(client: LaffaClient, storeId: string) {
         send(request.order('created_at', { ascending: false }).limit(PAGE_SIZE)),
         readPrescriptions(client, storeId, { before: pageParam, limit: PAGE_SIZE }),
       ])
-      const orders = (data ?? []).map(({ items, ...row }) => toOrder(row, items[0]?.count ?? 0))
+      const orders = (data ?? []).map(({ items, prescription, ...row }) => toOrder(row, items[0]?.count ?? 0, prescription))
       // What does not fit comes with the next page.
       return newest<StoreWork>([orders, prescriptions], PAGE_SIZE)
     },
@@ -177,9 +186,9 @@ type ItemRow = Pick<
   prescription_path?: string | null
 }
 
-type FromPrescription = { customer_note: string | null; images: { image_path: string; position: number }[] } | null
+type FromPrescription = { customer_note: string | null; pharmacy_unread?: number; images: { image_path: string; position: number }[] } | null
 /** What an order that began as a prescription still has of it. */
-const PRESCRIPTION = 'prescription:prescription_requests(customer_note, images:prescription_images(image_path, position))' as const
+const PRESCRIPTION = 'prescription:prescription_requests(customer_note, pharmacy_unread, images:prescription_images(image_path, position))' as const
 
 /** One photo is for all the items of a cart that need it. */
 export function prescriptionsOf({ items, prescription }: { items: readonly ItemRow[]; prescription?: FromPrescription }): string[] {
@@ -232,7 +241,8 @@ export function orderQuery(client: LaffaClient, id: string) {
         if (!row) throw new AppError('order_not_found')
       }
       return {
-        ...toOrder(row, row.items.length),
+        ...toOrder(row, row.items.length, row.prescription),
+        isFromPrescription: row.prescription !== null && row.prescription !== undefined,
         note: noteOf(row),
         prescriptionPaths: prescriptionsOf(row),
         originalCents: row.items_original_cents,

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   type AdminOrder, adminCancelOrder, adminDoneOrdersQuery, adminOpenOrdersQuery, adminOrderByNumberQuery, adminOrderQuery, assignOrder, centerDriversQuery, releaseOrder,
-  watchAllOrders,
+  atMostEvery, watchAllOrders,
 } from './admin-orders'
 import type { LaffaClient } from './client'
 import type { AdminPrescription } from './prescriptions'
@@ -29,7 +29,7 @@ const full = (more: object = {}) => row({
   is_returnable: false, cancel_reason: null, prep_minutes: 20, items_total_cents: 25_200, delivery_fee_cents: 1500, payment: { cash_due_cents: 26_700 },
   contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3' },
   items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [], line_total_cents: 25_200, position: 1 }],
-  history: [step(2, 'pending', 'accepted', { actor_id: 'm-1' }), step(1, null, 'pending', { actor_id: 'c-1' })],
+  history: [step(2, 'pending', 'accepted', { actor_id: 'm-1' }), step(1, null, 'pending', { actor_id: 'c-1' })], prescription: null, store_review: null, driver_review: null, complaints: [],
   ...more,
 })
 /** Answers the order, and how many the customer did not take before. */
@@ -40,19 +40,20 @@ const stubBoth = (orders: object[], prescriptions: object[]) => createStubClient
 
 const rx = (more: object = {}) => ({
   id: ID, number: 1050, status: 'pending', store_name: 'صيدلية منى', store_name_en: null, customer_name: 'منى أحمد', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra',
-  created_at: '2026-12-24T10:01:00Z', zone: { center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } }, ...more,
+  created_at: '2026-12-24T10:01:00Z', zone: { center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } }, waiting_since: '2026-12-24T10:01:00Z', first_reply_at: null, last_message_at: '2026-12-24T10:01:00Z', ...more,
 })
 const RX = {
   kind: 'prescription', id: ID, number: 1050, status: 'pending', storeName: 'صيدلية منى', storeNameEn: null, customerName: 'منى أحمد', zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
-  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:01:00Z',
+  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:01:00Z', waitingSince: '2026-12-24T10:01:00Z',
+  firstReplyAt: null, lastMessageAt: '2026-12-24T10:01:00Z',
 }
 const fullRx = (more: object = {}) => rx({
   customer_id: 'c-1', customer_note: 'علبة واحدة', pharmacist_note: null, status_reason: null, quoted_at: null, expires_at: null, closed_at: null, prep_minutes: null,
   store: { phone: '0880000002', address: 'شارع الجيش' }, customer: { phone: '+201000000001' },
-  images: [{ image_path: 'prescription/2.webp', position: 2 }, { image_path: 'prescription/1.webp', position: 1 }], items: [], ...more,
+  images: [{ image_path: 'prescription/2.webp', position: 2 }, { image_path: 'prescription/1.webp', position: 1 }], items: [], closes_at: null, past: [], ...more,
 })
 const QUOTED = {
-  status: 'quoted', quoted_at: '2026-12-24T10:20:00Z', expires_at: '2026-12-24T12:20:00Z', prep_minutes: 25,
+  status: 'quoted', first_reply_at: '2026-12-24T10:20:00Z', quoted_at: '2026-12-24T10:20:00Z', expires_at: '2026-12-24T12:20:00Z', prep_minutes: 25,
   items: [{ id: 2, name: 'Brufen', pieces: 1, unit_price_cents: null, position: 2 }, { id: 1, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 1 }],
 }
 
@@ -149,19 +150,31 @@ describe('one order', () => {
   })
 
   it('tells what happened before a quote became an order, in the place of what an order begins with', async () => {
-    const prescription = { customer_note: 'علبة', created_at: '2026-12-24T10:00:00Z', quoted_at: '2026-12-24T10:20:00Z', closed_at: '2026-12-24T10:31:00Z', images: [{ image_path: 'prescription/1.webp', position: 0 }] }
+    const prescription = {
+      customer_note: 'علبة', created_at: '2026-12-24T10:00:00Z', first_reply_at: '2026-12-24T10:05:00Z',
+      past: [{ quoted_at: '2026-12-24T10:10:00Z', items: [{ name: 'a', pieces: 2, price_cents: 15_000 }, { name: 'b', pieces: 1, price_cents: null }], prep_minutes: 15 }], quoted_at: '2026-12-24T10:20:00Z', closed_at: '2026-12-24T10:31:00Z', images: [{ image_path: 'prescription/1.webp', position: 0 }] }
     const history = [step(1, null, 'pending', { actor_id: 'c-1' }), step(2, 'pending', 'accepted', { actor_id: 'c-1' }), step(3, 'accepted', 'driver_assigned', { driver_id: 'd-1', actor_id: 'd-1' })]
     const order = await read<AdminOrder>(adminOrderQuery(stubOrder(full({ note: null, prescription, history })).client, ID))
-    expect(order).toMatchObject({ note: 'علبة', prescriptionPaths: ['prescription/1.webp'] })
+    expect(order).toMatchObject({ isFromPrescription: true, note: 'علبة', prescriptionPaths: ['prescription/1.webp'] })
     expect(order.prescriptionEvents).toEqual([
       { kind: 'sent', at: '2026-12-24T10:00:00Z', cents: null, prepMinutes: null, reason: null },
-      { kind: 'quoted', at: '2026-12-24T10:20:00Z', cents: 25_200, prepMinutes: 20, reason: null },
+      { kind: 'firstReply', at: '2026-12-24T10:05:00Z', cents: null, prepMinutes: null, reason: null },
+      { kind: 'quoted', at: '2026-12-24T10:10:00Z', cents: 30_000, prepMinutes: 15, reason: null },
+      { kind: 'quotedAgain', at: '2026-12-24T10:20:00Z', cents: 25_200, prepMinutes: 20, reason: null },
       { kind: 'accepted', at: '2026-12-24T10:31:00Z', cents: null, prepMinutes: null, reason: null },
     ])
     expect(order.events.map(({ kind }) => kind)).toEqual(['claimed'])
     // Any other order begins as it always did.
     const other = await read<AdminOrder>(adminOrderQuery(stubOrder(full()).client, ID))
     expect([other.prescriptionEvents, other.events.map(({ kind }) => kind)]).toEqual([[], ['pending', 'accepted']])
+  })
+
+  it('says how the customer liked it, and of what they complained', async () => {
+    const complaints = [{ id: 'old', created_at: '2026-12-24T11:00:00Z' }, { id: 'new', created_at: '2026-12-24T12:00:00Z' }]
+    await expect(read(adminOrderQuery(stubOrder(full({ store_review: { stars: 5 }, driver_review: { stars: 4 }, complaints })).client, ID))).resolves.toMatchObject({
+      isFromPrescription: false, ratings: { store: 5, driver: 4 }, complaintId: 'new',
+    })
+    await expect(read(adminOrderQuery(stubOrder(full()).client, ID))).resolves.toMatchObject({ ratings: { store: null, driver: null }, complaintId: null })
   })
 
   it('says that there is no such order, also for a link that was cut short', async () => {
@@ -221,6 +234,11 @@ describe('one prescription', () => {
 
   it('tells what happened, and what the quote came to', async () => {
     const sent = ['sent', '10:01', null, null, null]
+    expect(await happened({ first_reply_at: '2026-12-24T10:03:00Z', status: 'expired', closed_at: '2026-12-24T12:03:00Z' })).toEqual([
+      sent, ['firstReply', '10:03', null, null, null], ['abandoned', '12:03', null, null, null],
+    ])
+    // A no may be the first answer.
+    expect((await happened({ first_reply_at: '2026-12-24T10:05:00Z', status: 'rejected', status_reason: 'x', closed_at: '2026-12-24T10:05:00Z' })).map(([kind]) => kind)).toEqual(['sent', 'rejected'])
     const quoted = ['quoted', '10:20', 9600, 25, null]
     expect(await happened({})).toEqual([sent])
     expect(await happened(QUOTED)).toEqual([sent, quoted])
@@ -286,9 +304,29 @@ it('hears of every order and prescription, and stops', () => {
   const onChange = vi.fn()
   const stop = watchAllOrders(client, onChange)
   expect(on).toHaveBeenCalledWith('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, onChange)
-  expect(on).toHaveBeenCalledWith('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests' }, onChange)
+  expect(on).toHaveBeenCalledWith('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests' }, expect.any(Function))
   // For what came before the connection was there.
   expect(onChange).toHaveBeenCalledTimes(1)
   stop()
   expect(removeChannel).toHaveBeenCalledWith(channel)
+})
+
+it('reads the lists again at once, and then not for every message', () => {
+  vi.useFakeTimers()
+  const run = vi.fn()
+  const tell = atMostEvery(3000, run)
+  tell()
+  expect(run).toHaveBeenCalledTimes(1)
+  tell()
+  tell()
+  vi.advanceTimersByTime(2999)
+  expect(run).toHaveBeenCalledTimes(1)
+  // The last change is never missed.
+  vi.advanceTimersByTime(1)
+  expect(run).toHaveBeenCalledTimes(2)
+  tell()
+  tell.stop()
+  vi.advanceTimersByTime(9000)
+  expect(run).toHaveBeenCalledTimes(2)
+  vi.useRealTimers()
 })

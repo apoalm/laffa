@@ -7,7 +7,7 @@ import { noteOf, type OrderItem, prescriptionsOf, toOrderItems } from './orders'
 import { newest, oldest, sendAll } from './pages'
 import {
   type AdminPrescription, type AdminPrescriptionSummary, isPrescriptionOpen, type PrescriptionEvent, readAdminPrescription, readDonePrescriptions,
-  readOpenPrescriptions, readPrescriptionsByNumber, toPrescriptionEvents,
+  readOpenPrescriptions, readPrescriptionsByNumber, TOLD, toPrescriptionEvents,
 } from './prescriptions'
 
 // Admins only: they read every order, and step in when one is stuck. Closing one that is on its way is
@@ -66,6 +66,12 @@ export type AdminOrder = AdminOrderSummary & {
   /** The photo of the prescription that an item needed, or those that the whole order came from. */
   prescriptionPaths: string[]
   items: OrderItem[]
+  /** It began as a prescription, so there is a chat. */
+  isFromPrescription: boolean
+  /** From one to five stars. Null until the customer rates them. */
+  ratings: { store: number | null; driver: number | null }
+  /** The newest one about this order. */
+  complaintId: string | null
   /** How a quote became this order, before anything else. Empty for an order from a cart. */
   prescriptionEvents: PrescriptionEvent[]
   /** The oldest first. */
@@ -183,7 +189,7 @@ const toEvents = (rows: readonly HistoryRow[], customerId: string, cancelReason:
     }))
 
 /** What an order that began as a prescription still has of it, with the times that an order from a cart does not have. */
-const PRESCRIPTION = 'prescription:prescription_requests(customer_note, created_at, quoted_at, closed_at, images:prescription_images(image_path, position))' as const
+const PRESCRIPTION = `prescription:prescription_requests(customer_note, created_at, first_reply_at, quoted_at, closed_at, images:prescription_images(image_path, position), ${TOLD})` as const
 
 /** An order, or under the same id a prescription that is none yet. */
 export function adminOrderQuery(client: LaffaClient, id: string) {
@@ -197,6 +203,7 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
           .select(
             `${SUMMARY}, customer_id, driver_id, store_phone, store_address, driver_name, driver_phone, note, failure, is_returnable, prep_minutes,
              cancel_reason:order_cancel_reasons(reason), private_note:order_private_notes(note), ${PRESCRIPTION},
+             store_review:store_reviews(stars), driver_review:driver_reviews(stars), complaints(id, created_at),
              items_total_cents, delivery_fee_cents, payment:order_payments(cash_due_cents),
              contact:order_contacts(phone, street, landmark, floor),
              items:order_items(id, name, pieces, grams, options, line_total_cents, prescription_path, position),
@@ -234,6 +241,9 @@ export function adminOrderQuery(client: LaffaClient, id: string) {
         note: noteOf(row),
         prescriptionPaths: prescriptionsOf(row),
         items: toOrderItems(row.items),
+        isFromPrescription: row.prescription !== null,
+        ratings: { store: row.store_review?.stars ?? null, driver: row.driver_review?.stars ?? null },
+        complaintId: row.complaints.toSorted((a, b) => b.created_at.localeCompare(a.created_at))[0]?.id ?? null,
         prescriptionEvents: row.prescription ? toPrescriptionEvents({ ...row.prescription, prep_minutes: row.prep_minutes }, 'accepted', row.items_total_cents, null) : [],
         events: toEvents(row.history, row.customer_id, row.cancel_reason?.reason ?? null).filter(
           // Those two were made with the quote, in the moment when the customer accepted it.
@@ -319,18 +329,43 @@ export async function adminCancelOrder(
   )
 }
 
+/** Runs at once, and then no more often than this. The last call always counts. */
+export function atMostEvery(ms: number, run: () => void): (() => void) & { stop(): void } {
+  let last = -Infinity
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const now = () => {
+    timer = undefined
+    last = Date.now()
+    run()
+  }
+  const call = () => {
+    if (timer !== undefined) return
+    const left = last + ms - Date.now()
+    if (left <= 0) now()
+    else timer = setTimeout(now, left)
+  }
+  return Object.assign(call, { stop: () => clearTimeout(timer) })
+}
+
+/** Every message of every chat is a change of its prescription, and the lists are read as a whole. An order is never held back. */
+const CALM = 3000
+
 let watchers = 0
 
 /** Calls back when any order or prescription changes, and each time the connection is there again. Returns what ends it. */
 export function watchAllOrders(client: LaffaClient, onChange: () => void): () => void {
   // supabase-js gives the same channel for the same name, also one that the page before is still closing.
   watchers += 1
+  const tell = atMostEvery(CALM, onChange)
   const channel = client
     .channel(`all-orders-${watchers}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, onChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests' }, tell)
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') onChange()
     })
-  return () => void client.removeChannel(channel)
+  return () => {
+    tell.stop()
+    void client.removeChannel(channel)
+  }
 }

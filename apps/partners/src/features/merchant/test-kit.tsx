@@ -22,17 +22,18 @@ export const order = (id: string, number: number, status: string, more: object =
   returned_at: null, failure: null, status_reason: null, note: null, items_original_cents: 25200, items_discount_cents: 0,
   offer_discount_cents: 0,
   items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [{ group: 'الحجم', name: 'كبير' }], line_total_cents: 25200, position: 1 }],
-  ...more,
+  prescription: null, ...more,
 })
 
 /** A prescription that waits for a price, and one that has it. */
 export const prescription = (id: string, number: number, more: object = {}): Row => ({
   id, number, status: 'pending', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: '2026-12-24T10:00:00Z', quoted_at: null, expires_at: null, closed_at: null,
   prep_minutes: null, customer_note: 'علبة واحدة', pharmacist_note: null, status_reason: null, customer_name: 'منى أحمد',
-  images: [{ image_path: 'prescription/1.webp', position: 1 }, { image_path: 'prescription/2.webp', position: 2 }], items: [], ...more,
+  images: [{ image_path: 'prescription/1.webp', position: 1 }, { image_path: 'prescription/2.webp', position: 2 }], items: [],
+  waiting_since: '2026-12-24T10:00:00Z', first_reply_at: null, closes_at: null, pharmacy_unread: 0, messages: [], past: [], blocked: [], order: null, ...more,
 })
 export const QUOTED = {
-  status: 'quoted', quoted_at: '2026-12-24T10:20:00.123456+00:00', expires_at: '2026-12-24T12:20:00Z', prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
+  status: 'quoted', waiting_since: null, first_reply_at: '2026-12-24T10:20:00.123456+00:00', closes_at: '2026-12-24T12:20:00Z', quoted_at: '2026-12-24T10:20:00.123456+00:00', expires_at: '2026-12-24T12:20:00Z', prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
   items: [
     { id: 1, name: 'Augmentin 1g', pieces: 1, unit_price_cents: 18_500, position: 1 }, { id: 2, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 2 },
     { id: 3, name: 'Brufen 400', pieces: 1, unit_price_cents: null, position: 3 },

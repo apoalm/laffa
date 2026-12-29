@@ -31,7 +31,8 @@ export function order(n: number, status: string, more: Row = {}): Row {
     store_phone: '0880000001', store_address: 'شارع الجيش', note: null, failure: status === 'failed' ? 'absent' : null, is_returnable: false, prep_minutes: 20,
     cancel_reason: null, items_total_cents: 25_200, delivery_fee_cents: 1500, payment: { cash_due_cents: 26_700 },
     contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3' },
-    items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [], line_total_cents: 25_200, position: 1 }], history, ...more,
+    items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [], line_total_cents: 25_200, position: 1 }], history,
+    prescription: null, store_review: null, driver_review: null, complaints: [], ...more,
   }
 }
 /** Nobody took it for this long. */
@@ -42,12 +43,13 @@ export const prescription = (n: number, more: Row = {}): Row => ({
   id: uuid(n), number: 1000 + n, status: 'pending', store_name: `صيدلية ${n}`, store_name_en: `Pharmacy ${n}`, customer_name: 'منى أحمد', customer_id: 'c-1',
   zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: ago(1), zone: { center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } },
   customer_note: 'لو مفيش كلّموني', pharmacist_note: null, status_reason: null, quoted_at: null, expires_at: null, closed_at: null, prep_minutes: null,
+  waiting_since: more.created_at ?? ago(1), first_reply_at: null, last_message_at: more.created_at ?? ago(1), closes_at: null, messages: [], past: [], blocked: [], order: null,
   store: { phone: '0880000002', address: 'شارع الجيش' }, customer: { phone: '+201000000001' },
   images: [{ image_path: 'prescription/1.webp', position: 0 }, { image_path: 'prescription/2.webp', position: 1 }], items: [], ...more,
 })
 /** What it has once the pharmacy sent a quote of 281. */
 export const quoted = (minutes: number): Row => ({
-  status: 'quoted', quoted_at: ago(minutes), expires_at: ago(minutes - 120), prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
+  status: 'quoted', waiting_since: null, first_reply_at: ago(minutes), last_message_at: ago(minutes), closes_at: ago(minutes - 120), quoted_at: ago(minutes), expires_at: ago(minutes - 120), prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
   items: [
     { id: 1, name: 'Augmentin 1g', pieces: 1, unit_price_cents: 18_500, position: 1 }, { id: 2, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 2 },
     { id: 3, name: 'Brufen 400', pieces: 1, unit_price_cents: null, position: 3 },

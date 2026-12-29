@@ -3,7 +3,8 @@ import type { OrderStep, orderSteps, StepState } from './order-steps'
 
 export type PrescriptionStatus = Database['public']['Enums']['prescription_status']
 
-type Ending = 'rejected' | 'cancelled' | 'declined' | 'expired'
+/** Abandoned: nobody went on with the chat, and there was no quote. */
+type Ending = 'rejected' | 'cancelled' | 'declined' | 'expired' | 'abandoned'
 export type PrescriptionStep = 'sent' | 'reviewing' | 'reviewed' | 'quote' | 'accepted' | 'preparing' | 'courier' | 'delivered' | 'failed' | Ending
 type Step = { step: PrescriptionStep; /** Over: it ended, and nothing went wrong. */ state: StepState | 'over'; at: string | null }
 
@@ -20,7 +21,7 @@ export function prescriptionSteps(status: PrescriptionStatus, { createdAt, quote
   const reviewed = quotedAt === null ? [] : [done('reviewed', quotedAt)]
   if (status === 'quoted') return [sent, ...reviewed, { step: 'quote', state: 'now', at: null }, ...AFTER]
   if (status === 'accepted') return [sent, ...reviewed, done('accepted', closedAt), ...AFTER]
-  return [sent, ...reviewed, { step: status, state: status === 'rejected' ? 'fail' : 'over', at: closedAt }]
+  return [sent, ...reviewed, { step: status === 'expired' && quotedAt === null ? 'abandoned' : status, state: status === 'rejected' ? 'fail' : 'over', at: closedAt }]
 }
 
 const NAMES: Partial<Record<OrderStep, PrescriptionStep>> = { driver: 'courier' }

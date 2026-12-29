@@ -67,9 +67,10 @@
     "rx": {
       "line": "Prescription order",
       "pending": "Reviewing prescription",
-      "quoted": "Quote is here",
+      "quoted": "Quote waiting",
       "expired": "Quote expired",
-      "declined": "Turned down"
+      "declined": "Turned down",
+      "abandoned": "Chat closed"
     }
   },
   "browse": {
@@ -482,14 +483,37 @@
     "step": {
       "sent": "Sent to the pharmacy",
       "reviewing": "Pharmacy reviewing your prescription",
-      "reviewed": "The pharmacy checked your prescription",
+      "reviewed": "The pharmacy sent a quote",
       "quote": "Price quote",
       "accepted": "You accepted the price",
       "preparing": "Pharmacy preparing it",
       "courier": "Courier on the way",
       "rejected": "The pharmacy said no",
       "declined": "You said no",
-      "expired": "The quote expired"
+      "expired": "The quote expired",
+      "abandoned": "The chat was closed",
+      "waiting": "The quote is waiting for you"
+    },
+    "chat": {
+      "write": "Message the pharmacy",
+      "about": "This is between you and the pharmacy. Laffa can review it if there’s a problem.",
+      "reviewingBody": "They’ll reply here and send you the price.",
+      "talking": "The pharmacy is talking to you",
+      "talkingBody": "The final price comes in a quote here.",
+      "accept": "Accept quote",
+      "confirm": "Confirm your order",
+      "place": "Place order, {{price}}",
+      "cash": "You pay the courier in cash when they deliver.",
+      "noTitle": "Don’t want this quote?",
+      "noBody": "To change an item or a quantity, message the pharmacy and they’ll send a new quote. If you close the request, the chat closes too.",
+      "noClose": "Close the request",
+      "accepted": "You accepted",
+      "acceptedAt": "You accepted the quote, {{time}}",
+      "deliveredBody": "Rate it or report a problem in “Details”",
+      "quoteOver": "Expired",
+      "quoteOverHint": "Ask the pharmacy for a new quote.",
+      "abandoned": "The chat was closed",
+      "abandonedBody": "The chat stopped without a quote. Send the prescription again if you still need it."
     }
   }
 }

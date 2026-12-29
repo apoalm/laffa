@@ -168,7 +168,7 @@ describe('the quote', () => {
     ])
     expect(href()).toBe(`/orders/${ID}`)
     expect(steps()).toEqual([
-      'Sent to the pharmacy2:14 PM', 'The pharmacy checked your prescription2:20 PM', 'You accepted the price2:31 PM', 'Pharmacy preparing it2:31 PM · ready in about 20 min',
+      'Sent to the pharmacy2:14 PM', 'The pharmacy sent a quote2:20 PM', 'You accepted the price2:31 PM', 'Pharmacy preparing it2:31 PM · ready in about 20 min',
       'Courier on the way', 'Delivered',
     ])
     // The coupon of the cart is another matter.
@@ -252,7 +252,7 @@ describe('the quote', () => {
     await press('Yes, turn it down')
     await heading('You turned the quote down', 2)
     expect(sent('decline_prescription_quote')).toEqual([{ p_id: ID, p_quoted_at: at('14:20') }])
-    expect(steps()).toEqual(['Sent to the pharmacy2:14 PM', 'The pharmacy checked your prescription2:20 PM', 'You said no2:31 PM'])
+    expect(steps()).toEqual(['Sent to the pharmacy2:14 PM', 'The pharmacy sent a quote2:20 PM', 'You said no2:31 PM'])
     // To another pharmacy, so it names none.
     expect(again().search).toBe(`?again=${ID}`)
   })
@@ -308,7 +308,7 @@ describe('my orders', () => {
     })
     await openPage('/orders')
     await heading('My orders', 1)
-    await waitFor(() => expect(list('Current')).toEqual([expect.stringMatching(/^MMonaQuote is herePrescription orderToday 2:14 PM$/)]))
+    await waitFor(() => expect(list('Current')).toEqual([expect.stringMatching(/^MMonaQuote waitingPrescription orderToday 2:14 PM$/)]))
     expect(screen.getAllByText('Prescription order')).toHaveLength(3)
     // What a pharmacist wrote is in no menu.
     expect(screen.queryByRole('button', { name: /Order again/ })).toBeNull()

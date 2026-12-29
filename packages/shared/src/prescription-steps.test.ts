@@ -25,6 +25,9 @@ describe('the steps of a prescription', () => {
     ['expired', [['sent', 'done', at(14)], ['reviewed', 'done', at(20)], ['expired', 'over', at(31)]]],
   ] as const)('%s after the quote', (status, steps) => expect(lines(prescriptionSteps(status, times))).toEqual(steps))
 
+  it('has another name for a chat that stopped without a quote', () =>
+    expect(lines(prescriptionSteps('expired', { ...times, quotedAt: null }))).toEqual([['sent', 'done', at(14)], ['abandoned', 'over', at(31)]]))
+
   test.each([['rejected', 'fail'], ['cancelled', 'over']] as const)('%s before the quote', (status, state) => {
     expect(lines(prescriptionSteps(status, { ...times, quotedAt: null }))).toEqual([['sent', 'done', at(14)], [status, state, at(31)]])
   })

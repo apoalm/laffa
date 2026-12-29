@@ -1644,6 +1644,39 @@ export type Database = {
         }
         Relationships: []
       }
+      prescription_blocked_messages: {
+        Row: {
+          author: Database["public"]["Enums"]["chat_author"]
+          body: string
+          created_at: string
+          id: string
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: Database["public"]["Enums"]["chat_author"]
+          body: string
+          created_at?: string
+          id: string
+          request_id: string
+        }
+        Update: {
+          author?: Database["public"]["Enums"]["chat_author"]
+          body?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prescription_blocked_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "prescription_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prescription_images: {
         Row: {
           created_at: string
@@ -1674,6 +1707,85 @@ export type Database = {
           },
           {
             foreignKeyName: "prescription_images_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "prescription_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prescription_messages: {
+        Row: {
+          author: Database["public"]["Enums"]["chat_author"]
+          body: string | null
+          created_at: string
+          id: string
+          photo_path: string | null
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: Database["public"]["Enums"]["chat_author"]
+          body?: string | null
+          created_at?: string
+          id: string
+          photo_path?: string | null
+          request_id: string
+        }
+        Update: {
+          author?: Database["public"]["Enums"]["chat_author"]
+          body?: string | null
+          created_at?: string
+          id?: string
+          photo_path?: string | null
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prescription_messages_photo_path_fkey"
+            columns: ["photo_path"]
+            isOneToOne: false
+            referencedRelation: "media"
+            referencedColumns: ["path"]
+          },
+          {
+            foreignKeyName: "prescription_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "prescription_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      prescription_past_quotes: {
+        Row: {
+          created_at: string
+          items: Json
+          note: string | null
+          prep_minutes: number
+          quoted_at: string
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          items: Json
+          note?: string | null
+          prep_minutes: number
+          quoted_at: string
+          request_id: string
+        }
+        Update: {
+          created_at?: string
+          items?: Json
+          note?: string | null
+          prep_minutes?: number
+          quoted_at?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prescription_past_quotes_request_id_fkey"
             columns: ["request_id"]
             isOneToOne: false
             referencedRelation: "prescription_requests"
@@ -1727,16 +1839,21 @@ export type Database = {
         Row: {
           address_id: string | null
           closed_at: string | null
+          closes_at: string | null
           created_at: string
           customer_id: string
           customer_name: string
           customer_note: string | null
+          customer_unread: number
           delivery_fee_cents: number
           expires_at: string | null
+          first_reply_at: string | null
           id: string
+          last_message_at: string
           number: number
           order_id: string | null
           pharmacist_note: string | null
+          pharmacy_unread: number
           prep_minutes: number | null
           quoted_at: string | null
           request_id: string | null
@@ -1746,6 +1863,7 @@ export type Database = {
           store_name: string
           store_name_en: string | null
           updated_at: string
+          waiting_since: string | null
           zone_id: number
           zone_name_ar: string
           zone_name_en: string
@@ -1754,16 +1872,21 @@ export type Database = {
         Insert: {
           address_id?: string | null
           closed_at?: string | null
+          closes_at?: string | null
           created_at?: string
           customer_id: string
           customer_name: string
           customer_note?: string | null
+          customer_unread?: number
           delivery_fee_cents: number
           expires_at?: string | null
+          first_reply_at?: string | null
           id?: string
+          last_message_at?: string
           number?: number
           order_id?: string | null
           pharmacist_note?: string | null
+          pharmacy_unread?: number
           prep_minutes?: number | null
           quoted_at?: string | null
           request_id?: string | null
@@ -1773,6 +1896,7 @@ export type Database = {
           store_name: string
           store_name_en?: string | null
           updated_at?: string
+          waiting_since?: string | null
           zone_id: number
           zone_name_ar: string
           zone_name_en: string
@@ -1780,16 +1904,21 @@ export type Database = {
         Update: {
           address_id?: string | null
           closed_at?: string | null
+          closes_at?: string | null
           created_at?: string
           customer_id?: string
           customer_name?: string
           customer_note?: string | null
+          customer_unread?: number
           delivery_fee_cents?: number
           expires_at?: string | null
+          first_reply_at?: string | null
           id?: string
+          last_message_at?: string
           number?: number
           order_id?: string | null
           pharmacist_note?: string | null
+          pharmacy_unread?: number
           prep_minutes?: number | null
           quoted_at?: string | null
           request_id?: string | null
@@ -1799,6 +1928,7 @@ export type Database = {
           store_name?: string
           store_name_en?: string | null
           updated_at?: string
+          waiting_since?: string | null
           zone_id?: number
           zone_name_ar?: string
           zone_name_en?: string
@@ -3147,6 +3277,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_prescription_stats: { Args: { p_store_id: string }; Returns: Json }
       assign_order: {
         Args: {
           p_driver_id: string
@@ -3379,6 +3510,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      read_prescription_messages: { Args: { p_id: string }; Returns: undefined }
       record_payout: {
         Args: {
           p_amount_cents: number
@@ -3513,6 +3645,15 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      send_prescription_message: {
+        Args: {
+          p_body?: string
+          p_id: string
+          p_message_id: string
+          p_photo?: string
+        }
+        Returns: string
+      }
       set_account_status: {
         Args: {
           p_profile_id: string
@@ -3577,6 +3718,7 @@ export type Database = {
       banner_target: "store" | "section" | "coupon"
       brand_color: "yellow" | "orange" | "purple" | "teal" | "navy"
       center_status: "hidden" | "coming_soon" | "active"
+      chat_author: "customer" | "pharmacy"
       complaint_kind:
         | "missing_item"
         | "wrong_item"
@@ -3794,6 +3936,7 @@ export const Constants = {
       banner_target: ["store", "section", "coupon"],
       brand_color: ["yellow", "orange", "purple", "teal", "navy"],
       center_status: ["hidden", "coming_soon", "active"],
+      chat_author: ["customer", "pharmacy"],
       complaint_kind: [
         "missing_item",
         "wrong_item",

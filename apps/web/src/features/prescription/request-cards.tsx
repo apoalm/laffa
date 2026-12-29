@@ -101,7 +101,7 @@ export function PrescriptionTimeline({ prescription }: { prescription: MyPrescri
       <Timeline
         label={t('order.title')}
         steps={prescriptionSteps(prescription.status, prescription).map(({ step, state, at }) => ({
-          key: step, ...lookOf(step), detail: at && formatClock(at, locale), state,
+          key: step, ...lookOf(step, state), detail: at && formatClock(at, locale), state,
         }))}
       />
     </Card>
