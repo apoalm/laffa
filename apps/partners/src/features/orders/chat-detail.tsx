@@ -2,13 +2,22 @@ import { formatNumber } from '@laffa/shared'
 import { Tabs } from '@laffa/ui/components/tabs'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import type { ReactNode } from 'react'
+import { type ReactNode, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Detail } from '../dashboard/detail'
 
 export const CHAT_VIEWS = ['chat', 'details'] as const
 export type ChatView = (typeof CHAT_VIEWS)[number]
+
+const query = () => window.matchMedia('(min-width: 80rem)')
+function subscribe(onChange: () => void) {
+  const roomy = query()
+  roomy.addEventListener('change', onChange)
+  return () => roomy.removeEventListener('change', onChange)
+}
+/** Whether the chat and what it is about stand beside each other. A small laptop has a list and a panel, and no room for two in it. */
+export const useIsBeside = () => useSyncExternalStore(subscribe, () => query().matches, () => false)
 
 type ChatDetailProps = {
   title: ReactNode
@@ -38,14 +47,15 @@ export function ChatDetail({ title, subtitle, badge, action, view, onView, unrea
   const { t } = useTranslation()
   const locale = useLocale()
   const isWide = useIsWide()
-  if (isWide) {
+  const isBeside = useIsBeside()
+  if (isBeside) {
     return (
       <Detail title={title} badge={badge} action={action} footer={footer} onClose={onClose}>
         {subtitle && <p className="-mt-3 text-small text-muted-foreground">{subtitle}</p>}
         {notices}
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-2 items-start gap-4">
           {/* It stays in sight beside a long form. */}
-          <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-background xl:sticky xl:top-0">
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-background sticky top-0">
             <div className="max-h-[calc(100dvh-22rem)] min-h-60 overflow-y-auto p-3">{talk}</div>
             <div className="border-t p-3">{writer}</div>
           </div>
@@ -60,6 +70,7 @@ export function ChatDetail({ title, subtitle, badge, action, view, onView, unrea
       title={title}
       pageSubtitle={subtitle}
       badge={badge}
+      action={action}
       footer={
         isChat ? (
           <div className="flex flex-col gap-2">
@@ -83,6 +94,7 @@ export function ChatDetail({ title, subtitle, badge, action, view, onView, unrea
         ]}
         className="flex flex-1 flex-col gap-3 pt-3 pb-3"
       >
+        {isWide && subtitle && <p className="text-small text-muted-foreground">{subtitle}</p>}
         {notices}
         {isChat ? talk : details}
       </Tabs>

@@ -24,7 +24,7 @@ import { useChange } from '../../dashboard/use-change'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
 import { PrescriptionBox } from '../../orders/prescription-box'
-import { ChatDetail, type ChatView } from '../../orders/chat-detail'
+import { ChatDetail, type ChatView, useIsBeside } from '../../orders/chat-detail'
 import { PharmacyChat } from '../prescriptions/pharmacy-chat'
 import { RequestPanel } from '../prescriptions/request-panel'
 import { useReception } from '../reception/reception'
@@ -205,15 +205,18 @@ function OrderPanel({ order, talk, onClose }: { order: Order; talk: Talk; onClos
 /** The order that is open in the list. */
 export function OrderDetail({ id, tab, view: chosen }: { id: string; tab: OrderTab; view: ChatView | null }) {
   const navigate = useNavigate()
-  const isWide = useIsWide()
+  const isBeside = useIsBeside()
   const { watchChat } = useReception()
   const order = useQuery(orderQuery(useSupabase(), id))
   const work = order.data
   const hasChat = work !== undefined && (work.kind === 'prescription' || work.isFromPrescription)
   // What has to be done with an order is in its details, and before there is one the talk comes first.
-  const view = chosen ?? (work?.kind === 'order' && workTab(work) === 'done' ? 'details' : 'chat')
+  // It is decided once: nobody loses the field under their fingers because the order arrived.
+  const [firstView, setFirstView] = useState<ChatView | null>(null)
+  if (work && firstView === null) setFirstView(work.kind === 'order' && workTab(work) === 'done' ? 'details' : 'chat')
+  const view = chosen ?? firstView ?? 'chat'
   const [isCovered, setIsCovered] = useState(false)
-  const isVisible = hasChat && !isCovered && (isWide || view === 'chat')
+  const isVisible = hasChat && !isCovered && (isBeside || view === 'chat')
   // Here, so that it goes on when the prescription becomes an order.
   const chat = useChat({
     requestId: id, me: 'pharmacy', isOn: hasChat, isVisible, unread: hasChat ? work.unread : 0,

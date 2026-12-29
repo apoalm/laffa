@@ -50,9 +50,15 @@ const ready = async () => (await screen.findAllByRole('button', { name: 'Enlarge
 const message = (n: string, author: 'customer' | 'pharmacy', body: string | null, minute: number, more: object = {}) => ({
   id: n, author, body, photo_path: null, created_at: `2026-12-24T10:${String(minute).padStart(2, '0')}:00Z`, ...more,
 })
+const seenText = (one: Element) => {
+  const copy = one.cloneNode(true) as Element
+  // The name is for those who do not see on which side it stands.
+  copy.querySelectorAll('.sr-only').forEach((hidden) => hidden.remove())
+  return copy.textContent
+}
 const lines = async () => {
   const log = await screen.findByRole('log', { name: 'Chat' })
-  return within(log).getAllByRole('listitem').filter((one) => one.parentElement === log).map((one) => one.textContent?.replaceAll('\u00A0', ' '))
+  return within(log).getAllByRole('listitem').filter((one) => one.parentElement?.parentElement === log).map((one) => seenText(one)?.replaceAll('\u00A0', ' '))
 }
 const field = () => screen.findByRole('textbox', { name: 'Message the customer' })
 const isOff = (button: HTMLElement) => button.matches(':disabled, [aria-disabled="true"]')
@@ -345,4 +351,25 @@ it('says on a phone that something came while the quote is written, and does not
   await press(/^Send quote/)
   await screen.findByText('The quote was sent.')
   expect(writes('read_prescription_messages')[0]).toEqual({ p_id: id, p_seen: '2026-12-24T10:00:00Z' })
+})
+
+it('does not call a message seen that a long form hides on a small laptop', async () => {
+  Object.assign(screenSize, { isWide: true, isSmall: true })
+  try {
+    await openPage(`/merchant/orders/${id}`)
+    await ready()
+    await press('Write a quote')
+    await fillItem(0, 'A', '1', '10')
+    Object.assign(mine(), { pharmacy_unread: 1, messages: [message('a', 'customer', 'استنى', 24)] })
+    await act(async () => db.realtime.change())
+    await screen.findByRole('button', { name: 'The customer sent a new message' })
+    expect(writes('read_prescription_messages')).toEqual([])
+    // There is no arrow on a laptop, and the way back to the chat loses nothing.
+    await press('Back')
+    expect((await lines()).at(-1)).toMatch(/^استنى/)
+    await press('Write a quote')
+    expect(item(0).getByLabelText<HTMLInputElement>('Item').value).toBe('A')
+  } finally {
+    screenSize.isSmall = false
+  }
 })

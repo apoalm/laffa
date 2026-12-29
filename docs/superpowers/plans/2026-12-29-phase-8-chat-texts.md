@@ -143,3 +143,20 @@
 | `tried.pharmacy` | الصيدلية حاولت تبعت رقم | Pharmacy tried a number |
 | `tried.customer` | العميل حاول يبعت رقم | Customer tried a number |
 | `empty` | مفيش محادثات في آخر 30 يوم | No chats in the last 30 days |
+
+## اتزوّدت وقت التنفيذ
+
+| key | عربي | English |
+|---|---|---|
+| `chat.you` | إنت | You |
+| `chat.prescription` | الروشتة | Prescription |
+| `chat.photoReady` | صورة | Photo |
+| `chat.expired` | خلصت مدته | Expired |
+| `chat.notAvailable` | مش متوفر: {{name}} | Not available: {{name}} |
+| `rx.chat.changed` | الصيدلية عدّلت العرض. راجعه تاني. | The pharmacy changed the quote. Check it again. |
+| `rx.chat.address` و`changeAddress` | التوصيل لـ، وتغيير | Deliver to, Change |
+| `nav.ordersUnread` (عدد) | طلباتي، {{count}} رسايل جديدة | My orders, {{count}} new messages |
+| `admin.rx.total` | الإجمالي | Total |
+| `admin.orders.feedback.stars` (عدد) | {{count}} نجوم | {{count}} stars |
+
+`rx.step.quoted` في الجدول فوق اتحط في `rx.step.reviewed` الموجودة. و`admin.rx.notOrder` متستخدمتش، لأن كل صف بيقول حالته بالظبط (العميل رفض العرض، أو العرض خلص...).

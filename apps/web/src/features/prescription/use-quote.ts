@@ -13,7 +13,8 @@ const isAboutPlace = (code: AppErrorCode | null) => code === 'zone_not_available
 
 const codeOf = (error: unknown): AppErrorCode => (error instanceof AppError ? error.code : 'unknown')
 
-type Answer = { kind: 'decline' } | { kind: 'accept'; addressId: string; totalCents: number; walletCents: number }
+/** `quotedAt` names the quote that they answered: what went wrong with it says nothing about the next one. */
+type Answer = { quotedAt: string } & ({ kind: 'decline' } | { kind: 'accept'; addressId: string; totalCents: number; walletCents: number })
 
 /** What the quote of a pharmacy costs this customer, and their answer to it. The coupon is not the one of their cart. */
 export function useQuote({ id, quotedAt }: MyPrescription, addressId: string | null) {
@@ -42,8 +43,8 @@ export function useQuote({ id, quotedAt }: MyPrescription, addressId: string | n
   const answer = useMutation({
     mutationFn: (given: Answer) =>
       given.kind === 'decline'
-        ? declineQuote(client, id, quoteName)
-        : acceptQuote(client, { id, quotedAt: quoteName, couponCode, addressId: given.addressId, totalCents: given.totalCents, walletCents: given.walletCents }),
+        ? declineQuote(client, id, given.quotedAt)
+        : acceptQuote(client, { id, quotedAt: given.quotedAt, couponCode, addressId: given.addressId, totalCents: given.totalCents, walletCents: given.walletCents }),
     // Also after a failure: the answer may have got lost, or the pharmacy was faster. The buttons wait until the page shows it.
     async onSettled(_, error) {
       const old: (readonly unknown[])[] = [MY_ORDERS_KEY, WALLET_KEY]
@@ -55,7 +56,7 @@ export function useQuote({ id, quotedAt }: MyPrescription, addressId: string | n
     },
   })
 
-  const problem = answer.isError && !answer.isPending ? codeOf(answer.error) : null
+  const problem = answer.isError && !answer.isPending && answer.variables.quotedAt === quoteName ? codeOf(answer.error) : null
   const isOver = problem === 'quote_expired' || (price.isError && codeOf(price.error) === 'quote_expired')
   const quote = price.data
   const isOld = price.isPlaceholderData || price.isError
@@ -81,9 +82,9 @@ export function useQuote({ id, quotedAt }: MyPrescription, addressId: string | n
     problem,
     accept() {
       if (addressId === null || !quote || isOld) return
-      answer.mutate({ kind: 'accept', addressId, totalCents: quote.cashDueCents, walletCents: quote.walletCents })
+      answer.mutate({ kind: 'accept', quotedAt: quoteName, addressId, totalCents: quote.cashDueCents, walletCents: quote.walletCents })
     },
-    decline: () => answer.mutate({ kind: 'decline' }),
+    decline: () => answer.mutate({ kind: 'decline', quotedAt: quoteName }),
     isAccepting: answer.isPending && answer.variables.kind === 'accept',
     isDeclining: answer.isPending && answer.variables.kind === 'decline',
   }

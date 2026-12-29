@@ -225,8 +225,8 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await say(store, ar, merchant.rx.chat.write, 'Panadol علبة 24 خلصت، موجود 48. تمام؟')
   await expect(chatOf(page)).toContainText('موجود 48')
   await expect(page.getByRole('heading', { name: web.rx.chat.talking, exact: true })).toBeVisible()
-  await say(page, ar, web.rx.chat.write, 'تمام')
-  await expect(chatOf(store)).toContainText('تمام')
+  await say(page, ar, web.rx.chat.write, 'ماشي، ابعت السعر')
+  await expect(chatOf(store)).toContainText('ماشي، ابعت السعر')
   await expect(chatOf(office)).toContainText('موجود 48')
   await page.screenshot(shot('trip-ar-390-chat'))
 
@@ -326,12 +326,14 @@ test('a prescription goes to a pharmacy, comes back with a price, and becomes an
   await press(bike, driving.orders.pickUpConfirm)
   await press(bike, driving.orders.deliver)
   await press(bike, driving.orders.deliverConfirm)
-  await expect(page.getByText(web.rx.follow.deliveredBody, { exact: true })).toBeVisible()
+  // The chat stays in front of whoever is in it, and says that it is closed.
+  await expect(page.getByText(web.rx.chat.deliveredBody, { exact: true })).toBeVisible()
   // The chat is closed, and can still be read. The admin has all of it in one place.
-  await page.getByRole('tab', { name: shared.chat.tab, exact: true }).click()
   await expect(page.getByText(shared.chat.closed, { exact: true })).toBeVisible()
   await expect(chatOf(page)).toContainText('بجهزه دلوقتي')
   await page.screenshot(shot('trip-ar-390-closed'))
+  await page.getByRole('tab', { name: shared.chat.details, exact: true }).click()
+  await expect(page.getByText(web.rx.follow.deliveredBody, { exact: true })).toBeVisible()
   await expect(chatOf(office)).toContainText('بجهزه دلوقتي')
   await expect(office.getByText(starting(admin.rx.event.quotedAgain))).toContainText('233')
   await office.screenshot(shot('trip-ar-1280-admin-whole-order'))
@@ -445,7 +447,7 @@ for (const [locale, phone, customer, boss] of [
 
     // How the chats of this pharmacy end.
     const [{ merchant_id: owner }] = (await call('GET', `stores?id=eq.${storeId}&select=merchant_id`)) as [{ merchant_id: string }]
-    await open(office, `${PARTNERS}/admin/partners/${owner}?tab=approved&chats=all`)
+    await open(office, `${PARTNERS}/admin/partners/${owner}?tab=active&chats=all`)
     await expect(office.getByText(words.partners.admin.partners.chats.attempts, { exact: true })).toBeVisible()
     await expect(office.getByRole('link', { name: new RegExp(`#${request!.number}`) })).toContainText(words.partners.admin.partners.chats.tried.pharmacy)
     await shoot(office, 'admin-pharmacy')

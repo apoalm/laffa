@@ -708,7 +708,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('the prescripti
   })
 
   it('counts them, and lists those that the admin wants to see', async () => {
-    const page = await open('/admin/partners/p-2?tab=approved')
+    const page = await open('/admin/partners/p-2?tab=active')
     await userEvent.click(await screen.findByRole('tab', { name: 'Prescription chats' }))
     await screen.findByText('Chats')
     const figures = screen.getAllByRole('definition').map((one) => one.textContent)
@@ -727,7 +727,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('the prescripti
   })
 
   it('keeps the terms that were being changed', async () => {
-    await open('/admin/partners/p-2?tab=approved')
+    await open('/admin/partners/p-2?tab=active')
     await userEvent.click(await screen.findByRole('radio', { name: 'A rate for this store' }))
     await userEvent.type(await screen.findByRole('textbox'), '7')
     await userEvent.click(screen.getByRole('tab', { name: 'Prescription chats' }))
@@ -739,13 +739,13 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('the prescripti
 
   it('says when there is none', async () => {
     server.stats = { chats: 0, orders: 0, reply_seconds: null, attempts: 0 }
-    await open('/admin/partners/p-2?tab=approved&chats=all')
+    await open('/admin/partners/p-2?tab=active&chats=all')
     await screen.findByText('No chats in the last 30 days')
   })
 
   it('is not there for a store without prescriptions', async () => {
     server.takesPrescriptions = false
-    await open('/admin/partners/p-2?tab=approved&chats=all')
+    await open('/admin/partners/p-2?tab=active&chats=all')
     await screen.findByRole('button', { name: 'Save' })
     expect(screen.queryByRole('tab')).toBeNull()
   })

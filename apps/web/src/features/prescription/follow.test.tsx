@@ -24,8 +24,8 @@ const ITEMS = [
   { id: 3, name: 'Brufen 400', pieces: 1, unit_price_cents: null, position: 3 },
 ]
 const request = (more: object = {}) => ({
-  id: ID, number: 1042, status: 'pending', zone_name_ar: 'أ', zone_name_en: 'El Hamra', created_at: at('14:14'), quoted_at: null as string | null, expires_at: null, closed_at: null,
-  prep_minutes: null, customer_note: 'One box', pharmacist_note: null, status_reason: null, items: [] as object[], store_id: storeId(1), store_name: 'Mona', store_name_en: null,
+  id: ID, number: 1042, status: 'pending', zone_name_ar: 'أ', zone_name_en: 'El Hamra', created_at: at('14:14'), quoted_at: null as string | null, expires_at: null as string | null, closed_at: null as string | null,
+  prep_minutes: null as number | null, customer_note: 'One box', pharmacist_note: null, status_reason: null, items: [] as object[], store_id: storeId(1), store_name: 'Mona', store_name_en: null,
   address_id: 'home' as string | null, zone_id: 3, store: { logo_path: null, center_id: 7, section: { color: 'teal', icon: 'pill' } },
   images: [{ image_path: 'prescription/1.webp', position: 1 }], waiting_since: at('14:14') as string | null, closes_at: null as string | null, customer_unread: 0,
   delivery_fee_cents: 1500, messages: [] as object[], past: [] as object[], blocked: [], order: null as object | null, ...more,
@@ -63,7 +63,13 @@ const open = (view?: string) => openPage(`/orders/${ID}${view ? `?view=${view}` 
 const message = (id: string, author: 'customer' | 'pharmacy', body: string | null, time: string, more: object = {}) => ({ id, author, body, photo_path: null, created_at: at(time), ...more })
 const chat = () => screen.findByRole('log', { name: 'Chat' })
 const plain = (text: string | null | undefined) => text?.replaceAll('\u00A0', ' ').replaceAll(/[\u2068\u2069]/g, '')
-const lines = async () => within(await chat()).getAllByRole('listitem').filter((one) => one.parentElement?.getAttribute('role') === 'log').map((one) => plain(one.textContent))
+const seenText = (one: Element) => {
+  const copy = one.cloneNode(true) as Element
+  // The name is for those who do not see on which side it stands.
+  copy.querySelectorAll('.sr-only').forEach((hidden) => hidden.remove())
+  return copy.textContent
+}
+const lines = async () => within(await chat()).getAllByRole('listitem').filter((one) => one.parentElement?.parentElement?.getAttribute('role') === 'log').map((one) => plain(seenText(one)))
 const quoteCard = async () => within(await screen.findByRole('region', { name: 'Price quote' }))
 /** A wide screen has everything at once. A phone has two tabs, and a sheet to confirm. */
 const screenSize = { isWide: true }
@@ -368,7 +374,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('the chat on %s
     expect(said[5]).toContain('Augmentin 1g')
     expect(said[6]).toBe('Not the Otrivin2:21 PM')
     expect(await screen.findByRole('button', { name: /^Enlarge Photo from .Mona/ })).toBeTruthy()
-    const mine = within(await chat()).getAllByRole('listitem').filter((one) => one.dataset.mine === 'true').map((one) => one.textContent)
+    const mine = within(await chat()).getAllByRole('listitem').filter((one) => one.dataset.mine === 'true').map(seenText)
     expect(mine).toEqual(['One box2:14 PM', 'OK2:18 PM', 'Not the Otrivin2:21 PM'])
   })
 
@@ -536,4 +542,72 @@ it('counts new messages in the menu and in the list', async () => {
   await openPage('/orders')
   expect(await screen.findAllByRole('link', { name: 'My orders, 3 new messages' })).toHaveLength(2)
   expect(within(await screen.findByRole('region', { name: 'Current' })).getByText('3 new messages')).toBeTruthy()
+})
+
+describe('what the review found', () => {
+  it('accepts a new quote after the price of the one before ran out under the finger', async () => {
+    db.request = quoted({ waiting_since: at('14:50'), closes_at: null })
+    network.answers['rpc/accept_prescription_quote'] = refuse('quote_expired')
+    await open()
+    await press(/^Place order, EGP\s296$/)
+    await waitFor(() => expect(sent('accept_prescription_quote')).toHaveLength(1))
+    await change({ request: quoted({ quoted_at: at('14:58'), expires_at: at('16:58'), closes_at: at('16:58') }) })
+    expect(await screen.findByRole('button', { name: /^Place order, EGP\s296$/ })).toBeTruthy()
+    expect(screen.queryByText('The quote has expired')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Message the pharmacy' })).toBeTruthy()
+  })
+
+  it('does not take the field away when the order arrives, and keeps what is in it', async () => {
+    screenSize.isWide = false
+    db = { request: quoted({ status: 'accepted', closed_at: at('14:31'), closes_at: null }), order: order('picked_up') }
+    await open()
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Message the pharmacy' }), 'One more thing')
+    await change({ order: order('delivered', { history: [{ id: 5, to_status: 'delivered', created_at: at('14:58'), actor_id: 'd' }] }) })
+    await screen.findByText('This chat is closed. You can still read it.')
+    expect(screen.getByText('One more thing')).toBeTruthy()
+    expect(screen.getByText('Rate it or report a problem in “Details”')).toBeTruthy()
+  })
+
+  it('says once that something was read, however slow the order is to say so', async () => {
+    db.request = request({ customer_unread: 1, messages: [message('a', 'pharmacy', 'Hi', '14:17')] })
+    // The count never clears, as when every answer about the order is an old one.
+    network.answers['rpc/read_prescription_messages'] = { status: 200, body: null }
+    await open()
+    await waitFor(() => expect(sent('read_prescription_messages')).toHaveLength(1))
+    for (let round = 0; round < 3; round += 1) await change({})
+    expect(sent('read_prescription_messages')).toHaveLength(1)
+  })
+
+  it('says it again after the answer got lost', async () => {
+    db.request = request({ customer_unread: 1, messages: [message('a', 'pharmacy', 'Hi', '14:17')] })
+    network.answers['rpc/read_prescription_messages'] = { status: 503, body: {} }
+    await open()
+    await waitFor(() => expect(sent('read_prescription_messages').length).toBeGreaterThan(0))
+    const before = sent('read_prescription_messages').length
+    // The next answer about the chat comes later, as every answer does.
+    vi.setSystemTime(NOW + 1000)
+    await change({})
+    await waitFor(() => expect(sent('read_prescription_messages').length).toBeGreaterThan(before))
+  })
+
+  it('keeps a message in sight that was sent, until the chat has it', async () => {
+    await open()
+    await chat()
+    const list = network.answers.prescription_requests!
+    network.answers['rpc/send_prescription_message'] = ({ body }: Request) => {
+      const { p_message_id, p_body } = body as { p_message_id: string; p_body: string }
+      db.request.messages.push(message(p_message_id, 'customer', p_body, '14:59'))
+      // The line is gone right after the answer.
+      network.answers.prescription_requests = refuse('broken')
+      return { body: 'sent' }
+    }
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Message the pharmacy' }), 'Hello')
+    await press('Send')
+    await waitFor(() => expect(sent('send_prescription_message')).toHaveLength(1))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect((await lines()).at(-1)).toBe('HelloSending')
+    network.answers.prescription_requests = list
+    await change({})
+    await waitFor(async () => expect((await lines()).filter((line) => line?.startsWith('Hello'))).toEqual(['Hello2:59 PM']))
+  })
 })

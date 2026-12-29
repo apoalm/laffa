@@ -12,6 +12,8 @@ type Reception = {
   isOffline: boolean
   /** Those that wait for an answer, the oldest first. */
   newOrders: StoreWork[]
+  /** Those with something that the customer wrote and nobody has read. */
+  unread: StoreWork[]
   /** Somebody looks at this chat, so its messages make no sound. Returns what ends it. */
   watchChat(id: string): () => void
   /** Call it from a press. */
@@ -37,6 +39,7 @@ export function ReceptionProvider({ storeId, children }: { storeId: string; chil
   const queryClient = useQueryClient()
   const { data: orders = NONE, isError: isOffline } = useQuery(openOrdersQuery(client, storeId))
   const newOrders = useMemo(() => orders.filter((order) => workTab(order) === 'new'), [orders])
+  const unread = useMemo(() => orders.filter((order) => order.unread > 0), [orders])
   const sound = useSound()
   const { isOn: isReceiving, ring, hush } = sound
 
@@ -80,12 +83,13 @@ export function ReceptionProvider({ storeId, children }: { storeId: string; chil
       isReceiving,
       isOffline,
       newOrders,
+      unread,
       watchChat,
       async start() {
         await sound.start()
       },
     }),
-    [isReceiving, isOffline, newOrders, watchChat, sound],
+    [isReceiving, isOffline, newOrders, unread, watchChat, sound],
   )
   return <ReceptionContext value={value}>{children}</ReceptionContext>
 }

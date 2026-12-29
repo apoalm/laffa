@@ -24,7 +24,7 @@ afterEach(cleanup)
 describe('a list that grows at its end', () => {
   const list = (lastKey: string, isLastMine = false) => (
     <ChatList label="Chat" newLabel="New message" lastKey={lastKey} isLastMine={isLastMine}>
-      <ChatBubble isMine={false} time="2:14 PM" dateTime="2026-12-24T12:14:00Z">
+      <ChatBubble isMine={false} name="Mona" time="2:14 PM" dateTime="2026-12-24T12:14:00Z">
         {lastKey}
       </ChatBubble>
     </ChatList>

@@ -323,7 +323,6 @@
       "stalled_other": "No quote, and quiet for {{count}} min",
       "stalledHint": "Check the last message, and call whoever should reply.",
       "readOnly": "You can only read. To step in, call either side.",
-      "notOrder": "No order",
       "blocked": {
         "pharmacy": "The pharmacy tried to send a number or link, {{time}}",
         "customer": "The customer tried to send a number or link, {{time}}",
@@ -865,7 +864,6 @@
         "acceptedAt": "The customer accepted the quote, {{time}}",
         "abandoned": "Stopped, no quote",
         "whileWriting": "The customer sent a new message",
-        "expired": "Expired",
         "sentPhoto": "Sent a photo"
       }
     },

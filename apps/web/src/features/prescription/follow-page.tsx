@@ -147,7 +147,9 @@ function Quoted({ prescription, userId, chat, view, onView }: FollowProps) {
         head={<StatusHead {...look} />}
         // A quote speaks for itself.
         compactHead={isPriceOver && <StatusHead {...look} isCompact />}
-        quoteActions={() =>
+        // The chat may still show the quote before this one.
+        quoteActions={({ at }) =>
+          at === quotedAt &&
           !isPriceOver &&
           !isWide && (
             <>
@@ -164,7 +166,13 @@ function Quoted({ prescription, userId, chat, view, onView }: FollowProps) {
         details={
           <>
             {isWide && !isPriceOver && (
-              <section aria-label={t('rx.chat.confirm')} className="flex flex-col gap-3">
+              <section
+                aria-label={t('rx.chat.confirm')}
+                className="flex flex-col gap-3"
+                // Whoever goes on with the new price has seen the word about it.
+                onChangeCapture={() => setSeenQuote(quotedAt)}
+                onClickCapture={() => setSeenQuote(quotedAt)}
+              >
                 {problem}
                 <ConfirmOrder order={order} />
                 {noButton}

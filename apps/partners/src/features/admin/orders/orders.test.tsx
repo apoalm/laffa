@@ -43,7 +43,7 @@ const rows = () => screen.queryAllByRole('link', { name: /^Order #/ }).map((link
 const chatLog = () => screen.findByRole('log', { name: 'Chat' })
 const lines = async () => {
   const log = await chatLog()
-  return within(log).getAllByRole('listitem').filter((one) => one.parentElement === log).map(plain)
+  return within(log).getAllByRole('listitem').filter((one) => one.parentElement?.parentElement === log).map(plain)
 }
 /** A phone has them in a tab. */
 const showDetails = async () => {
@@ -228,6 +228,8 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
       }))
     })
     await screen.findByRole('heading', { name: 'Order #1002', level: isWide ? 2 : 1 })
+    // Whoever read the chat goes on with it, and has the rest in the other tab.
+    await showDetails()
     await screen.findByText('What happened')
     expect(events()).toEqual([
       expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281Takes 20 min to prepare$/), expect.stringMatching(/The customer accepted$/),

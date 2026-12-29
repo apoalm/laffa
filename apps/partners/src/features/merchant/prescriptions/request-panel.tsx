@@ -17,7 +17,7 @@ import { useNow } from '../../../lib/use-now'
 import { Detail, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
 import { Box } from '../../orders/box'
-import { ChatDetail, type ChatView } from '../../orders/chat-detail'
+import { ChatDetail, type ChatView, useIsBeside } from '../../orders/chat-detail'
 import { PrescriptionRow, SmallPrescription } from '../../orders/prescription-box'
 import { ReasonSheet } from '../../orders/reason-sheet'
 import { OrderAge } from '../orders/order-card'
@@ -132,6 +132,7 @@ function QuoteWriter({ request, chat, view, onView, onCover, onClose, onStop }: 
   const locale = useLocale()
   const client = useSupabase()
   const isWide = useIsWide()
+  const isBeside = useIsBeside()
   const frame = useFrame(request)
   const quote = useQuoteForm(request)
   const { cents, isTooBig } = useQuoteTotal(quote)
@@ -139,8 +140,8 @@ function QuoteWriter({ request, chat, view, onView, onCover, onClose, onStop }: 
   // A phone shows the chat first, unless somebody was writing already.
   const [isWriting, setIsWriting] = useState(isCorrection || hasDraft(request.id))
   // Turning the device does not hide what was written on the wide side of it.
-  if (isWide && !isWriting && quote.form.formState.isDirty) setIsWriting(true)
-  const isCovered = !isWide && isWriting
+  if (isBeside && !isWriting && quote.form.formState.isDirty) setIsWriting(true)
+  const isCovered = !isBeside && isWriting
   useEffect(() => {
     onCover(isCovered)
     return () => onCover(false)
@@ -165,6 +166,8 @@ function QuoteWriter({ request, chat, view, onView, onCover, onClose, onStop }: 
     quote.forget()
     onStop()
   })
+  /** Back to the chat, for a look. What was written waits. */
+  const leave = onStop ?? (() => setIsWriting(false))
   const sendButton = (
     <Button type="button" loading={send.isPending} disabled={isTooBig || cents === 0} onClick={() => void submit()} className="flex-1">
       {t('merchant.rx.send', { price: formatPrice(cents, locale) })}
@@ -182,8 +185,18 @@ function QuoteWriter({ request, chat, view, onView, onCover, onClose, onStop }: 
         title={t('merchant.rx.quote')}
         pageSubtitle={frame.title}
         badge={<SmallPrescription paths={request.photos} />}
-        onClose={stop ?? (() => setIsWriting(false))}
-        footer={<div className="flex">{sendButton}</div>}
+        onClose={leave}
+        footer={
+          <div className="flex gap-3">
+            {sendButton}
+            {/* A phone has an arrow for it. */}
+            {isWide && (
+              <Button type="button" variant="outline" onClick={leave}>
+                {t('common.back')}
+              </Button>
+            )}
+          </div>
+        }
       >
         {request.unread > 0 && (
           <button
@@ -218,7 +231,7 @@ function QuoteWriter({ request, chat, view, onView, onCover, onClose, onStop }: 
           </div>
         }
         details={
-          isWide ? (
+          isBeside ? (
             <>
               <Photos request={request} />
               {fields}
@@ -231,7 +244,7 @@ function QuoteWriter({ request, chat, view, onView, onCover, onClose, onStop }: 
           )
         }
         footer={
-          isWide && (
+          isBeside && (
             <div className="flex flex-wrap gap-3">
               {sendButton}
               {isCorrection ? (

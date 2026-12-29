@@ -50,9 +50,9 @@ export function ChatList({ label, lastKey, isLastMine, newLabel, children }: Cha
 
   return (
     <div className="flex min-w-0 flex-col">
-      <ol role="log" aria-label={label} className="flex flex-col gap-2">
-        {children}
-      </ol>
+      <div role="log" aria-label={label}>
+        <ol className="flex flex-col gap-2">{children}</ol>
+      </div>
       {hasNew && (
         <Button type="button" variant="secondary" onClick={show} className="sticky bottom-24 z-10 mt-2 min-h-11 self-center px-4 text-small shadow-md lg:bottom-2">
           {newLabel}
@@ -65,8 +65,10 @@ export function ChatList({ label, lastKey, isLastMine, newLabel, children }: Cha
 
 type ChatBubbleProps = {
   isMine: boolean
-  /** Who wrote it, for somebody who reads both. */
-  name?: string
+  /** Who wrote it. The side says it as well, but not to a screen reader. */
+  name: string
+  /** For somebody who reads both sides, and is on neither. */
+  isNameShown?: boolean
   time: string
   dateTime: string
   /** Of a message that is not in the chat yet. */
@@ -74,7 +76,7 @@ type ChatBubbleProps = {
   children: ReactNode
 }
 
-export function ChatBubble({ isMine, name, time, dateTime, state, children }: ChatBubbleProps) {
+export function ChatBubble({ isMine, name, isNameShown, time, dateTime, state, children }: ChatBubbleProps) {
   return (
     <li
       data-mine={isMine}
@@ -84,11 +86,9 @@ export function ChatBubble({ isMine, name, time, dateTime, state, children }: Ch
         state && !state.isFailed && 'opacity-60',
       )}
     >
-      {name && (
-        <p className={cn('text-caption', isMine ? 'text-navy-100' : 'text-muted-foreground')}>
-          <bdi>{name}</bdi>
-        </p>
-      )}
+      <p className={cn(isNameShown ? 'text-caption' : 'sr-only', isMine ? 'text-navy-100' : 'text-muted-foreground')}>
+        <bdi>{name}</bdi>
+      </p>
       {children}
       {state ? (
         <p className="flex items-center gap-1.5 text-caption text-navy-100">

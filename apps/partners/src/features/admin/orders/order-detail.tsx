@@ -349,7 +349,9 @@ export function AdminOrderDetail({ id, view: chosen, onView, onClose }: { id: st
   const { data: order, error, isFetching, refetch } = useQuery(adminOrderQuery(client, id))
   const hasChat = order !== undefined && (order.kind === 'prescription' || order.isFromPrescription)
   // What an admin can do is in the details of an order. Without one, the talk is what there is.
-  const view = chosen ?? (order?.kind === 'order' ? 'details' : 'chat')
+  const [firstView, setFirstView] = useState<ChatView | null>(null)
+  if (order && firstView === null) setFirstView(order.kind === 'order' ? 'details' : 'chat')
+  const view = chosen ?? firstView ?? 'chat'
   const chat = useChat({
     requestId: id, me: null, isOn: hasChat, isVisible: isWide || view === 'chat', unread: 0,
     version: `${order?.status} ${order?.kind === 'prescription' ? order.quotedAt : ''}`, keys: [],

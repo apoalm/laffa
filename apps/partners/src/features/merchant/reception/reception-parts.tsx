@@ -1,4 +1,4 @@
-import type { StoreWork } from '@laffa/api'
+import { type StoreWork, workTab } from '@laffa/api'
 import { formatPrice, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
@@ -72,12 +72,12 @@ export function ReceptionBar() {
   const locale = useLocale()
   const navigate = useNavigate()
   const store = useMyStore()
-  const { isReceiving, isOffline, newOrders } = useReception()
+  const { isReceiving, isOffline, newOrders, unread } = useReception()
   const isWide = useIsWide()
   const pathname = useLocation({ select: (location) => location.pathname })
   const isListShown = pathname === '/merchant/orders' || (isWide && pathname.startsWith('/merchant/orders'))
-  const order = newOrders.find((one) => !pathname.endsWith(`/${one.id}`) && (isRinging(one) || one.unread > 0))
-  const nameOf = (work: StoreWork) => (work.kind === 'order' ? t('merchant.reception.newOrder') : t(isRinging(work) ? 'merchant.rx.request' : 'chat.newMessage'))
+  const order = [...newOrders.filter(isRinging), ...unread].find(({ id }) => !pathname.endsWith(`/${id}`))
+  const nameOf = (work: StoreWork) => t(!isRinging(work) ? 'chat.newMessage' : work.kind === 'order' ? 'merchant.reception.newOrder' : 'merchant.rx.request')
   // A store without hours has no customers yet.
   const mayStart = !isReceiving && store.hours.length > 0
   if (isListShown || (!order && !isOffline && !mayStart)) return null
@@ -100,7 +100,7 @@ export function ReceptionBar() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => void navigate({ to: '/merchant/orders/$orderId', params: { orderId: order.id }, search: { tab: 'new' } })}
+            onClick={() => void navigate({ to: '/merchant/orders/$orderId', params: { orderId: order.id }, search: { tab: workTab(order) } })}
             className="min-h-11 border-0 px-4 text-small"
           >
             {t('merchant.reception.open')}

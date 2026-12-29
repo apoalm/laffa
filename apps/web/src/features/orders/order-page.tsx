@@ -273,7 +273,10 @@ export function OrderPage({ id, userId, view: chosen, onView, ...reporting }: { 
   const { data: order, error, isFetching, refetch } = useQuery(myOrderQuery(useSupabase(), id))
   const hasChat = order !== undefined && (order.kind === 'prescription' || order.isFromPrescription)
   // An order that is over is looked at for its rating. Before that, and without an order, the talk comes first.
-  const view = chosen ?? (order?.kind === 'order' && !isOnItsWay(order.status) ? 'details' : 'chat')
+  // It is decided once: nobody loses the field under their fingers because the order arrived.
+  const [firstView, setFirstView] = useState<ChatView | null>(null)
+  if (order && firstView === null) setFirstView(order.kind === 'order' && !isOnItsWay(order.status) ? 'details' : 'chat')
+  const view = chosen ?? firstView ?? 'chat'
   // Here, so that it goes on when the prescription becomes an order.
   const chat = useChat({
     requestId: id, me: 'customer', isOn: hasChat, isVisible: isWide || view === 'chat', unread: hasChat ? order.unread : 0,

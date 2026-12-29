@@ -1,7 +1,7 @@
 import { CHAT_KEY, type ChatAuthor, prescriptionChatQuery, readChat, sendChatMessage } from '@laffa/api'
 import { AppError, type AppErrorCode } from '@laffa/shared'
 import { type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { newId } from './new-id'
 import { usePhotoUpload } from './use-photo-upload'
@@ -12,9 +12,9 @@ export const MAX_MESSAGE = 1000
 
 /** A message that is not in the chat yet, as far as this page knows. */
 export type Outgoing = { id: string; body: string | null; photo: string | null; isFailed: boolean; at: string; /** The newest thing on the page when it was written. */ seenAt: string | null }
-type Box = { draft: string; outgoing: readonly Outgoing[]; problem: AppErrorCode | null }
+type Box = { draft: string; /** One that is uploaded, and goes with the next message. */ photo: string | null; outgoing: readonly Outgoing[]; problem: AppErrorCode | null }
 
-const EMPTY: Box = { draft: '', outgoing: [], problem: null }
+const EMPTY: Box = { draft: '', photo: null, outgoing: [], problem: null }
 /** What was written and not sent, by chat. It outlives the page: somebody looks at another order, and comes back. */
 const boxes = new Map<string, Box>()
 const listeners = new Set<() => void>()
@@ -62,7 +62,8 @@ export function useChat({ requestId, me, isOn, isVisible, unread, version, keys 
   const queryClient = useQueryClient()
   const query = useQuery({ ...prescriptionChatQuery(client, requestId), enabled: isOn })
   const box = useSyncExternalStore(listen, () => boxes.get(requestId) ?? EMPTY, () => EMPTY)
-  const [photo, setPhoto] = useState<string | null>(null)
+  const { photo } = box
+  const setPhoto = (path: string | null) => change(requestId, () => ({ photo: path }))
   const attachment = usePhotoUpload({ kinds: ['prescription'], hasPaths: false, onChange: (paths) => setPhoto(paths?.[0] ?? null) })
   const field = useRef<HTMLTextAreaElement>(null)
   const isSeen = usePageIsSeen() && isVisible
@@ -82,31 +83,43 @@ export function useChat({ requestId, me, isOn, isVisible, unread, version, keys 
   }, [version, queryClient, requestId])
 
   // Only what is on the page counts as seen.
+  const lastRead = useRef<string | null>(null)
   const isUpToDate = chat !== undefined && !query.isFetching
   const seen = chat?.entries.at(-1)?.at ?? null
   useEffect(() => {
     if (me === null || !isOn || !isSeen || !isUpToDate || unread === 0) return
     // The next answer says it again if this one gets lost.
-    if (seen === null) return
-    readChat(client, requestId, seen).then(readAgain, () => {})
-  }, [client, me, isOn, isSeen, isUpToDate, unread, requestId, readAgain, seen])
+    // The order may take longer than the chat to say that it was heard.
+    if (seen === null || lastRead.current === seen) return
+    lastRead.current = seen
+    readChat(client, requestId, seen).then(readAgain, () => {
+      lastRead.current = null
+    })
+  }, [client, me, isOn, isSeen, isUpToDate, unread, requestId, readAgain, seen, query.dataUpdatedAt])
 
   async function deliver({ id, body, photo: path, seenAt }: Outgoing) {
     try {
       await sendChatMessage(client, { requestId, messageId: id, body, photo: path, seen: seenAt })
+      // It stays on the page until the chat has it: this read may fail, and nobody should write it again.
       await readAgain()
-      change(requestId, ({ outgoing }) => ({ outgoing: outgoing.filter((one) => one.id !== id) }))
     } catch (error) {
       const code = error instanceof AppError ? error.code : 'unknown'
       if (!FINAL.includes(code)) {
         return change(requestId, ({ outgoing }) => ({ outgoing: outgoing.map((one) => (one.id === id ? { ...one, isFailed: true } : one)) }))
       }
-      change(requestId, ({ outgoing, draft }) => ({
-        outgoing: outgoing.filter((one) => one.id !== id), problem: code, draft: [body, draft].filter(Boolean).join('\n').slice(0, MAX_MESSAGE),
+      change(requestId, ({ outgoing, draft, photo: next }) => ({
+        outgoing: outgoing.filter((one) => one.id !== id), problem: code, photo: next ?? path, draft: [body, draft].filter(Boolean).join('\n').slice(0, MAX_MESSAGE),
       }))
       if (code !== 'contact_not_allowed') await readAgain()
     }
   }
+
+  const arrived = box.outgoing.filter(({ id }) => chat?.entries.some(({ key }) => key === id)).map(({ id }) => id).join(' ')
+  useEffect(() => {
+    if (arrived) change(requestId, ({ outgoing }) => ({ outgoing: outgoing.filter(({ id }) => !arrived.includes(id)) }))
+  }, [arrived, requestId])
+  /** Without those that are in the chat by now. */
+  const outgoing = box.outgoing.filter(({ id }) => !arrived.includes(id))
 
   const body = box.draft.trim() || null
   const isAttaching = attachment.status === 'running' || attachment.status === 'failed'
@@ -121,19 +134,21 @@ export function useChat({ requestId, me, isOn, isVisible, unread, version, keys 
     error: query.error,
     isRetrying: query.isFetching,
     onRetry: () => void query.refetch(),
-    /** Without those that are in the chat by now. */
-    outgoing: box.outgoing.filter(({ id }) => !chat?.entries.some(({ key }) => key === id)),
+    outgoing,
     draft: box.draft,
     setDraft: (draft: string) => change(requestId, () => ({ draft, problem: null })),
     problem: box.problem,
     attachment,
-    photosLeft: me === null ? 0 : (chat?.photosLeft[me] ?? 0) - box.outgoing.filter((one) => one.photo !== null).length,
+    /** It came back with a message that was refused, or somebody left the page and returned. */
+    hasOldPhoto: photo !== null && attachment.status === 'empty',
+    dropPhoto: () => setPhoto(null),
+    photosLeft: me === null ? 0 : (chat?.photosLeft[me] ?? 0) - outgoing.filter((one) => one.photo !== null).length,
     canSend: !isAttaching && (body !== null || photo !== null),
     send() {
       if (isAttaching || (body === null && photo === null)) return
       const message: Outgoing = { id: newId(), body, photo, isFailed: false, at: new Date().toISOString(), seenAt: isVisible ? seen : null }
-      change(requestId, ({ outgoing }) => ({ draft: '', problem: null, outgoing: [...outgoing, message] }))
       if (photo !== null) attachment.remove()
+      change(requestId, ({ outgoing: others }) => ({ draft: '', photo: null, problem: null, outgoing: [...others, message] }))
       void deliver(message)
     },
     retry(id: string) {

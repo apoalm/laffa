@@ -267,4 +267,10 @@ describe('the chat of a prescription', () => {
     await openPage('/merchant/items')
     expect(within(await screen.findByRole('region', { name: 'New message' })).getByRole('status').textContent).toMatch(/New message #1050/)
   })
+
+  it('is told about once it is an order as well', async () => {
+    db.tables.orders.push(order('a', 1042, 'accepted', { prescription: { pharmacy_unread: 1 }, accepted_at: '2026-12-24T10:00:00Z', prep_minutes: 20 }))
+    await openPage('/merchant/items')
+    expect(within(await screen.findByRole('region', { name: 'New message' })).getByRole('status').textContent).toMatch(/New message #1042/)
+  })
 })

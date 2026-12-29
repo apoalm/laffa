@@ -16,7 +16,7 @@ export const bootstrapFor = (role: AppRole): Bootstrap => ({
 export const adminBootstrap = bootstrapFor('admin')
 
 /** A test sets it before it opens a page. */
-export const screenSize = { isWide: true }
+export const screenSize = { isWide: true, /** A small laptop: a list and a panel, and no room for two columns in it. */ isSmall: false }
 const listeners = new Set<() => void>()
 /** Changes it while a page is open, as when a window is made smaller or a tablet is turned. */
 export const resize = (isWide: boolean) =>
@@ -31,7 +31,7 @@ export function stubBrowser() {
   Element.prototype.scrollIntoView = () => {}
   window.matchMedia = ((query: string) => ({
     get matches() {
-      return query.includes('min-width') && screenSize.isWide
+      return query.includes('min-width') && screenSize.isWide && !(screenSize.isSmall && query.includes('80rem'))
     },
     media: query,
     addEventListener: (_: string, listener: () => void) => listeners.add(listener),

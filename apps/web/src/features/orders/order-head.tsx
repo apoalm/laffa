@@ -94,5 +94,7 @@ export function OrderHead({ order, isCompact }: { order: MyOrder; isCompact?: bo
   const locale = useLocale()
   const { body, minutes } = headOf(t, order, useNow(), (iso) => formatClock(iso, locale))
   const title = t(order.prescription && order.status === 'accepted' ? 'rx.follow.preparing' : `order.head.${order.status}`)
-  return <StatusHead {...LOOKS[order.status]} title={title} body={body} minutes={isCompact ? null : minutes} isCompact={isCompact} />
+  // Beside the chat, it says where the rest is.
+  const isDone = isCompact && order.status === 'delivered'
+  return <StatusHead {...LOOKS[order.status]} title={title} body={isDone ? t('rx.chat.deliveredBody') : body} minutes={isCompact ? null : minutes} isCompact={isCompact} />
 }

@@ -141,7 +141,7 @@ export function PrescriptionChat({ state, names, about, now, texts, quoteActions
   const clock = (iso: string) => (cairoDaysAgo(iso, now) === 0 ? formatClock(iso, locale) : formatDateTime(iso, locale))
   const bubble = (by: ChatAuthor, at: string) => ({
     // An admin has the pharmacy on the side of whoever answers.
-    isMine: isAdmin ? by === 'pharmacy' : by === me, time: clock(at), dateTime: at, ...(isAdmin && { name: names[by] }),
+    isMine: isAdmin ? by === 'pharmacy' : by === me, time: clock(at), dateTime: at, name: names[by], isNameShown: isAdmin,
   })
   const words = (body: string | null) =>
     body && (
@@ -239,6 +239,7 @@ export function PrescriptionChat({ state, names, about, now, texts, quoteActions
         <ChatBubble
           key={one.id}
           isMine
+          name={me ? names[me] : ''}
           time=""
           dateTime={one.at}
           state={{ isFailed: one.isFailed, text: t(one.isFailed ? 'chat.failed' : 'chat.sending'), retryLabel: t('common.retry'), onRetry: () => state.retry(one.id) }}
@@ -257,7 +258,7 @@ export function PrescriptionChat({ state, names, about, now, texts, quoteActions
 
 /** In the place of the field, for somebody who may only read. */
 export const ChatNote = ({ children }: { children: ReactNode }) => (
-  <p className="flex items-center gap-2.5 rounded-xl bg-background px-3.5 py-3 text-small text-muted-foreground">
+  <p role="status" className="flex items-center gap-2.5 rounded-xl bg-background px-3.5 py-3 text-small text-muted-foreground">
     <Lock aria-hidden className="size-5 shrink-0" />
     <span>{children}</span>
   </p>
@@ -283,6 +284,10 @@ export function ChatWriter({ state, label }: { state: ChatState; label: string }
     )
   }
   const canAttach = photosLeft > 0
+  const photoTexts = {
+    running: t('upload.running'), done: t('upload.done'), failed: t('upload.failed'), cancel: t('upload.cancel', { name: t('chat.photoReady') }),
+    remove: t('upload.remove', { name: t('chat.photoReady') }),
+  }
   return (
     <div className="flex flex-col gap-2">
       {problem && (
@@ -297,10 +302,12 @@ export function ChatWriter({ state, label }: { state: ChatState; label: string }
           onPick={attachment.pick}
           onRetry={attachment.retry}
           onRemove={attachment.remove}
-          texts={{
-            running: t('upload.running'), done: t('upload.done'), failed: t('upload.failed'), cancel: t('upload.cancel', { name: t('chat.photoReady') }),
-            remove: t('upload.remove', { name: t('chat.photoReady') }),
-          }}
+          texts={photoTexts}
+        />
+      )}
+      {state.hasOldPhoto && (
+        <UploadField
+          label={t('chat.photoReady')} hint="" icon={Camera} state={{ status: 'done' }} onPick={attachment.pick} onRetry={() => {}} onRemove={state.dropPhoto} texts={photoTexts}
         />
       )}
       {!canAttach && attachment.status === 'empty' && <p className="text-hint text-muted-foreground">{t('chat.photosFull')}</p>}
