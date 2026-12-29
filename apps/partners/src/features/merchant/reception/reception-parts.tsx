@@ -1,3 +1,4 @@
+import type { StoreWork } from '@laffa/api'
 import { formatPrice, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
@@ -11,7 +12,7 @@ import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { OfflineNotice } from '../../dashboard/offline-notice'
 import { StartBand } from '../../dashboard/start-band'
 import { useMyStore } from '../shell/my-store'
-import { useReception } from './reception'
+import { isRinging, useReception } from './reception'
 
 export function StartButton({ className }: { className?: string }) {
   const { t } = useTranslation()
@@ -75,7 +76,8 @@ export function ReceptionBar() {
   const isWide = useIsWide()
   const pathname = useLocation({ select: (location) => location.pathname })
   const isListShown = pathname === '/merchant/orders' || (isWide && pathname.startsWith('/merchant/orders'))
-  const order = newOrders.find(({ id }) => !pathname.endsWith(`/${id}`))
+  const order = newOrders.find((one) => !pathname.endsWith(`/${one.id}`) && (isRinging(one) || one.unread > 0))
+  const nameOf = (work: StoreWork) => (work.kind === 'order' ? t('merchant.reception.newOrder') : t(isRinging(work) ? 'merchant.rx.request' : 'chat.newMessage'))
   // A store without hours has no customers yet.
   const mayStart = !isReceiving && store.hours.length > 0
   if (isListShown || (!order && !isOffline && !mayStart)) return null
@@ -83,13 +85,13 @@ export function ReceptionBar() {
     <div className="sticky top-0 z-20 mx-auto flex w-full max-w-phone shrink-0 flex-col gap-2 bg-background px-5 pt-3 lg:static lg:mx-0 lg:max-w-none lg:px-6 lg:pt-4">
       {order && (
         <section
-          aria-label={t(order.kind === 'order' ? 'merchant.reception.newOrder' : 'merchant.rx.request')}
+          aria-label={nameOf(order)}
           className="flex items-center gap-3 rounded-xl bg-primary px-4 py-2.5 text-small text-primary-foreground"
         >
           <BellRing aria-hidden className="size-5 shrink-0" />
           <p role="status" className="min-w-0 flex-1">
             <span className="block font-extrabold">
-              {t(order.kind === 'order' ? 'merchant.reception.newOrder' : 'merchant.rx.request')} <bdi>#{order.number}</bdi>
+              {nameOf(order)} <bdi>#{order.number}</bdi>
             </span>
             <span className="block wrap-anywhere">
               <bdi>{order.customerName}</bdi> · {order.kind === 'order' ? formatPrice(order.totalCents, locale) : nameIn(locale, order.zone)}

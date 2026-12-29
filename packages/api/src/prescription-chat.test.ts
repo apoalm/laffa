@@ -13,7 +13,7 @@ const item = (id: number, name: string, unit_price_cents: number | null) => ({ i
 const row = (more: object = {}) => ({
   id: ID, status: 'pending', created_at: at(14), quoted_at: null, expires_at: null, closed_at: null, closes_at: null, prep_minutes: null, customer_note: 'علبة واحدة', pharmacist_note: null,
   status_reason: null, images: [{ image_path: 'prescription/2.webp', position: 2 }, { image_path: 'prescription/1.webp', position: 1 }], items: [], messages: [], past: [], blocked: [],
-  order: null, ...more,
+  delivery_fee_cents: 1500, order: null, ...more,
 })
 const quoted = (more: object = {}) => row({ status: 'quoted', quoted_at: at(23), expires_at: '2999-01-01T00:00:00Z', prep_minutes: 20, items: [item(1, 'Augmentin', 18_500)], ...more })
 const read = <T>(query: { queryKey: readonly unknown[] }) => new QueryClient({ defaultOptions: { queries: { retry: false } } }).fetchQuery(query as never) as Promise<T>
@@ -23,7 +23,7 @@ const line = (entry: ChatEntry) => [entry.kind, 'event' in entry ? entry.event :
 describe('a chat', () => {
   it('begins with the prescription, also before anybody wrote', async () => {
     await expect(chatOf(row())).resolves.toEqual({
-      id: ID, isOpen: true, photosLeft: { customer: 3, pharmacy: 3 },
+      id: ID, isOpen: true, photosLeft: { customer: 3, pharmacy: 3 }, deliveryCents: 1500,
       entries: [{ key: 'sent', at: at(14), kind: 'sent', photos: ['prescription/1.webp', 'prescription/2.webp'], note: 'علبة واحدة' }],
     })
   })
@@ -37,21 +37,21 @@ describe('a chat', () => {
       ],
       past: [{ quoted_at: at(20), items: [{ name: 'Augmentin', pieces: 2, price_cents: 18_500 }, { name: 'Brufen', pieces: 1, price_cents: null }], prep_minutes: 15, note: 'x' }],
       blocked: [{ id: 'b1', author: 'pharmacy', body: '01012345678', created_at: at(18) }],
-      order: { status: 'delivered', history: [{ to_status: 'pending', created_at: at(31) }, { to_status: 'accepted', created_at: at(31) }, { to_status: 'delivered', created_at: at(55) }] },
+      order: { status: 'delivered', delivery_fee_cents: 2500, history: [{ to_status: 'pending', created_at: at(31) }, { to_status: 'accepted', created_at: at(31) }, { to_status: 'delivered', created_at: at(55) }] },
     }))
     expect(chat.entries.map(line)).toEqual([
       ['sent', null, '14'], ['message', 'pharmacy', '17'], ['blocked', 'pharmacy', '18'], ['quote', 'replaced', '20'], ['message', 'customer', '22'], ['quote', 'accepted', '23'],
       ['event', 'accepted', '31'], ['message', 'pharmacy', '32'], ['event', 'delivered', '55'],
     ])
     expect(chat.entries[3]).toMatchObject({ prepMinutes: 15, note: 'x', items: [{ name: 'Augmentin', pieces: 2, unitCents: 18_500 }, { name: 'Brufen', unitCents: null }] })
-    expect(chat).toMatchObject({ isOpen: false, photosLeft: { customer: 3, pharmacy: 2 } })
+    expect(chat).toMatchObject({ isOpen: false, photosLeft: { customer: 3, pharmacy: 2 }, deliveryCents: 2500 })
     expect(new Set(chat.entries.map(({ key }) => key)).size).toBe(chat.entries.length)
   })
 
   test.each([
     ['a quote that stands', quoted({ closes_at: '2999-01-01T00:00:00Z' }), true, ['quote', 'open', '23']],
     ['a price that ran out while the customer waits', quoted({ expires_at: at(24) }), true, ['quote', 'open', '23']],
-    ['a chat whose time is over, before the job came by', quoted({ expires_at: at(24), closes_at: at(24) }), false, ['quote', 'open', '23']],
+    ['a chat whose time is over, until the database says so', quoted({ expires_at: at(24), closes_at: at(24) }), true, ['quote', 'open', '23']],
     ['a quote that nobody answered', quoted({ status: 'expired', closed_at: at(50) }), false, ['event', 'expired', '50']],
     ['a chat without a quote that stopped', row({ status: 'expired', closed_at: at(50) }), false, ['event', 'abandoned', '50']],
     ['a pharmacy that said no', row({ status: 'rejected', closed_at: at(50), status_reason: 'مش متوفر' }), false, ['event', 'rejected', '50']],
@@ -80,16 +80,16 @@ describe('a chat', () => {
 describe('writing', () => {
   it('sends words, a photo or both, under the name that the page gave', async () => {
     const { client, calls } = createStubClient({ body: 'sent' })
-    await sendChatMessage(client, { requestId: ID, messageId: 'm', body: 'أهلا', photo: null })
-    await sendChatMessage(client, { requestId: ID, messageId: 'n', body: null, photo: 'prescription/a.webp' })
+    await sendChatMessage(client, { requestId: ID, messageId: 'm', body: 'أهلا', photo: null, seen: null })
+    await sendChatMessage(client, { requestId: ID, messageId: 'n', body: null, photo: 'prescription/a.webp', seen: at(20) })
     expect(calls.map(({ path, body }) => [path, body])).toEqual([
       ['rpc/send_prescription_message', { p_id: ID, p_message_id: 'm', p_body: 'أهلا' }],
-      ['rpc/send_prescription_message', { p_id: ID, p_message_id: 'n', p_photo: 'prescription/a.webp' }],
+      ['rpc/send_prescription_message', { p_id: ID, p_message_id: 'n', p_photo: 'prescription/a.webp', p_seen: at(20) }],
     ])
   })
 
   it('never says that a message went when it did not', async () => {
-    const send = (reply: object) => sendChatMessage(createStubClient(reply).client, { requestId: ID, messageId: 'm', body: '01012345678', photo: null })
+    const send = (reply: object) => sendChatMessage(createStubClient(reply).client, { requestId: ID, messageId: 'm', body: '01012345678', photo: null, seen: null })
     await expect(send({ body: 'blocked' })).rejects.toMatchObject({ code: 'contact_not_allowed' })
     await expect(send({ status: 400, body: { code: 'P0001', message: 'chat_closed' } })).rejects.toMatchObject({ code: 'chat_closed' })
     await expect(send({ status: 503, body: {} })).rejects.toMatchObject({ code: 'network' })
@@ -97,8 +97,8 @@ describe('writing', () => {
 
   it('says that all was seen', async () => {
     const { client, calls } = createStubClient({ status: 204 })
-    await readChat(client, ID)
-    expect(calls[0]).toMatchObject({ path: 'rpc/read_prescription_messages', body: { p_id: ID } })
+    await readChat(client, ID, at(20))
+    expect(calls[0]).toMatchObject({ path: 'rpc/read_prescription_messages', body: { p_id: ID, p_seen: at(20) } })
   })
 
   it('hears of one chat only', () => {
@@ -114,11 +114,13 @@ describe('writing', () => {
 })
 
 it('counts what a customer has not seen, and goes on only while there is a prescription', async () => {
-  const unread = (body: object[]) => read(unreadChatsQuery(createStubClient({ body }).client, 'user-1'))
-  await expect(unread([{ status: 'quoted', customer_unread: 2 }, { status: 'expired', customer_unread: 1 }])).resolves.toEqual({ unread: 3, mayGrow: true })
-  await expect(unread([{ status: 'declined', customer_unread: 0 }])).resolves.toEqual({ unread: 0, mayGrow: false })
+  const unread = (body: object[]) => read(unreadChatsQuery(() => createStubClient({ body }).client, 'user-1'))
+  await expect(unread([{ status: 'quoted', customer_unread: 2, order: null }, { status: 'expired', customer_unread: 1, order: null }])).resolves.toEqual({ unread: 3, mayGrow: true })
+  await expect(unread([{ status: 'declined', customer_unread: 0, order: null }])).resolves.toEqual({ unread: 0, mayGrow: false })
+  await expect(unread([{ status: 'accepted', customer_unread: 1, order: { status: 'picked_up' } }])).resolves.toEqual({ unread: 1, mayGrow: true })
+  await expect(unread([{ status: 'accepted', customer_unread: 0, order: { status: 'delivered' } }])).resolves.toEqual({ unread: 0, mayGrow: false })
   await expect(unread([])).resolves.toEqual({ unread: 0, mayGrow: false })
-  const interval = unreadChatsQuery(createStubClient().client, 'user-1').refetchInterval as unknown as (query: unknown) => unknown
+  const interval = unreadChatsQuery(() => createStubClient().client, 'user-1').refetchInterval as unknown as (query: unknown) => unknown
   expect([true, false].map((mayGrow) => interval({ state: { data: { mayGrow } } }))).toEqual([60_000, false])
 })
 

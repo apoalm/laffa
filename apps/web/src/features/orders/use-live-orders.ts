@@ -1,4 +1,4 @@
-import { MY_ORDERS_KEY, watchMyOrders } from '@laffa/api'
+import { CHAT_KEY, MY_ORDERS_KEY, watchMyOrders } from '@laffa/api'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
@@ -9,6 +9,7 @@ export function useLiveOrders(userId: string, isOn: boolean) {
   const queryClient = useQueryClient()
   useEffect(() => {
     if (!isOn) return
-    return watchMyOrders(client, userId, () => void queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY }))
+    const read = (queryKey: readonly string[]) => () => void queryClient.invalidateQueries({ queryKey })
+    return watchMyOrders(client, userId, read(MY_ORDERS_KEY), read(CHAT_KEY))
   }, [client, queryClient, userId, isOn])
 }

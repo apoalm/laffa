@@ -62,6 +62,19 @@ function useWhen(iso: string) {
 
 type RowProps = { row: MyOrderRow; badge: ReactNode; children: ReactNode }
 
+/** What the pharmacy wrote since the last look. */
+function Unread({ count }: { count: number }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  if (count === 0) return null
+  return (
+    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-caption text-white">
+      <span aria-hidden>{formatNumber(count, locale)}</span>
+      <span className="sr-only">{t('chat.unread', { count })}</span>
+    </span>
+  )
+}
+
 function Row({ row, badge, children }: RowProps) {
   const locale = useLocale()
   return (
@@ -76,7 +89,10 @@ function Row({ row, badge, children }: RowProps) {
           >
             <bdi>{cartStoreName(locale, row)}</bdi>
           </Link>
-          {badge}
+          <span className="flex shrink-0 items-center gap-1.5">
+            {badge}
+            <Unread count={row.unread} />
+          </span>
         </div>
         {children}
       </div>
@@ -117,14 +133,14 @@ export function OrderRow({ order }: { order: MyOrderSummary }) {
 export function PrescriptionRow({ prescription }: { prescription: MyPrescription }) {
   const { t } = useTranslation()
   const when = useWhen(prescription.createdAt)
-  const { status } = prescription
+  const { status, quotedAt } = prescription
   const isWaiting = status === 'pending' || status === 'quoted'
   return (
     <Row
       row={prescription}
       badge={
         <Badge variant={status === 'quoted' ? 'paused' : isWaiting ? 'open' : 'closed'}>
-          {t(status === 'rejected' || status === 'cancelled' || status === 'accepted' ? `orders.state.${status}` : `orders.rx.${status}`)}
+          {t(status === 'rejected' || status === 'cancelled' || status === 'accepted' ? `orders.state.${status}` : `orders.rx.${status === 'expired' && quotedAt === null ? 'abandoned' : status}`)}
         </Badge>
       }
     >

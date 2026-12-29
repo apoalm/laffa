@@ -4,7 +4,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import { isUuid, type LaffaClient, send } from './client'
 import { toNames } from './names'
 import { noteOf } from './orders'
-import { newest } from './pages'
+import { atMostEvery, CALM, newest } from './pages'
 import { isPrescriptionOpen, type MyPrescription, readMyPrescription, readMyPrescriptions } from './prescriptions'
 
 // The orders of a customer.
@@ -322,17 +322,26 @@ let watchers = 0
 
 /**
  * Calls back when an order or a prescription of the customer changes, and each time the connection is there again, for what
- * happened in the meantime. It only says that there is something to read. Returns what ends it.
+ * happened in the meantime. `onChat` comes at once for every message, and the lists follow. It only says that there is something to read. Returns what ends it.
  */
-export function watchMyOrders(client: LaffaClient, userId: string, onChange: () => void): () => void {
+export function watchMyOrders(client: LaffaClient, userId: string, onChange: () => void, onChat: () => void): () => void {
+  const calm = atMostEvery(CALM, onChange)
   // supabase-js gives the same channel for the same name, also one that the page before is still closing.
   watchers += 1
   const channel = client
     .channel(`orders-of-${userId}-${watchers}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${userId}` }, onChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests', filter: `customer_id=eq.${userId}` }, onChange)
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED') onChange()
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests', filter: `customer_id=eq.${userId}` }, () => {
+      onChat()
+      calm()
     })
-  return () => void client.removeChannel(channel)
+    .subscribe((status) => {
+      if (status !== 'SUBSCRIBED') return
+      onChange()
+      onChat()
+    })
+  return () => {
+    calm.stop()
+    void client.removeChannel(channel)
+  }
 }

@@ -3510,7 +3510,10 @@ export type Database = {
         }
         Returns: undefined
       }
-      read_prescription_messages: { Args: { p_id: string }; Returns: undefined }
+      read_prescription_messages: {
+        Args: { p_id: string; p_seen: string }
+        Returns: undefined
+      }
       record_payout: {
         Args: {
           p_amount_cents: number
@@ -3651,6 +3654,7 @@ export type Database = {
           p_id: string
           p_message_id: string
           p_photo?: string
+          p_seen?: string
         }
         Returns: string
       }

@@ -32,3 +32,24 @@ export async function sendAll<Row>(page: (from: number, to: number) => Page<Row>
   }
 }
 
+
+/** Runs at once, and then no more often than this. The last call always counts. */
+export function atMostEvery(ms: number, run: () => void): (() => void) & { stop(): void } {
+  let last = -Infinity
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const now = () => {
+    timer = undefined
+    last = Date.now()
+    run()
+  }
+  const call = () => {
+    if (timer !== undefined) return
+    const left = last + ms - Date.now()
+    if (left <= 0) now()
+    else timer = setTimeout(now, left)
+  }
+  return Object.assign(call, { stop: () => clearTimeout(timer) })
+}
+
+/** Every message of a chat, and every look at it, is a change of its prescription, and the lists are read as a whole. An order is never held back. */
+export const CALM = 3000

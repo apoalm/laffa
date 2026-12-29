@@ -13,7 +13,7 @@ export const newQuoteItem = (): QuoteItemFields => ({ name: '', pieces: '1', pri
 
 type Draft = { fields: QuoteFields; time: PrepTime; /** The quote it corrects. Null for the first one. */ from: string | null }
 
-function startOf({ items, prepMinutes, pharmacistNote, quotedAt }: PrescriptionRequest): Draft {
+function startOf({ items, prepMinutes, quotedAt }: PrescriptionRequest): Draft {
   if (quotedAt === null) return { fields: { items: [newQuoteItem()], minutes: '20', note: '' }, time: '20', from: null }
   return {
     fields: {
@@ -21,7 +21,8 @@ function startOf({ items, prepMinutes, pharmacistNote, quotedAt }: PrescriptionR
         name: item.name, pieces: String(item.pieces), price: item.unitCents === null ? '' : priceText(item.unitCents), isAvailable: item.unitCents !== null,
       })),
       minutes: String(prepMinutes ?? 20),
-      note: pharmacistNote ?? '',
+      // The chat has room for words. A note from before it goes with the old quote.
+      note: '',
     },
     time: prepTimeOf(prepMinutes ?? 20),
     from: quotedAt,

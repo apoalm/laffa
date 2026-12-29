@@ -4,7 +4,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import { isUuid, type LaffaClient, send } from './client'
 import { CHOICE, type Choice, toChoice } from './names'
 import { noteOf, type OrderItem, prescriptionsOf, toOrderItems } from './orders'
-import { newest, oldest, sendAll } from './pages'
+import { atMostEvery, CALM, newest, oldest, sendAll } from './pages'
 import {
   type AdminPrescription, type AdminPrescriptionSummary, isPrescriptionOpen, type PrescriptionEvent, readAdminPrescription, readDonePrescriptions,
   readOpenPrescriptions, readPrescriptionsByNumber, TOLD, toPrescriptionEvents,
@@ -328,27 +328,6 @@ export async function adminCancelOrder(
     }),
   )
 }
-
-/** Runs at once, and then no more often than this. The last call always counts. */
-export function atMostEvery(ms: number, run: () => void): (() => void) & { stop(): void } {
-  let last = -Infinity
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const now = () => {
-    timer = undefined
-    last = Date.now()
-    run()
-  }
-  const call = () => {
-    if (timer !== undefined) return
-    const left = last + ms - Date.now()
-    if (left <= 0) now()
-    else timer = setTimeout(now, left)
-  }
-  return Object.assign(call, { stop: () => clearTimeout(timer) })
-}
-
-/** Every message of every chat is a change of its prescription, and the lists are read as a whole. An order is never held back. */
-const CALM = 3000
 
 let watchers = 0
 

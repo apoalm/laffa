@@ -1,7 +1,7 @@
 -- a customer and a pharmacy talk about a prescription until its order is over. admins read it, and nobody else.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(154);
+select plan(187);
 
 -- phone numbers and links
 
@@ -10,13 +10,17 @@ from (values
   ('01012345678'), ('٠١٠١٢٣٤٥٦٧٨'), ('۰۱۰۱۲۳۴۵۶۷۸'), ('رقمي 01012345678 كلمني'), ('010 1234 5678'), ('010-1234-5678'), ('(010) 1234-5678'),
   ('0 1 0 1 2 3 4 5 6 7 8'), ('0.1.0.1.2.3.4.5.6.7.8'), ('010.1234.5678'), ('+20 10 1234 5678'), ('0020 1012345678'), ('1012345678'),
   ('01512345678'), (U&'010\200F1234\200B5678'), ('088 233 1234'), ('088-2331234'), ('02 2345 6789'), ('2331234'),
-  ('https://a.b'), ('www.a'), ('wa.me/20'), ('a.com'), ('A.COM'), ('شوف laffa.shop'), ('t.me/mona'), ('@mona_ph'), ('mona@site.net'), ('@123mona')
+  ('https://a.b'), ('www.a'), ('wa.me/20'), ('a.com'), ('A.COM'), ('شوف laffa.shop'), ('t.me/mona'), ('@mona_ph'), ('mona@site.net'), ('@123mona'),
+  ('010-1234.5678'), ('010.1234 5678'), ('010 . 1234 . 5678'), ('رقمي,010 1234 5678'), ('كلمني.010 1234 5678'), ('20 10 1234 5678'), ('010–1234–5678'),
+  (U&'010\20111234\20115678'), (E'010\t1234\t5678'), ('010/1234/5678'), ('010_1234_5678'), ('088 233 12 34'), ('02 23 45 67 89'), ('+20 10 2012 3456'),
+  ('010 2012 3456'), ('صلاحية 12/2027 كلمني 010 1234 5678')
 ) as t (body);
 select is(private.has_contact(t.body), false, 'fine: ' || coalesce(t.body, 'nothing'))
 from (values
   ('Augmentin 1g, 14 tab'), ('500 مجم مرتين في اليوم لمدة 7 أيام'), ('1,250.50 جنيه'), ('12/2027'), ('29/12/2026'), ('0.5 ml'), ('1.5 بـ 90'),
   ('أوردر #1042'), ('نص @ 5'), ('100 120 150 200'), ('0.5 0.25 100 250'), ('0.1 0.25 100 250'), ('20 10 50 100 200'), (E'185\n90\n48'),
-  (E'01\n10\n12\n34\n56\n78'), ('Vit.D3'), ('Panadol 24.48'), (''), (null)
+  (E'01\n10\n12\n34\n56\n78'), ('Vit.D3'), ('Panadol 24.48'), ('الصلاحية 01-12-2027 150 جنيه'), ('01-05-2027 - 120 جنيه'), ('01 05 2027 150'), ('صلاحية 03-2027 1250 جنيه'), ('02-2027 - 1200'),
+  ('03 2027 1000 mg'), ('2027-01-10 1500 2000'), ('020 500 1000'), ('بنسلين 1200000 وحدة'), ('5000000 IU'), (''), (null)
 ) as t (body);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
@@ -65,9 +69,11 @@ create function pg_temp.ask(request integer, customer integer default 1, note te
   ) $$;
 create function pg_temp.r(request integer) returns public.prescription_requests language sql security definer as $$
   select r from public.prescription_requests as r where r.request_id = pg_temp.request(request) $$;
-create function pg_temp.say(request integer, message integer, body text default 'أهلا', photo text default null) returns text language sql as $$
-  select public.send_prescription_message((pg_temp.r(request)).id, pg_temp.message(message), body, photo) $$;
-create function pg_temp.look(request integer) returns void language sql as $$ select public.read_prescription_messages((pg_temp.r(request)).id) $$;
+-- a page shows all that there is, unless a test says until when.
+create function pg_temp.say(request integer, message integer, body text default 'أهلا', photo text default null, seen timestamptz default clock_timestamp()) returns text language sql as $$
+  select public.send_prescription_message((pg_temp.r(request)).id, pg_temp.message(message), body, photo, seen) $$;
+create function pg_temp.look(request integer, seen timestamptz default clock_timestamp()) returns void language sql as $$
+  select public.read_prescription_messages((pg_temp.r(request)).id, seen) $$;
 create function pg_temp.offer(request integer, name text default 'Augmentin 1g', price integer default 18500, note text default null) returns void language sql as $$
   select public.quote_prescription(
     (pg_temp.r(request)).id, jsonb_build_array(jsonb_build_object('name', name, 'pieces', 1, 'price_cents', price)), 20, note, (pg_temp.r(request)).quoted_at
@@ -117,8 +123,10 @@ select is((pg_temp.r(1)).waiting_since, (select waiting from times), 'the custom
 select ok((pg_temp.r(1)).last_message_at = (select created_at from public.prescription_messages), 'the request knows of the newest one');
 
 select pg_temp.sign_in(3);
-select is(pg_temp.say(1, 2, 'ثانية'), 'sent', 'the pharmacy writes before it has seen that');
+select is(pg_temp.say(1, 2, 'ثانية', seen => now() - interval '1 second'), 'sent', 'the pharmacy writes before it has seen that');
 select is(pg_temp.state(1), 'waits 1 1', 'which is no answer to it');
+select pg_temp.look(1, now() - interval '1 second');
+select is(pg_temp.state(1), 'waits 1 1', 'a page that does not show it has not seen it');
 select pg_temp.look(1);
 select is(pg_temp.state(1), 'waits 0 1', 'having seen it is no answer either');
 select is(pg_temp.say(1, 3, null, 'prescription/box.webp'), 'sent', 'a photo needs no words');
@@ -128,8 +136,11 @@ select ok(
 ) from (select pg_temp.r(1) as r) as t;
 select pg_temp.sign_in(1);
 create temp table seen as select (pg_temp.r(1)).updated_at as at;
+select pg_temp.look(1, (select created_at from public.prescription_messages where id = pg_temp.message(2)));
+select is(pg_temp.state(1), 'closes 0 1', 'the customer has seen the first of them');
 select pg_temp.look(1);
-select is(pg_temp.state(1), 'closes 0 0', 'the customer has seen them');
+select is(pg_temp.state(1), 'closes 0 0', 'and now both');
+select is(pg_temp.says('select pg_temp.say(1, 1, ''حاجة تانية'')'), 'prescription_changed', 'other words under the name of a message do not get lost');
 reset role;
 create function pg_temp.touches() returns trigger language plpgsql as $$ begin raise exception 'touched'; end; $$;
 create trigger touches before update on public.prescription_requests for each row execute function pg_temp.touches();
@@ -143,6 +154,7 @@ set local role authenticated;
 
 select is(pg_temp.say(1, 4, 'رقمي 010 1234 5678'), 'blocked', 'a phone number is not sent');
 select is(pg_temp.say(1, 4, 'رقمي 010 1234 5678'), 'blocked', 'also not when the page tries again');
+select is(pg_temp.says('select pg_temp.say(1, 4, ''من غير رقم'')'), 'prescription_changed', 'nor under the name of one that was blocked');
 select is(pg_temp.state(1), 'closes 0 0', 'and changes nothing');
 select is((select count(*) from public.prescription_messages), 3::bigint, 'the other side sees nothing of it');
 select is_empty('select * from public.prescription_blocked_messages', 'nor does whoever wrote it');
@@ -237,16 +249,29 @@ select lives_ok('select pg_temp.offer(1, price => 15000)', 'the pharmacy sends a
 select is(pg_temp.state(1), 'closes 0 4', 'which is the answer now');
 select is(pg_temp.says('select public.reject_prescription((pg_temp.r(1)).id, ''خلص من عندنا'')'), 'done', 'the pharmacy may take it back until it is accepted');
 
+-- an answer to one message, while another one came
+
+select pg_temp.sign_in(1);
+create temp table crossed as select pg_temp.say(1, 30, 'سؤال'), (pg_temp.r(1)).last_message_at as at;
+grant all on crossed to authenticated;
+select pg_temp.say(1, 31, 'وسؤال كمان');
+select pg_temp.sign_in(3);
+select pg_temp.say(1, 32, 'رد', seen => (select at from crossed));
+select is(pg_temp.state(1), 'waits 1 5', 'the second question still waits');
+select ok((pg_temp.r(1)).waiting_since > (select at from crossed), 'since it was written');
+select pg_temp.say(1, 33, 'رد كمان');
+select is(pg_temp.state(1), 'closes 0 6', 'and an answer needs no other call to count');
+
 -- an order
 
 select pg_temp.sign_in(1);
 select lives_ok('select pg_temp.accept(1, 15000)', 'the customer accepts');
-select is(pg_temp.state(1), '- 0 4', 'nobody waits any more');
+select is(pg_temp.state(1), '- 0 6', 'nobody waits any more');
 select is(pg_temp.say(1, 22, 'شكرا'), 'sent', 'they still talk while it is on its way');
-select is(pg_temp.state(1), '- 1 4', 'without a clock');
+select is(pg_temp.state(1), '- 1 6', 'without a clock');
 select pg_temp.sign_in(3);
 select is(pg_temp.say(1, 23, 'بجهزه'), 'sent', 'both of them');
-select is(pg_temp.state(1), '- 1 5', 'and nothing ends it');
+select is(pg_temp.state(1), '- 0 7', 'and nothing ends it');
 select is(pg_temp.says('select public.reject_prescription((pg_temp.r(1)).id, ''خلص من عندنا'')'), 'prescription_changed', 'the pharmacy cannot take back an order');
 select pg_temp.sign_in(5);
 select public.claim_order((pg_temp.r(1)).id);
@@ -339,7 +364,7 @@ reset role;
 set local role service_role;
 select is_empty($$select path from public.take_unused_media() as t (path) where path = any (array['prescription/box.webp', 'prescription/c1.webp'])$$, 'the photo of a message stays, however old it is');
 reset role;
-select ok(pg_get_functiondef('public.send_prescription_message(uuid, uuid, text, text)'::regprocedure) ~ 'for key share', 'a message holds its photo until it is written');
+select ok(pg_get_functiondef('public.send_prescription_message(uuid, uuid, text, text, timestamptz)'::regprocedure) ~ 'for key share', 'a message holds its photo until it is written');
 select ok(
   not has_function_privilege('anon', p.oid, 'execute') and has_function_privilege('authenticated', p.oid, 'execute'), format('guests cannot call %s', p.proname)
 )

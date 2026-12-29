@@ -3,7 +3,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send } from './client'
 import { isOnItsWay } from './my-orders'
-import { photosOf, prescriptionEnd, type PrescriptionItem, toPastItems, toPrescriptionItems } from './prescriptions'
+import { isPrescriptionOpen, photosOf, prescriptionEnd, type PrescriptionItem, toPastItems, toPrescriptionItems } from './prescriptions'
 
 // The customer and the pharmacy talk about a prescription until its order is over. Admins read it, and nobody else.
 
@@ -42,28 +42,30 @@ export type PrescriptionChat = {
   /** The oldest first. */
   entries: ChatEntry[]
   photosLeft: Record<ChatAuthor, number>
+  /** To the area that it goes to. */
+  deliveryCents: number
 }
 
 /** The most that each side sends after the prescription itself. The database counts too. */
 const MAX_PHOTOS = 3
 
-const CHAT = `id, status, created_at, quoted_at, expires_at, closed_at, closes_at, prep_minutes, customer_note, pharmacist_note, status_reason,
+const CHAT = `id, status, created_at, quoted_at, expires_at, closed_at, prep_minutes, customer_note, pharmacist_note, status_reason, delivery_fee_cents,
   images:prescription_images(image_path, position), items:prescription_quote_items(id, name, pieces, unit_price_cents, position),
   messages:prescription_messages(id, author, body, photo_path, created_at), past:prescription_past_quotes(quoted_at, items, prep_minutes, note),
   blocked:prescription_blocked_messages(id, author, body, created_at),
-  order:orders(status, history:order_status_history(to_status, created_at))` as const
+  order:orders(status, delivery_fee_cents, history:order_status_history(to_status, created_at))` as const
 
 type ChatRow = Pick<
   RequestRow,
-  | 'id' | 'status' | 'created_at' | 'quoted_at' | 'expires_at' | 'closed_at' | 'closes_at' | 'prep_minutes' | 'customer_note' | 'pharmacist_note'
-  | 'status_reason'
+  | 'id' | 'status' | 'created_at' | 'quoted_at' | 'expires_at' | 'closed_at' | 'prep_minutes' | 'customer_note' | 'pharmacist_note'
+  | 'status_reason' | 'delivery_fee_cents'
 > & {
   images: Pick<Tables['prescription_images']['Row'], 'image_path' | 'position'>[]
   items: Pick<Tables['prescription_quote_items']['Row'], 'id' | 'name' | 'pieces' | 'unit_price_cents' | 'position'>[]
   messages: Pick<Tables['prescription_messages']['Row'], 'id' | 'author' | 'body' | 'photo_path' | 'created_at'>[]
   past: Pick<Tables['prescription_past_quotes']['Row'], 'quoted_at' | 'items' | 'prep_minutes' | 'note'>[]
   blocked: Pick<Tables['prescription_blocked_messages']['Row'], 'id' | 'author' | 'body' | 'created_at'>[]
-  order: { status: Enums['order_status']; history: { to_status: Enums['order_status']; created_at: string }[] } | null
+  order: { status: Enums['order_status']; delivery_fee_cents: number; history: { to_status: Enums['order_status']; created_at: string }[] } | null
 }
 
 function toEntries(row: ChatRow): ChatEntry[] {
@@ -95,9 +97,10 @@ function toEntries(row: ChatRow): ChatEntry[] {
   ]
 }
 
-function isChatOpen({ status, closes_at, order }: ChatRow, now: number) {
+/** The database ends a chat that nobody goes on with. The clock of a phone may be wrong, so it is not asked. */
+function isChatOpen({ status, order }: ChatRow) {
   if (status === 'accepted') return order !== null && order.status !== 'pending' && isOnItsWay(order.status)
-  return (status === 'pending' || status === 'quoted') && (closes_at === null || Date.parse(closes_at) > now)
+  return isPrescriptionOpen(status)
 }
 
 export const CHAT_KEY = ['prescription-chat']
@@ -112,7 +115,10 @@ export function prescriptionChatQuery(client: LaffaClient, id: string) {
       const { data: row } = await send(client.from('prescription_requests').select(CHAT).eq('id', id).maybeSingle())
       if (!row) throw new AppError('prescription_not_found')
       const left = (author: ChatAuthor) => MAX_PHOTOS - row.messages.filter((one) => one.author === author && one.photo_path !== null).length
-      return { id: row.id, isOpen: isChatOpen(row, Date.now()), entries: toEntries(row), photosLeft: { customer: left('customer'), pharmacy: left('pharmacy') } }
+      return {
+        id: row.id, isOpen: isChatOpen(row), entries: toEntries(row), photosLeft: { customer: left('customer'), pharmacy: left('pharmacy') },
+        deliveryCents: row.order?.delivery_fee_cents ?? row.delivery_fee_cents,
+      }
     },
     refetchInterval: ({ state }) => (state.data?.isOpen ? OFTEN : false),
   })
@@ -124,21 +130,24 @@ export type NewMessage = {
   messageId: string
   body: string | null
   photo: string | null
+  /** The time of the newest thing on the page. An answer of the pharmacy counts for what it has seen. */
+  seen: string | null
 }
 
 /** Refused with contact_not_allowed for a phone number or a link, which admins see. Sending it again after a lost answer is safe. */
-export async function sendChatMessage(client: LaffaClient, { requestId, messageId, body, photo }: NewMessage): Promise<void> {
+export async function sendChatMessage(client: LaffaClient, { requestId, messageId, body, photo, seen }: NewMessage): Promise<void> {
   const { data } = await send(
     client.rpc('send_prescription_message', {
       p_id: requestId, p_message_id: messageId, ...(body !== null && { p_body: body }), ...(photo !== null && { p_photo: photo }),
+      ...(seen !== null && { p_seen: seen }),
     }),
   )
   if (data === 'blocked') throw new AppError('contact_not_allowed')
 }
 
-/** Whoever calls has seen all of it. Not for admins, who leave no trace. */
-export async function readChat(client: LaffaClient, requestId: string): Promise<void> {
-  await send(client.rpc('read_prescription_messages', { p_id: requestId }))
+/** Whoever calls has seen everything up to this time. What came after it stays new. Not for admins, who leave no trace. */
+export async function readChat(client: LaffaClient, requestId: string, seen: string): Promise<void> {
+  await send(client.rpc('read_prescription_messages', { p_id: requestId, p_seen: seen }))
 }
 
 let watchers = 0
@@ -160,22 +169,26 @@ export function watchPrescription(client: LaffaClient, requestId: string, onChan
 const DAY = 24 * 60 * 60_000
 const A_MINUTE = 60_000
 
-/** How much the pharmacies wrote that the customer has not seen, for every page. It asks again only while more may come. */
-export function unreadChatsQuery(client: LaffaClient, userId: string) {
+/**
+ * How much the pharmacies wrote that the customer has not seen, for every page. It asks again only while more may come.
+ * The client is asked for when it is needed: a server that renders the page has none.
+ */
+export function unreadChatsQuery(getClient: () => LaffaClient, userId: string) {
   return queryOptions({
     queryKey: ['my-orders', 'unread', userId],
     async queryFn(): Promise<{ unread: number; mayGrow: boolean }> {
       const { data } = await send(
-        client
+        getClient()
           .from('prescription_requests')
-          .select('status, customer_unread')
+          .select('status, customer_unread, order:orders(status)')
           .eq('customer_id', userId)
-          .gte('created_at', new Date(Date.now() - DAY).toISOString()),
+          // A chat may be older than that, as long as somebody waits in it.
+          .or(`status.in.(pending,quoted),created_at.gte.${new Date(Date.now() - DAY).toISOString()}`),
       )
       const rows = data ?? []
       return {
         unread: rows.reduce((sum, row) => sum + row.customer_unread, 0),
-        mayGrow: rows.some(({ status }) => status === 'pending' || status === 'quoted' || status === 'accepted'),
+        mayGrow: rows.some(({ status, order }) => isPrescriptionOpen(status) || (order !== null && isOnItsWay(order.status))),
       }
     },
     refetchInterval: ({ state }) => (state.data?.mayGrow ? A_MINUTE : false),

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   type AdminOrder, adminCancelOrder, adminDoneOrdersQuery, adminOpenOrdersQuery, adminOrderByNumberQuery, adminOrderQuery, assignOrder, centerDriversQuery, releaseOrder,
-  atMostEvery, watchAllOrders,
+  watchAllOrders,
 } from './admin-orders'
 import type { LaffaClient } from './client'
 import type { AdminPrescription } from './prescriptions'
@@ -309,24 +309,4 @@ it('hears of every order and prescription, and stops', () => {
   expect(onChange).toHaveBeenCalledTimes(1)
   stop()
   expect(removeChannel).toHaveBeenCalledWith(channel)
-})
-
-it('reads the lists again at once, and then not for every message', () => {
-  vi.useFakeTimers()
-  const run = vi.fn()
-  const tell = atMostEvery(3000, run)
-  tell()
-  expect(run).toHaveBeenCalledTimes(1)
-  tell()
-  tell()
-  vi.advanceTimersByTime(2999)
-  expect(run).toHaveBeenCalledTimes(1)
-  // The last change is never missed.
-  vi.advanceTimersByTime(1)
-  expect(run).toHaveBeenCalledTimes(2)
-  tell()
-  tell.stop()
-  vi.advanceTimersByTime(9000)
-  expect(run).toHaveBeenCalledTimes(2)
-  vi.useRealTimers()
 })

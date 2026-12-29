@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@laffa/ui/components/confirm-dialog'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
+import { type ChatState, useChat } from '@laffa/web-core/lib/use-chat'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
@@ -25,6 +26,7 @@ import { ComplaintDialog, ComplaintPage } from '../feedback/complaint-page'
 import { ReviewCard } from '../feedback/review-card'
 import { useComplaint } from '../feedback/use-complaint'
 import { useReview } from '../feedback/use-review'
+import { ChatPage, type ChatView } from '../prescription/chat-page'
 import { FollowPage } from '../prescription/follow-page'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { LiveBadge } from './live-badge'
@@ -112,8 +114,13 @@ type Reporting = {
   isReporting: boolean
   onCloseReport(): void
 }
+type Viewing = {
+  /** Which half of a page with a chat a phone shows. Null until somebody chose. */
+  view: ChatView | null
+  onView(view: ChatView): void
+}
 
-function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrder; userId: string } & Reporting) {
+function OrderView({ order, userId, chat, view, onView, isReporting, onCloseReport }: { order: MyOrder; userId: string; chat: ChatState; view: ChatView; onView(view: ChatView): void } & Reporting) {
   const { t } = useTranslation()
   const locale = useLocale()
   const client = useSupabase()
@@ -154,32 +161,10 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
   const hasDriver = order.status === 'driver_assigned' || order.status === 'picked_up'
   const isFormOpen = isReporting && canComplain === true
   if (isFormOpen && !isWide) return <ComplaintPage complaint={complaint} onClose={onCloseReport} number={order.number} />
-  return (
-    <ShopShell
-      header={
-        <TitleBar
-          hasBack
-          backTo="/orders"
-          title={
-            <>
-              {t('order.title')}{' '}
-              <bdi dir="ltr" className="text-body font-extrabold">
-                {`#${order.number}`}
-              </bdi>
-            </>
-          }
-          subtitle={cartStoreName(locale, order)}
-          end={isOnItsWay(order.status) && <LiveBadge />}
-        />
-      }
-      hasNav={false}
-      hasCart={false}
-      className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6"
-    >
-      {/* On a phone everything is one column, with the money above the steps. */}
-      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
+  const main = (
+    <>
         {cancel.isError && !cancel.isPending && foundStatus === order.status && <Problem error={cancel.error} text={hasChanged ? t('order.errors.changed') : undefined} />}
-        <OrderHead order={order} />
+        {!order.isFromPrescription && <OrderHead order={order} />}
         {order.status === 'rejected' && order.reason && (
           <Card>
             <h3 className="text-small font-normal text-muted-foreground">{t('order.reason')}</h3>
@@ -197,8 +182,10 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
         <div className="max-lg:order-1">
           <OrderTimeline order={order} />
         </div>
-      </div>
-      <div className="contents lg:flex lg:flex-col lg:gap-3">
+    </>
+  )
+  const side = (
+    <>
         <PayBox order={order} />
         <div className="max-lg:order-1">
           <OrderDetails order={order} />
@@ -206,7 +193,10 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
         <div className="contents max-lg:*:order-2">
           <OrderActions order={order} onCancel={() => setIsAsking(true)} canComplain={canComplain} isWide={isWide} />
         </div>
-      </div>
+    </>
+  )
+  const questions = (
+    <>
       <ConfirmDialog
         open={isAsking && (order.status === 'pending' || cancel.isPending)}
         onOpenChange={setIsAsking}
@@ -221,14 +211,74 @@ function OrderView({ order, userId, isReporting, onCloseReport }: { order: MyOrd
         {t('order.cancelBody')}
       </ConfirmDialog>
       {isFormOpen && <ComplaintDialog complaint={complaint} onClose={onCloseReport} />}
+    </>
+  )
+  const isLive = isOnItsWay(order.status)
+  if (order.isFromPrescription) {
+    return (
+      <>
+        <ChatPage
+          order={order}
+          isLive={isLive}
+          chat={chat}
+          view={view}
+          onView={onView}
+          head={<OrderHead order={order} />}
+          compactHead={<OrderHead order={order} isCompact />}
+          details={
+            <>
+              {side}
+              {main}
+            </>
+          }
+        />
+        {questions}
+      </>
+    )
+  }
+  return (
+    <ShopShell
+      header={
+        <TitleBar
+          hasBack
+          backTo="/orders"
+          title={
+            <>
+              {t('order.title')}{' '}
+              <bdi dir="ltr" className="text-body font-extrabold">
+                {`#${order.number}`}
+              </bdi>
+            </>
+          }
+          subtitle={cartStoreName(locale, order)}
+          end={isLive && <LiveBadge />}
+        />
+      }
+      hasNav={false}
+      hasCart={false}
+      className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-6"
+    >
+      {/* On a phone everything is one column, with the money above the steps. */}
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">{main}</div>
+      <div className="contents lg:flex lg:flex-col lg:gap-3">{side}</div>
+      {questions}
     </ShopShell>
   )
 }
 
 /** One order, from the store to the door. */
-export function OrderPage({ id, userId, ...reporting }: { id: string; userId: string } & Reporting) {
+export function OrderPage({ id, userId, view: chosen, onView, ...reporting }: { id: string; userId: string } & Reporting & Viewing) {
   const { t } = useTranslation()
+  const isWide = useIsWide()
   const { data: order, error, isFetching, refetch } = useQuery(myOrderQuery(useSupabase(), id))
+  const hasChat = order !== undefined && (order.kind === 'prescription' || order.isFromPrescription)
+  // An order that is over is looked at for its rating. Before that, and without an order, the talk comes first.
+  const view = chosen ?? (order?.kind === 'order' && !isOnItsWay(order.status) ? 'details' : 'chat')
+  // Here, so that it goes on when the prescription becomes an order.
+  const chat = useChat({
+    requestId: id, me: 'customer', isOn: hasChat, isVisible: isWide || view === 'chat', unread: hasChat ? order.unread : 0,
+    version: `${order?.status} ${order?.kind === 'prescription' ? order.quotedAt : ''}`, keys: [MY_ORDERS_KEY],
+  })
   if (!order) {
     const isMissing = error instanceof AppError && error.code === 'order_not_found'
     return (
@@ -252,6 +302,6 @@ export function OrderPage({ id, userId, ...reporting }: { id: string; userId: st
     )
   }
   // It becomes an order under the same link once its quote is accepted.
-  if (order.kind === 'prescription') return <FollowPage prescription={order} userId={userId} />
-  return <OrderView order={order} userId={userId} {...reporting} />
+  if (order.kind === 'prescription') return <FollowPage prescription={order} userId={userId} chat={chat} view={view} onView={onView} />
+  return <OrderView order={order} userId={userId} chat={chat} view={view} onView={onView} {...reporting} />
 }

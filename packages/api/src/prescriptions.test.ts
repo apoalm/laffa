@@ -119,7 +119,7 @@ describe('the pharmacy', () => {
     const { client, calls } = both([theirs('early', '2026-12-24T11:00:00Z'), theirs('late', '2026-12-24T13:00:00Z')], [request({ status: 'pending' })])
     const work = await read<StoreWork[]>(openOrdersQuery(client, 'p1'))
     expect(work.map(({ id }) => id)).toEqual(['early', ID, 'late'])
-    expect(work[1]).toMatchObject({ kind: 'prescription', customerName: 'منى أحمد', zone: { nameEn: 'El Hamra' }, unread: 1, firstReplyAt: '2026-12-24T12:17:00Z', lastMessage: 'عندك Otrivin؟' })
+    expect(work[1]).toMatchObject({ kind: 'prescription', customerName: 'منى أحمد', zone: { nameEn: 'El Hamra' }, unread: 1, firstReplyAt: '2026-12-24T12:17:00Z', lastMessage: { body: 'عندك Otrivin؟' } })
     // Only the newest message comes along.
     expect(calls.find(({ path }) => path === 'prescription_requests')?.query).toMatchObject({ 'messages.order': 'created_at.desc', 'messages.limit': '1' })
     for (const { query } of calls) expect(query.select).not.toMatch(/customer_id|address_id|request_id/)
@@ -149,11 +149,12 @@ describe('the pharmacy', () => {
   it('answers through the database', async () => {
     const { client, calls } = createStubClient({ status: 204 })
     const items = [{ name: 'Panadol', pieces: 2, price_cents: 4800 }, { name: 'Brufen', pieces: 1, price_cents: null }]
-    await quotePrescription(client, ID, { items, minutes: 20, note: null }, null)
-    await quotePrescription(client, ID, { items, minutes: 20, note: 'اسأل دكتورك' }, 'seen')
+    await quotePrescription(client, ID, { items, minutes: 20, note: null }, null, null)
+    await quotePrescription(client, ID, { items, minutes: 20, note: 'اسأل دكتورك' }, 'seen', 'just now')
     await rejectPrescription(client, ID, 'مش متوفر')
     expect(calls.map(({ path, body }) => [path, body])).toEqual([
       ['rpc/quote_prescription', { p_id: ID, p_items: items, p_prep_minutes: 20 }],
+      ['rpc/read_prescription_messages', { p_id: ID, p_seen: 'just now' }],
       ['rpc/quote_prescription', { p_id: ID, p_items: items, p_prep_minutes: 20, p_note: 'اسأل دكتورك', p_quoted_at: 'seen' }],
       ['rpc/reject_prescription', { p_id: ID, p_reason: 'مش متوفر' }],
     ])

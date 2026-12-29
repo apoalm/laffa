@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { bootstrapFor, findRow, heading, openPage, press, screenSize, stubBrowser } from '../../dashboard/test-kit'
 import { lock, resetSound, show, sound, stubSound } from '../../dashboard/sound-kit'
-import { createStore, order } from '../test-kit'
+import { createStore, order, prescription } from '../test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -205,5 +205,66 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await waitFor(() => expect(lock.isHeld).toBe(false))
     expect(sound).toMatchObject({ playing: 0, isClosed: true })
     expect(db.realtime.isOpen).toBe(false)
+  })
+})
+
+describe('the chat of a prescription', () => {
+  const said = (n: number) => ({ pharmacy_unread: n })
+  const answered = { first_reply_at: '2026-12-24T10:03:00Z', waiting_since: null, closes_at: '2026-12-24T12:03:00Z' }
+  const rx = () => db.tables.prescription_requests[0]!
+
+  it('rings like an order until the pharmacy says anything', async () => {
+    db.tables.prescription_requests.push(prescription('rx', 1050))
+    await openPage('/merchant/orders')
+    await start()
+    await waitFor(() => expect(sound.playing).toBe(1))
+    expect(sound.loops).toEqual([true])
+    await change(() => Object.assign(rx(), answered))
+    await waitFor(() => expect(sound.playing).toBe(0))
+    // It still owes a quote.
+    expect(screen.getByRole('radio', { name: 'New 1' })).toBeTruthy()
+  })
+
+  it('is heard once for each message after that, but not for what was there before', async () => {
+    db.tables.prescription_requests.push(prescription('rx', 1050, { ...answered, ...said(2) }))
+    await openPage('/merchant/orders')
+    await start()
+    await findRow('Prescription #1050')
+    expect(sound.loops).toEqual([])
+    await change(() => Object.assign(rx(), said(3)))
+    await waitFor(() => expect(sound.loops).toEqual([false]))
+    // Reading it on another device is no message.
+    await change(() => Object.assign(rx(), said(0)))
+    expect(sound.loops).toEqual([false])
+  })
+
+  it('makes no sound for a chat that is open in front of somebody', async () => {
+    db.tables.prescription_requests.push(prescription('rx', 1050, answered))
+    await openPage('/merchant/orders')
+    await start()
+    await userEvent.click(await screen.findByRole('link', { name: /^Prescription #1050/ }))
+    await screen.findByRole('log', { name: 'Chat' })
+    await change(() => Object.assign(rx(), said(1)))
+    await screen.findByRole('textbox', { name: 'Message the customer' })
+    expect(sound.loops).toEqual([])
+  })
+
+  it('does not add a sound to the ringing of an order', async () => {
+    db.tables.prescription_requests.push(prescription('rx', 1050, answered))
+    await openPage('/merchant/orders')
+    await start()
+    await findRow('Prescription #1050')
+    await change(() => {
+      Object.assign(rx(), said(1))
+      db.tables.orders.push(order('a', 1042, 'pending'))
+    })
+    await waitFor(() => expect(sound.playing).toBe(1))
+    expect(sound.loops).toEqual([true])
+  })
+
+  it('is told about on other pages', async () => {
+    db.tables.prescription_requests.push(prescription('rx', 1050, { ...answered, ...said(1) }))
+    await openPage('/merchant/items')
+    expect(within(await screen.findByRole('region', { name: 'New message' })).getByRole('status').textContent).toMatch(/New message #1050/)
   })
 })

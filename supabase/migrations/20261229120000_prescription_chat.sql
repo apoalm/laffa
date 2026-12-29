@@ -51,6 +51,8 @@ set waiting_since = case when r.status = 'pending' then r.created_at end,
   first_reply_at = coalesce(r.quoted_at, case when r.status = 'rejected' then r.closed_at end),
   last_message_at = coalesce(r.quoted_at, r.created_at),
   closes_at = case when r.status = 'quoted' then r.expires_at end;
+-- the job looks at closes_at now.
+drop index public.prescription_requests_expires_at_idx;
 create index prescription_requests_closes_at_idx on public.prescription_requests (closes_at) where status in ('pending', 'quoted');
 create index prescription_requests_store_id_created_at_idx on public.prescription_requests (store_id, created_at desc);
 
@@ -95,26 +97,35 @@ immutable
 set search_path = ''
 as $$
 declare
-  -- arabic and persian digits, and the marks that nobody sees.
-  plain constant text := lower(translate(
-    p_text,
-    '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹' || chr(160) || chr(8199) || chr(8239) || chr(8203) || chr(8204) || chr(8205) || chr(8206) || chr(8207) || chr(8288) || chr(65279),
-    '01234567890123456789   '
-  ));
-  -- a list of prices has spaces as well, so a number has to begin like one of a phone.
-  gap constant text := '[ ()-]*';
-  begins constant text := '(^|[^0-9.,])';
+  plain text;
 begin
-  if plain is null then
+  if p_text is null then
     return false;
   end if;
+  -- arabic and persian digits, every kind of space and dash, and without the marks that nobody sees.
+  plain := lower(translate(
+    p_text,
+    '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹' || chr(9) || chr(160) || chr(8199) || chr(8201) || chr(8239) || chr(1600) || chr(8208) || chr(8209) || chr(8210) || chr(8211)
+      || chr(8212) || chr(8722) || chr(8203) || chr(8204) || chr(8205) || chr(8206) || chr(8207) || chr(8288) || chr(65279),
+    '01234567890123456789     -------'
+  ));
+  -- a date, such as when a medicine expires, and a dose like 1200000 are no numbers to call. +20 is no day.
+  plain := regexp_replace(plain, '(?<![0-9+])(?<!20[ ./-])([0-9]{1,2}[ ./-]{1,3}){1,2}20[0-9]{2}(?![0-9])', '~', 'g');
+  plain := regexp_replace(plain, '(?<![0-9])20[0-9]{2}([./-][0-9]{1,2}){1,2}(?![0-9])', '~', 'g');
+  plain := regexp_replace(plain, '(?<![0-9])[1-9][0-9]{0,2}0{5,}(?![0-9])', '~', 'g');
   return plain ~ '[0-9]{7}'
-    or plain ~ (begins || '(0|([+]|00)' || gap || '2' || gap || '0' || gap || '0?)' || gap || '1' || gap || '[0125](' || gap || '[0-9]){8}(?![0-9])')
-    or plain ~ (begins || '[+]?0[.]+1[.]*[0125]([.]*[0-9]){8}(?![0-9])')
-    or plain ~ (begins || '01[0125][.]([.]*[0-9]){8}(?![0-9])')
-    or plain ~ (begins || '0[2-9][0-9][ -]+([0-9]{3}[ -]*[0-9]{4}|[0-9]{4}[ -]*[0-9]{3})(?![0-9])')
-    or plain ~ (begins || '0[23][ -]+([0-9]{4}[ -]*[0-9]{4}|[0-9]{3}[ -]*[0-9]{4})(?![0-9])')
-    or plain ~ 'https?:|www[.]|(^|[^a-z])(wa|t)[.]me'
+    -- 010 1234 5678, however it is taken apart.
+    or plain ~ '(?<![0-9])01[0125]([ ._()/-]*[0-9]){8}(?![0-9])'
+    -- 0 1 0 1 2 ..., where a list of doses such as 0.1 0.25 has dots.
+    or plain ~ '(?<![0-9.,])0[ ()-]*1[ ()-]*[0125]([ ()-]*[0-9]){8}(?![0-9])'
+    or plain ~ '(?<![0-9])0[.]+1[.]*[0125]([.]*[0-9]){8}(?![0-9])'
+    -- +20 10 1234 5678, and without the plus only in the groups of a phone, as 20 10 50 100 200 are prices.
+    or plain ~ '([+]|(?<![0-9])00)[ .()-]*2[ .()-]*0[ .()-]*0?[ .()-]*1[ .()-]*[0125]([ ._()/-]*[0-9]){8}(?![0-9])'
+    or plain ~ '(?<![0-9])20[ .-]+1[0125][ .-]*[0-9]{4}[ .-]*[0-9]{4}(?![0-9])'
+    -- a line at home: the code of a governorate, and all of its digits.
+    or plain ~ '(?<![0-9.,])02[ -]+([0-9][ -]*){8}(?![ -]*[0-9])'
+    or plain ~ '(?<![0-9.,])0(3|13|15|40|45|46|47|48|50|55|57|62|64|65|66|68|69|82|84|86|88|92|93|95|96|97)[ -]+([0-9][ -]*){7}(?![ -]*[0-9])'
+    or plain ~ 'https?:|www[.]|(?<![a-z])(wa|t)[.]me'
     or plain ~ '[^[:space:].][.](com|net|org|me|eg|link|shop|app)(?![a-z])'
     or plain ~ '@(?=[a-z0-9_.]{3})[0-9_.]*[a-z]';
 end;
@@ -169,7 +180,19 @@ begin
 end;
 $$;
 
-create function public.send_prescription_message(p_id uuid, p_message_id uuid, p_body text default null, p_photo text default null)
+-- what the customer wrote after the time that the page of the pharmacy shows. the prescription itself is always there.
+create function private.unseen_messages(p_id uuid, p_seen timestamptz, out pieces integer, out since timestamptz)
+language sql
+stable
+set search_path = ''
+as $$
+  select count(*)::integer, min(m.created_at) from public.prescription_messages as m
+  where m.request_id = p_id and m.author = 'customer' and m.created_at > coalesce(p_seen, '-infinity');
+$$;
+
+create function public.send_prescription_message(
+  p_id uuid, p_message_id uuid, p_body text default null, p_photo text default null, p_seen timestamptz default null
+)
 returns text
 language plpgsql
 security definer
@@ -181,6 +204,9 @@ declare
   clean_body constant text := nullif(private.trim_whitespace(p_body), '');
   sender public.chat_author;
   target public.prescription_requests;
+  old public.prescription_messages;
+  blocked_body text;
+  unseen record;
   sent_at timestamptz;
 begin
   -- each of the two waits for the other here, so the messages have an order.
@@ -194,14 +220,20 @@ begin
   sent_at := clock_timestamp();
 
   -- the first answer got lost, and the page sends it again.
-  if exists (select 1 from public.prescription_messages as m where m.id = p_message_id and m.request_id = target.id and m.author = sender) then
+  select m.* into old from public.prescription_messages as m where m.id = p_message_id;
+  if found then
+    -- something else under the same name would be lost without a word.
+    if old.request_id <> target.id or old.author <> sender or (old.body, old.photo_path) is distinct from (clean_body, p_photo) then
+      raise exception 'prescription_changed' using errcode = 'P0001';
+    end if;
     return 'sent';
   end if;
-  if exists (select 1 from public.prescription_blocked_messages as m where m.id = p_message_id and m.request_id = target.id and m.author = sender) then
+  select m.body into blocked_body from public.prescription_blocked_messages as m
+  where m.id = p_message_id and m.request_id = target.id and m.author = sender;
+  if found and blocked_body = clean_body then
     return 'blocked';
   end if;
-  if exists (select 1 from public.prescription_messages as m where m.id = p_message_id)
-    or exists (select 1 from public.prescription_blocked_messages as m where m.id = p_message_id) then
+  if exists (select 1 from public.prescription_blocked_messages as m where m.id = p_message_id) then
     raise exception 'prescription_changed' using errcode = 'P0001';
   end if;
 
@@ -250,12 +282,13 @@ begin
       closes_at = null
     where r.id = target.id;
   else
+    -- a message that the pharmacy has not seen is still waiting for its answer.
+    unseen := private.unseen_messages(target.id, p_seen);
     update public.prescription_requests as r
     set last_message_at = sent_at, customer_unread = r.customer_unread + 1, first_reply_at = coalesce(r.first_reply_at, sent_at),
-      -- a message that the pharmacy has not seen is still waiting for its answer.
-      waiting_since = case when r.pharmacy_unread > 0 then r.waiting_since end,
+      pharmacy_unread = unseen.pieces, waiting_since = case when r.status <> 'accepted' then unseen.since end,
       closes_at = case
-        when r.status <> 'accepted' and r.pharmacy_unread = 0
+        when r.status <> 'accepted' and unseen.pieces = 0
         then greatest(r.expires_at, sent_at + (select s.quote_minutes from public.platform_settings as s) * interval '1 minute')
       end
     where r.id = target.id;
@@ -264,10 +297,10 @@ begin
 end;
 $$;
 
-comment on function public.send_prescription_message(uuid, uuid, text, text) is
-  'the customer and the pharmacy write to each other. "blocked" for a text with a phone number or a link: it is not sent, and admins see it.';
+comment on function public.send_prescription_message(uuid, uuid, text, text, timestamptz) is
+  'the customer and the pharmacy write to each other. p_seen is the time of the newest thing on the page: an answer to what nobody saw is none. "blocked" for a text with a phone number or a link: it is not sent, and admins see it.';
 
-create function public.read_prescription_messages(p_id uuid)
+create function public.read_prescription_messages(p_id uuid, p_seen timestamptz)
 returns void
 language plpgsql
 security definer
@@ -276,21 +309,39 @@ as $$
 declare
   is_customer constant boolean := private.has_role('customer');
   my_store constant uuid := private.my_store_id();
+  target public.prescription_requests;
+  unread integer;
 begin
   if not is_customer and my_store is null then
     raise exception 'not_allowed' using errcode = 'P0001';
   end if;
+  select r.* into target from public.prescription_requests as r
+  where r.id = p_id and case when is_customer then r.customer_id = (select auth.uid()) else r.store_id = my_store end
+  for update;
   -- nothing changes for nothing: every change goes to all who watch.
+  if not found or p_seen is null or (is_customer and target.customer_unread = 0) or (not is_customer and target.pharmacy_unread = 0) then
+    return;
+  end if;
   if is_customer then
-    update public.prescription_requests as r set customer_unread = 0
-    where r.id = p_id and r.customer_id = (select auth.uid()) and r.customer_unread > 0;
+    select count(*) into unread
+    from (
+      select m.created_at as at from public.prescription_messages as m where m.request_id = target.id and m.author = 'pharmacy'
+      union all
+      select q.quoted_at from public.prescription_past_quotes as q where q.request_id = target.id
+      union all
+      values (target.quoted_at), (case when target.status = 'rejected' then target.closed_at end)
+    ) as news
+    where news.at > p_seen;
+    update public.prescription_requests as r set customer_unread = unread where r.id = target.id and r.customer_unread <> unread;
   else
-    update public.prescription_requests as r set pharmacy_unread = 0 where r.id = p_id and r.store_id = my_store and r.pharmacy_unread > 0;
+    unread := (private.unseen_messages(target.id, p_seen)).pieces;
+    update public.prescription_requests as r set pharmacy_unread = unread where r.id = target.id and r.pharmacy_unread <> unread;
   end if;
 end;
 $$;
 
-comment on function public.read_prescription_messages(uuid) is 'whoever calls has seen the chat.';
+comment on function public.read_prescription_messages(uuid, timestamptz) is
+  'whoever calls has seen the chat up to p_seen. what came after it stays new.';
 
 -- what was there before the chat
 
@@ -488,16 +539,16 @@ begin
   ) then
     raise exception 'quote_invalid' using errcode = 'P0001';
   end if;
-  if private.has_contact(clean_note) or exists (
-    select 1 from jsonb_to_recordset(items) as i (name text) where private.has_contact(i.name)
-  ) then
-    raise exception 'contact_not_allowed' using errcode = 'P0001';
-  end if;
   if p_prep_minutes is null or p_prep_minutes not between 5 and 180 then
     raise exception 'prep_time_invalid' using errcode = 'P0001';
   end if;
   if char_length(clean_note) > 500 then
     raise exception 'text_too_long' using errcode = 'P0001';
+  end if;
+  if private.has_contact(clean_note) or exists (
+    select 1 from jsonb_to_recordset(items) as i (name text) where private.has_contact(i.name)
+  ) then
+    raise exception 'contact_not_allowed' using errcode = 'P0001';
   end if;
   if total_cents > (
     select c.max_order_cents from public.stores as s join public.centers as c on c.id = s.center_id where s.id = target.store_id
@@ -711,6 +762,6 @@ $$;
 comment on function public.admin_prescription_stats(uuid) is
   'how the prescriptions of a pharmacy ended in the last 30 days: {"chats", "orders", "reply_seconds", "attempts"}. attempts counts the chats in which somebody tried to send a number or a link.';
 
-grant execute on function public.send_prescription_message(uuid, uuid, text, text) to authenticated;
-grant execute on function public.read_prescription_messages(uuid) to authenticated;
+grant execute on function public.send_prescription_message(uuid, uuid, text, text, timestamptz) to authenticated;
+grant execute on function public.read_prescription_messages(uuid, timestamptz) to authenticated;
 grant execute on function public.admin_prescription_stats(uuid) to authenticated;

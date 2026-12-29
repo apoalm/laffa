@@ -62,22 +62,22 @@ function headOf(t: TFunction, order: MyOrder, now: number, clock: (iso: string) 
   }
 }
 
-type StatusHeadProps = { tone: keyof typeof TONES; icon: LucideIcon; title: string; body: string | null; /** Until something else happens. */ minutes?: number | null }
+type StatusHeadProps = { tone: keyof typeof TONES; icon: LucideIcon; title: string; body: string | null; /** Until something else happens. */ minutes?: number | null; /** Over a chat, which needs the room. */ isCompact?: boolean }
 
 /** Where something stands, in one look. */
-export function StatusHead({ tone, icon: Icon, title, body, minutes = null }: StatusHeadProps) {
+export function StatusHead({ tone, icon: Icon, title, body, minutes = null, isCompact }: StatusHeadProps) {
   const { t } = useTranslation()
   return (
-    <div className={cn('flex items-center gap-3 rounded-2xl p-4', TONES[tone].box)}>
-      <span className={cn('flex size-14 shrink-0 -rotate-4 items-center justify-center rounded-t-tile rounded-b-xl text-white', TONES[tone].tile)}>
-        <Icon aria-hidden className="size-6" />
+    <div className={cn('flex items-center gap-3', isCompact ? 'rounded-xl px-3.5 py-2.5' : 'rounded-2xl p-4', TONES[tone].box)}>
+      <span className={cn('flex shrink-0 items-center justify-center text-white', isCompact ? 'size-9 rounded-full' : 'size-14 -rotate-4 rounded-t-tile rounded-b-xl', TONES[tone].tile)}>
+        <Icon aria-hidden className={isCompact ? 'size-5' : 'size-6'} />
       </span>
       <div className="min-w-0 flex-1">
         {/* The minutes below change all the time, and would be read out each time. */}
         <div aria-live="polite">
-          <h2 className="text-h3 wrap-anywhere">{title}</h2>
+          <h2 className={cn('wrap-anywhere', isCompact ? 'text-body font-extrabold' : 'text-h3')}>{title}</h2>
         </div>
-        {body && <p className="text-option text-muted-foreground">{body}</p>}
+        {body && <p className={cn('text-muted-foreground', isCompact ? 'text-hint wrap-anywhere' : 'text-option')}>{body}</p>}
       </div>
       {minutes !== null && (
         <p className="shrink-0 rounded-xl bg-card px-3 py-2 text-center text-title font-extrabold">
@@ -89,10 +89,10 @@ export function StatusHead({ tone, icon: Icon, title, body, minutes = null }: St
   )
 }
 
-export function OrderHead({ order }: { order: MyOrder }) {
+export function OrderHead({ order, isCompact }: { order: MyOrder; isCompact?: boolean }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { body, minutes } = headOf(t, order, useNow(), (iso) => formatClock(iso, locale))
   const title = t(order.prescription && order.status === 'accepted' ? 'rx.follow.preparing' : `order.head.${order.status}`)
-  return <StatusHead {...LOOKS[order.status]} title={title} body={body} minutes={minutes} />
+  return <StatusHead {...LOOKS[order.status]} title={title} body={body} minutes={isCompact ? null : minutes} isCompact={isCompact} />
 }

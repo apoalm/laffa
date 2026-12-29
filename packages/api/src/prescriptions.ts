@@ -368,7 +368,7 @@ export type PrescriptionRequest = Common & {
   /** Null until the pharmacy wrote anything: that is what rings. */
   firstReplyAt: string | null
   /** The newest one, after the prescription itself. */
-  lastMessage: string | null
+  lastMessage: { /** Null for a photo without a word. */ body: string | null } | null
 }
 
 const THEIRS = `${COMMON}, customer_name, first_reply_at, pharmacy_unread, messages:prescription_messages(body, created_at)` as const
@@ -377,7 +377,7 @@ const toRequest = (row: TheirRow): PrescriptionRequest => ({
   ...toCommon(row, row.pharmacy_unread),
   customerName: row.customer_name,
   firstReplyAt: row.first_reply_at,
-  lastMessage: row.messages[0]?.body ?? null,
+  lastMessage: row.messages[0] ? { body: row.messages[0].body } : null,
 })
 /** Only the newest message comes along. */
 const NEWEST = { referencedTable: 'messages' } as const
@@ -403,8 +403,12 @@ export async function readPrescription(client: LaffaClient, id: string): Promise
   return data && toRequest(data)
 }
 
-/** `from` is the quote that it corrects, or null for the first one. */
-export async function quotePrescription(client: LaffaClient, id: string, { items, minutes, note }: PrescriptionQuote, from: string | null): Promise<void> {
+/**
+ * `from` is the quote that it corrects, or null for the first one. `seen` is the time of the newest thing that the pharmacist saw:
+ * a quote is no answer to what came after it.
+ */
+export async function quotePrescription(client: LaffaClient, id: string, { items, minutes, note }: PrescriptionQuote, from: string | null, seen: string | null): Promise<void> {
+  if (seen !== null) await send(client.rpc('read_prescription_messages', { p_id: id, p_seen: seen }))
   await send(
     client.rpc('quote_prescription', {
       p_id: id, p_items: items, p_prep_minutes: minutes, ...(note !== null && { p_note: note }), ...(from !== null && { p_quoted_at: from }),

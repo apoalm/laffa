@@ -848,7 +848,6 @@
       "paysIf": "In cash at pickup, if the customer accepts",
       "send": "Send quote, {{price}}",
       "sent": "The quote was sent.",
-      "waiting": "Sent at {{sent}}, valid until {{until}}. Don’t prepare anything until the customer accepts.",
       "edit": "Edit the quote",
       "tooBig": "The largest order in {{center}} is {{max}}, and this quote is {{total}}. Lower the quantity, and tell the customer to order the rest separately.",
       "reject": "Decline",
@@ -867,7 +866,8 @@
         "acceptedAt": "The customer accepted the quote, {{time}}",
         "abandoned": "Stopped, no quote",
         "whileWriting": "The customer sent a new message",
-        "expired": "Expired"
+        "expired": "Expired",
+        "sentPhoto": "Sent a photo"
       }
     },
     "items": {

@@ -42,6 +42,11 @@ export function stubBrowser() {
     unobserve() {}
     disconnect() {}
   })
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
   vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co')
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'key')
   vi.stubEnv('VITE_WEB_URL', 'https://laffa.test')

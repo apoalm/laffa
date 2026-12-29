@@ -14,6 +14,8 @@
     "label": "Main menu",
     "home": "Home",
     "orders": "My orders",
+    "ordersUnread_one": "My orders, {{count}} new message",
+    "ordersUnread_other": "My orders, {{count}} new messages",
     "cart": "Cart",
     "cartCount_one": "Cart, 1 item",
     "cartCount_other": "Cart, {{count}} items",
@@ -457,16 +459,9 @@
       "yours": "Your prescription",
       "yourNote": "Your note: {{note}}",
       "cancelBody": "The pharmacy hasn’t sent a price yet, so you pay nothing.",
-      "quote": "Price quote from the pharmacy",
-      "quoteBody_one": "Valid until {{time}}. The pharmacy needs {{count}} minute to prepare it.",
-      "quoteBody_other": "Valid until {{time}}. The pharmacy needs {{count}} minutes to prepare it.",
       "notAvailable": "Not available: {{name}}",
       "pharmacistNote": "Pharmacist’s note:",
-      "accept": "Accept, {{price}}",
       "decline": "No, thanks",
-      "declineTitle": "Turn the quote down?",
-      "declineBody": "The order closes, and you pay nothing.",
-      "declineYes": "Yes, turn it down",
       "closed": "The pharmacy is closed now and opens at {{time}}.",
       "pickAddress": "The address you chose has changed. Choose one.",
       "expired": "The quote has expired",
@@ -513,7 +508,10 @@
       "quoteOver": "Expired",
       "quoteOverHint": "Ask the pharmacy for a new quote.",
       "abandoned": "The chat was closed",
-      "abandonedBody": "The chat stopped without a quote. Send the prescription again if you still need it."
+      "abandonedBody": "The chat stopped without a quote. Send the prescription again if you still need it.",
+      "changed": "The pharmacy changed the quote. Check it again.",
+      "address": "Deliver to",
+      "changeAddress": "Change"
     }
   }
 }

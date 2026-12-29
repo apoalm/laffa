@@ -2,7 +2,7 @@ import { AppError, type Database, type Named, type OrderStatus } from '@laffa/sh
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send, supabaseCodeOf } from './client'
-import { newest, oldest, sendAll } from './pages'
+import { atMostEvery, CALM, newest, oldest, sendAll } from './pages'
 import { photosOf, type PrescriptionRequest, readPrescription, readPrescriptions } from './prescriptions'
 
 type Enums = Database['public']['Enums']
@@ -269,15 +269,24 @@ export async function confirmReturn(client: LaffaClient, id: string): Promise<vo
 
 /**
  * Calls back when an order or a prescription of the store changes, and each time the connection is there again, for what came in
- * the meantime. It only says that there is something to read. Returns what ends it.
+ * the meantime. `onChat` comes at once for every message, and the lists follow. It only says that there is something to read. Returns what ends it.
  */
-export function watchOrders(client: LaffaClient, storeId: string, onChange: () => void): () => void {
+export function watchOrders(client: LaffaClient, storeId: string, onChange: () => void, onChat: () => void): () => void {
+  const calm = atMostEvery(CALM, onChange)
   const channel = client
     .channel(`orders-of-${storeId}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `store_id=eq.${storeId}` }, onChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests', filter: `store_id=eq.${storeId}` }, onChange)
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED') onChange()
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests', filter: `store_id=eq.${storeId}` }, () => {
+      onChat()
+      calm()
     })
-  return () => void client.removeChannel(channel)
+    .subscribe((status) => {
+      if (status !== 'SUBSCRIBED') return
+      onChange()
+      onChat()
+    })
+  return () => {
+    calm.stop()
+    void client.removeChannel(channel)
+  }
 }

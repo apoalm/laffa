@@ -355,6 +355,11 @@
     "replaced": "اتغيّر",
     "oldQuote": "عرض {{time}}",
     "delivered": "الأوردر اتسلم، {{time}}",
-    "orderClosed": "الأوردر اتقفل، {{time}}"
+    "orderClosed": "الأوردر اتقفل، {{time}}",
+    "expired": "خلصت مدته",
+    "notAvailable": "مش متوفر: {{name}}",
+    "prescription": "الروشتة",
+    "photoReady": "صورة",
+    "you": "إنت"
   }
 }

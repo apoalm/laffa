@@ -335,6 +335,11 @@
     "replaced": "Replaced",
     "oldQuote": "Quote, {{time}}",
     "delivered": "Delivered, {{time}}",
-    "orderClosed": "Order closed, {{time}}"
+    "orderClosed": "Order closed, {{time}}",
+    "expired": "Expired",
+    "notAvailable": "Not available: {{name}}",
+    "prescription": "Prescription",
+    "photoReady": "Photo",
+    "you": "You"
   }
 }

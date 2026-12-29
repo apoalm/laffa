@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { newest, oldest } from './pages'
+import { atMostEvery, newest, oldest } from './pages'
 
 const at = (minute: number) => `2026-12-24T10:${String(minute).padStart(2, '0')}:00Z`
 const order = (id: string, minute: number) => ({ kind: 'order', id, createdAt: at(minute) })
@@ -21,4 +21,24 @@ describe('orders and prescriptions in one list', () => {
     expect(names(oldest(lists))).toEqual(['prescription c', 'order b', 'order a'])
     expect(names(newest(lists, 3))).toEqual(['order a', 'order b', 'prescription c'])
   })
+})
+
+it('reads the lists again at once, and then not for every message', () => {
+  vi.useFakeTimers()
+  const run = vi.fn()
+  const tell = atMostEvery(3000, run)
+  tell()
+  expect(run).toHaveBeenCalledTimes(1)
+  tell()
+  tell()
+  vi.advanceTimersByTime(2999)
+  expect(run).toHaveBeenCalledTimes(1)
+  // The last change is never missed.
+  vi.advanceTimersByTime(1)
+  expect(run).toHaveBeenCalledTimes(2)
+  tell()
+  tell.stop()
+  vi.advanceTimersByTime(9000)
+  expect(run).toHaveBeenCalledTimes(2)
+  vi.useRealTimers()
 })
