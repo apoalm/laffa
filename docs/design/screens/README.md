@@ -51,3 +51,6 @@ customer-prescription-send.png      ← العميل · اطلب بالروشت�
 customer-prescription-follow.png    ← العميل · اطلب بالروشتة · المتابعة وعرض السعر
 merchant-prescription.png           ← الصيدلية · طلب الروشتة وعرض السعر
 admin-prescription.png              ← الأدمن · طلب الروشتة، والمندوب · كيس مقفول
+customer-chat.png                   ← العميل · المحادثة مع الصيدلية (اتوافق عليه 29 ديسمبر 2026، وكل لوحة ليها نسخة -en)
+merchant-chat.png                   ← الصيدلية · المحادثة وعرض السعر
+admin-chat.png                      ← الأدمن · مراقبة المحادثات، والأوردر الكامل، وأرقام الصيدلية
