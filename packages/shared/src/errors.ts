@@ -108,6 +108,10 @@ export const APP_ERROR_CODES = [
   'customer_not_found',
   'complaint_changed',
   'refund_too_big',
+  'chat_closed',
+  'contact_not_allowed',
+  'message_empty',
+  'too_many_messages',
   'network',
   'unknown',
 ] as const

@@ -300,12 +300,15 @@ from prescription_paths as a join prescription_paths as b on b.status <> a.statu
 
 select results_eq(
   $$select origin || ' > ' || target from prescription_transitions where result = 'moved' order by 1$$,
-  array['pending > cancelled', 'pending > quoted', 'pending > rejected', 'quoted > accepted', 'quoted > declined', 'quoted > expired'],
-  'a prescription moves only along these six steps'
+  array[
+    'pending > cancelled', 'pending > expired', 'pending > quoted', 'pending > rejected',
+    'quoted > accepted', 'quoted > declined', 'quoted > expired', 'quoted > rejected'
+  ],
+  'a prescription moves only along these eight steps'
 );
 select results_eq(
   $$select result, count(*) from prescription_transitions where result <> 'moved' group by result$$,
-  $$values ('invalid_status_transition', 36::bigint)$$, 'every other step of a prescription is refused'
+  $$values ('invalid_status_transition', 34::bigint)$$, 'every other step of a prescription is refused'
 );
 
 select pg_temp.add_prescription(1);

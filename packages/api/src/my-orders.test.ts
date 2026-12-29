@@ -145,19 +145,24 @@ it('says when an order changes, and when the connection is there again', () => {
   }
   const client = { channel: vi.fn<(name: string) => typeof channel>(() => channel), removeChannel: vi.fn(async () => 'ok') }
   const onChange = vi.fn()
-  const stop = watchMyOrders(client as unknown as LaffaClient, 'user-1', onChange)
+  const onChat = vi.fn()
+  const stop = watchMyOrders(client as unknown as LaffaClient, 'user-1', onChange, onChat)
   expect(channel.on.mock.calls[0]?.[1]).toEqual({ event: '*', schema: 'public', table: 'orders', filter: 'customer_id=eq.user-1' })
   status('SUBSCRIBED')
   change()
   status('CHANNEL_ERROR')
   expect(onChange).toHaveBeenCalledTimes(2)
+  expect(onChat).toHaveBeenCalledTimes(2)
+  // The next message comes at once, and the lists wait for more.
+  change()
+  expect([onChange.mock.calls.length, onChat.mock.calls.length]).toEqual([2, 3])
   status('SUBSCRIBED')
   expect(onChange).toHaveBeenCalledTimes(3)
   stop()
   expect(client.removeChannel).toHaveBeenCalledWith(channel)
 
   // The next page opens its own before the old one is gone, and supabase-js gives the same one for the same name.
-  watchMyOrders(client as unknown as LaffaClient, 'user-1', onChange)
+  watchMyOrders(client as unknown as LaffaClient, 'user-1', onChange, onChat)
   const [first, second] = client.channel.mock.calls.map(([name]) => name)
   expect(first).not.toBe(second)
 })

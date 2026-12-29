@@ -12,3 +12,6 @@ interface AbortSignal {
 declare class FormData {
   append(name: string, value: string | Blob, fileName?: string): void
 }
+
+declare function setTimeout(run: () => void, ms: number): number
+declare function clearTimeout(timer: number | undefined): void

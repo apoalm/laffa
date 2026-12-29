@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { orderAlert } from './order-alerts'
+import { chatAlert, orderAlert } from './order-alerts'
 import type { OrderStatus } from './order-steps'
 
 const NOW = Date.parse('2026-12-24T12:00:00Z')
@@ -26,3 +26,15 @@ test('each side has its own limit', () => {
   expect(orderAlert(order, { merchantMinutes: 15, driverMinutes: 5 }, NOW)).toBeNull()
   expect(orderAlert({ ...order, status: 'accepted', offeredAt: ago(6) }, { merchantMinutes: 15, driverMinutes: 5 }, NOW)).toEqual({ kind: 'noDriver', minutes: 6 })
 })
+
+test.each<[string, Parameters<typeof chatAlert>[0], object | null]>([
+  ['a pharmacy has ten minutes for a prescription', { status: 'pending', waitingSince: ago(9.9), firstReplyAt: null, lastMessageAt: ago(9.9) }, null],
+  ['and then somebody has to call', { status: 'pending', waitingSince: ago(10), firstReplyAt: null, lastMessageAt: ago(10) }, { kind: 'late', minutes: 10 }],
+  ['the same for every message after it', { status: 'pending', waitingSince: ago(14), firstReplyAt: ago(50), lastMessageAt: ago(1) }, { kind: 'late', minutes: 14 }],
+  ['also after a quote', { status: 'quoted', waitingSince: ago(14), firstReplyAt: ago(50), lastMessageAt: ago(14) }, { kind: 'late', minutes: 14 }],
+  ['a quote waits for the customer', { status: 'quoted', waitingSince: null, firstReplyAt: ago(50), lastMessageAt: ago(50) }, null],
+  ['a pharmacy that answered may still write its quote', { status: 'pending', waitingSince: null, firstReplyAt: ago(29), lastMessageAt: ago(29) }, null],
+  ['but not for ever', { status: 'pending', waitingSince: null, firstReplyAt: ago(50), lastMessageAt: ago(30) }, { kind: 'stalled', minutes: 30 }],
+  ['an order needs no answer in the chat', { status: 'accepted', waitingSince: ago(60), firstReplyAt: ago(60), lastMessageAt: ago(60) }, null],
+  ['nor does what is over', { status: 'expired', waitingSince: null, firstReplyAt: ago(60), lastMessageAt: ago(60) }, null],
+])('chat: %s', (_, chat, expected) => expect(chatAlert(chat, limits, NOW)).toEqual(expected))

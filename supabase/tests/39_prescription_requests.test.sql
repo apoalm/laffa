@@ -225,7 +225,7 @@ select lives_ok(
 );
 select ok((pg_temp.sent(1)).quoted_at > (select at from quotes), 'and its time starts again');
 select is((select count(*) from public.prescription_quote_items), 2::bigint, 'the new items take the place of the old ones');
-select is(pg_temp.says($$select public.reject_prescription(pg_temp.id_of(1), 'مش متوفر')$$), 'prescription_changed', 'after a quote it is up to the customer');
+select is(pg_temp.says($$select public.reject_prescription(pg_temp.id_of(1), 'مش متوفر')$$), 'done', 'the pharmacy may take a quote back until it is accepted');
 
 -- the price
 
@@ -274,7 +274,7 @@ select is(pg_temp.says('select pg_temp.price(1)'), 'store_not_available', 'whose
 select is(pg_temp.says('select pg_temp.send(90)'), 'store_not_available', 'and which gets no other prescription');
 reset role;
 update public.profiles set status = 'active' where id = pg_temp.person(3);
-update public.prescription_requests set expires_at = now() where id = pg_temp.id_of(1);
+update public.prescription_requests set expires_at = now(), closes_at = now() where id = pg_temp.id_of(1);
 set local role authenticated;
 select is(pg_temp.says('select pg_temp.accept(1)'), 'quote_expired', 'a quote whose time is over is not accepted, also before the job has come by');
 select is(pg_temp.says('select pg_temp.price(1)'), 'quote_expired', 'nor priced');
@@ -282,7 +282,7 @@ select is(
   pg_temp.says('select public.decline_prescription_quote(pg_temp.id_of(1), (pg_temp.sent(1)).quoted_at)'), 'quote_expired', 'nor turned down'
 );
 reset role;
-update public.prescription_requests set expires_at = now() + interval '1 hour' where id = pg_temp.id_of(1);
+update public.prescription_requests set expires_at = now() + interval '1 hour', closes_at = now() + interval '1 hour' where id = pg_temp.id_of(1);
 set local role authenticated;
 
 insert into ids values ('order', pg_temp.accept(1, 25600, code => 'TENOFF', wallet => 3000));
@@ -377,7 +377,7 @@ select lives_ok('select public.decline_prescription_quote(pg_temp.id_of(5), (pg_
 select lives_ok('select public.decline_prescription_quote(pg_temp.id_of(5), (pg_temp.sent(5)).quoted_at)', 'and pressing again is fine');
 select is(pg_temp.says('select pg_temp.accept(5)'), 'prescription_changed', 'there is no way back');
 reset role;
-update public.prescription_requests set expires_at = now() - interval '1 minute' where id = pg_temp.id_of(6);
+update public.prescription_requests set expires_at = now() - interval '1 minute', closes_at = now() - interval '1 minute' where id = pg_temp.id_of(6);
 set local role authenticated;
 select pg_temp.send(8);
 select is(pg_temp.says('select pg_temp.send(9)'), 'done', 'a quote whose time is over takes no place among the three');

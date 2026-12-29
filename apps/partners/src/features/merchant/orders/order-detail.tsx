@@ -1,4 +1,4 @@
-import { acceptOrder, confirmReturn, type Order, orderQuery, ORDERS_KEY, type OrderTab, rejectOrder, waitsForReturn, workTab } from '@laffa/api'
+import { acceptOrder, chatVersion, confirmReturn, type Order, orderQuery, ORDERS_KEY, type OrderTab, rejectOrder, waitsForReturn, workTab } from '@laffa/api'
 import { AppError, formatDateTime, formatPrice, nameIn } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
@@ -10,11 +10,13 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Bike, Check, PackageCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
+import { ChatWriter } from '@laffa/web-core/components/prescription-chat'
+import { type ChatState, useChat } from '@laffa/web-core/lib/use-chat'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useNow } from '../../../lib/use-now'
 import { Detail, DetailPart, Facts } from '../../dashboard/detail'
@@ -22,6 +24,8 @@ import { useChange } from '../../dashboard/use-change'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
 import { PrescriptionBox } from '../../orders/prescription-box'
+import { ChatDetail, type ChatView, useIsBeside } from '../../orders/chat-detail'
+import { PharmacyChat } from '../prescriptions/pharmacy-chat'
 import { RequestPanel } from '../prescriptions/request-panel'
 import { useReception } from '../reception/reception'
 import { AcceptSheet } from './accept-sheet'
@@ -31,7 +35,9 @@ import { RejectSheet } from './reject-sheet'
 
 type Answer = { kind: 'accept'; minutes: number } | { kind: 'reject'; reason: string } | { kind: 'return' }
 
-function OrderPanel({ order, onClose }: { order: Order; onClose(): void }) {
+type Talk = { chat: ChatState; view: ChatView; onView(view: ChatView): void }
+
+function OrderPanel({ order, talk, onClose }: { order: Order; talk: Talk; onClose(): void }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const isWide = useIsWide()
@@ -71,17 +77,16 @@ function OrderPanel({ order, onClose }: { order: Order; onClose(): void }) {
   // Nothing is paid for what the store or somebody else called off.
   const hasPay = order.status !== 'rejected' && order.status !== 'cancelled' && order.status !== 'failed'
   const isPaid = order.status === 'picked_up' || order.status === 'delivered'
-  return (
-    <Detail
-      title={
-        <>
-          {t('merchant.orders.order')} <bdi>{number}</bdi>
-        </>
-      }
-      badge={<Badge variant={look}>{text}</Badge>}
-      action={<OrderAge order={order} now={now} />}
-      footer={
-        isPending ? (
+  const frame = {
+    title: (
+      <>
+        {t('merchant.orders.order')} <bdi>{number}</bdi>
+      </>
+    ),
+    badge: <Badge variant={look}>{text}</Badge>,
+    action: <OrderAge order={order} now={now} />,
+  }
+  const footer = isPending ? (
           <div className="flex gap-3">
             <Button onClick={() => setAsking('accept')} className="flex-1">
               <Check aria-hidden />
@@ -99,9 +104,8 @@ function OrderPanel({ order, onClose }: { order: Order; onClose(): void }) {
             </Button>
           )
         )
-      }
-      onClose={onClose}
-    >
+  const content = (
+    <>
       {isReturn && <Notice tone="error">{t('merchant.orders.returnNotice', { amount })}</Notice>}
       {order.driver && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-teal-50 px-4 py-3">
@@ -150,6 +154,10 @@ function OrderPanel({ order, onClose }: { order: Order; onClose(): void }) {
           <p className="text-h3 text-yellow-300">{amount}</p>
         </div>
       )}
+    </>
+  )
+  const questions = (
+    <>
       {asking === 'accept' && (
         <AcceptSheet pending={answer.isPending} onAnswer={(minutes) => send({ kind: 'accept', minutes })} onClose={() => setAsking(null)} />
       )}
@@ -166,18 +174,62 @@ function OrderPanel({ order, onClose }: { order: Order; onClose(): void }) {
         pending={answer.isPending}
         onConfirm={() => send({ kind: 'return' })}
       />
+    </>
+  )
+  if (order.isFromPrescription) {
+    return (
+      <>
+        <ChatDetail
+          {...frame}
+          view={talk.view}
+          onView={talk.onView}
+          unread={order.unread}
+          talk={<PharmacyChat chat={talk.chat} customerName={order.customerName} />}
+          writer={<ChatWriter state={talk.chat} label={t('merchant.rx.chat.write')} />}
+          details={content}
+          footer={footer}
+          onClose={onClose}
+        />
+        {questions}
+      </>
+    )
+  }
+  return (
+    <Detail {...frame} footer={footer} onClose={onClose}>
+      {content}
+      {questions}
     </Detail>
   )
 }
 
 /** The order that is open in the list. */
-export function OrderDetail({ id, tab }: { id: string; tab: OrderTab }) {
+export function OrderDetail({ id, tab, view: chosen }: { id: string; tab: OrderTab; view: ChatView | null }) {
   const navigate = useNavigate()
+  const isBeside = useIsBeside()
+  const { watchChat } = useReception()
   const order = useQuery(orderQuery(useSupabase(), id))
+  const work = order.data
+  const hasChat = work !== undefined && (work.kind === 'prescription' || work.isFromPrescription)
+  // What has to be done with an order is in its details, and before there is one the talk comes first.
+  // It is decided once: nobody loses the field under their fingers because the order arrived.
+  const [firstView, setFirstView] = useState<ChatView | null>(null)
+  if (work && firstView === null) setFirstView(work.kind === 'order' && workTab(work) === 'done' ? 'details' : 'chat')
+  const view = chosen ?? firstView ?? 'chat'
+  const [isCovered, setIsCovered] = useState(false)
+  const isVisible = hasChat && !isCovered && (isBeside || view === 'chat')
+  // Here, so that it goes on when the prescription becomes an order.
+  const chat = useChat({
+    requestId: id, me: 'pharmacy', isOn: hasChat, isVisible, unread: hasChat ? work.unread : 0,
+    version: work ? chatVersion(work) : null, keys: [ORDERS_KEY],
+  })
+  useEffect(() => {
+    if (isVisible) return watchChat(id)
+  }, [isVisible, id, watchChat])
+  const onView = (next: ChatView) => void navigate({ to: '.', search: (old) => ({ ...old, view: next }), replace: true, resetScroll: false })
   // Back to where the order is now: it may have moved to another tab.
   const close = () => void navigate({ to: '/merchant/orders', search: { tab: order.data ? workTab(order.data) : tab } })
-  if (order.data?.kind === 'prescription') return <RequestPanel request={order.data} onClose={close} />
-  if (order.data) return <OrderPanel order={order.data} onClose={close} />
+  if (order.data?.kind === 'prescription') return <RequestPanel request={order.data} chat={chat} view={view} onView={onView} onCover={setIsCovered} onClose={close} />
+  if (order.data) return <OrderPanel order={order.data} talk={{ chat, view, onView }} onClose={close} />
   return (
     <Detail onClose={close}>
       {order.isError ? (

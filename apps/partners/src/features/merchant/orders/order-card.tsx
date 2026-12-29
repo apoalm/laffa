@@ -1,5 +1,5 @@
 import { type OrderSummary, type OrderTab, type PrescriptionRequest, quotedCents, type StoreWork } from '@laffa/api'
-import { formatDateTime, formatPrice, nameIn, timeAgo } from '@laffa/shared'
+import { formatDateTime, formatNumber, formatPrice, nameIn, textDirection, timeAgo } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
@@ -44,6 +44,19 @@ export function OrderAge({ order, now, className }: { order: Pick<StoreWork, 'cr
   )
 }
 
+/** What the customer wrote since the store looked. */
+function Unread({ count }: { count: number }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  if (count === 0) return null
+  return (
+    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-caption text-white">
+      <span aria-hidden>{formatNumber(count, locale)}</span>
+      <span className="sr-only">{t('chat.unread', { count })}</span>
+    </span>
+  )
+}
+
 /** A prescription that is no order yet. What it comes to is known once the pharmacist wrote it. */
 function RequestCard({ request, tab, now }: { request: PrescriptionRequest; tab: OrderTab; now: number }) {
   const { t } = useTranslation()
@@ -62,6 +75,14 @@ function RequestCard({ request, tab, now }: { request: PrescriptionRequest; tab:
         <span className="mt-1 block text-hint text-muted-foreground wrap-anywhere">
           <bdi>{request.customerName}</bdi> · {nameIn(locale, request.zone)}
         </span>{' '}
+        {request.lastMessage && (
+          <span className="flex items-center justify-between gap-2 text-hint text-muted-foreground">
+            <span dir={textDirection(request.lastMessage.body ?? '')} className="min-w-0 truncate">
+              {request.lastMessage.body ?? t('merchant.rx.chat.sentPhoto')}
+            </span>{' '}
+            <Unread count={request.unread} />
+          </span>
+        )}{' '}
         <span className="flex items-center justify-between gap-2">
           <OrderAge order={request} now={now} />
           {cents > 0 && <span className="font-extrabold">{formatPrice(cents, locale)}</span>}
@@ -96,7 +117,9 @@ function OrderCard({ order, tab, now }: { order: OrderSummary; tab: OrderTab; no
           <OrderAge order={order} now={now} />
         </span>{' '}
         <span className="flex items-center justify-between gap-2">
-          <span className="text-hint text-muted-foreground">{t('merchant.orders.items', { count: order.itemCount })}</span>{' '}
+          <span className="flex items-center gap-2 text-hint text-muted-foreground">
+            {t('merchant.orders.items', { count: order.itemCount })} <Unread count={order.unread} />
+          </span>{' '}
           <span className="font-extrabold">{formatPrice(order.totalCents, locale)}</span>
         </span>
       </CardLink>

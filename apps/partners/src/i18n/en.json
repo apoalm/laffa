@@ -150,7 +150,29 @@
       "suspendBody": "They can’t work, and see that the account is suspended with the support number. You can bring them back at any time.",
       "suspended": "You suspended {{name}}.",
       "restore": "Bring back account",
-      "restored": "You brought back {{name}}."
+      "restored": "You brought back {{name}}.",
+      "chats": {
+        "details": "Details",
+        "tab": "Prescription chats",
+        "total": "Chats",
+        "orders": "Became orders",
+        "firstReply": "Average first reply",
+        "firstReplyValue_one": "{{count}} min",
+        "firstReplyValue_other": "{{count}} min",
+        "attempts": "Number or link attempts",
+        "hint": "Last 30 days. A low share is a reason to look, not proof: the medicines may be out of stock.",
+        "empty": "No chats in the last 30 days",
+        "filter": {
+          "all": "All {{count}}",
+          "orders": "Orders {{count}}",
+          "none": "No order {{count}}",
+          "attempts": "With attempts {{count}}"
+        },
+        "tried": {
+          "pharmacy": "Pharmacy tried a number",
+          "customer": "Customer tried a number"
+        }
+      }
     },
     "places": {
       "addGovernorate": "Add governorate",
@@ -280,10 +302,6 @@
     },
     "rx": {
       "pharmacy": "Pharmacy",
-      "noAnswer_one": "No reply for {{count}} minute",
-      "noAnswer_other": "No reply for {{count}} minutes",
-      "noAnswerHint": "Call them. The customer can cancel and try another pharmacy.",
-      "customerNote": "Customer’s note:",
       "prep_one": "Takes {{count}} min to prepare",
       "prep_other": "Takes {{count}} min to prepare",
       "event": {
@@ -293,8 +311,24 @@
         "declined": "The customer said no",
         "rejected": "The pharmacy declined",
         "cancelled": "The customer cancelled",
-        "expired": "The quote expired"
-      }
+        "expired": "The quote expired",
+        "firstReply": "The pharmacy’s first reply",
+        "quotedAgain": "New quote, {{price}}",
+        "abandoned": "The chat stopped without a quote, and closed"
+      },
+      "late_one": "Customer waiting for {{count}} min",
+      "late_other": "Customer waiting for {{count}} min",
+      "lateHint": "Call the pharmacy.",
+      "stalled_one": "No quote, and quiet for {{count}} min",
+      "stalled_other": "No quote, and quiet for {{count}} min",
+      "stalledHint": "Check the last message, and call whoever should reply.",
+      "readOnly": "You can only read. To step in, call either side.",
+      "blocked": {
+        "pharmacy": "The pharmacy tried to send a number or link, {{time}}",
+        "customer": "The customer tried to send a number or link, {{time}}",
+        "note": "It wasn’t sent."
+      },
+      "total": "Total"
     },
     "settings": {
       "general": {
@@ -452,7 +486,15 @@
       "emptyActive": "No orders in progress",
       "emptyDone": "No finished orders yet",
       "pick": "Choose an order from the list",
-      "laffaPays": "Laffa pays (coupon and balance)"
+      "laffaPays": "Laffa pays (coupon and balance)",
+      "feedback": {
+        "title": "Rating and complaint",
+        "complaint": "Complaint",
+        "none": "None",
+        "openComplaint": "Open complaint",
+        "stars_one": "{{count}} star",
+        "stars_other": "{{count}} stars"
+      }
     },
     "money": {
       "waiting_one": "1 transfer to review",
@@ -804,7 +846,6 @@
       "paysIf": "In cash at pickup, if the customer accepts",
       "send": "Send quote, {{price}}",
       "sent": "The quote was sent.",
-      "waiting": "Sent at {{sent}}, valid until {{until}}. Don’t prepare anything until the customer accepts.",
       "edit": "Edit the quote",
       "tooBig": "The largest order in {{center}} is {{max}}, and this quote is {{total}}. Lower the quantity, and tell the customer to order the rest separately.",
       "reject": "Decline",
@@ -814,7 +855,17 @@
         "unclear": "The photo isn’t clear, please take it again",
         "original": "This medicine needs the original prescription at the pharmacy"
       },
-      "rejectConfirm": "Decline the request"
+      "rejectConfirm": "Decline the request",
+      "chat": {
+        "write": "Message the customer",
+        "about": "This is between you and the customer. Laffa can review it.",
+        "wait": "Don’t prepare anything until the customer accepts.",
+        "accepted": "Accepted",
+        "acceptedAt": "The customer accepted the quote, {{time}}",
+        "abandoned": "Stopped, no quote",
+        "whileWriting": "The customer sent a new message",
+        "sentPhoto": "Sent a photo"
+      }
     },
     "items": {
       "add": "Add item",

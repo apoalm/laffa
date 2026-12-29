@@ -1,23 +1,23 @@
 import { adminOpenOrdersQuery, type AdminWork, platformSettingsQuery } from '@laffa/api'
-import { type OrderAlert, orderAlert } from '@laffa/shared'
+import { chatAlert, orderAlert } from '@laffa/shared'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery } from '@tanstack/react-query'
 
 import { useNow } from '../../../lib/use-now'
+import type { WorkAlert } from './order-badge'
 
 /** They hardly ever change, and many parts of a page ask for them. */
 export const useLimits = () => useQuery({ ...platformSettingsQuery(useSupabase()), staleTime: 60_000 })
 
 /** Says whether something is stuck now. Undefined until the limits are read: then nobody can tell. */
-export function useAlertOf(): ((work: AdminWork) => OrderAlert | null) | undefined {
+export function useAlertOf(): ((work: AdminWork) => WorkAlert | null) | undefined {
   const { data: settings } = useLimits()
   const now = useNow()
   if (!settings) return undefined
   const limits = { merchantMinutes: settings.merchant_response_minutes, driverMinutes: settings.driver_accept_minutes }
   return (work) => {
-    if (work.kind === 'order') return orderAlert(work, limits, now)
-    // A pharmacy has as long as any store. After its quote it is up to the customer, and the quote ends by itself.
-    return work.status === 'pending' ? orderAlert({ status: 'pending', createdAt: work.createdAt, offeredAt: null }, limits, now) : null
+    // A pharmacy has as long as any store, for every message until there is an order.
+    return work.kind === 'order' ? orderAlert(work, limits, now) : chatAlert(work, limits, now)
   }
 }
 

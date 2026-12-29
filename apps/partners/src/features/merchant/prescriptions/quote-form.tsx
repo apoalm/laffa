@@ -1,12 +1,10 @@
 import { formatPrice, nameIn, quoteCents, quoteLineCents } from '@laffa/shared'
-import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { Field } from '@laffa/ui/components/field'
 import { FieldError } from '@laffa/ui/components/field-error'
 import { Input } from '@laffa/ui/components/input'
 import { Notice } from '@laffa/ui/components/notice'
 import { Switch } from '@laffa/ui/components/switch'
-import { Textarea } from '@laffa/ui/components/textarea'
 import { UnitInput } from '@laffa/ui/components/unit-input'
 import { useFieldError } from '@laffa/ui/lib/use-field-error'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
@@ -82,12 +80,11 @@ function ItemFields({ quote: { form }, index, onRemove }: { quote: QuoteForm; in
   )
 }
 
-/** The items with their final prices, how long it takes, and a word to the customer. */
+/** The items with their final prices, and how long it takes. Words go into the chat. */
 export function QuoteFields({ quote }: { quote: QuoteForm }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const fieldError = useFieldError()
-  const noteId = useId()
   const errorId = useId()
   const store = useMyStore()
   const { form } = quote
@@ -120,15 +117,6 @@ export function QuoteFields({ quote }: { quote: QuoteForm }) {
             {t('merchant.orders.prepTitle')}
           </p>
           <PrepTimeChoice value={quote.time} onChange={quote.setTime} error={fieldError(errors.minutes)} input={form.register('minutes')} />
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <label htmlFor={noteId} className="text-small font-semibold">
-                {t('merchant.rx.customerNote')}
-              </label>
-              <Badge variant="closed">{t('common.optional')}</Badge>
-            </div>
-            <Textarea id={noteId} maxLength={500} {...form.register('note')} />
-          </div>
         </div>
       </Box>
       <Notice tone="info">{t('merchant.rx.finalPrice')}</Notice>

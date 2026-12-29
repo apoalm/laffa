@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  bootstrapOf, choosePlace, EVENING, GROUPS, heading, MENU, network, NOW, openPage, press, quote, refuse, type Request, resetBrowser, storeAnswers, storeId,
+  bootstrapOf, choosePlace, EVENING, GROUPS, heading, MENU, network, NOW, openPage, press, quote, refuse, type Request, resetBrowser, SECTIONS, storeAnswers, storeId,
   stubBrowser,
 } from '../../test-kit'
 import { cartActions, currentCart } from '../cart/cart-store'
@@ -56,6 +56,16 @@ describe('the page of a store', () => {
     expect(info.getByRole('row', { name: /Friday.*Closed/ })).toBeTruthy()
     expect(info.getByText('Army street')).toBeTruthy()
     expect(info.getByRole('link', { name: 'Call' }).getAttribute('href')).toBe('tel:01012345678')
+  })
+
+  it('has no phone of a pharmacy, which talks in the chat of a prescription', async () => {
+    network.answers = { ...network.answers, ...storeAnswers({ section: SECTIONS[1] }) }
+    await openPage(PATH)
+    await userEvent.click(await screen.findByRole('button', { name: /Hours & address/ }))
+    const info = await sheet('Opening hours')
+    expect(info.getByText('Army street')).toBeTruthy()
+    expect(info.queryByRole('link', { name: 'Call' })).toBeNull()
+    expect(info.queryByText('01012345678')).toBeNull()
   })
 
   it('names the category in front of the reader, and goes to the one that is pressed', async () => {

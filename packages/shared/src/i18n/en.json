@@ -128,8 +128,6 @@
     "price_invalid": "Enter a valid amount, like 15 or 15.50.",
     "choice_required": "Choose from the list.",
     "both_languages": "Fill in both languages, or leave both empty.",
-    "network": "We couldn’t connect. Check your connection and try again.",
-    "unknown": "Something went wrong. Try again in a moment.",
     "order_not_found": "This order doesn’t exist.",
     "order_changed": "This order has changed. Check its new status.",
     "prep_time_invalid": "Enter a time from 5 to 180 minutes.",
@@ -195,7 +193,13 @@
     "prescription_changed": "This request has changed. Check where it is now.",
     "quote_changed": "The pharmacy changed the quote. Check it again.",
     "quote_expired": "The quote has expired.",
-    "quote_invalid": "Check the items and prices. At least one item must be available."
+    "quote_invalid": "Check the items and prices. At least one item must be available.",
+    "chat_closed": "This chat is closed.",
+    "contact_not_allowed": "Phone numbers and links can’t be sent.",
+    "message_empty": "Write a message or send a photo.",
+    "too_many_messages": "This chat has reached its message limit.",
+    "network": "We couldn’t connect. Check your connection and try again.",
+    "unknown": "Something went wrong. Try again in a moment."
   },
   "account": {
     "title": "Account",
@@ -309,5 +313,33 @@
     "percent": "{{percent}} off",
     "percentUpTo": "{{percent}} off, up to {{max}}",
     "amount": "{{amount}} off"
+  },
+  "chat": {
+    "tab": "Chat",
+    "details": "Details",
+    "photo": "Send a photo",
+    "send": "Send",
+    "photosFull": "You’ve sent 3 photos, the most a chat allows.",
+    "photoOf": "Photo from {{name}}",
+    "blocked": "Phone numbers and links can’t be sent. Keep the chat here, so we can help if there’s a problem. Laffa can see this attempt.",
+    "closed": "This chat is closed. You can still read it.",
+    "sending": "Sending",
+    "failed": "Not sent",
+    "newMessage": "New message",
+    "unread_one": "{{count}} new message",
+    "unread_other": "{{count}} new messages",
+    "quote": "Price quote",
+    "validUntil": "Valid until {{time}}",
+    "ready_one": "Ready in {{count}} minute. Sent {{time}}",
+    "ready_other": "Ready in {{count}} minutes. Sent {{time}}",
+    "replaced": "Replaced",
+    "oldQuote": "Quote, {{time}}",
+    "delivered": "Delivered, {{time}}",
+    "orderClosed": "Order closed, {{time}}",
+    "expired": "Expired",
+    "notAvailable": "Not available: {{name}}",
+    "prescription": "Prescription",
+    "photoReady": "Photo",
+    "you": "You"
   }
 }

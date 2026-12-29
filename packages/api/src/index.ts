@@ -21,6 +21,7 @@ export * from './offers'
 export * from './orders'
 export * from './partners'
 export * from './places'
+export * from './prescription-chat'
 export {
   type AdminPrescription, type AdminPrescriptionSummary, type PrescriptionEvent,
   acceptQuote, cancelPrescription, declineQuote, isPrescriptionOpen, type MyPrescription, myPrescriptionQuery, type PrescriptionItem, type PrescriptionRequest,

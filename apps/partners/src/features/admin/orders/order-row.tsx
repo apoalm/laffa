@@ -1,14 +1,14 @@
 import type { AdminWork } from '@laffa/api'
-import { nameIn, type OrderAlert } from '@laffa/shared'
+import { nameIn } from '@laffa/shared'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { routeText } from '../../orders/route-text'
-import { OrderBadge } from './order-badge'
+import { OrderBadge, type WorkAlert } from './order-badge'
 import type { AdminOrderTab } from './order-state'
 
-type OrderRowProps = { order: AdminWork; alert?: OrderAlert | null; search: { tab: AdminOrderTab; number?: number } }
+type OrderRowProps = { order: AdminWork; alert?: WorkAlert | null; search: { tab: AdminOrderTab; number?: number } }
 
 export function OrderRow({ order, alert, search }: OrderRowProps) {
   const { t } = useTranslation()

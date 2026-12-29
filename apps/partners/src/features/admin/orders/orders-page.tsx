@@ -145,6 +145,7 @@ export function AdminOrdersPage({ tab, number, detail }: AdminOrdersPageProps) {
       }
       list={number !== undefined ? <FoundOrder number={number} tab={tab} /> : tab === 'done' ? <DoneOrders /> : <OpenOrders tab={tab} />}
       detail={detail}
+      hasWideDetail
       empty={tab === 'done' || counts[tab] > 0 ? t('admin.orders.pick') : undefined}
     />
   )

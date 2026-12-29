@@ -125,7 +125,7 @@ select results_eq(
     'craftsmen photo_path craftsman_photo', 'order_items prescription_path prescription',
     'partner_applications id_card_back_path id_card', 'partner_applications id_card_front_path id_card',
     'partner_applications selfie_path selfie', 'prescription_images image_path prescription',
-    'products image_path product_image', 'sections image_path section_image',
+    'prescription_messages photo_path prescription', 'products image_path product_image', 'sections image_path section_image',
     'service_request_photos photo_path service_photo', 'stores cover_path store_cover',
     'stores logo_path store_logo', 'topup_requests receipt_path topup_receipt', 'trades image_path trade_image'
   ], 'each column of a file is tied to its kind'

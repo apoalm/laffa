@@ -107,6 +107,7 @@ export function OrdersPage({ tab, detail }: { tab: OrderTab; detail: ReactNode }
       }
       list={tab === 'done' ? <DoneOrders /> : <OpenOrders key={tab} tab={tab} />}
       detail={detail}
+      hasWideDetail
       empty={tab === 'done' || open.some((order) => workTab(order) === tab) ? t('merchant.orders.pick') : undefined}
     />
   )

@@ -15,15 +15,19 @@ const newOrWaiting = (t: TFunction, createdAt: string, now: number): State =>
     : { text: t('merchant.orders.state.waiting'), look: 'soldout' }
 
 /** The same for a prescription that is no order. */
-export function requestState(t: TFunction, { status, createdAt }: PrescriptionRequest, now: number): State {
+export function requestState(t: TFunction, { status, createdAt, firstReplyAt, waitingSince, quotedAt }: PrescriptionRequest, now: number): State {
   switch (status) {
     case 'pending':
-      return newOrWaiting(t, createdAt, now)
+      return firstReplyAt === null ? newOrWaiting(t, createdAt, now) : { text: t('merchant.orders.state.waiting'), look: 'soldout' }
     case 'cancelled':
       return { text: t('merchant.orders.state.cancelled'), look: 'closed' }
     case 'accepted':
       return { text: t('merchant.rx.request'), look: 'open' }
+    case 'expired':
+      return { text: t(quotedAt === null ? 'merchant.rx.chat.abandoned' : 'merchant.rx.state.expired'), look: 'closed' }
     default:
+      // After the quote the customer asked for something else.
+      if (status === 'quoted' && waitingSince !== null) return { text: t('merchant.orders.state.waiting'), look: 'soldout' }
       return { text: t(`merchant.rx.state.${status}`), look: status === 'quoted' ? 'paused' : status === 'rejected' ? 'soldout' : 'closed' }
   }
 }

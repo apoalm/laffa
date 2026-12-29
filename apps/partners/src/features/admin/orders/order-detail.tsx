@@ -1,5 +1,6 @@
 import {
-  ADMIN_ORDERS_KEY, adminCancelOrder, type AdminOrder, adminOrderQuery, assignOrder, type CenterDriver, markDelivered, markFailed, releaseOrder,
+  ADMIN_ORDERS_KEY, adminCancelOrder, type AdminOrder, adminOrderQuery, assignOrder, type CenterDriver, CHAT_KEY, chatVersion, markDelivered, markFailed, releaseOrder,
+  watchPrescription,
 } from '@laffa/api'
 import { AppError, formatPrice } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
@@ -7,13 +8,16 @@ import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
 import { Disclosure } from '@laffa/ui/components/disclosure'
 import { Notice } from '@laffa/ui/components/notice'
+import { Stars } from '@laffa/ui/components/stars'
 import { toast } from '@laffa/ui/components/toaster'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
+import { type ChatState, useChat } from '@laffa/web-core/lib/use-chat'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { Bike, Check, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,6 +27,7 @@ import { OfflineNotice } from '../../dashboard/offline-notice'
 import { useChange } from '../../dashboard/use-change'
 import { AddressLines } from '../../orders/address-lines'
 import { Box } from '../../orders/box'
+import { ChatDetail, type ChatView } from '../../orders/chat-detail'
 import { Columns } from '../../orders/columns'
 import { type Failure, FailSheet } from '../../orders/fail-sheet'
 import { ItemLine } from '../../orders/item-line'
@@ -31,9 +36,10 @@ import { PersonBox } from '../../orders/person-box'
 import { PrescriptionBox } from '../../orders/prescription-box'
 import { storeName } from '../../orders/route-text'
 import { CustomerLink } from '../customers/customer-link'
+import { AdminChat, ReadOnly } from './admin-chat'
 import { AssignSheet } from './assign-sheet'
 import { CancelSheet } from './cancel-sheet'
-import { OrderBadge } from './order-badge'
+import { alertText, OrderBadge } from './order-badge'
 import { OrderHistory } from './order-history'
 import { type Action, ACTIONS, type Asked, isStillAsked } from './order-state'
 import { PrescriptionPanel } from './prescription-detail'
@@ -112,8 +118,38 @@ type Step =
   | { action: 'deliver' }
   | { action: 'fail'; failure: Failure }
 
+type Talk = { chat: ChatState; view: ChatView; onView(view: ChatView): void }
+
+/** How the customer liked it, and whether they complained. */
+function Feedback({ order: { ratings, complaintId } }: { order: AdminOrder }) {
+  const { t } = useTranslation()
+  const stars = (count: number | null) => count !== null && <Stars value={count} label={t('admin.orders.feedback.stars', { count })} />
+  if (ratings.store === null && ratings.driver === null && complaintId === null) return null
+  return (
+    <Box>
+      <h3 className="pb-2 text-option font-extrabold">{t('admin.orders.feedback.title')}</h3>
+      <Facts
+        facts={[
+          [t('admin.orders.store'), stars(ratings.store)],
+          [t('admin.orders.driver'), stars(ratings.driver)],
+          [
+            t('admin.orders.feedback.complaint'),
+            complaintId ? (
+              <Link key="complaint" to="/admin/complaints/$complaintId" params={{ complaintId }} className="text-orange-700 underline focus-visible:outline-2 focus-visible:outline-ring">
+                {t('admin.orders.feedback.openComplaint')}
+              </Link>
+            ) : (
+              t('admin.orders.feedback.none')
+            ),
+          ],
+        ]}
+      />
+    </Box>
+  )
+}
+
 /** `isOffline` says that the order could not be read the last time. */
-function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOffline: boolean; onClose(): void }) {
+function OrderPanel({ order, talk, isOffline, onClose }: { order: AdminOrder; talk: Talk; isOffline: boolean; onClose(): void }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const isWide = useIsWide()
@@ -189,50 +225,37 @@ function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOfflin
     </Disclosure>
   )
   const note = order.note && <OrderNote text={order.note} />
-  return (
-    <Detail
-      title={
-        <>
-          {t('merchant.orders.order')} <bdi>#{order.number}</bdi>
-        </>
-      }
-      // The header of a phone has no room for more than the state.
-      badge={<OrderBadge work={order} alert={isWide ? alert : null} />}
-      footer={
-        actions.length > 0 && (
+  const frame = {
+    title: (
+      <>
+        {t('merchant.orders.order')} <bdi>#{order.number}</bdi>
+      </>
+    ),
+    // The header of a phone has no room for more than the state.
+    badge: <OrderBadge work={order} alert={isWide ? alert : null} />,
+  }
+  const footer = actions.length > 0 && (
           <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
             {actions.map((action) => (
               <ActionButton key={action} action={action} onPress={() => setAsked({ action, status: order.status, driverId: order.driver?.id ?? null })} />
             ))}
           </div>
         )
-      }
-      onClose={onClose}
-    >
+  const notices = (
+    <>
       {/* A wide screen says it above the list. */}
       {isOffline && !isWide && <OfflineNotice />}
       {alert && (
         <Notice tone="warning">
-          {t(`admin.orders.${alert.kind}`, { count: alert.minutes })}. {t(`admin.orders.${alert.kind}Hint`)}
+          {alertText(t, alert)}. {t(alert.kind === 'noDriver' ? 'admin.orders.noDriverHint' : 'admin.orders.noAnswerHint')}
         </Notice>
       )}
       {order.status === 'picked_up' && <Notice tone="info">{t('admin.orders.pickedUpNotice')}</Notice>}
-      {isWide ? <Columns>{people}</Columns> : people}
-      {note}
-      {order.prescriptionPaths.length > 0 && <PrescriptionBox paths={order.prescriptionPaths} />}
-      {items}
-      {isWide ? (
-        <Columns>
-          {history}
-          <Box>{money}</Box>
-        </Columns>
-      ) : (
-        <>
-          {history}
-          {money}
-        </>
-      )}
-
+    </>
+  )
+  const photos = order.prescriptionPaths.length > 0 && <PrescriptionBox paths={order.prescriptionPaths} />
+  const questions = (
+    <>
       {(asking?.action === 'assign' || asking?.action === 'move') && (
         <AssignSheet
           order={order}
@@ -265,15 +288,81 @@ function OrderPanel({ order, isOffline, onClose }: { order: AdminOrder; isOfflin
         pending={pending}
         onConfirm={() => send({ action: 'deliver' })}
       />
+    </>
+  )
+  if (order.isFromPrescription) {
+    return (
+      <>
+        <ChatDetail
+          {...frame}
+          view={talk.view}
+          onView={talk.onView}
+          notices={notices}
+          talk={<AdminChat chat={talk.chat} customerName={order.customerName} storeName={storeName(locale, order)} />}
+          writer={<ReadOnly />}
+          details={
+            <>
+              {photos}
+              {items}
+              <Box>{money}</Box>
+              {history}
+              <Feedback order={order} />
+              {people}
+            </>
+          }
+          footer={footer}
+          onClose={onClose}
+        />
+        {questions}
+      </>
+    )
+  }
+  return (
+    <Detail {...frame} footer={footer} onClose={onClose}>
+      {notices}
+      {isWide ? <Columns>{people}</Columns> : people}
+      {note}
+      {photos}
+      {items}
+      {isWide ? (
+        <Columns>
+          {history}
+          <Box>{money}</Box>
+        </Columns>
+      ) : (
+        <>
+          {history}
+          {money}
+        </>
+      )}
+      <Feedback order={order} />
+      {questions}
     </Detail>
   )
 }
 
 /** The order that is open in the list, or the prescription until it is one. */
-export function AdminOrderDetail({ id, onClose }: { id: string; onClose(): void }) {
-  const { data: order, error, isFetching, refetch } = useQuery(adminOrderQuery(useSupabase(), id))
-  if (order?.kind === 'prescription') return <PrescriptionPanel request={order} isOffline={error !== null} onClose={onClose} />
-  if (order) return <OrderPanel order={order} isOffline={error !== null} onClose={onClose} />
+export function AdminOrderDetail({ id, view: chosen, onView, onClose }: { id: string; view: ChatView | null; onView(view: ChatView): void; onClose(): void }) {
+  const client = useSupabase()
+  const queryClient = useQueryClient()
+  const isWide = useIsWide()
+  const { data: order, error, isFetching, refetch } = useQuery(adminOrderQuery(client, id))
+  const hasChat = order !== undefined && (order.kind === 'prescription' || order.isFromPrescription)
+  // What an admin can do is in the details of an order. Without one, the talk is what there is.
+  const [firstView, setFirstView] = useState<ChatView | null>(null)
+  if (order && firstView === null) setFirstView(order.kind === 'order' ? 'details' : 'chat')
+  const view = chosen ?? firstView ?? 'chat'
+  const chat = useChat({
+    requestId: id, me: null, isOn: hasChat, isVisible: isWide || view === 'chat', unread: 0,
+    version: order ? chatVersion(order) : null, keys: [[...ADMIN_ORDERS_KEY, 'one', id]],
+  })
+  // The lists wait for a pause between two messages, and the chat in front of somebody does not.
+  useEffect(() => {
+    if (hasChat) return watchPrescription(client, id, () => void queryClient.invalidateQueries({ queryKey: [...CHAT_KEY, id] }))
+  }, [hasChat, client, id, queryClient])
+  const talk = { chat, view, onView }
+  if (order?.kind === 'prescription') return <PrescriptionPanel request={order} {...talk} isOffline={error !== null} onClose={onClose} />
+  if (order) return <OrderPanel order={order} talk={talk} isOffline={error !== null} onClose={onClose} />
   return (
     <Detail onClose={onClose}>
       {error ? <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} /> : <Loading />}

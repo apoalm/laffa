@@ -6,5 +6,6 @@ export const Route = createFileRoute('/_app/merchant/orders/$orderId')({ compone
 
 function OneOrder() {
   const { orderId } = Route.useParams()
-  return <OrderDetail key={orderId} id={orderId} tab={Route.useSearch().tab} />
+  const { tab, view } = Route.useSearch()
+  return <OrderDetail key={orderId} id={orderId} tab={tab} view={view ?? null} />
 }

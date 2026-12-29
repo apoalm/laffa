@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
 -- 1 and 6 are customers, 2 is a merchant, 3 a driver under review, 4 a merchant under review, 5 an admin.
 insert into auth.users (id, phone)
@@ -84,10 +84,16 @@ select throws_ok(
   'P0001', 'media_not_allowed', 'a merchant cannot upload a banner'
 );
 select is((select count(*) from public.media), 1::bigint, 'a user sees only their own files');
+select results_eq(
+  $$select is_private from public.create_media('prescription', 'image/webp', 1000)$$, array[true], 'a merchant reserves a private photo for the chat of a prescription'
+);
 
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000003", "role": "authenticated"}';
 select lives_ok(
   $$select public.create_media('id_card', 'image/jpeg', 1000)$$, 'a driver under review uploads the id card'
+);
+select throws_ok(
+  $$select public.create_media('prescription', 'image/webp', 1000)$$, 'P0001', 'media_not_allowed', 'a driver has no photos of prescriptions'
 );
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000004", "role": "authenticated"}';
 select throws_ok(

@@ -69,6 +69,9 @@ export type Partner = Omit<PartnerSummary, 'storeName'> & {
   phone: string | null
   rejectionReason: string | null
   store: {
+    id: string
+    /** It has chats about prescriptions. */
+    takesPrescriptions: boolean
     name: string
     phone: string
     address: string
@@ -95,7 +98,7 @@ async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
         `id, role, status, full_name, phone,
          application:partner_applications!partner_applications_profile_id_fkey!inner(
            submitted_at, rejection_reason, id_card_front_path, id_card_back_path, selfie_path),
-         store:stores(name, phone, address, ${PLACE}, section:sections(${CHOICE}), zone:zones(${CHOICE}),
+         store:stores(id, name, phone, address, ${PLACE}, section:sections(${CHOICE}, allows_prescription), zone:zones(${CHOICE}),
            terms:store_terms(commission_bps)),
          driver:drivers(free_until, ${PLACE}),
          craftsman:craftsmen(photo_path, ${PLACE}, trades:craftsman_trades(trade:trades(${CHOICE})),
@@ -121,6 +124,8 @@ async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
     center: center ? toChoice(center) : null,
     governorate: center ? toNames(center.governorate) : null,
     store: store && {
+      id: store.id,
+      takesPrescriptions: store.section.allows_prescription,
       name: store.name,
       phone: store.phone,
       address: store.address,

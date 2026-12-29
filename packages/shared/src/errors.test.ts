@@ -16,7 +16,7 @@ describe('AppError', () => {
 
 describe('isAppErrorCode', () => {
   it('accepts every listed code', () => {
-    expect(APP_ERROR_CODES).toHaveLength(110)
+    expect(APP_ERROR_CODES).toHaveLength(114)
     expect(APP_ERROR_CODES.every(isAppErrorCode)).toBe(true)
   })
 

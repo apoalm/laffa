@@ -32,6 +32,12 @@ type Common = {
   /** What the pharmacy answered, once it did. It also names the quote: a corrected one has another time. */
   quotedAt: string | null
   expiresAt: string | null
+  /** Since when the customer waits for the pharmacy. Null while it is up to them, and once it is over. */
+  waitingSince: string | null
+  /** When the chat ends by itself. The price of a quote may end before. Null while the pharmacy owes an answer. */
+  closesAt: string | null
+  /** What the other side wrote since the last look. */
+  unread: number
   /** When it was over, however it ended. */
   closedAt: string | null
   prepMinutes: number | null
@@ -46,16 +52,19 @@ type Common = {
 }
 
 const COMMON = `id, number, status, zone_name_ar, zone_name_en, created_at, quoted_at, expires_at, closed_at, prep_minutes, customer_note, pharmacist_note,
-  status_reason, images:prescription_images(image_path, position), items:prescription_quote_items(id, name, pieces, unit_price_cents, position)` as const
+  status_reason, waiting_since, closes_at, images:prescription_images(image_path, position), items:prescription_quote_items(id, name, pieces, unit_price_cents, position)` as const
 type CommonRow = Pick<
   RequestRow,
   | 'id' | 'number' | 'status' | 'zone_name_ar' | 'zone_name_en' | 'created_at' | 'quoted_at' | 'expires_at' | 'closed_at' | 'prep_minutes'
-  | 'customer_note' | 'pharmacist_note' | 'status_reason'
+  | 'customer_note' | 'pharmacist_note' | 'status_reason' | 'waiting_since' | 'closes_at'
 > & { images: ImageRow[]; items: ItemRow[] }
 
 export const photosOf = (images: readonly ImageRow[]) => images.toSorted((a, b) => a.position - b.position).map((image) => image.image_path)
 
-const toCommon = (row: CommonRow): Common => ({
+export const toPrescriptionItems = (rows: readonly ItemRow[]): PrescriptionItem[] =>
+  rows.toSorted((a, b) => a.position - b.position).map(({ id, name, pieces, unit_price_cents }) => ({ id, name, pieces, unitCents: unit_price_cents }))
+
+const toCommon = (row: CommonRow, unread: number): Common => ({
   kind: 'prescription',
   id: row.id,
   number: row.number,
@@ -70,9 +79,10 @@ const toCommon = (row: CommonRow): Common => ({
   pharmacistNote: row.pharmacist_note,
   reason: row.status_reason,
   photos: photosOf(row.images),
-  items: row.items
-    .toSorted((a, b) => a.position - b.position)
-    .map(({ id, name, pieces, unit_price_cents }) => ({ id, name, pieces, unitCents: unit_price_cents })),
+  items: toPrescriptionItems(row.items),
+  waitingSince: row.waiting_since,
+  closesAt: row.closes_at,
+  unread,
 })
 
 /** What the available items come to. */
@@ -91,15 +101,15 @@ export type MyPrescription = Common & {
   zoneId: number
 }
 
-const MINE = `${COMMON}, store_id, store_name, store_name_en, address_id, zone_id, store:stores(logo_path, center_id, section:sections(color, icon))` as const
+const MINE = `${COMMON}, store_id, store_name, store_name_en, address_id, zone_id, customer_unread, store:stores(logo_path, center_id, section:sections(color, icon))` as const
 type MyRow = CommonRow &
-  Pick<RequestRow, 'store_id' | 'store_name' | 'store_name_en' | 'address_id' | 'zone_id'> & {
+  Pick<RequestRow, 'store_id' | 'store_name' | 'store_name_en' | 'address_id' | 'zone_id' | 'customer_unread'> & {
     // The policies of stores hide some of them.
     store: { logo_path: string | null; center_id: number; section: Pick<Tables['sections']['Row'], 'color' | 'icon'> | null } | null
   }
 
 const toMine = (row: MyRow): MyPrescription => ({
-  ...toCommon(row),
+  ...toCommon(row, row.customer_unread),
   storeId: row.store_id,
   storeName: row.store_name,
   storeNameEn: row.store_name_en,
@@ -211,7 +221,10 @@ export async function declineQuote(client: LaffaClient, id: string, quotedAt: st
 
 // For admins, who read all of them and change none
 
-export type AdminPrescriptionSummary = Pick<Common, 'kind' | 'id' | 'number' | 'status' | 'zone' | 'createdAt'> & {
+export type AdminPrescriptionSummary = Pick<Common, 'kind' | 'id' | 'number' | 'status' | 'zone' | 'createdAt' | 'waitingSince' | 'quotedAt'> & {
+  /** When the pharmacy answered for the first time, and when either side wrote for the last time. */
+  firstReplyAt: string | null
+  lastMessageAt: string
   storeName: string
   storeNameEn: string | null
   customerName: string
@@ -219,7 +232,7 @@ export type AdminPrescriptionSummary = Pick<Common, 'kind' | 'id' | 'number' | '
 }
 
 export type PrescriptionEvent = {
-  kind: 'sent' | 'quoted' | 'accepted' | 'declined' | 'rejected' | 'cancelled' | 'expired'
+  kind: 'sent' | 'firstReply' | 'quoted' | 'quotedAgain' | 'accepted' | 'declined' | 'rejected' | 'cancelled' | 'expired' | 'abandoned'
   at: string
   /** What a quote came to. */
   cents: number | null
@@ -233,14 +246,16 @@ export type AdminPrescription = AdminPrescriptionSummary & Common & {
   customerId: string
   customerPhone: string | null
   store: { phone: string; address: string }
-  /** The oldest first. A corrected quote has the time of the last one. */
+  /** The oldest first. */
   events: PrescriptionEvent[]
 }
 
-const SUMMARY = `id, number, status, zone_name_ar, zone_name_en, created_at, store_name, store_name_en, customer_name, zone:zones(center:centers(${CHOICE}))` as const
+const SUMMARY = `id, number, status, zone_name_ar, zone_name_en, created_at, store_name, store_name_en, customer_name, quoted_at, waiting_since, first_reply_at, last_message_at,
+  zone:zones(center:centers(${CHOICE}))` as const
 type SummaryRow = Pick<
   RequestRow,
-  'id' | 'number' | 'status' | 'zone_name_ar' | 'zone_name_en' | 'created_at' | 'store_name' | 'store_name_en' | 'customer_name'
+  | 'id' | 'number' | 'status' | 'zone_name_ar' | 'zone_name_en' | 'created_at' | 'store_name' | 'store_name_en' | 'customer_name' | 'waiting_since'
+  | 'first_reply_at' | 'last_message_at' | 'quoted_at'
 > & { zone: { center: { id: number; name_ar: string; name_en: string } } }
 
 const toSummary = (row: SummaryRow): AdminPrescriptionSummary => ({
@@ -253,6 +268,10 @@ const toSummary = (row: SummaryRow): AdminPrescriptionSummary => ({
   storeName: row.store_name,
   storeNameEn: row.store_name_en,
   customerName: row.customer_name,
+  waitingSince: row.waiting_since,
+  quotedAt: row.quoted_at,
+  firstReplyAt: row.first_reply_at,
+  lastMessageAt: row.last_message_at,
   center: toChoice(row.zone.center),
 })
 
@@ -278,17 +297,47 @@ export async function readPrescriptionsByNumber(client: LaffaClient, number: num
   return (data ?? []).map(toSummary)
 }
 
-type Told = Pick<RequestRow, 'created_at' | 'quoted_at' | 'closed_at' | 'prep_minutes'>
+type PastRow = Pick<Tables['prescription_past_quotes']['Row'], 'quoted_at' | 'items' | 'prep_minutes'>
+type Told = Pick<RequestRow, 'created_at' | 'first_reply_at' | 'quoted_at' | 'closed_at' | 'prep_minutes'> & { past: readonly PastRow[] }
+/** What `toPrescriptionEvents` needs besides the times that every row has. */
+export const TOLD = 'past:prescription_past_quotes(quoted_at, items, prep_minutes)' as const
+
+/** A quote that was replaced is a copy, which the database wrote as json. */
+export function toPastItems(items: unknown): PrescriptionItem[] {
+  if (!Array.isArray(items)) return []
+  return items.flatMap((item: unknown, index) => {
+    const { name, pieces, price_cents } = (item ?? {}) as { name?: unknown; pieces?: unknown; price_cents?: unknown }
+    if (typeof name !== 'string') return []
+    return [{ id: index, name, pieces: typeof pieces === 'number' ? pieces : 1, unitCents: typeof price_cents === 'number' ? price_cents : null }]
+  })
+}
+
+/** How a prescription ended, or null. One without a quote was given up by both. */
+export function prescriptionEnd(status: PrescriptionStatus, quotedAt: string | null) {
+  if (status === 'pending' || status === 'quoted') return null
+  return status === 'expired' && quotedAt === null ? 'abandoned' : status
+}
+
+const centsOf = quotedCents
 
 /** From the times that it has, as there is no table of its steps. `quotedCents` is what the quote came to. */
 export function toPrescriptionEvents(row: Told, status: PrescriptionStatus, quotedCents: number, reason: string | null): PrescriptionEvent[] {
   const event = (kind: PrescriptionEvent['kind'], at: string, more: Partial<PrescriptionEvent> = {}): PrescriptionEvent => ({
     kind, at, cents: null, prepMinutes: null, reason: null, ...more,
   })
+  const past = row.past.toSorted((a, b) => Date.parse(a.quoted_at) - Date.parse(b.quoted_at))
+  const quotes = [
+    ...past.map((one) => ({ at: one.quoted_at, cents: centsOf(toPastItems(one.items)), prepMinutes: one.prep_minutes })),
+    ...(row.quoted_at === null ? [] : [{ at: row.quoted_at, cents: quotedCents, prepMinutes: row.prep_minutes }]),
+  ]
+  const end = prescriptionEnd(status, row.quoted_at)
+  // A quote or a no may be the first answer, and says so itself.
+  const isOwnReply = row.first_reply_at !== null && row.first_reply_at !== quotes[0]?.at && !(end === 'rejected' && row.first_reply_at === row.closed_at)
   return [
     event('sent', row.created_at),
-    ...(row.quoted_at === null ? [] : [event('quoted', row.quoted_at, { cents: quotedCents, prepMinutes: row.prep_minutes })]),
-    ...(row.closed_at === null || status === 'pending' || status === 'quoted' ? [] : [event(status, row.closed_at, { reason })]),
+    ...(isOwnReply && row.first_reply_at ? [event('firstReply', row.first_reply_at)] : []),
+    ...quotes.map(({ at, cents, prepMinutes }, index) => event(index === 0 ? 'quoted' : 'quotedAgain', at, { cents, prepMinutes })),
+    ...(row.closed_at === null || end === null ? [] : [event(end, row.closed_at, { reason })]),
   ]
 }
 
@@ -296,12 +345,13 @@ export async function readAdminPrescription(client: LaffaClient, id: string): Pr
   const { data: row } = await send(
     client
       .from('prescription_requests')
-      .select(`${SUMMARY}, ${COMMON}, customer_id, store:stores(phone, address), customer:profiles!prescription_requests_customer_id_fkey(phone)`)
+      .select(`${SUMMARY}, ${COMMON}, ${TOLD}, customer_id, store:stores(phone, address), customer:profiles!prescription_requests_customer_id_fkey(phone)`)
       .eq('id', id)
       .maybeSingle(),
   )
   if (!row) return null
-  const common = toCommon(row)
+  // Admins read without a trace, so nothing is new to them.
+  const common = toCommon(row, 0)
   return {
     ...common,
     ...toSummary(row),
@@ -314,27 +364,52 @@ export async function readAdminPrescription(client: LaffaClient, id: string): Pr
 
 // For the pharmacy
 
-export type PrescriptionRequest = Common & { customerName: string }
+export type PrescriptionRequest = Common & {
+  customerName: string
+  /** Null until the pharmacy wrote anything: that is what rings. */
+  firstReplyAt: string | null
+  /** The newest one, after the prescription itself. */
+  lastMessage: { /** Null for a photo without a word. */ body: string | null } | null
+}
 
-const THEIRS = `${COMMON}, customer_name` as const
-const toRequest = (row: CommonRow & Pick<RequestRow, 'customer_name'>): PrescriptionRequest => ({ ...toCommon(row), customerName: row.customer_name })
+const THEIRS = `${COMMON}, customer_name, first_reply_at, pharmacy_unread, messages:prescription_messages(body, created_at)` as const
+type TheirRow = CommonRow & Pick<RequestRow, 'customer_name' | 'first_reply_at' | 'pharmacy_unread'> & { messages: { body: string | null }[] }
+const toRequest = (row: TheirRow): PrescriptionRequest => ({
+  ...toCommon(row, row.pharmacy_unread),
+  customerName: row.customer_name,
+  firstReplyAt: row.first_reply_at,
+  lastMessage: row.messages[0] ? { body: row.messages[0].body } : null,
+})
+/** Only the newest message comes along. */
+const NEWEST = { referencedTable: 'messages' } as const
 
 /** Those that wait for somebody, the oldest first. A page has those that are over, the newest first. */
 export async function readPrescriptions(client: LaffaClient, storeId: string, page?: Page): Promise<PrescriptionRequest[]> {
   let request = client.from('prescription_requests').select(THEIRS).eq('store_id', storeId).in('status', page ? OVER : OPEN)
   if (page?.before) request = request.lt('created_at', page.before)
-  const sorted = request.order('created_at', { ascending: !page })
+  const sorted = request.order('created_at', { ascending: !page }).order('created_at', { ...NEWEST, ascending: false }).limit(1, NEWEST)
   const { data } = await send(page ? sorted.limit(page.limit) : sorted)
   return (data ?? []).map(toRequest)
 }
 
 export async function readPrescription(client: LaffaClient, id: string): Promise<PrescriptionRequest | null> {
-  const { data } = await send(client.from('prescription_requests').select(THEIRS).eq('id', id).maybeSingle())
+  const { data } = await send(client
+      .from('prescription_requests')
+      .select(THEIRS)
+      .eq('id', id)
+      .order('created_at', { ...NEWEST, ascending: false })
+      .limit(1, NEWEST)
+      .maybeSingle(),
+  )
   return data && toRequest(data)
 }
 
-/** `from` is the quote that it corrects, or null for the first one. */
-export async function quotePrescription(client: LaffaClient, id: string, { items, minutes, note }: PrescriptionQuote, from: string | null): Promise<void> {
+/**
+ * `from` is the quote that it corrects, or null for the first one. `seen` is the time of the newest thing that the pharmacist saw:
+ * a quote is no answer to what came after it.
+ */
+export async function quotePrescription(client: LaffaClient, id: string, { items, minutes, note }: PrescriptionQuote, from: string | null, seen: string | null): Promise<void> {
+  if (seen !== null) await send(client.rpc('read_prescription_messages', { p_id: id, p_seen: seen }))
   await send(
     client.rpc('quote_prescription', {
       p_id: id, p_items: items, p_prep_minutes: minutes, ...(note !== null && { p_note: note }), ...(from !== null && { p_quoted_at: from }),

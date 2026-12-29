@@ -116,13 +116,18 @@ it('calls back for a change, and for what came while the connection was gone', (
   }
   const client = { channel: vi.fn(() => channel), removeChannel: vi.fn(async () => 'ok') }
   const onChange = vi.fn()
-  const stop = watchOrders(client as unknown as LaffaClient, 's', onChange)
+  const onChat = vi.fn()
+  const stop = watchOrders(client as unknown as LaffaClient, 's', onChange, onChat)
   expect(channel.on.mock.calls[0]?.[1]).toEqual({ event: '*', schema: 'public', table: 'orders', filter: 'store_id=eq.s' })
 
   status('SUBSCRIBED')
   change()
   status('CHANNEL_ERROR')
   expect(onChange).toHaveBeenCalledTimes(2)
+  expect(onChat).toHaveBeenCalledTimes(2)
+  // The next message comes at once, and the lists wait for more.
+  change()
+  expect([onChange.mock.calls.length, onChat.mock.calls.length]).toEqual([2, 3])
   status('SUBSCRIBED')
   expect(onChange).toHaveBeenCalledTimes(3)
   stop()

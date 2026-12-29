@@ -26,7 +26,7 @@ const person = (id: string, role: Role, name: string, status: Status = 'pending'
 const work = ({ role, zoneId = 11, commission, freeUntil }: Person) => ({
   store: role === 'merchant'
     ? {
-        name: 'Grill House', phone: '0882345678', address: 'شارع الجيش', center, section: names(1, 'Restaurants'), zone: names(zoneId, 'El Hamra'),
+        id: 's-1', name: 'Grill House', phone: '0882345678', address: 'شارع الجيش', center, section: { ...names(1, 'Restaurants'), allows_prescription: server.takesPrescriptions }, zone: names(zoneId, 'El Hamra'),
         terms: commission === undefined ? null : { commission_bps: commission },
       }
     : null,
@@ -60,6 +60,9 @@ const PLACES = [
 const server = {
   people: [] as Person[],
   freeMonths: 2,
+  takesPrescriptions: false,
+  stats: { chats: 50, orders: 38, reply_seconds: 240, attempts: 3 } as object,
+  chats: [] as object[],
   review: null as null | ((body: { p_profile_id: string }) => Reply | Promise<Reply>),
   signed: (): Reply => ({ body: { url: 'https://cdn.test/signed' } }),
   list: null as null | (() => Reply),
@@ -82,10 +85,12 @@ beforeAll(stubBrowser)
 beforeEach(() => {
   screenSize.isWide = true
   Object.assign(server, {
-    people: [MOHAMED, MONA, ALI].map((one) => ({ ...one })), freeMonths: 2, review: null, list: null, status: null, places: () => ({ body: PLACES }), terms: () => ({ status: 204 }), signed: () => ({ body: { url: 'https://cdn.test/signed' } }),
+    people: [MOHAMED, MONA, ALI].map((one) => ({ ...one })), freeMonths: 2, takesPrescriptions: false, chats: [], stats: { chats: 50, orders: 38, reply_seconds: 240, attempts: 3 }, review: null, list: null, status: null, places: () => ({ body: PLACES }), terms: () => ({ status: 204 }), signed: () => ({ body: { url: 'https://cdn.test/signed' } }),
   })
   const json = { 'content-type': 'application/json' }
   const stub = createStubClient(({ method, path, query, body }) => {
+    if (path === 'rpc/admin_prescription_stats') return { body: server.stats }
+    if (path === 'prescription_requests') return { body: server.chats }
     if (path === 'topup_requests') return { headers: { 'content-range': '*/0' } }
     if (path === 'partner_applications') {
       const status = query['profile.status']?.replace('eq.', '')
@@ -684,5 +689,64 @@ describe('suspending', () => {
     await press('Suspend account')
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Suspend account' }))
     await screen.findByText('You suspended Mohamed.')
+  })
+})
+
+describe.each([['a laptop', true], ['a phone', false]] as const)('the prescription chats of a pharmacy on %s', (_, isWide) => {
+  const PHARMACY = { ...person('p-2', 'merchant', 'Mona', 'active') }
+  const chat = (number: number, more: object = {}) => ({
+    id: `00000000-0000-4000-a000-00000000${number}`, number, status: 'accepted', quoted_at: 'x', customer_name: 'منى أحمد', created_at: '2026-12-24T10:00:00Z', order: { status: 'delivered' }, blocked: [], ...more,
+  })
+  const asked = () => calls.filter(({ path }) => path === 'prescription_requests').at(-1)?.query
+  beforeEach(() => {
+    screenSize.isWide = isWide
+    server.people = [{ ...PHARMACY }]
+    server.takesPrescriptions = true
+    server.chats = [
+      chat(1042, { blocked: [{ author: 'pharmacy' }] }), chat(1027, { status: 'expired', quoted_at: null, order: null, blocked: [{ author: 'customer' }] }), chat(1030, { order: { status: 'picked_up' } }),
+    ]
+  })
+
+  it('counts them, and lists those that the admin wants to see', async () => {
+    const page = await open('/admin/partners/p-2?tab=active')
+    await userEvent.click(await screen.findByRole('tab', { name: 'Prescription chats' }))
+    await screen.findByText('Chats')
+    const figures = screen.getAllByRole('definition').map((one) => one.textContent)
+    expect(figures).toEqual(['50', '38 (76%)', '4 min', '3'])
+    expect(calls.find(({ path }) => path === 'rpc/admin_prescription_stats')?.body).toEqual({ p_store_id: 's-1' })
+    expect(asked()).toMatchObject({ store_id: 'eq.s-1' })
+    const rows = (await screen.findAllByRole('link', { name: /^#10/ })).map((one) => one.textContent)
+    expect(rows[0]).toMatch(/^#1042 Pharmacy tried a number.*منى أحمد.*Delivered$/)
+    expect(rows[1]).toMatch(/^#1027 Customer tried a number.*Stopped, no quote$/)
+    await userEvent.click(screen.getByRole('radio', { name: 'With attempts 3' }))
+    await waitFor(() => expect(asked()?.select).toContain('!inner'))
+    expect(page.href()).toContain('chats=attempts')
+    expect(screen.getByRole('radio', { name: 'No order 12' })).toBeTruthy()
+    const href = (await screen.findByRole('link', { name: /^#1030/ })).getAttribute('href')
+    expect(href).toMatch(/^\/admin\/orders\/.*1030\?tab=active&view=chat$/)
+  })
+
+  it('keeps the terms that were being changed', async () => {
+    await open('/admin/partners/p-2?tab=active')
+    await userEvent.click(await screen.findByRole('radio', { name: 'A rate for this store' }))
+    await userEvent.type(await screen.findByRole('textbox'), '7')
+    await userEvent.click(screen.getByRole('tab', { name: 'Prescription chats' }))
+    await screen.findByText('Became orders')
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    expect((await screen.findByRole<HTMLInputElement>('textbox')).value).toBe('7')
+  })
+
+  it('says when there is none', async () => {
+    server.stats = { chats: 0, orders: 0, reply_seconds: null, attempts: 0 }
+    await open('/admin/partners/p-2?tab=active&chats=all')
+    await screen.findByText('No chats in the last 30 days')
+  })
+
+  it('is not there for a store without prescriptions', async () => {
+    server.takesPrescriptions = false
+    await open('/admin/partners/p-2?tab=active&chats=all')
+    await screen.findByRole('button', { name: 'Save' })
+    expect(screen.queryByRole('tab')).toBeNull()
   })
 })

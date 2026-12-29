@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { toast } from '@laffa/ui/components/toaster'
+import { forgetMessages } from '@laffa/web-core/lib/use-chat'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,6 +20,7 @@ const mine = () => db.tables.prescription_requests[0]!
 beforeAll(stubBrowser)
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-24T10:25:00Z') })
+  forgetMessages()
   db = createStore()
   Object.assign(db.store.section!, { allows_prescription: true })
   id = `rx${(count += 1)}`
@@ -43,6 +45,22 @@ const fillItem = async (n: number, name: string, pieces: string, price: string) 
   await type(item(n).getByLabelText('Quantity'), pieces)
   await type(item(n).getByLabelText('Price each'), price)
 }
+/** The chat has the photos, and a wide screen has them over the form as well. */
+const ready = async () => (await screen.findAllByRole('button', { name: 'Enlarge Prescription 1' }))[0]!
+const message = (n: string, author: 'customer' | 'pharmacy', body: string | null, minute: number, more: object = {}) => ({
+  id: n, author, body, photo_path: null, created_at: `2026-12-24T10:${String(minute).padStart(2, '0')}:00Z`, ...more,
+})
+const seenText = (one: Element) => {
+  const copy = one.cloneNode(true) as Element
+  // The name is for those who do not see on which side it stands.
+  copy.querySelectorAll('.sr-only').forEach((hidden) => hidden.remove())
+  return copy.textContent
+}
+const lines = async () => {
+  const log = await screen.findByRole('log', { name: 'Chat' })
+  return within(log).getAllByRole('listitem').filter((one) => one.parentElement?.parentElement === log).map((one) => seenText(one)?.replaceAll('\u00A0', ' '))
+}
+const field = () => screen.findByRole('textbox', { name: 'Message the customer' })
 const isOff = (button: HTMLElement) => button.matches(':disabled, [aria-disabled="true"]')
 
 describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, isWide) => {
@@ -51,7 +69,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
   })
   /** A phone has the form behind a button. */
   const write = async () => {
-    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
+    await ready()
     if (!isWide) await press('Write a quote')
   }
 
@@ -78,11 +96,10 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
   it('shows every photo, and what the customer wrote', async () => {
     await openPage(`/merchant/orders/${id}`)
     await heading('Prescription #1050', isWide ? 2 : 1)
-    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
-    await press('Prescription 2')
-    await screen.findByRole('button', { name: 'Enlarge Prescription 2' })
+    await ready()
+    expect((await screen.findAllByRole('button', { name: 'Enlarge Prescription 2' })).length).toBe(isWide ? 2 : 1)
     expect(screen.getByText('علبة واحدة')).toBeTruthy()
-    expect(screen.getAllByText('منى أحمد').at(-1)?.closest('dl')?.textContent).toContain('El Hamra')
+    expect(document.body.textContent).toContain('منى أحمد · El Hamra')
     for (const { query } of db.reads('prescription_requests')) expect(query.select).not.toMatch(/customer_id|address_id/)
   })
 
@@ -97,17 +114,22 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await userEvent.click(item(2).getByRole('switch'))
     expect(item(2).queryByLabelText('Price each')).toBeNull()
     await userEvent.click(screen.getByRole('radio', { name: /^30 / }))
-    await userEvent.type(screen.getByLabelText('Note for the customer'), 'اسأل دكتورك')
+    // Words go into the chat.
+    expect(screen.queryByLabelText('Note for the customer')).toBeNull()
     expect(screen.getByText('The driver pays you').closest('div[data-pay]')?.textContent).toMatch(/EGP\s281/)
     await press(/^Send quote, EGP\s281$/)
     await screen.findByText('The quote was sent.')
     expect(writes('quote_prescription')).toEqual([
       {
-        p_id: id, p_prep_minutes: 30, p_note: 'اسأل دكتورك',
+        p_id: id, p_prep_minutes: 30,
         p_items: [{ name: 'Augmentin 1g', pieces: 1, price_cents: 18_500 }, { name: 'Panadol', pieces: 2, price_cents: 4800 }, { name: 'Brufen', pieces: 1, price_cents: null }],
       },
     ])
-    await waitFor(() => expect(page.path()).toBe('/merchant/orders'))
+    // The talk goes on in the same place, and the quote is a part of it.
+    expect(page.path()).toBe(`/merchant/orders/${id}`)
+    await screen.findByRole('region', { name: 'Price quote' })
+    // What the pharmacist saw goes first, so that the quote answers it.
+    expect(db.writes().map(({ path }) => path).filter((path) => path.startsWith('rpc/'))).toEqual(['rpc/read_prescription_messages', 'rpc/quote_prescription'])
   }, 15_000)
 
   it('says what is missing before it sends anything', async () => {
@@ -141,7 +163,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
 
   it('turns one down with a reason', async () => {
     await openPage(`/merchant/orders/${id}`)
-    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
+    await ready()
     await press('Decline')
     const sheet = within(await screen.findByRole('dialog', { name: 'Why can’t you take it?' }))
     await userEvent.click(sheet.getByRole('radio', { name: 'The photo isn’t clear, please take it again' }))
@@ -153,9 +175,12 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
   it('waits for the customer, and corrects the quote until they answer', async () => {
     Object.assign(mine(), QUOTED)
     await openPage(`/merchant/orders/${id}`)
-    await screen.findByText('Sent at 12:20 PM, valid until 2:20 PM. Don’t prepare anything until the customer accepts.')
-    expect(screen.getByText('Brufen 400').closest('s')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull()
+    await screen.findByText('Don’t prepare anything until the customer accepts.')
+    const card = within(await screen.findByRole('region', { name: 'Price quote' }))
+    expect(card.getByText('Valid until 2:20 PM')).toBeTruthy()
+    expect(card.getByText(/Brufen 400/).closest('s')).toBeTruthy()
+    // Neither the delivery nor the total of the customer is theirs to know.
+    expect(card.getAllByRole('definition').map((one) => one.textContent?.replaceAll('\u00A0', ' '))).toEqual(['EGP 281'])
     await press('Edit the quote')
     expect(item(1).getByLabelText<HTMLInputElement>('Price each').value).toBe('48')
     expect(screen.getByLabelText<HTMLInputElement>(/minutes|How many/i).value).toBe('25')
@@ -175,24 +200,11 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     Object.assign(mine(), QUOTED)
     await openPage(page.path())
     await screen.findByRole('button', { name: 'Edit the quote' })
-    expect(screen.getByText('Brufen 400').closest('s')?.textContent).toBe('Not available: Brufen 400')
-    expect(screen.getByRole('heading', { name: /^Prescription( 2 photos)?$/, level: 3 })).toBeTruthy()
+    if (!isWide) await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
     // A phone has the photos behind a row, and nothing is missing there.
-    if (isWide) expect(screen.queryByRole('button', { name: 'Prescription 2 photos' })).toBeNull()
-    else {
-      expect(screen.queryByRole('button', { name: 'Enlarge Prescription 1' })).toBeNull()
-      const opener = screen.getByRole('button', { name: 'Prescription 2 photos' })
-      expect(opener.getAttribute('aria-expanded')).toBe('false')
-      await userEvent.click(opener)
-      expect(opener.getAttribute('aria-expanded')).toBe('true')
-    }
-    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
+    if (!isWide) await press('Prescription 2 photos')
     await press('Prescription 2')
-    await screen.findByRole('button', { name: 'Enlarge Prescription 2' })
-    // The photo they are at stays through another width.
-    resize(!isWide)
-    if (isWide) await press('Prescription 2 photos')
-    await screen.findByRole('button', { name: 'Enlarge Prescription 2' })
+    await screen.findAllByRole('button', { name: 'Enlarge Prescription 2' })
   })
 
   it('shows what became of it if the customer was faster', async () => {
@@ -215,13 +227,52 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await openPage(`/merchant/orders/${id}`)
     await screen.findByRole('button', { name: 'Edit the quote' })
     db.tables.orders.push(order(id, 1050, 'accepted', {
-      prep_minutes: 25, accepted_at: '2026-12-24T10:24:00Z', prescription: { customer_note: 'علبة واحدة', images: mine().images },
+      prep_minutes: 25, accepted_at: '2026-12-24T10:24:00Z', prescription: { customer_note: 'علبة واحدة', images: mine().images, pharmacy_unread: 0 },
     }))
-    mine().status = 'accepted'
+    Object.assign(mine(), { status: 'accepted', closed_at: '2026-12-24T10:24:00Z', order: { status: 'accepted', delivery_fee_cents: 1500, history: [] } })
     act(() => db.realtime.change())
     await heading('Order #1050', isWide ? 2 : 1)
-    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
-    expect(screen.getByText('علبة واحدة')).toBeTruthy()
+    await waitFor(async () => expect((await lines()).at(-1)).toBe('The customer accepted the quote, 12:24 PM'))
+    expect(within(screen.getByRole('region', { name: 'Price quote' })).getByText('Accepted')).toBeTruthy()
+    expect(await field()).toBeTruthy()
+  })
+
+  it('talks to the customer, and marks what it saw', async () => {
+    Object.assign(mine(), { pharmacy_unread: 1, messages: [message('a', 'customer', 'عندك Otrivin؟', 5)] })
+    await openPage(`/merchant/orders/${id}`)
+    await waitFor(() => expect(writes('read_prescription_messages')).toEqual([{ p_id: id, p_seen: '2026-12-24T10:05:00Z' }]))
+    expect((await lines()).slice(1)).toEqual(['علبة واحدة12:00 PM', 'عندك Otrivin؟12:05 PM'])
+    await userEvent.type(await field(), 'أيوه')
+    await press('Send')
+    await waitFor(async () => expect((await lines()).at(-1)).toBe('أيوه12:25 PM'))
+    expect(writes('send_prescription_message')).toMatchObject([{ p_id: id, p_body: 'أيوه', p_seen: '2026-12-24T10:05:00Z' }])
+    expect(screen.getAllByText('Waiting for you').length).toBeGreaterThan(0)
+  })
+
+  it('cannot send a phone number', async () => {
+    await openPage(`/merchant/orders/${id}`)
+    await userEvent.type(await field(), '0882331234')
+    await press('Send')
+    expect((await screen.findByRole('alert')).textContent).toContain('Laffa can see this attempt.')
+    expect((await lines()).slice(1)).toEqual(['علبة واحدة12:00 PM'])
+  })
+
+  it('has to answer again when the customer wants something else after the quote', async () => {
+    Object.assign(mine(), QUOTED, { waiting_since: '2026-12-24T10:22:00Z', closes_at: null, pharmacy_unread: 1, messages: [message('a', 'customer', 'شيل Panadol', 22)] })
+    await openPage('/merchant/orders')
+    await findRow('Prescription #1050')
+    expect(row('Prescription #1050').textContent).toMatch(/Waiting for you.*شيل Panadol.*1 new message/)
+    expect(screen.getByRole('radio', { name: 'New 1' })).toBeTruthy()
+  })
+
+  it('may take a quote back until the customer accepts', async () => {
+    Object.assign(mine(), QUOTED)
+    await openPage(`/merchant/orders/${id}?view=details`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Why can’t you take it?' }))
+    await userEvent.click(sheet.getByRole('button', { name: 'Decline the request' }))
+    await waitFor(() => expect(writes('reject_prescription')).toHaveLength(1))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull())
   })
 })
 
@@ -254,7 +305,7 @@ describe('an answer that takes long', () => {
 
   it('does not take the pharmacist away from the order they opened meanwhile', async () => {
     const page = await openPage(`/merchant/orders/${id}`)
-    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
+    await ready()
     await fillItem(0, 'A', '1', '10')
     await slowly(() => press(/^Send quote/), () => userEvent.click(row('Order #1042')))
     await screen.findByText('The quote was sent.')
@@ -263,7 +314,7 @@ describe('an answer that takes long', () => {
 
   it('nor from another page', async () => {
     const page = await openPage(`/merchant/orders/${id}`)
-    await screen.findByRole('button', { name: 'Enlarge Prescription 1' })
+    await ready()
     await press('Decline')
     await slowly(
       () => press('Decline the request'),
@@ -286,4 +337,39 @@ it('forgets a correction that was given up', async () => {
   await openPage(`/merchant/orders/${id}`)
   await userEvent.click(await screen.findByRole('button', { name: 'Edit the quote' }))
   expect(item(1).getByLabelText<HTMLInputElement>('Price each').value).toBe('48')
+})
+
+it('says on a phone that something came while the quote is written, and does not call it seen', async () => {
+  screenSize.isWide = false
+  await openPage(`/merchant/orders/${id}`)
+  await ready()
+  await press('Write a quote')
+  await fillItem(0, 'A', '1', '10')
+  Object.assign(mine(), { pharmacy_unread: 1, messages: [message('a', 'customer', 'استنى', 24)] })
+  await act(async () => db.realtime.change())
+  await screen.findByRole('button', { name: 'The customer sent a new message' })
+  await press(/^Send quote/)
+  await screen.findByText('The quote was sent.')
+  expect(writes('read_prescription_messages')[0]).toEqual({ p_id: id, p_seen: '2026-12-24T10:00:00Z' })
+})
+
+it('does not call a message seen that a long form hides on a small laptop', async () => {
+  Object.assign(screenSize, { isWide: true, isSmall: true })
+  try {
+    await openPage(`/merchant/orders/${id}`)
+    await ready()
+    await press('Write a quote')
+    await fillItem(0, 'A', '1', '10')
+    Object.assign(mine(), { pharmacy_unread: 1, messages: [message('a', 'customer', 'استنى', 24)] })
+    await act(async () => db.realtime.change())
+    await screen.findByRole('button', { name: 'The customer sent a new message' })
+    expect(writes('read_prescription_messages')).toEqual([])
+    // There is no arrow on a laptop, and the way back to the chat loses nothing.
+    await press('Back')
+    expect((await lines()).at(-1)).toMatch(/^استنى/)
+    await press('Write a quote')
+    expect(item(0).getByLabelText<HTMLInputElement>('Item').value).toBe('A')
+  } finally {
+    screenSize.isSmall = false
+  }
 })

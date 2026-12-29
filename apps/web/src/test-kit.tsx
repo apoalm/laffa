@@ -137,7 +137,12 @@ export function deviceOf(userId: string | null) {
   const channel = () => {
     const own: (typeof live.channels)[number] = { change() {}, status() {} }
     const fake = {
-      on: (_: string, __: object, listener: () => void) => ((own.change = listener), fake),
+      on: (_: string, __: object, listener: () => void) => {
+        // A change here is one of every table that the page listens to.
+        const before = own.change
+        own.change = () => (before(), listener())
+        return fake
+      },
       subscribe: (listener: (status: string) => void) => ((own.status = listener), live.channels.push(own), fake),
       own,
     }

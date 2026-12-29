@@ -40,6 +40,16 @@ const dialog = (name: string) => screen.findByRole('dialog', { name })
 const inside = (sheet: HTMLElement, name: string) => userEvent.click(within(sheet).getByRole('button', { name }))
 const tab = (name: string) => screen.getByRole('radio', { name })
 const rows = () => screen.queryAllByRole('link', { name: /^Order #/ }).map((link) => plain(link)?.match(/#\d+/)?.[0])
+const chatLog = () => screen.findByRole('log', { name: 'Chat' })
+const lines = async () => {
+  const log = await chatLog()
+  return within(log).getAllByRole('listitem').filter((one) => one.parentElement?.parentElement === log).map(plain)
+}
+/** A phone has them in a tab. */
+const showDetails = async () => {
+  if (!screenSize.isWide) await userEvent.click(await screen.findByRole('tab', { name: 'Details' }))
+}
+const message = (id: string, author: 'customer' | 'pharmacy', body: string, minutes: number): Record<string, unknown> => ({ id, author, body, photo_path: null, created_at: ago(minutes) })
 const events = () => [...document.querySelectorAll('[data-event]')].map((one) => plain(one))
 
 describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, isWide) => {
@@ -88,11 +98,11 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
       prescription(2, { created_at: ago(14) }), prescription(3, { created_at: ago(9) }),
       // The pharmacy did its part, however long the customer takes.
       prescription(4, { created_at: ago(80), ...quoted(70) }),
-      prescription(5, { status: 'rejected', closed_at: ago(3) }), prescription(6, { ...quoted(130), status: 'expired', closed_at: ago(10) }),
+      prescription(5, { status: 'rejected', closed_at: ago(3) }), prescription(6, { ...quoted(130), status: 'expired', closed_at: ago(10) }), prescription(9, { status: 'expired', closed_at: ago(10) }),
       prescription(7, { status: 'cancelled', closed_at: ago(3) }), prescription(8, { ...quoted(20), status: 'declined', closed_at: ago(3) }),
     )
     await openPage('/admin/orders')
-    expect(plain(await findRow('Prescription #1002'))).toMatch(/^Prescription #1002 No reply for 14 min(utes)? Pharmacy 2 to El Hamra منى أحمد · El Qusiya$/)
+    expect(plain(await findRow('Prescription #1002'))).toMatch(/^Prescription #1002 Customer waiting for 14 min Pharmacy 2 to El Hamra منى أحمد · El Qusiya$/)
     expect(tab('Need you 2')).toBeTruthy()
     expect(within(screen.getByRole('navigation')).getByRole('link', { name: /^Orders ?2 orders need you$/ })).toBeTruthy()
     await userEvent.click(tab('In progress 2'))
@@ -101,6 +111,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await userEvent.click(tab('Finished'))
     expect(plain(await findRow('Prescription #1005'))).toContain('The pharmacy declined')
     expect(plain(row('Prescription #1006'))).toContain('Quote expired')
+    expect(plain(row('Prescription #1009'))).toContain('Stopped, no quote')
     expect(plain(row('Prescription #1007'))).toContain('Cancelled')
     expect(plain(row('Prescription #1008'))).toContain('Customer said no')
   })
@@ -109,12 +120,15 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     office.db.prescriptions.push(prescription(2, { created_at: ago(14) }))
     await open(2)
     await screen.findByRole('heading', { name: 'Prescription #1002', level: isWide ? 2 : 1 })
-    const warning = plain(await screen.findByRole('note'))
-    expect(warning).toMatch(/^No reply for 14 min(utes)?\. Call them\. The customer can cancel and try another pharmacy\.$/)
+    await waitFor(() => expect(screen.getAllByRole('note').map(plain)).toContain('Customer waiting for 14 min. Call the pharmacy.'))
+    expect(await lines()).toEqual([expect.stringMatching(/^منى أحمدلو مفيش كلّموني/)])
+    expect(screen.getByText('You can only read. To step in, call either side.')).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await showDetails()
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
     expect(hrefs).toEqual(expect.arrayContaining(['tel:0880000002', 'tel:+201000000001']))
-    expect(plain(screen.getByText('Customer’s note:').parentElement)).toBe('Customer’s note: لو مفيش كلّموني')
-    await userEvent.click(await screen.findByRole('button', { name: 'Enlarge Prescription 2' }))
+    await press('Prescription 2')
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Enlarge Prescription 2' }))[0]!)
     await userEvent.click(within(await dialog('Prescription 2')).getByRole('button', { name: 'Close' }))
     expect(events()).toEqual([expect.stringMatching(/The customer sent the prescription$/)])
     for (const name of ['Cancel order', 'Decline', 'Write a quote', 'Assign a driver']) expect(button(name)).toBeNull()
@@ -127,20 +141,86 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     )
     await open(2)
     await screen.findByText('Panadol')
-    expect(plain(screen.getByText('Brufen 400').closest('s'))).toBe('Not available: Brufen 400')
-    expect(screen.queryByRole('note')).toBeNull()
+    expect(plain(screen.getByText(/Brufen 400/).closest('s'))).toBe('Not available: Brufen 400')
+    expect(screen.queryByText(/Customer waiting/)).toBeNull()
+    await showDetails()
     expect(events()).toEqual([expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281Takes 25 min to prepare$/)])
     cleanup()
     await open(3)
-    await screen.findByText('What happened')
+    await chatLog()
+    await showDetails()
     expect(events().at(-1)).toMatch(/The pharmacy declinedReason: الصورة مش واضحة$/)
+  })
+
+  it('says who waits for whom, for every message until there is an order', async () => {
+    office.db.prescriptions.push(
+      // A later question, a promise without a quote, and a question after the quote.
+      prescription(2, { created_at: ago(60), first_reply_at: ago(50), waiting_since: ago(12), last_message_at: ago(12) }),
+      prescription(3, { created_at: ago(60), first_reply_at: ago(35), waiting_since: null, last_message_at: ago(35), closes_at: ago(-85) }),
+      prescription(4, { created_at: ago(60), ...quoted(40), waiting_since: ago(11), last_message_at: ago(11), closes_at: null }),
+      prescription(5, { created_at: ago(60), first_reply_at: ago(20), waiting_since: null, last_message_at: ago(20), closes_at: ago(-100) }),
+    )
+    await openPage('/admin/orders')
+    expect(plain(await findRow('Prescription #1002'))).toContain('Customer waiting for 12 min')
+    expect(plain(row('Prescription #1003'))).toContain('No quote, and quiet for 35 min')
+    expect(plain(row('Prescription #1004'))).toContain('Customer waiting for 11 min')
+    expect(tab('In progress 1')).toBeTruthy()
+    // The answer takes it off the list.
+    await change(() => Object.assign(office.db.prescriptions[0]!, { waiting_since: null, last_message_at: ago(0) }))
+    await waitFor(() => expect(tab('In progress 2')).toBeTruthy(), { timeout: 4000 })
+  })
+
+  it('reads the whole chat with its names, and what was not sent', async () => {
+    office.db.prescriptions.push(prescription(2, {
+      created_at: ago(30), ...quoted(10), waiting_since: null,
+      messages: [message('a', 'pharmacy', 'أهلا', 25), message('b', 'customer', 'تمام', 24)],
+      blocked: [{ id: 'x', author: 'pharmacy', body: 'كلمنا 0882331234', created_at: ago(20) }],
+      past: [{ quoted_at: ago(15), items: [{ name: 'Otrivin', pieces: 1, price_cents: 4800 }], prep_minutes: 20, note: null }], delivery_fee_cents: 1500,
+    }))
+    await open(2)
+    const said = await lines()
+    expect(said[1]).toMatch(/^Pharmacy 2أهلا/)
+    expect(said[2]).toMatch(/^منى أحمدتمام/)
+    expect(said[3]).toMatch(/^The pharmacy tried to send a number or link, .*كلمنا 0882331234It wasn’t sent\.$/)
+    // All of a quote that was replaced, and not only its price.
+    expect(said[4]).toMatch(/Replaced.*Otrivin.*Total.*EGP 63/)
+    expect(said[5]).toMatch(/Augmentin 1g.*Total.*EGP 296/)
+    expect(office.writes()).toEqual([])
+  })
+
+  it('shows everything about an order that is over in one place', async () => {
+    const times = { created_at: ago(90), first_reply_at: ago(85), quoted_at: ago(70), closed_at: ago(60), past: [{ quoted_at: ago(80), items: [{ name: 'A', pieces: 1, price_cents: 30_000 }], prep_minutes: 15 }] }
+    office.db.prescriptions.push(prescription(2, { ...quoted(70), ...times, status: 'accepted', order: { status: 'delivered', delivery_fee_cents: 1500, history: [{ to_status: 'delivered', created_at: ago(5) }] }, past: [{ ...times.past[0], note: null }] }))
+    office.db.orders.push(order(2, 'delivered', {
+      items_total_cents: 28_100, store_review: { stars: 5 }, driver_review: { stars: 4 }, complaints: [{ id: uuid(77), created_at: ago(1) }],
+      prescription: { customer_note: 'علبة', ...times, images: [{ image_path: 'prescription/1.webp', position: 0 }] },
+    }))
+    await open(2)
+    await screen.findByText('What happened')
+    expect(events().map((one) => one?.replace(/^.*?(The|New|منى|محمود)/, '$1')).slice(0, 5)).toEqual([
+      'The customer sent the prescription', 'The pharmacy’s first reply', expect.stringMatching(/^The pharmacy sent a quote of EGP 300/), expect.stringMatching(/^New quote, EGP 281/), 'The customer accepted',
+    ])
+    expect(screen.getByRole('img', { name: '5 stars' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '4 stars' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open complaint' }).getAttribute('href')).toContain(`/admin/complaints/${uuid(77)}`)
+    if (!isWide) await userEvent.click(screen.getByRole('tab', { name: 'Chat' }))
+    expect((await lines()).at(-1)).toMatch(/^Delivered, /)
+  })
+
+  it('has no chat for an order from a cart, and no box without a rating', async () => {
+    office.db.orders.push(order(1, 'delivered'))
+    await open(1)
+    await screen.findByText('What happened')
+    expect(screen.queryByRole('log')).toBeNull()
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.queryByText('Rating and complaint')).toBeNull()
   })
 
   it('goes on with the order once the customer accepts, and tells how it began', async () => {
     office.db.prescriptions.push(prescription(2, { created_at: ago(30), ...quoted(20) }))
     await open(2)
     await screen.findByText('Panadol')
-    const times = { created_at: ago(30), quoted_at: ago(20), closed_at: ago(0) }
+    const times = { created_at: ago(30), first_reply_at: ago(20), quoted_at: ago(20), closed_at: ago(0), past: [] }
     await change(() => {
       Object.assign(office.db.prescriptions[0]!, { status: 'accepted', closed_at: ago(0) })
       office.db.orders.push(order(2, 'accepted', {
@@ -148,6 +228,9 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
       }))
     })
     await screen.findByRole('heading', { name: 'Order #1002', level: isWide ? 2 : 1 })
+    // Whoever read the chat goes on with it, and has the rest in the other tab.
+    await showDetails()
+    await screen.findByText('What happened')
     expect(events()).toEqual([
       expect.stringMatching(/The customer sent the prescription$/), expect.stringMatching(/The pharmacy sent a quote of EGP 281Takes 20 min to prepare$/), expect.stringMatching(/The customer accepted$/),
     ])

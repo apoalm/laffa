@@ -6,6 +6,7 @@ import { ClipboardList, House, type LucideIcon, ShoppingBag, User } from 'lucide
 import { useTranslation } from 'react-i18next'
 
 import { useCart } from '../cart/cart-store'
+import { useUnreadChats } from '../prescription/use-unread-chats'
 
 type MenuLinkProps = {
   to: LinkProps['to']
@@ -63,15 +64,23 @@ function useCartLink() {
   return { count, label: count > 0 ? t('nav.cartCount', { count }) : t('nav.cart') }
 }
 
+/** The same for what pharmacies wrote. */
+function useOrdersLink() {
+  const { t } = useTranslation()
+  const count = useUnreadChats()
+  return { count, label: count > 0 ? t('nav.ordersUnread', { count }) : t('nav.orders'), text: t('nav.orders') }
+}
+
 /** The bar at the bottom of a phone. */
 export function BottomNav() {
   const { t } = useTranslation()
   const cart = useCartLink()
+  const orders = useOrdersLink()
   return (
     <nav aria-label={t('nav.label')} className="fixed inset-x-0 bottom-0 z-30 border-t bg-card lg:hidden">
       <div className="mx-auto grid max-w-120 grid-cols-4">
         <MenuLink look="bottom" to="/" also="/sections/" label={t('nav.home')} icon={House} />
-        <MenuLink look="bottom" to="/orders" label={t('nav.orders')} icon={ClipboardList} />
+        <MenuLink look="bottom" to="/orders" {...orders} icon={ClipboardList} />
         <MenuLink look="bottom" to="/cart" {...cart} text={t('nav.cart')} icon={ShoppingBag} />
         <MenuLink look="bottom" to="/account" label={t('nav.account')} icon={User} />
       </div>
@@ -83,9 +92,10 @@ export function BottomNav() {
 export function TopNav() {
   const { t } = useTranslation()
   const cart = useCartLink()
+  const orders = useOrdersLink()
   return (
     <nav aria-label={t('nav.label')} className="flex items-center gap-1 max-lg:hidden">
-      <MenuLink look="top" to="/orders" label={t('nav.orders')} icon={ClipboardList} />
+      <MenuLink look="top" to="/orders" {...orders} icon={ClipboardList} />
       <MenuLink look="top-icon" to="/cart" {...cart} icon={ShoppingBag} />
       <MenuLink look="top-icon" to="/account" label={t('nav.account')} icon={User} />
     </nav>

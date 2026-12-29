@@ -56,6 +56,8 @@ export function InfoSheet({ store, open, onOpenChange }: { store: StorePage; ope
           </OwnText>
         </div>
       </div>
+      {/* A pharmacy talks in the chat of a prescription, where a price is agreed and nothing gets lost. */}
+      {!store.section.allowsPrescription && (
       <div className="flex items-center gap-3">
         <Phone aria-hidden className="size-5 shrink-0 text-orange-600" />
         <div className="min-w-0 flex-1">
@@ -68,6 +70,7 @@ export function InfoSheet({ store, open, onOpenChange }: { store: StorePage; ope
           <a href={`tel:${store.phone}`}>{t('store.call')}</a>
         </Button>
       </div>
+      )}
     </Sheet>
   )
 }
