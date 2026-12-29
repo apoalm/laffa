@@ -411,6 +411,14 @@ for (const [locale, phone, customer, boss] of [
     await shoot(store, 'chat')
     // The field is in sight on a laptop, however much there is beside it.
     await expect(store.getByRole('textbox', { name: shop.rx.chat.write, exact: true })).toBeInViewport({ ratio: 1 })
+    // And so is what was said last, although the page was as narrow as a phone a moment ago.
+    await expect(chatOf(store, words).getByText('هضيفه في العرض')).toBeInViewport({ ratio: 1 })
+    // The names that only a screen reader sees stay inside the chat, and do not make the panel around it longer.
+    const longer = await chatOf(store, words).evaluate((log) => {
+      const panel = log.closest('section')?.firstElementChild
+      return panel ? panel.scrollHeight - panel.clientHeight : null
+    })
+    expect(longer).toBe(0)
     await say(store, words, shop.rx.chat.write, 'wa.me/201012345678')
     await expect(store.getByRole('alert')).toBeVisible()
     await shoot(store, 'blocked')

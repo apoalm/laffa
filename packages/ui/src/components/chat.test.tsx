@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatBubble, ChatComposer, ChatList } from './chat'
 
 let see: (isIntersecting: boolean) => void
+let resize: () => void
 const scrollIntoView = vi.fn()
 beforeEach(() => {
   scrollIntoView.mockClear()
@@ -14,6 +15,13 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', class {
     constructor(tell: (entries: { isIntersecting: boolean }[]) => void) {
       see = (isIntersecting) => act(() => tell([{ isIntersecting }]))
+    }
+    observe() {}
+    disconnect() {}
+  })
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(tell: () => void) {
+      resize = () => act(tell)
     }
     observe() {}
     disconnect() {}
@@ -53,6 +61,27 @@ describe('a list that grows at its end', () => {
     see(false)
     rerender(list('c', true))
     expect(scrollIntoView).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('a list whose place gets another size', () => {
+  const list = (
+    <ChatList label="Chat" newLabel="New message" lastKey="a" isLastMine={false}>
+      <li>a</li>
+    </ChatList>
+  )
+
+  it('stays at the end, as when a tablet is turned', () => {
+    render(list)
+    resize()
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
+  })
+
+  it('stays where somebody reads further up', () => {
+    render(list)
+    see(false)
+    resize()
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
   })
 })
 

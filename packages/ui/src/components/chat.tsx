@@ -20,6 +20,7 @@ type ChatListProps = {
 
 /** What was said, the newest at the bottom. It follows what comes, unless somebody reads further up. */
 export function ChatList({ label, lastKey, isLastMine, newLabel, children }: ChatListProps) {
+  const root = useRef<HTMLDivElement>(null)
   const end = useRef<HTMLDivElement>(null)
   const isAtEnd = useRef(true)
   const [hasNew, setHasNew] = useState(false)
@@ -50,8 +51,18 @@ export function ChatList({ label, lastKey, isLastMine, newLabel, children }: Cha
     // Only for something new: who wrote it does not change.
   }, [lastKey])
 
+  // Its place changes when a tablet is turned, and also right after that: the parts of the page do not all follow in one go.
+  useEffect(() => {
+    if (!root.current?.parentElement) return
+    const observer = new ResizeObserver(() => {
+      if (isAtEnd.current) show()
+    })
+    observer.observe(root.current.parentElement)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <div className="flex min-w-0 flex-col">
+    <div ref={root} className="flex min-w-0 flex-col">
       <div role="log" aria-label={label}>
         <ol className="flex flex-col gap-2">{children}</ol>
       </div>
