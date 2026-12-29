@@ -92,6 +92,8 @@ exception when others then
   return sqlerrm;
 end;
 $$;
+-- In one column: a result beside another column is lost in the output that CI reads.
+create function pg_temp.says_to(n integer, call text) returns text language plpgsql as $$ begin perform pg_temp.sign_in(n); return pg_temp.says(call); end; $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 -- writing
@@ -196,7 +198,7 @@ grant select on readers to authenticated;
 create function pg_temp.as_person(n integer) returns text language plpgsql as $$ begin perform pg_temp.sign_in(n); return pg_temp.reads(); end; $$;
 grant execute on function pg_temp.as_person(integer) to authenticated;
 select is(pg_temp.as_person(n), reads, what) from readers;
-select pg_temp.sign_in(t.n), is(pg_temp.says('select pg_temp.say(1, 90)'), t.said, t.what)
+select is(pg_temp.says_to(t.n, 'select pg_temp.say(1, 90)'), t.said, t.what)
 from (values
   (2, 'prescription_not_found', 'another customer does not write'), (4, 'prescription_not_found', 'nor another pharmacy'),
   (5, 'not_allowed', 'nor a driver'), (7, 'not_allowed', 'nor an admin')
@@ -346,7 +348,7 @@ reset role;
 -- how the chats of a pharmacy end
 
 set local role authenticated;
-select pg_temp.sign_in(t.n), is(pg_temp.says('select public.admin_prescription_stats(pg_temp.store(3))'), 'not_allowed', t.what)
+select is(pg_temp.says_to(t.n, 'select public.admin_prescription_stats(pg_temp.store(3))'), 'not_allowed', t.what)
 from (values (1, 'a customer does not count them'), (3, 'nor does the pharmacy')) as t (n, what);
 reset role;
 update public.prescription_requests set created_at = now() - interval '31 days' where id = (pg_temp.r(2)).id;
