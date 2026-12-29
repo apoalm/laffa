@@ -10,7 +10,7 @@ import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Ban, Banknote, Clock, FileText, MessageSquareText, X } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BottomBar } from '../../components/bottom-bar'
@@ -112,6 +112,8 @@ function Quoted({ prescription, userId, chat, view, onView }: FollowProps) {
   /** The quote that they were looking at, and whether another one took its place. */
   const [seenQuote, setSeenQuote] = useState(quotedAt)
   const isChanged = seenQuote !== quotedAt
+  /** They chose to write in the place of closing it. */
+  const goesToField = useRef(false)
   useEffect(() => {
     // Nobody accepts or turns down what they did not see. Their coupon stays for the next look.
     if (isChanged) setAsking(null)
@@ -126,6 +128,7 @@ function Quoted({ prescription, userId, chat, view, onView }: FollowProps) {
     ? { tone: 'sand' as const, icon: Clock, title: t('rx.chat.quoteOver'), body: t('rx.chat.quoteOverHint') }
     : { tone: 'teal' as const, icon: Banknote, title: t('rx.step.waiting'), body: null }
   const ask = (what: 'confirm' | 'no') => {
+    goesToField.current = false
     setSeenQuote(quotedAt)
     setAsking(what)
   }
@@ -186,15 +189,14 @@ function Quoted({ prescription, userId, chat, view, onView }: FollowProps) {
       <Sheet open={asking === 'confirm' && !isWide && !isChanged && !isPriceOver} onOpenChange={close} title={t('rx.chat.confirm')} closeLabel={t('common.close')}>
         <ConfirmOrder order={order} />
       </Sheet>
-      <Sheet open={asking === 'no' && !isChanged} onOpenChange={close} title={t('rx.chat.noTitle')} hint={t('rx.chat.noBody')} closeLabel={t('common.close')}>
+      <Sheet open={asking === 'no' && !isChanged} onOpenChange={close} title={t('rx.chat.noTitle')} hint={t('rx.chat.noBody')} closeLabel={t('common.close')} nextFocus={() => (goesToField.current ? chat.field.current : null)}>
         <Button
           type="button"
           block
           onClick={() => {
+            goesToField.current = true
             close()
             onView('chat')
-            // After the sheet has given the focus back to its button.
-            setTimeout(() => chat.field.current?.focus(), 50)
           }}
         >
           {t('rx.chat.write')}

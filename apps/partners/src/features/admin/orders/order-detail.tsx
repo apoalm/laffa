@@ -1,5 +1,5 @@
 import {
-  ADMIN_ORDERS_KEY, adminCancelOrder, type AdminOrder, adminOrderQuery, assignOrder, type CenterDriver, CHAT_KEY, markDelivered, markFailed, releaseOrder,
+  ADMIN_ORDERS_KEY, adminCancelOrder, type AdminOrder, adminOrderQuery, assignOrder, type CenterDriver, CHAT_KEY, chatVersion, markDelivered, markFailed, releaseOrder,
   watchPrescription,
 } from '@laffa/api'
 import { AppError, formatPrice } from '@laffa/shared'
@@ -354,7 +354,7 @@ export function AdminOrderDetail({ id, view: chosen, onView, onClose }: { id: st
   const view = chosen ?? firstView ?? 'chat'
   const chat = useChat({
     requestId: id, me: null, isOn: hasChat, isVisible: isWide || view === 'chat', unread: 0,
-    version: `${order?.status} ${order?.kind === 'prescription' ? order.quotedAt : ''}`, keys: [],
+    version: order ? chatVersion(order) : null, keys: [[...ADMIN_ORDERS_KEY, 'one', id]],
   })
   // The lists wait for a pause between two messages, and the chat in front of somebody does not.
   useEffect(() => {

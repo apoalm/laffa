@@ -1,5 +1,5 @@
 import { ORDERS_KEY, type PrescriptionRequest, quotedCents, quotePrescription, rejectPrescription } from '@laffa/api'
-import { formatPrice, joinList, nameIn, type PrescriptionQuote } from '@laffa/shared'
+import { formatPrice, nameIn, type PrescriptionQuote } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { Notice } from '@laffa/ui/components/notice'
@@ -57,7 +57,12 @@ function useFrame(request: PrescriptionRequest) {
   const locale = useLocale()
   return {
     title: <Title number={request.number} />, badge: <Badge variant={look}>{text}</Badge>, action: <OrderAge order={request} now={now} />,
-    subtitle: <bdi>{joinList(locale, [request.customerName, nameIn(locale, request.zone)])}</bdi>,
+    // Each in its own direction: the name may be in another language than the page.
+    subtitle: (
+      <>
+        <bdi>{request.customerName}</bdi> · {nameIn(locale, request.zone)}
+      </>
+    ),
   }
 }
 

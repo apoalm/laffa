@@ -365,8 +365,9 @@ for (const [locale, phone, customer, boss] of [
       await on.evaluate(() => document.fonts.ready)
       for (const viewport of [{ width: 360, height: 740 }, PHONE, LAPTOP]) {
         await on.setViewportSize(viewport)
-        const wider = await on.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-        expect.soft(wider, `${what} at ${viewport.width}`).toBe(0)
+        // A chat has another layout on a phone, which comes with the next drawing of the page.
+        const wider = () => on.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        await expect.soft.poll(wider, { message: `${what} at ${viewport.width}`, timeout: 5000 }).toBe(0)
         await on.screenshot(shot(`${locale}-${viewport.width}-${what}`))
       }
     }
@@ -408,6 +409,8 @@ for (const [locale, phone, customer, boss] of [
     await say(store, words, shop.rx.chat.write, 'أيوه موجود، هضيفه في العرض. أي حاجة تانية؟')
     await expect(chatOf(store, words)).toContainText('هضيفه في العرض')
     await shoot(store, 'chat')
+    // The field is in sight on a laptop, however much there is beside it.
+    await expect(store.getByRole('textbox', { name: shop.rx.chat.write, exact: true })).toBeInViewport({ ratio: 1 })
     await say(store, words, shop.rx.chat.write, 'wa.me/201012345678')
     await expect(store.getByRole('alert')).toBeVisible()
     await shoot(store, 'blocked')

@@ -136,6 +136,7 @@ describe('package entry', () => {
       'storeHoursSchema',
       'storeStatus',
       'termsSchema',
+      'textDirection',
       'timeAgo',
       'toLatinDigits',
       'toQuoteItems',

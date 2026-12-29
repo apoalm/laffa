@@ -50,8 +50,8 @@ type Options = {
   isVisible: boolean
   /** What the other side wrote, as the order says it. */
   unread: number
-  /** Changes when the order says something that the chat should show as well. */
-  version: string
+  /** What the page knows of the order: see `chatVersion`. Null until it was read. */
+  version: string | null
   /** What says so, and is read again when that changes. */
   keys: readonly QueryKey[]
 }
@@ -75,12 +75,13 @@ export function useChat({ requestId, me, isOn, isVisible, unread, version, keys 
     [queryClient, requestId],
   )
 
-  // The two are read apart, and a page that shows one of them is wrong about the other.
-  const lastVersion = useRef(version)
+  // The two are read apart. When they disagree, one of them is old: both are read again at once, and once for each disagreement.
+  const disagreement = chat && version !== null && chat.version !== version ? `${chat.version}, ${version}` : null
+  const settled = useRef<string | null>(null)
   useEffect(() => {
-    if (lastVersion.current !== version) void queryClient.invalidateQueries({ queryKey: [...CHAT_KEY, requestId] })
-    lastVersion.current = version
-  }, [version, queryClient, requestId])
+    if (disagreement !== null && settled.current !== disagreement) void readAgain()
+    settled.current = disagreement
+  }, [disagreement, readAgain])
 
   // Only what is on the page counts as seen.
   const lastRead = useRef<string | null>(null)

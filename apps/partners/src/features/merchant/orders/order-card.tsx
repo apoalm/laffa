@@ -1,5 +1,5 @@
 import { type OrderSummary, type OrderTab, type PrescriptionRequest, quotedCents, type StoreWork } from '@laffa/api'
-import { formatDateTime, formatNumber, formatPrice, nameIn, timeAgo } from '@laffa/shared'
+import { formatDateTime, formatNumber, formatPrice, nameIn, textDirection, timeAgo } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
@@ -77,7 +77,7 @@ function RequestCard({ request, tab, now }: { request: PrescriptionRequest; tab:
         </span>{' '}
         {request.lastMessage && (
           <span className="flex items-center justify-between gap-2 text-hint text-muted-foreground">
-            <span dir="auto" className="min-w-0 truncate">
+            <span dir={textDirection(request.lastMessage.body ?? '')} className="min-w-0 truncate">
               {request.lastMessage.body ?? t('merchant.rx.chat.sentPhoto')}
             </span>{' '}
             <Unread count={request.unread} />

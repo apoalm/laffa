@@ -1760,7 +1760,7 @@ export type Database = {
       prescription_past_quotes: {
         Row: {
           created_at: string
-          items: Json
+          items: NonNullable<Json>
           note: string | null
           prep_minutes: number
           quoted_at: string
@@ -1769,7 +1769,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          items: Json
+          items: NonNullable<Json>
           note?: string | null
           prep_minutes: number
           quoted_at: string
@@ -1777,7 +1777,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          items?: Json
+          items?: NonNullable<Json>
           note?: string | null
           prep_minutes?: number
           quoted_at?: string

@@ -1,4 +1,4 @@
-import { cancelOrder, isOnItsWay, MY_ORDERS_KEY, type MyOrder, myOrderQuery, orderActionsQuery, WALLET_KEY } from '@laffa/api'
+import { cancelOrder, chatVersion, isOnItsWay, MY_ORDERS_KEY, type MyOrder, myOrderQuery, orderActionsQuery, WALLET_KEY } from '@laffa/api'
 import { AppError, formatPrice } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
@@ -280,7 +280,7 @@ export function OrderPage({ id, userId, view: chosen, onView, ...reporting }: { 
   // Here, so that it goes on when the prescription becomes an order.
   const chat = useChat({
     requestId: id, me: 'customer', isOn: hasChat, isVisible: isWide || view === 'chat', unread: hasChat ? order.unread : 0,
-    version: `${order?.status} ${order?.kind === 'prescription' ? order.quotedAt : ''}`, keys: [MY_ORDERS_KEY],
+    version: order ? chatVersion(order) : null, keys: [MY_ORDERS_KEY],
   })
   if (!order) {
     const isMissing = error instanceof AppError && error.code === 'order_not_found'

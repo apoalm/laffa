@@ -1,6 +1,8 @@
 import { Camera, CircleAlert, RotateCw, Send } from 'lucide-react'
 import { type ReactNode, type RefObject, type SyntheticEvent, useEffect, useId, useRef, useState } from 'react'
 
+import { textDirection } from '@laffa/shared'
+
 import { cn } from '../lib/utils'
 import { Button } from './button'
 import { fieldBox, fieldText } from './field-box'
@@ -175,7 +177,7 @@ export function ChatComposer({ ref, value, onChange, onSend, onPhoto, canSend, i
       )}
       <textarea
         ref={ref}
-        dir="auto"
+        dir={textDirection(value)}
         rows={1}
         value={value}
         maxLength={maxLength}

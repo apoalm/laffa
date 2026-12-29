@@ -21,6 +21,8 @@ type DetailProps = {
   action?: ReactNode
   /** The buttons, which are always in sight. */
   footer?: ReactNode
+  /** The children scroll by themselves in a wide panel, and fill it. */
+  isFilled?: boolean
   /** Back to the list, on a phone. */
   onClose(): void
   children: ReactNode
@@ -31,7 +33,7 @@ type DetailProps = {
  *
  * Both widths render the same elements around the children, so a form keeps what is typed when the width changes.
  */
-export function Detail({ title, hideTitle, subtitle, pageSubtitle, icon, badge, action, footer, onClose, children }: DetailProps) {
+export function Detail({ title, hideTitle, subtitle, pageSubtitle, icon, badge, action, footer, isFilled, onClose, children }: DetailProps) {
   const { t } = useTranslation()
   const isWide = useIsWide()
   return (
@@ -42,7 +44,7 @@ export function Detail({ title, hideTitle, subtitle, pageSubtitle, icon, badge, 
           : cn('flex flex-1 flex-col gap-3', footer && '-mb-6')
       }
     >
-      <div className={isWide ? 'relative flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5' : 'contents'}>
+      <div className={isWide ? cn('relative flex min-h-0 flex-1 flex-col gap-4 p-5', isFilled ? 'overflow-hidden' : 'overflow-y-auto') : 'contents'}>
         {!isWide ? (
           <PageHeader title={title} subtitle={pageSubtitle} onBack={onClose} backLabel={t('common.back')} end={badge} />
         ) : hideTitle ? (

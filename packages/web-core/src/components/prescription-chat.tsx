@@ -1,5 +1,5 @@
 import { type ChatAuthor, type ChatEntry, quotedCents, signedMediaQuery } from '@laffa/api'
-import { cairoDaysAgo, formatClock, formatDateTime, formatNumber, formatPrice } from '@laffa/shared'
+import { cairoDaysAgo, formatClock, formatDateTime, formatNumber, formatPrice, textDirection } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { ChatBubble, ChatCard, ChatComposer, ChatLine, ChatList } from '@laffa/ui/components/chat'
 import { FieldError } from '@laffa/ui/components/field-error'
@@ -145,7 +145,7 @@ export function PrescriptionChat({ state, names, about, now, texts, quoteActions
   })
   const words = (body: string | null) =>
     body && (
-      <p dir="auto" className="whitespace-pre-line">
+      <p dir={textDirection(body)} className="whitespace-pre-line">
         {body}
       </p>
     )
@@ -217,7 +217,7 @@ export function PrescriptionChat({ state, names, about, now, texts, quoteActions
         return (
           <ChatLine key={entry.key} tone="red" isWide>
             <span className="block font-extrabold">{texts.blocked?.(entry.by, clock(entry.at))}</span>
-            <span dir="auto" className="block font-normal whitespace-pre-line">
+            <span dir={textDirection(entry.body)} className="block font-normal whitespace-pre-line">
               {entry.body}
             </span>
             <span className="block font-normal">{texts.blockedNote}</span>

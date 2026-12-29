@@ -16,13 +16,15 @@ type SheetProps = {
   isRoomy?: boolean
   /** A photo across the top. */
   picture?: ReactNode
+  /** Where the focus goes once it is closed, if not back to what opened it. */
+  nextFocus?(): HTMLElement | null
   /** Stays at the bottom while the rest scrolls. */
   footer?: ReactNode
   children: ReactNode
 }
 
 /** Comes from the bottom on a phone, and stands in the middle of a wider screen. */
-export function Sheet({ open, onOpenChange, title, hint, closeLabel, isRoomy, picture, footer, children }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, hint, closeLabel, isRoomy, picture, nextFocus, footer, children }: SheetProps) {
   const opener = useRef<Element | null>(null)
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -37,7 +39,8 @@ export function Sheet({ open, onOpenChange, title, hint, closeLabel, isRoomy, pi
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            if (opener.current instanceof HTMLElement) opener.current.focus()
+            const next = nextFocus?.() ?? opener.current
+            if (next instanceof HTMLElement) next.focus()
           }}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-phone flex-col overflow-hidden rounded-t-3xl bg-card text-card-foreground shadow-sheet outline-hidden md:inset-y-0 md:my-auto md:h-fit md:rounded-dialog md:shadow-md',

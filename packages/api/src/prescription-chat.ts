@@ -44,7 +44,13 @@ export type PrescriptionChat = {
   photosLeft: Record<ChatAuthor, number>
   /** To the area that it goes to. */
   deliveryCents: number
+  /** The same as `chatVersion` of its prescription or order, unless one of the two was read before the other changed. */
+  version: string
 }
+
+/** What a chat and the order around it both know. */
+export const chatVersion = (work: { kind: 'order'; status: string } | { kind: 'prescription'; status: string; quotedAt: string | null }) =>
+  work.kind === 'order' ? `order ${work.status}` : `${work.status} ${work.quotedAt ?? ''}`
 
 /** The most that each side sends after the prescription itself. The database counts too. */
 const MAX_PHOTOS = 3
@@ -118,6 +124,7 @@ export function prescriptionChatQuery(client: LaffaClient, id: string) {
       return {
         id: row.id, isOpen: isChatOpen(row), entries: toEntries(row), photosLeft: { customer: left('customer'), pharmacy: left('pharmacy') },
         deliveryCents: row.order?.delivery_fee_cents ?? row.delivery_fee_cents,
+        version: chatVersion(row.order ? { kind: 'order', status: row.order.status } : { kind: 'prescription', status: row.status, quotedAt: row.quoted_at }),
       }
     },
     refetchInterval: ({ state }) => (state.data?.isOpen ? OFTEN : false),

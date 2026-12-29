@@ -22,3 +22,9 @@ export type Named = { nameAr: string; nameEn: string }
 export const nameIn = (locale: Locale, item: Named) => (locale === 'ar' ? item.nameAr : item.nameEn)
 
 export const joinList = (locale: Locale, items: readonly string[]) => items.join(locale === 'ar' ? '، ' : ', ')
+
+/**
+ * The direction of something that was written in a chat. A browser goes by the first letter, and an Arabic sentence that begins with
+ * the name of a medicine would come out in pieces.
+ */
+export const textDirection = (text: string): 'rtl' | 'auto' => (/[\u0600-\u06FF]/.test(text) ? 'rtl' : 'auto')

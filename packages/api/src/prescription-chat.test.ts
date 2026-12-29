@@ -23,7 +23,7 @@ const line = (entry: ChatEntry) => [entry.kind, 'event' in entry ? entry.event :
 describe('a chat', () => {
   it('begins with the prescription, also before anybody wrote', async () => {
     await expect(chatOf(row())).resolves.toEqual({
-      id: ID, isOpen: true, photosLeft: { customer: 3, pharmacy: 3 }, deliveryCents: 1500,
+      id: ID, isOpen: true, photosLeft: { customer: 3, pharmacy: 3 }, deliveryCents: 1500, version: 'pending ',
       entries: [{ key: 'sent', at: at(14), kind: 'sent', photos: ['prescription/1.webp', 'prescription/2.webp'], note: 'علبة واحدة' }],
     })
   })
@@ -44,7 +44,7 @@ describe('a chat', () => {
       ['event', 'accepted', '31'], ['message', 'pharmacy', '32'], ['event', 'delivered', '55'],
     ])
     expect(chat.entries[3]).toMatchObject({ prepMinutes: 15, note: 'x', items: [{ name: 'Augmentin', pieces: 2, unitCents: 18_500 }, { name: 'Brufen', unitCents: null }] })
-    expect(chat).toMatchObject({ isOpen: false, photosLeft: { customer: 3, pharmacy: 2 }, deliveryCents: 2500 })
+    expect(chat).toMatchObject({ isOpen: false, photosLeft: { customer: 3, pharmacy: 2 }, deliveryCents: 2500, version: 'order delivered' })
     expect(new Set(chat.entries.map(({ key }) => key)).size).toBe(chat.entries.length)
   })
 

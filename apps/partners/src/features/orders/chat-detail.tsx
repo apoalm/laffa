@@ -50,16 +50,16 @@ export function ChatDetail({ title, subtitle, badge, action, view, onView, unrea
   const isBeside = useIsBeside()
   if (isBeside) {
     return (
-      <Detail title={title} badge={badge} action={action} footer={footer} onClose={onClose}>
+      <Detail title={title} badge={badge} action={action} footer={footer} isFilled onClose={onClose}>
         {subtitle && <p className="-mt-3 text-small text-muted-foreground">{subtitle}</p>}
         {notices}
-        <div className="grid grid-cols-2 items-start gap-4">
-          {/* It stays in sight beside a long form. */}
-          <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-background sticky top-0">
-            <div className="max-h-[calc(100dvh-22rem)] min-h-60 overflow-y-auto p-3">{talk}</div>
+        <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-[minmax(0,1fr)] gap-4">
+          {/* Each scrolls by itself, so the field is in sight beside a long form. */}
+          <div className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-background">
+            <div className="min-h-0 flex-1 overflow-y-auto p-3">{talk}</div>
             <div className="border-t p-3">{writer}</div>
           </div>
-          <div className="flex min-w-0 flex-col gap-3">{details}</div>
+          <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto">{details}</div>
         </div>
       </Detail>
     )

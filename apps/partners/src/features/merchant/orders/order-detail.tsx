@@ -1,4 +1,4 @@
-import { acceptOrder, confirmReturn, type Order, orderQuery, ORDERS_KEY, type OrderTab, rejectOrder, waitsForReturn, workTab } from '@laffa/api'
+import { acceptOrder, chatVersion, confirmReturn, type Order, orderQuery, ORDERS_KEY, type OrderTab, rejectOrder, waitsForReturn, workTab } from '@laffa/api'
 import { AppError, formatDateTime, formatPrice, nameIn } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
@@ -220,7 +220,7 @@ export function OrderDetail({ id, tab, view: chosen }: { id: string; tab: OrderT
   // Here, so that it goes on when the prescription becomes an order.
   const chat = useChat({
     requestId: id, me: 'pharmacy', isOn: hasChat, isVisible, unread: hasChat ? work.unread : 0,
-    version: `${work?.status} ${work?.kind === 'prescription' ? work.quotedAt : ''}`, keys: [ORDERS_KEY],
+    version: work ? chatVersion(work) : null, keys: [ORDERS_KEY],
   })
   useEffect(() => {
     if (isVisible) return watchChat(id)

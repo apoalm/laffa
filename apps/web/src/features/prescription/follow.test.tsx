@@ -611,3 +611,13 @@ describe('what the review found', () => {
     await waitFor(async () => expect((await lines()).filter((line) => line?.startsWith('Hello'))).toEqual(['Hello2:59 PM']))
   })
 })
+
+it('offers a quote as soon as the chat has it, and does not wait for the calmer list', async () => {
+  screenSize.isWide = false
+  await open()
+  await chat()
+  // The lists are read at once for the first of these, and then not for three seconds.
+  await change({ request: request({ messages: [message('a', 'pharmacy', 'Hi', '14:17')] }) })
+  await change({ request: quoted({ messages: [message('a', 'pharmacy', 'Hi', '14:17')] }) })
+  expect(await screen.findByRole('button', { name: 'Accept quote' })).toBeTruthy()
+})

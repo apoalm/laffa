@@ -99,7 +99,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await ready()
     expect((await screen.findAllByRole('button', { name: 'Enlarge Prescription 2' })).length).toBe(isWide ? 2 : 1)
     expect(screen.getByText('علبة واحدة')).toBeTruthy()
-    expect(document.body.textContent).toContain('منى أحمد, El Hamra')
+    expect(document.body.textContent).toContain('منى أحمد · El Hamra')
     for (const { query } of db.reads('prescription_requests')) expect(query.select).not.toMatch(/customer_id|address_id/)
   })
 
