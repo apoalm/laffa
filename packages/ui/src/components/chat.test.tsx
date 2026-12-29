@@ -77,6 +77,15 @@ describe('a list whose place gets another size', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(2)
   })
 
+  it('moves only itself in a box that scrolls, and not the page with the form beside it', () => {
+    render(<div data-testid="box" style={{ overflowY: 'auto' }}>{list}</div>)
+    const box = screen.getByTestId('box')
+    Object.defineProperty(box, 'scrollHeight', { value: 900 })
+    resize()
+    expect(box.scrollTop).toBe(900)
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
   it('stays where somebody reads further up', () => {
     render(list)
     see(false)

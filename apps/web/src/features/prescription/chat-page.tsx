@@ -93,8 +93,8 @@ export function ChatPage({ order, isLive, chat, view, onView, head, compactHead,
       {isWide ? (
         <>
           <Card className="flex min-w-0 flex-col overflow-hidden p-0">
-            {/* On a wide screen the chat scrolls by itself, beside what it is about. */}
-            <div className="h-[calc(100dvh-20rem)] min-h-100 overflow-y-auto bg-background p-4">{talk}</div>
+            {/* On a wide screen the chat scrolls by itself, beside what it is about. "relative" keeps what only a screen reader sees inside. */}
+            <div className="relative h-[calc(100dvh-20rem)] min-h-100 overflow-y-auto bg-background p-4">{talk}</div>
             <div className="flex flex-col gap-2 border-t p-4">{writer}</div>
           </Card>
           <div className="flex min-w-0 flex-col gap-3">

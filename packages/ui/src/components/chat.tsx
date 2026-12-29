@@ -42,7 +42,10 @@ export function ChatList({ label, lastKey, isLastMine, newLabel, children }: Cha
 
   const show = () => {
     setHasNew(false)
-    end.current?.scrollIntoView({ block: 'nearest' })
+    // In a box of its own only the box moves: what is around it may be a form that somebody fills in.
+    const box = root.current?.parentElement
+    if (box && getComputedStyle(box).overflowY === 'auto') box.scrollTop = box.scrollHeight
+    else end.current?.scrollIntoView({ block: 'nearest' })
   }
   useEffect(() => {
     if (isFirst.current || isLastMine || isAtEnd.current) show()
