@@ -1,5 +1,5 @@
 import type { CraftJobSummary } from '@laffa/api'
-import { formatDay, formatPrice, nameIn } from '@laffa/shared'
+import { formatPrice, formatShortDay, nameIn } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { SectionTile } from '@laffa/ui/components/section-tile'
 import { useWhen } from '@laffa/web-core/lib/use-when'
@@ -38,7 +38,7 @@ export function JobRow({ job, tab }: { job: CraftJobSummary; tab: CraftTab }) {
         </span>{' '}
         <span className="mt-1 block text-hint text-muted-foreground wrap-anywhere">
           {/* The day that it is over matters more by then than the one that was planned. */}
-          {nameIn(locale, job.zone)} · {job.closedAt ? formatDay(job.closedAt, now, locale) : short(job, now)}
+          {nameIn(locale, job.zone)} · {job.closedAt ? formatShortDay(job.closedAt, now, locale) : short(job, now)}
         </span>{' '}
         {amount && job.quoteCents !== null && (
           <span className="flex flex-wrap items-center justify-between gap-x-2">

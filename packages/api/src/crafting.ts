@@ -65,6 +65,18 @@ export function craftingQuery(client: LaffaClient) {
   })
 }
 
+/** What customers see of the craftsman, apart from the name. */
+export function craftProfileQuery(client: LaffaClient, userId: string) {
+  return queryOptions({
+    queryKey: [...CRAFTING_KEY, 'profile', userId],
+    async queryFn(): Promise<{ photoPath: string | null; rating: number | null; ratingCount: number; jobs: number }> {
+      const { data } = await send(client.from('craftsmen').select('photo_path, rating_avg, rating_count, completed_jobs').eq('profile_id', userId).single())
+      if (!data) throw new AppError('unknown')
+      return { photoPath: data.photo_path, rating: data.rating_avg, ratingCount: data.rating_count, jobs: data.completed_jobs }
+    },
+  })
+}
+
 /** Says whether the craftsman wants requests. Those that they have stay with them. */
 export async function setCraftsmanAvailable(client: LaffaClient, userId: string, isAvailable: boolean): Promise<void> {
   await sendOne(client.from('craftsmen').update({ is_available: isAvailable }).eq('profile_id', userId).select('profile_id').single())

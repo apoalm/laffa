@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { LaffaClient } from './client'
 import {
-  claimService, completeService, craftActionsQuery, craftJobQuery, craftJobsQuery, craftOffersQuery, craftingQuery, pastCraftJobsQuery, quoteService, reportCustomer, setCraftsmanAvailable,
+  claimService, completeService, craftActionsQuery, craftJobQuery, craftProfileQuery, craftJobsQuery, craftOffersQuery, craftingQuery, pastCraftJobsQuery, quoteService, reportCustomer, setCraftsmanAvailable,
   setSubscriptionRenewal, watchCrafting,
 } from './crafting'
 import { createStubClient } from './stub-client'
@@ -113,6 +113,12 @@ describe('the requests of a craftsman', () => {
     expect(every({ status: 'completed', reports: [{ status: 'open' }] })).toBe(30_000)
     expect(every({ status: 'completed', reports: [{ status: 'resolved' }] })).toBe(false)
   })
+})
+
+it('reads what customers see of the craftsman', async () => {
+  const { client, calls } = createStubClient({ body: { photo_path: 'craftsman_photo/1.webp', rating_avg: 4.9, rating_count: 86, completed_jobs: 128 } })
+  await expect(read(craftProfileQuery(client, 'user-1'))).resolves.toEqual({ photoPath: 'craftsman_photo/1.webp', rating: 4.9, ratingCount: 86, jobs: 128 })
+  expect(calls[0]).toMatchObject({ path: 'craftsmen', query: { profile_id: 'eq.user-1' } })
 })
 
 it('knows whether something can still be said about a customer', async () => {

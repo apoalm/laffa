@@ -35,6 +35,9 @@ export const job = (n: number, status: string, more: Row = {}): Row => {
     complaints: [], ...more,
   }
 }
+export const review = (n: number, stars: number, comment: string | null, more: Row = {}): Row => ({
+  request_id: uuid(n), reviewer_name: `عميل ${n}`, stars, comment, reply: null, is_hidden: false, created_at: `2026-12-2${n}T10:00:00Z`, ...more,
+})
 export const byLaffa = { history: [{ id: 2, to_status: 'accepted', actor_id: 'admin' }] }
 export const cancelledBy = (actor_id: string) => ({ history: [{ id: 2, to_status: 'accepted', actor_id: ME }, { id: 3, to_status: 'cancelled', actor_id }] })
 export { CUSTOMER }
@@ -55,6 +58,10 @@ export function createCraftsman() {
     photos: [] as Row[],
     jobs: [] as Row[],
     canReport: true,
+    /** What customers see of the craftsman. */
+    profile: { photo_path: 'craftsman_photo/1.webp' as string | null, rating_avg: 4.9 as number | null, rating_count: 86, completed_jobs: 128 },
+    /** The newest first. */
+    reviews: [] as Row[],
     /** What the database answers to a write in the place of doing it. */
     answer: null as ((path: string) => Reply | undefined) | null,
     /** Every read fails. */
@@ -78,6 +85,8 @@ export function createCraftsman() {
     if (path === '/functions/v1/signed-media-url') return { body: { url: 'https://private.test/photo.webp' }, headers: { 'content-type': 'application/json' } } as Reply
     if (path === 'service_request_offers') return { body: state() === 'ready' ? db.offers.filter((row) => row.timing !== 'now' || hasNowRoom()) : [] }
     if (path === 'service_request_photos') return { body: db.photos }
+    if (path === 'craftsmen') return { body: db.profile }
+    if (path === 'craftsman_reviews') return { body: db.reviews }
     if (path !== 'service_requests') throw new Error(`The craftsman reads ${path}.`)
     const mine = db.jobs.filter((row) => row.craftsman_id === ME)
     if (query.id) return { body: mine.filter((row) => query.id === `eq.${String(row.id)}`) }
@@ -94,6 +103,10 @@ export function createCraftsman() {
       return { status: 204 }
     }
     const id = body.p_id
+    if (path === 'rpc/reply_to_review') {
+      Object.assign(db.reviews.find((row) => row.request_id === id)!, { reply: body.p_reply })
+      return { status: 204 }
+    }
     if (path === 'rpc/claim_service') {
       const index = db.offers.findIndex((row) => row.request_id === id)
       if (index < 0) return refused('request_taken')

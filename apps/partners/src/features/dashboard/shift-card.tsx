@@ -4,7 +4,7 @@ import { Switch } from '@laffa/ui/components/switch'
 import { cn } from '@laffa/ui/lib/utils'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { BellRing, type LucideIcon, Volume2 } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { OfflineNotice } from './offline-notice'
@@ -91,15 +91,13 @@ type ShiftBarProps = {
   offline: string | undefined
   /** The sound is off. Missing if it is on, or if there is a button for it already. */
   onHear: (() => Promise<void>) | undefined
-  /** What else stands above every page. */
-  children?: ReactNode
 }
 
 /** What stands above every page of a dashboard until somebody does something about it. */
-export function ShiftBar({ given, offline, onHear, children }: ShiftBarProps) {
+export function ShiftBar({ given, offline, onHear }: ShiftBarProps) {
   const { t } = useTranslation()
   const isWide = useIsWide()
-  if (!given && !offline && !onHear && !children) return null
+  if (!given && !offline && !onHear) return null
   return (
     <div className="sticky top-0 z-20 mx-auto flex w-full max-w-phone shrink-0 flex-col gap-2 bg-background px-5 pt-3 lg:static lg:mx-0 lg:max-w-none lg:px-6 lg:pt-4">
       {given && (
@@ -116,7 +114,6 @@ export function ShiftBar({ given, offline, onHear, children }: ShiftBarProps) {
       )}
       {offline && <OfflineNotice text={offline} />}
       {onHear && <PressButton label={t('driver.shift.sound')} onPress={onHear} className={cn('w-full', isWide && 'w-auto self-start')} />}
-      {children}
     </div>
   )
 }

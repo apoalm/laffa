@@ -57,6 +57,13 @@ export function formatDay(iso: string, now: number, locale: Locale): string {
   return format(day, locale === 'ar' ? 'EEEE d MMMM' : 'EEE d MMM', { locale: LOCALES[locale] })
 }
 
+/** A day without its name, such as "19 ديسمبر", or with its year if that is another one. */
+export function formatShortDay(iso: string, now: number, locale: Locale): string {
+  const day = new TZDate(iso, CAIRO)
+  if (day.getFullYear() !== new TZDate(now, CAIRO).getFullYear()) return formatDate(iso, locale)
+  return format(day, locale === 'ar' ? 'd MMMM' : 'd MMM', { locale: LOCALES[locale] })
+}
+
 /** A month by any of its days, such as "2026-11-01", with its year if that is another one. */
 export function formatMonth(day: string, now: number, locale: Locale): string {
   const month = startOf(day)

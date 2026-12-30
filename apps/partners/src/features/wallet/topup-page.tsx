@@ -143,7 +143,7 @@ function TopupForm({ accounts, onDone }: { accounts: TopupAccounts; onDone(): vo
 }
 
 /** A partner sends money to Laffa, and says so with a photo of the transfer. */
-export function TopupPage({ backTo, supportPhone }: { backTo: '/driver/wallet' | '/merchant/store/wallet'; supportPhone: string | null }) {
+export function TopupPage({ backTo, supportPhone }: { backTo: '/driver/wallet' | '/craftsman/wallet' | '/merchant/store/wallet'; supportPhone: string | null }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const isWide = useIsWide()

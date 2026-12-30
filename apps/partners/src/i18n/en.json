@@ -1375,6 +1375,8 @@
     "hideTitle": "Hide this comment?",
     "hideBody": "No customer sees it. Its stars still count in the average. You can bring it back.",
     "hideConfirm": "Yes, hide it",
-    "show": "Show again"
+    "show": "Show again",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars"
   }
 }

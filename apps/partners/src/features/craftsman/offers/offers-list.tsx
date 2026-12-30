@@ -1,5 +1,6 @@
 import { claimService, craftJobQuery, craftJobsQuery, type CraftOffer, CRAFTING_KEY } from '@laffa/api'
 import { AppError, formatPrice, joinOr, nameIn } from '@laffa/shared'
+import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { Notice } from '@laffa/ui/components/notice'
@@ -9,8 +10,8 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useWhen } from '@laffa/web-core/lib/use-when'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { RefreshCw, Wrench } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { Plus, RefreshCw, Wrench } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -18,6 +19,7 @@ import { useNow } from '../../../lib/use-now'
 import { readNow } from '../../dashboard/read-now'
 import { useChange } from '../../dashboard/use-change'
 import { useCraftShift } from '../shift/shift'
+import { useSubscriptionText } from '../subscription-text'
 import { OfferCard } from './offer-card'
 
 /** The requests that the craftsman may take, or why there are none. */
@@ -29,6 +31,7 @@ export function OffersList() {
   const navigate = useNavigate()
   const now = useNow()
   const { words } = useWhen()
+  const textOf = useSubscriptionText()
   const { userId, crafting, offers } = useCraftShift()
   const [askingId, setAskingId] = useState<string | null>(null)
   const claim = useChange(CRAFTING_KEY, (id: string) => claimService(client, id), { quiet: true })
@@ -73,13 +76,27 @@ export function OffersList() {
 
   if (crafting.state === 'off') return null
   if (crafting.state === 'expired') {
-    const { priceCents } = crafting.subscription
+    const { priceCents, renews } = crafting.subscription
+    // Money alone does not start it again once they turned the renewal off.
+    const needsMoney = renews && priceCents !== null
     return (
       <div className="py-8 lg:col-span-full">
         <EmptyState
           icon={RefreshCw}
           title={t('craftsman.offers.expired')}
-          description={priceCents === null ? undefined : t('craftsman.offers.expiredHint', { price: formatPrice(priceCents, locale) })}
+          description={needsMoney ? t('craftsman.offers.expiredHint', { price: formatPrice(priceCents, locale) }) : textOf(crafting.subscription, now).text}
+          action={
+            <Button asChild>
+              {needsMoney ? (
+                <Link to="/craftsman/wallet/add">
+                  <Plus aria-hidden />
+                  {t('wallet.topup')}
+                </Link>
+              ) : (
+                <Link to="/craftsman/wallet">{t('craftsman.subscription.renewal')}</Link>
+              )}
+            </Button>
+          }
         />
       </div>
     )

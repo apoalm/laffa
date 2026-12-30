@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 
 import {
-  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, formatMonth, isMonth, lastDayOfMonthFrom, lastMonths, monthOf, monthRange, monthsAfter, timeAgo,
+  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, formatMonth, formatShortDay, isMonth, lastDayOfMonthFrom, lastMonths, monthOf, monthRange, monthsAfter, timeAgo,
 } from './dates'
 
 describe('days in Cairo', () => {
@@ -67,6 +67,16 @@ describe('timeAgo', () => {
     ['2026-12-18T12:00:00Z', { unit: 'days', count: 6 }],
     ['2026-12-17T12:00:00Z', null],
   ])('%s', (iso, expected) => expect(timeAgo(iso, now)).toEqual(expected))
+})
+
+test.each([
+  ['2026-12-24T12:10:00Z', '24 Dec', '24 ديسمبر'],
+  // It is the next day in Cairo by then, and in another year.
+  ['2026-12-31T22:30:00Z', '1 Jan 2027', '1 يناير 2027'],
+])('a short day: %s', (iso, english, arabic) => {
+  const now = Date.parse('2026-12-30T10:00:00Z')
+  expect(formatShortDay(iso, now, 'en')).toBe(english)
+  expect(formatShortDay(iso, now, 'ar')).toBe(arabic)
 })
 
 describe('months in Cairo', () => {

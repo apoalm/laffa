@@ -78,6 +78,7 @@ describe('package entry', () => {
       'formatPercent',
       'formatPhone',
       'formatPrice',
+      'formatShortDay',
       'formatTime',
       'fullNameSchema',
       'generalSettingsSchema',
