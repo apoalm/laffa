@@ -192,6 +192,8 @@
 | `shift.silent` | بس الصوت مقفول، فممكن طلب يفوتك. | But the sound is off, so you may miss a request. |
 | `shift.switch` | متاح للطلبات | Available for requests |
 | `shift.live` | متاح، وبتستقبل الطلبات | Available and receiving requests |
+| `shift.offline` | ممكن طلب يفوتك. بنحاول نوصل تاني. | You may miss a request. We’re trying to reconnect. |
+| `shift.offlineHint` | أول ما النت يرجع هتسمع الجديد. | You’ll hear new requests once you’re connected. |
 | `assigned` | لفه سندتلك طلب {{number}} | Laffa gave you request {{number}} |
 
 **المتاحة (`offers`)**
@@ -231,6 +233,7 @@
 | `customer` | العميل | Customer |
 | `landmark` | علامة مميزة: {{landmark}} | Landmark: {{landmark}} |
 | `problem` | المشكلة | The problem |
+| `photo` | صورة {{number}} للمشكلة | Photo {{number}} of the problem |
 | `zone` | المنطقة | Area |
 | `when` | الميعاد | When |
 | `price` | السعر | Price |
@@ -267,6 +270,8 @@
 | `ended` | اسم العميل ورقمه وعنوانه بيختفوا لما الطلب يخلص. | The customer’s name, phone and address go away when a request ends. |
 | `emptyMine` | مفيش طلبات معاك | You have no requests |
 | `emptyDone` | لسه مفيش طلبات خلصت | No finished requests yet |
+| `gone` | الطلب ده مبقاش معاك. | This request isn’t with you any more. |
+| `pick` | اختار طلب من القايمة | Choose a request from the list |
 
 **المشكلة (`report`)**
 

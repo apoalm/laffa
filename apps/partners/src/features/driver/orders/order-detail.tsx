@@ -24,16 +24,19 @@ import { Detail, Facts } from '../../dashboard/detail'
 import { useChange } from '../../dashboard/use-change'
 import { Box } from '../../orders/box'
 import { Columns } from '../../orders/columns'
+import { CustomerBox } from '../../orders/customer-box'
 import { type Failure, FailSheet } from '../../orders/fail-sheet'
 import { ItemLine } from '../../orders/item-line'
 import { OrderNote } from '../../orders/order-note'
+import { PayBox } from '../../orders/pay-box'
+import { ReportCard } from '../../orders/report-card'
 import { storeName } from '../../orders/route-text'
 import { SealedBag } from '../../orders/sealed-bag'
+import { StepBar } from '../../orders/step-bar'
 import { useShift } from '../shift/shift'
-import { CustomerBox, PayBox, Steps, StoreBox } from './order-parts'
 import { mustGoBack, orderState } from './order-state'
-import { ReportCard } from './report-card'
 import { ReportSheet } from './report-sheet'
+import { StoreBox } from './store-box'
 
 type Step = { kind: 'pickUp' } | { kind: 'deliver' } | { kind: 'fail'; failure: Failure }
 
@@ -69,12 +72,12 @@ function OnTheWay({ order }: { order: DriverOrder }) {
   const isWide = useIsWide()
   const isAtCustomer = order.status === 'picked_up'
   const store = <StoreBox order={order} now={now} />
-  const customer = order.contact && <CustomerBox order={order} contact={order.contact} />
+  const customer = order.contact && <CustomerBox name={order.customerName} zone={order.zone} contact={order.contact} />
   const note = order.note && <OrderNote text={order.note} />
   const price = (cents: number) => formatPrice(cents, locale)
   return (
     <>
-      <Steps isAtCustomer={isAtCustomer} />
+      <StepBar steps={[t('driver.orders.stepStore'), t('driver.orders.stepCustomer')]} at={isAtCustomer ? 1 : 0} />
       {isAtCustomer && order.collectCents === 0 ? (
         <PayBox title={t('driver.orders.collectNone')} hint={t('driver.orders.collectNoneHint')} />
       ) : isAtCustomer ? (
@@ -148,7 +151,7 @@ function Over({ order }: { order: DriverOrder }) {
         )
       )}
       {order.reports.map((report) => (
-        <ReportCard key={report.id} report={report} />
+        <ReportCard key={report.id} title={t('driver.orders.report')} report={report} />
       ))}
       <Facts
         facts={[

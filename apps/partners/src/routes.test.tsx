@@ -19,6 +19,9 @@ const STORE = {
 const DRIVING = {
   state: 'ready', open_orders: 0, max_open_orders: 2, fee_cents: 300, free_until: null, center: { id: 1, name_ar: 'القوصية', name_en: 'El Qusiya' },
 }
+const CRAFTING = {
+  state: 'ready', has_now_room: true, center: DRIVING.center, trades: [], subscription: { status: 'trial', ends_at: '2100-02-25T22:00:00Z', renews: true, price_cents: null },
+}
 /** Answers the reads of a partner who waits, in a country without centers, and those of a merchant with an empty store. */
 function answerReads(application: object[] = [SENT]) {
   // Whatever a request asks for, it finds nothing. Only the store of the merchant is there.
@@ -29,7 +32,7 @@ function answerReads(application: object[] = [SENT]) {
     },
   })
   mocks.from.mockReturnValue(table)
-  const answers: Record<string, unknown> = { my_partner_application: application, my_driving: DRIVING }
+  const answers: Record<string, unknown> = { my_partner_application: application, my_driving: DRIVING, my_crafting: CRAFTING }
   mocks.rpc.mockImplementation(async (name: string) => ({ ...EMPTY, data: answers[name] ?? EMPTY.data }))
 }
 
@@ -79,11 +82,11 @@ const supportLink = () => screen.queryByRole('link', { name: 'Contact customer s
 const AREAS = [
   ['merchant', 'Orders'],
   ['driver', 'Orders'],
-  ['craftsman', 'Craftsman dashboard'],
+  ['craftsman', 'Requests'],
   ['admin', 'Orders'],
 ] as const
 /** Where the start page of a role ends up. */
-const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/orders?tab=help', merchant: '/merchant/orders?tab=new', driver: '/driver/orders' }
+const HOMES: Partial<Record<AppRole, string>> = { admin: '/admin/orders?tab=help', merchant: '/merchant/orders?tab=new', driver: '/driver/orders', craftsman: '/craftsman/requests' }
 const homeOf = (role: AppRole) => HOMES[role] ?? `/${role}`
 
 beforeAll(() => {
@@ -330,7 +333,7 @@ describe('/login', () => {
 
   it.each([
     ['/merchant', account('merchant', 'active'), 'Orders', '/merchant/orders?tab=new'],
-    ['/craftsman?tab=1&q=new%20ones', account('craftsman', 'active'), 'Craftsman dashboard', '/craftsman?tab=1&q=new+ones'],
+    ['/craftsman/requests?tab=done&q=new%20ones', account('craftsman', 'active'), 'Requests', '/craftsman/requests?tab=done&q=new+ones'],
     ['/Login', account('merchant', 'active'), 'Orders', '/merchant/orders?tab=new'],
     ['/admin', account('driver', 'active'), 'Orders', '/driver/orders'],
     ['/merchant', account('merchant', 'pending'), 'Your account is under review', '/pending'],

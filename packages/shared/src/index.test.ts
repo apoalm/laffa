@@ -87,6 +87,7 @@ describe('package entry', () => {
       'isIconName',
       'isMonth',
       'joinList',
+      'joinOr',
       'kilosText',
       'lastDayOfMonthFrom',
       'lastMonths',
