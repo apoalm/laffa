@@ -98,14 +98,14 @@ pgTAP على الجهاز بيتجرب الأول على Postgres في الذا�
 **Interfaces, consumes:** `private.subscription_runs`، و`private.has_contact` (المرحلة 8).
 
 **Interfaces, produces:**
-- `service_requests`: **`customer_name` اتمسح**، وزاد `request_id uuid` (unique مع العميل)، و`accepted_at`، و`quoted_at`، و`closed_at`. و`service_request_contacts.customer_name text not null`.
+- `service_requests`: **`customer_name` اتمسح**، وزاد `attempt_id uuid` (رقم المحاولة، unique مع العميل)، و`accepted_at`، و`quoted_at`، و`closed_at`. و`service_request_contacts.customer_name text not null`.
 - `service_quotes (id, request_id, quote_cents, note, created_at)`: كل سعر اتكتب. اللي يقرا الطلب يقراه.
 - `service_cancel_reasons (request_id, reason, created_at)`: الأدمن بس.
 - `service_request_offers.expires_at`: آخر الفترة للميعاد، وnull لـ "دلوقتي". السياسة بتخفي اللي عدّى، واللي الصنايعي معاه ميعاد في نفس فترته.
 - `private.period_start(date, day_period)` و`private.period_end(date, day_period) → timestamptz`، بتوقيت القاهرة: `morning` 9–12، و`afternoon` 12–17، و`evening` 17–22.
 - `craftsman_state` enum: `ready`, `off`, `expired`. و`private.craftsman_state(p_craftsman_id uuid)`
 - `town_trades(p_center_id bigint) → table (trade_id bigint)`
-- `request_service(p_request_id uuid, p_trade_id bigint, p_description text, p_photos text[], p_address_id uuid, p_timing service_timing, p_on date, p_period day_period) → uuid`
+- `request_service(p_attempt_id uuid, p_trade_id bigint, p_description text, p_photos text[], p_address_id uuid, p_timing service_timing, p_on date, p_period day_period) → uuid`
 - `cancel_service(p_id uuid)`
 - `approve_service_quote(p_id uuid, p_quoted_at timestamptz)`، و`decline_service_quote(p_id uuid, p_quoted_at timestamptz)`
 - `my_crafting() → jsonb`: `state`، و`has_now_room`، و`center`، و`trades`، و`subscription` (`status`, `ends_at`, `renews`, `price_cents`)
@@ -120,7 +120,7 @@ pgTAP على الجهاز بيتجرب الأول على Postgres في الذا�
 |---|---|
 | طلب: وصف حرفين، وفيه `01012345678`، و4 صور، وصورة حد تاني، وعنوان حد تاني، ومنطقة مقفولة، وصنعة مالهاش حد شغال، ورابع طلب مستني | كود لكل واحد |
 | فترة النهارده بدأت، وبعد 7 أيام، وامبارح | `time_passed` |
-| نفس `request_id` مرتين | طلب واحد |
+| نفس `attempt_id` مرتين | طلب واحد |
 | `town_trades`: صنايعي متاح، ومش متاح، واشتراكه خلص، وموقوف، ومركز `coming_soon`، والقسم مقفول في المركز | أول اتنين بس بيظهروا |
 | القبول: متاح / مش متاح / اشتراكه خلص / معاه "دلوقتي" / معاه ميعاد في نفس الفترة / صنعة تانية / مركز تاني / الميعاد عدّى | يتقبل / `craftsman_off` / `subscription_expired` / `craftsman_busy` / `craftsman_busy` / `request_not_found` / `request_not_found` / `time_passed` |
 | معاه ميعاد، وقبل "دلوقتي" | يتقبل |

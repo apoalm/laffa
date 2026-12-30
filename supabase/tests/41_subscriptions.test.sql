@@ -1,7 +1,9 @@
 -- what a craftsman pays laffa each month, and what an admin decides about it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(80);
+-- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
+create extension if not exists pgrowlocks with schema extensions;
+select plan(81);
 
 -- 1 is a customer, 2 an admin, 3 a merchant, 4 a driver, 5 to 7 craftsmen, 8 a suspended craftsman, 9 asks to be one.
 insert into auth.users (id, phone)
@@ -175,6 +177,10 @@ update public.platform_settings set subscription_cents = 10000;
 select pg_temp.pay(6, 10000);
 update public.craftsman_subscriptions set ends_at = pg_temp.midnight(0) where craftsman_id = pg_temp.person(6);
 select is(private.renew_subscriptions(), 1, 'the job says how many paid');
+select ok(
+  (select coalesce(bool_or('For Update' = any (l.modes)), false) from extensions.pgrowlocks('public.profiles') as l join public.profiles as p on p.ctid = l.locked_row where p.id = pg_temp.person(6)),
+  'a top-up that is approved at the same moment waits for it'
+);
 select results_eq(
   $$select amount_cents, period_starts_on, created_by from public.wallet_entries where profile_id = pg_temp.person(6) and type = 'subscription'$$,
   $$values (-10000, pg_temp.today(), null::uuid)$$, 'the wallet says which month it was for'

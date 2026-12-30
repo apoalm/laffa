@@ -59,12 +59,12 @@ create function pg_temp.assign_order(n integer, driver integer) returns void lan
 $$;
 create function pg_temp.add_service(n integer, timing text) returns void language sql as $$
   insert into public.service_requests (
-    id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en,
+    id, customer_id, center_id, zone_id, trade_id, zone_name_ar, zone_name_en,
     trade_name_ar, trade_name_en, description, timing, scheduled_on, scheduled_period
   )
-  select pg_temp.request_id(n), '00000000-0000-4000-8000-000000000001', z.center_id, z.id, t.id, 'منى علي',
+  select pg_temp.request_id(n), '00000000-0000-4000-8000-000000000001', z.center_id, z.id, t.id,
     z.name_ar, z.name_en, t.name_ar, t.name_en, 'حنفية بتنقط', timing::public.service_timing,
-    case when timing = 'scheduled' then date '2027-01-10' + n end,
+    case when timing = 'scheduled' then (now() at time zone 'Africa/Cairo')::date + 1 + n end,
     case when timing = 'scheduled' then 'morning'::public.day_period end
   from public.zones as z, public.trades as t where z.name_en = 'test-customer-zone' and t.slug = 'plumber';
   insert into public.service_request_photos (request_id, photo_path) values (pg_temp.request_id(n), 'service_photo/1.webp');
@@ -112,7 +112,7 @@ select columns_are(
 );
 select columns_are(
   'public', 'service_request_offers', array[
-    'request_id', 'center_id', 'trade_id', 'zone_ar', 'zone_en', 'description', 'timing', 'scheduled_on', 'scheduled_period', 'created_at'
+    'request_id', 'center_id', 'trade_id', 'zone_ar', 'zone_en', 'description', 'timing', 'scheduled_on', 'scheduled_period', 'created_at', 'expires_at'
   ], 'an offered job says nothing about the customer but the zone and the problem'
 );
 

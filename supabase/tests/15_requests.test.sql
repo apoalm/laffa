@@ -37,16 +37,16 @@ declare
   new_id constant uuid := format('00000000-0000-4000-d000-%s', lpad(n::text, 12, '0'))::uuid;
 begin
   insert into public.service_requests (
-    id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en,
+    id, customer_id, center_id, zone_id, trade_id, zone_name_ar, zone_name_en,
     trade_name_ar, trade_name_en, description, timing, scheduled_on, scheduled_period
   )
-  select new_id, '00000000-0000-4000-8000-000000000001', z.center_id, z.id, t.id, 'منى علي', z.name_ar, z.name_en,
+  select new_id, '00000000-0000-4000-8000-000000000001', z.center_id, z.id, t.id, z.name_ar, z.name_en,
     t.name_ar, t.name_en, 'حنفية المطبخ بتنقط', timing::public.service_timing,
     case when timing = 'scheduled' then date '2027-01-10' end,
     case when timing = 'scheduled' then 'afternoon'::public.day_period end
   from public.zones as z, public.trades as t where z.name_en = 'test-zone' and t.slug = 'plumber';
-  insert into public.service_request_contacts (request_id, phone, address_label, street)
-  values (new_id, '+201000000001', 'البيت', 'شارع الجيش');
+  insert into public.service_request_contacts (request_id, customer_name, phone, address_label, street)
+  values (new_id, 'منى علي', '+201000000001', 'البيت', 'شارع الجيش');
   return new_id;
 end;
 $$;
@@ -201,7 +201,7 @@ select is(
 );
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-4000-8000-000000000005", "role": "authenticated"}';
-select is(pg_temp.sees_service(), '(1,t,1,0)', 'after the job the craftsman loses the phone and address');
+select is(pg_temp.sees_service(), '(1,t,0,0)', 'after the job the craftsman loses the photos, the name, the phone and the address');
 select throws_ok('update public.service_requests set quote_cents = 1', '42501', null, 'a craftsman does not write to requests directly');
 reset role;
 
