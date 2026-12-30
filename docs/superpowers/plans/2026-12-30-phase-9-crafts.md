@@ -187,14 +187,14 @@ pgTAP على الجهاز بيتجرب الأول على Postgres في الذا�
 
 **Interfaces, produces:**
 - `DAY_PERIODS: Record<DayPeriod, { from: number; to: number }>`، و`openPeriods(day: string, now: number): DayPeriod[]`، و`bookableDays(now: number): string[]` (7). نفس حالات اختبار الداتابيز.
-- `serviceSteps(status, history): { step: 'search' | 'accepted' | 'quote' | 'work' | 'done' | 'rejected' | 'cancelled'; state: StepState; at: string | null }[]`
-- `serviceAlert(work, { craftsmanMinutes }, now): { kind: 'noCraftsman' | 'timePassed' | 'stillOpen'; minutes: number } | null`. `stillOpen` = اليوم بتاع الميعاد (أو القبول لـ "دلوقتي") خلص بتوقيت القاهرة.
+- `serviceSteps(status, history): { step: 'search' | 'accepted' | 'quote' | 'work' | 'done'; state: StepState; at: string | null }[]`، وفاضية للطلب الملغي زي اللوحة
+- `serviceAlert(work, { craftsmanMinutes }, now): { kind: 'noCraftsman'; minutes: number } | { kind: 'timePassed' | 'stillOpen'; day: string } | null`. `stillOpen` = اليوم بتاع الميعاد (أو القبول لـ "دلوقتي") خلص بتوقيت القاهرة.
 - `craftingSchema` و`type Crafting`، من `my_crafting`
 - `serviceDraftSchema`, `serviceQuoteSchema` (السعر من 1 لـ 50,000، والوصف من 3 لـ 500)، و`replySchema`، و`craftsmanTermsSchema`
-- `MyService` و`MyServiceSummary` (`kind: 'service'`) جوه `MyOrderRow` و`myOrderQuery`. و`MyService.quote: { cents; note; at; beforeCents: number | null } | null`، و`MyService.craftsman: { name; phone; photoPath; rating; ratingCount; jobs } | null`، و`MyService.wasReleased: boolean`
+- `MyService` و`MyServiceSummary` (`kind: 'service'`)، وبيدخلوا `MyOrderRow` و`myOrderQuery` في Task 9 مع الشاشات. و`MyService.quote: { cents; note; at; beforeCents: number | null } | null`، و`MyService.craftsman: { name; phone; photoPath; rating; ratingCount; jobs } | null`، و`MyService.wasReleased: boolean`
 - `CraftOffer`, `CraftJobSummary`, `CraftJob` (`contact: null` بعد ما يخلص)، و`CRAFTING_KEY`، و`craftingQuery`, `craftOffersQuery`, `craftJobsQuery(client, userId)`, `craftJobQuery(client, id, userId)`, `pastCraftJobsQuery`, `watchCrafting`. نفس مواعيد `driving.ts` (كل 15 ثانية، وفي الخلفية).
-- `AdminService` و`AdminServiceSummary` (`kind: 'service'`) جوه `AdminWork`. و`centerCraftsmenQuery(client, centerId, tradeId)`
-- `ComplaintSummary.about: 'order' | 'service'`. والـ select بيبطّل `orders!inner`، عشان شكوى الصنعة ملهاش أوردر.
+- في Task 11 مع الشاشات: `AdminService` و`AdminServiceSummary` (`kind: 'service'`) جوه `AdminWork`، و`centerCraftsmenQuery(client, centerId, tradeId)`
+- في Task 13: `ComplaintSummary.about: 'order' | 'service'`. والـ select بيبطّل `orders!inner`، عشان شكوى الصنعة ملهاش أوردر.
 - `subscriptionsQuery(client, group)`, `subscriptionQuery(client, id)`, `subscriptionCountsQuery`
 - `WalletEntry.period: { from: string; to: string } | null`
 

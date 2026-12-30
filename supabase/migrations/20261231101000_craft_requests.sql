@@ -307,8 +307,8 @@ create function public.request_service(
   p_photos text[],
   p_address_id uuid,
   p_timing public.service_timing,
-  p_on date,
-  p_period public.day_period
+  p_on date default null,
+  p_period public.day_period default null
 )
 returns uuid
 language plpgsql

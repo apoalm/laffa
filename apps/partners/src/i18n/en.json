@@ -654,7 +654,10 @@
         "quality": "Quality",
         "delay": "Late",
         "other": "Something else",
-        "refund_refused": "The store didn’t repay"
+        "refund_refused": "The store didn’t repay",
+        "overcharged": "Asked for more money",
+        "not_paid": "The customer didn’t pay",
+        "no_show": "The customer wasn’t there"
       },
       "state": {
         "open": "Open",

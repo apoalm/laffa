@@ -380,7 +380,8 @@
     "resolved": "Resolved",
     "rejected": "Closed",
     "waiting": "We’ll answer you here on this page.",
-    "answer": "Laffa’s answer"
+    "answer": "Laffa’s answer",
+    "overcharged": "Asked for more money"
   },
   "coupon": {
     "title": "Coupon",

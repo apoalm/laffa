@@ -19,6 +19,12 @@ function startOf(day: string) {
 }
 
 export const cairoDayStart = (day: string) => toIso(startOf(day))
+/** An hour of a day in Cairo. */
+export function cairoMoment(day: string, hour: number) {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  return toIso(new TZDate(year, month - 1, date, hour, CAIRO))
+}
+export const daysAfter = (day: string, days: number) => format(addDays(startOf(day), days, { in: inCairo }), 'yyyy-MM-dd')
 export const cairoDayEnd = (day: string) => toIso(startOfDay(addDays(startOf(day), 1, { in: inCairo }), { in: inCairo }))
 
 export const cairoDayOf = (iso: string) => format(new TZDate(iso, CAIRO), 'yyyy-MM-dd')

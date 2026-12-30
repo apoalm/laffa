@@ -10,6 +10,7 @@ export { type LaffaClient, toAppError } from './client'
 export * from './commission'
 export * from './complaints'
 export * from './coupons'
+export * from './crafting'
 export * from './driving'
 export * from './feedback'
 export * from './media'
@@ -28,7 +29,13 @@ export {
   prescriptionPriceQuery, quotedCents, quotePrescription, rejectPrescription, requestPrescription,
 } from './prescriptions'
 export * from './profile'
+export * from './reviews'
 export * from './rewards'
+export {
+  approveServiceQuote, cancelService, craftReviewsQuery, declineServiceQuote, isServiceOpen, type MyService, type MyServiceSummary, openServiceComplaint, type RequestedTrade,
+  requestService, reviewService, serviceActionsQuery, type ServiceBase, type TownTrade, townTradesQuery,
+} from './services'
 export * from './settings'
 export * from './shop'
+export * from './subscriptions'
 export * from './wallet'

@@ -432,7 +432,8 @@
     "resolved": "اتحلت",
     "rejected": "اتقفلت",
     "waiting": "هنرد عليك هنا في نفس الصفحة.",
-    "answer": "رد لفه"
+    "answer": "رد لفه",
+    "overcharged": "طلب فلوس زيادة"
   },
   "coupon": {
     "title": "كوبون الخصم",

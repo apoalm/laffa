@@ -1,3 +1,5 @@
+import { type DayPeriod, periodEnd, type ServiceStatus, type ServiceTiming } from './crafts'
+import { cairoDayEnd, cairoDayOf } from './dates'
 import type { OrderStatus } from './order-steps'
 import type { PrescriptionStatus } from './prescription-steps'
 
@@ -47,4 +49,29 @@ export function chatAlert({ status, waitingSince, firstReplyAt, lastMessageAt }:
   if (status !== 'pending' || firstReplyAt === null) return null
   const minutes = minutesSince(lastMessageAt, now)
   return minutes >= STALLED_MINUTES ? { kind: 'stalled', minutes } : null
+}
+
+type WaitingService = {
+  status: ServiceStatus
+  timing: ServiceTiming
+  on: string | null
+  period: DayPeriod | null
+  /** When craftsmen were offered it, which is again when an admin gives it back. Null if it is not offered. */
+  offeredAt: string | null
+  acceptedAt: string | null
+}
+
+export type ServiceAlert = { kind: 'noCraftsman'; minutes: number } | { kind: 'timePassed' | 'stillOpen'; /** Of Cairo. */ day: string }
+
+/** The same for a request for a craftsman: nobody took it, in time or at all, or its day is over and it is still open. */
+export function serviceAlert({ status, on, period, offeredAt, acceptedAt }: WaitingService, { craftsmanMinutes }: { craftsmanMinutes: number }, now: number): ServiceAlert | null {
+  if (status === 'pending') {
+    if (on !== null && period !== null && Date.parse(periodEnd(on, period)) <= now) return { kind: 'timePassed', day: on }
+    if (offeredAt === null) return null
+    const minutes = minutesSince(offeredAt, now)
+    return minutes >= craftsmanMinutes ? { kind: 'noCraftsman', minutes } : null
+  }
+  if (status !== 'accepted' && status !== 'quoted' && status !== 'approved') return null
+  const day = on ?? (acceptedAt && cairoDayOf(acceptedAt))
+  return day !== null && Date.parse(cairoDayEnd(day)) <= now ? { kind: 'stillOpen', day } : null
 }

@@ -1,4 +1,4 @@
-import type { Database, topupSchema } from '@laffa/shared'
+import { cairoDayStart, cairoLastDayOf, type Database, monthsAfter, type topupSchema } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send } from './client'
@@ -33,11 +33,16 @@ export type WalletEntry = {
   /** How the money came or went. */
   method: Enums['payout_method'] | null
   statement: { month: string; rateBps: number; salesCents: number } | null
+  /** The first and the last day of the month that a subscription paid for. */
+  period: { from: string; to: string } | null
   /** The admin who wrote it. Only other admins read the name. */
   byName: string | null
 }
 
 const PAGE_SIZE = 30
+
+/** As private.renew_subscription counts it. */
+const monthFrom = (day: string) => ({ from: day, to: cairoLastDayOf(monthsAfter(cairoDayStart(day), 1)) })
 
 /** The newest first. */
 export function walletEntriesQuery(client: LaffaClient, profileId: string) {
@@ -47,7 +52,7 @@ export function walletEntriesQuery(client: LaffaClient, profileId: string) {
       let request = client
         .from('wallet_entries')
         .select(
-          `id, type, amount_cents, created_at, reason, payout_method, order:orders(number), topup:topup_requests(method),
+          `id, type, amount_cents, created_at, reason, payout_method, period_starts_on, order:orders(number), topup:topup_requests(method),
            statement:commission_statements(month, commission_bps, sales_cents), by:profiles!wallet_entries_created_by_fkey(full_name)`,
         )
         .eq('profile_id', profileId)
@@ -64,6 +69,7 @@ export function walletEntriesQuery(client: LaffaClient, profileId: string) {
         statement: row.statement && {
           month: row.statement.month, rateBps: row.statement.commission_bps, salesCents: row.statement.sales_cents,
         },
+        period: row.period_starts_on ? monthFrom(row.period_starts_on) : null,
         byName: row.by?.full_name ?? null,
       }))
     },
