@@ -190,6 +190,18 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(screen.queryByText(TAKEN)).toBeNull()
   })
 
+  it('does not say that somebody took a request that another one of theirs hides', async () => {
+    const now = { timing: 'now', scheduled_on: null, scheduled_period: null }
+    craftsman.db.offers.push(offer(1, now))
+    await openPage('/craftsman/requests')
+    await accept(1)
+    // An admin gives them one for now, so nobody offers them another.
+    await change(() => craftsman.db.jobs.push(job(8, 'accepted', { ...now, ...byLaffa })))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await screen.findByText(/^You have an open “now” request/)
+    expect(screen.queryByText(TAKEN)).toBeNull()
+  })
+
   it('says nothing about a request while it cannot know', async () => {
     craftsman.db.offers.push(offer(1))
     await openPage('/craftsman/requests')

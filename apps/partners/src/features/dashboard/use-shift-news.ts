@@ -28,8 +28,8 @@ type ShiftNewsOptions<Job extends { id: string }> = {
   /** What to say about a job that left, or null if they know why. Throws if nobody could be asked. */
   explain(job: Job): Promise<News | null>
   setAvailable(isAvailable: boolean): Promise<void>
-  /** There is something to hear also for somebody who takes nothing new. */
-  keepsSound?: boolean
+  /** Something may come that they want to hear. The sound ends with it, and the screen may sleep again. */
+  wantsSound: boolean
 }
 
 export type ShiftNews<Job> = {
@@ -49,7 +49,7 @@ export type ShiftNews<Job> = {
 
 /** The sound of a dashboard whose owner goes to people: it plays once when something new can be taken, or when a job changes or leaves. */
 export function useShiftNews<Job extends { id: string }>({
-  queryKey, offerIds, readOfferIds, jobs, readAt, isGiven, endsQuietly, isAnswer, explain, setAvailable, keepsSound,
+  queryKey, offerIds, readOfferIds, jobs, readAt, isGiven, endsQuietly, isAnswer, explain, setAvailable, wantsSound,
 }: ShiftNewsOptions<Job>): ShiftNews<Job> {
   const sound = useSound()
   const { chime } = sound
@@ -100,6 +100,12 @@ export function useShiftNews<Job extends { id: string }>({
   const see = useCallback((id: string) => setSeen((before) => (before.has(id) ? before : new Set(before).add(id))), [])
   const given = jobs.filter((job) => isGiven(job) && !seen.has(job.id))
 
+  // Only when it changes: the sound of somebody who starts is on before the page knows that they are available.
+  const stopSound = useEffectEvent(() => sound.stop())
+  useEffect(() => {
+    if (!wantsSound) stopSound()
+  }, [wantsSound])
+
   const { mutate, mutateAsync, isPending } = useChange(queryKey, setAvailable)
   return {
     isSoundOn: sound.isOn,
@@ -113,14 +119,9 @@ export function useShiftNews<Job extends { id: string }>({
       // The page draws them later, and they are old by then.
       knownOffers.current = new Set(readOfferIds())
       isStarting.current = false
-      if (change.status === 'rejected' && !keepsSound) sound.stop()
+      if (change.status === 'rejected' && !wantsSound) sound.stop()
     },
-    stop: () =>
-      mutate(false, {
-        onSuccess() {
-          if (!keepsSound) sound.stop()
-        },
-      }),
+    stop: () => mutate(false),
     async hear() {
       await sound.start()
     },

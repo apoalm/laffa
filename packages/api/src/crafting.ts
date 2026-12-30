@@ -170,11 +170,12 @@ export function pastCraftJobsQuery(client: LaffaClient, userId: string) {
   })
 }
 
+/** Null once it is not with the craftsman. It is no error, which would leave the customer in the data that was read before. */
 export function craftJobQuery(client: LaffaClient, id: string, userId: string) {
   return queryOptions({
     queryKey: [...CRAFTING_KEY, 'one', id],
-    async queryFn(): Promise<CraftJob> {
-      if (!isUuid(id)) throw new AppError('request_not_found')
+    async queryFn(): Promise<CraftJob | null> {
+      if (!isUuid(id)) return null
       const { data: row } = await send(
         client
           .from('service_requests')
@@ -187,7 +188,7 @@ export function craftJobQuery(client: LaffaClient, id: string, userId: string) {
           .eq('craftsman_id', userId)
           .maybeSingle(),
       )
-      if (!row) throw new AppError('request_not_found')
+      if (!row) return null
       const { contact } = row
       return {
         ...toSummary(row, userId),

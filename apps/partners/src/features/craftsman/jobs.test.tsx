@@ -4,9 +4,9 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { chimes, resetSound, stubSound } from '../dashboard/sound-kit'
+import { chimes, lock, resetSound, stubSound } from '../dashboard/sound-kit'
 import { bootstrapFor, findRow, heading, openPage, press, refuse, resize, row, screenSize, stubBrowser } from '../dashboard/test-kit'
-import { cancelledBy, createCraftsman, CUSTOMER, day, job, uuid } from './test-kit'
+import { BROKEN, cancelledBy, createCraftsman, CUSTOMER, day, job, uuid } from './test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -264,6 +264,37 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expectNobody()
   })
 
+  it('does not show the customer again when a read fails after that', async () => {
+    craftsman.db.jobs.push(job(1, 'accepted'))
+    await open(1)
+    await title(1)
+    await change(() => void (craftsman.db.jobs = []))
+    await waitFor(() => expectNobody())
+    // Without a connection the page knows nothing new, and must not go back to what it read before.
+    craftsman.db.answerRead = (path) => (path === 'service_requests' ? BROKEN : undefined)
+    await change(() => {})
+    await screen.findByText('Not connected.')
+    expectNobody()
+    expect(button('Write the price')).toBeNull()
+  })
+
+  it('says why a price did not arrive, also if the form has nothing to change by then', async () => {
+    craftsman.db.jobs.push(job(1, 'quoted'))
+    await open(1)
+    await title(1)
+    await press('Change price')
+    const sheet = await dialog('What’s the price?')
+    craftsman.db.slow = 'service_request_offers'
+    craftsman.db.answer = () => {
+      Object.assign(craftsman.db.jobs[0]!, { status: 'approved' })
+      return refuse('request_changed')
+    }
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Send/ }))
+    await screen.findByText('This request has changed. Check where it is now.')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(step()).toBe('3. Work')
+  })
+
   it('says how to give a request back, only before there is a price', async () => {
     craftsman.db.jobs.push(job(1, 'accepted'))
     await open(1)
@@ -296,6 +327,65 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(button('Problem with the customer?')).toBeNull()
     await change(() => Object.assign((craftsman.db.jobs[0]!.complaints as object[])[0]!, { status: 'resolved', resolution: 'هيدفع بكرة' }))
     await waitFor(() => expect(page()).toContain('Laffa’s answerهيدفع بكرة'))
+    // They may report again, and nothing opens by itself.
+    await screen.findByRole('button', { name: 'Problem with the customer?' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says when it is too late to report', async () => {
+    craftsman.db.jobs.push(job(1, 'completed'))
+    await open(1)
+    await title(1)
+    await userEvent.click(await screen.findByRole('button', { name: 'Problem with the customer?' }))
+    const sheet = await dialog('Problem with the customer?')
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Didn’t pay' }))
+    await userEvent.type(within(sheet).getByRole('textbox'), 'دفع 200 بس')
+    craftsman.db.slow = 'service_request_offers'
+    craftsman.db.answer = () => {
+      craftsman.db.canReport = false
+      return refuse('complaint_closed')
+    }
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Send to Laffa' }))
+    await screen.findByText('The time to report this is over. Contact support.')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('still hears the answer to a price after they stop, and lets the screen sleep then', async () => {
+    craftsman.db.jobs.push(job(1, 'quoted'))
+    await openPage('/craftsman/requests')
+    await screen.findByRole('switch')
+    await press('Turn on the sound')
+    await waitFor(() => expect(button('Turn on the sound')).toBeNull())
+    await userEvent.click(screen.getByRole('switch'))
+    await screen.findByText('You’re not available')
+    expect(lock.isHeld).toBe(true)
+    await change(() => void (craftsman.db.jobs[0]!.status = 'approved'))
+    await waitFor(() => expect(chimes()).toBe(1))
+    await waitFor(() => expect(lock.isHeld).toBe(false))
+    // Without a price that waits, there is nothing to hear.
+    expect(button('Turn on the sound')).toBeNull()
+  })
+
+  it('offers the sound to somebody who takes nothing new but waits for an answer', async () => {
+    craftsman.db.subscription.status = 'expired'
+    craftsman.db.jobs.push(job(1, 'quoted'))
+    await openPage('/craftsman/requests')
+    await screen.findByRole('button', { name: 'Turn on the sound' })
+    await change(() => void (craftsman.db.jobs[0]!.status = 'accepted'))
+    await waitFor(() => expect(button('Turn on the sound')).toBeNull())
+  })
+
+  it('says once on another page that the customer declined', async () => {
+    craftsman.db.jobs.push(job(1, 'quoted'))
+    await openPage('/craftsman/wallet')
+    await screen.findByRole('button', { name: 'Turn on the sound' })
+    await press('Turn on the sound')
+    await waitFor(() => expect(button('Turn on the sound')).toBeNull())
+    await change(() => void (craftsman.db.jobs = [job(1, 'rejected_after_quote')]))
+    await screen.findByText('The customer declined the price')
+    await change(() => {})
+    expect(screen.getAllByText('The customer declined the price')).toHaveLength(1)
+    expect(chimes()).toBe(1)
   })
 
   it('has no report while the request runs, or once the time for it is over', async () => {

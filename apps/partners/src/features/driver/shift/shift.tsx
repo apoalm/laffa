@@ -75,6 +75,7 @@ export function ShiftProvider({ userId, supportPhone, driving, orders, readAt, i
       return { title: t(now ? 'driver.orders.cancelledToast' : 'driver.orders.goneToast', { number: `#${order.number}` }) }
     },
     setAvailable: (isAvailable) => setAvailable(client, userId, isAvailable),
+    wantsSound: driving.state !== 'off',
   })
   return (
     <ShiftContext

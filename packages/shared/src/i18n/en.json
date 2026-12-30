@@ -162,7 +162,7 @@
     "stars_required": "Choose the stars.",
     "already_reviewed": "You’ve already rated this order.",
     "review_closed": "The time to rate this order is over.",
-    "complaint_closed": "The time to report this order is over. Contact support.",
+    "complaint_closed": "The time to report this is over. Contact support.",
     "complaint_exists": "We have your report and we’re looking into it.",
     "description_invalid": "Tell us what happened, in 3 to 1000 letters.",
     "too_many_photos": "The limit is 3 photos.",

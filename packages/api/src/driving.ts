@@ -1,4 +1,4 @@
-import { AppError, type Database, type Driving, drivingSchema, type Named, type OrderStatus } from '@laffa/shared'
+import { type Database, type Driving, drivingSchema, type Named, type OrderStatus } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { isUuid, type LaffaClient, send, sendOne } from './client'
@@ -206,11 +206,12 @@ export function driverDoneOrdersQuery(client: LaffaClient, userId: string) {
   })
 }
 
+/** Null once it is not with the driver. It is no error, which would leave the customer in the data that was read before. */
 export function driverOrderQuery(client: LaffaClient, id: string, userId: string) {
   return queryOptions({
     queryKey: [...DRIVING_KEY, 'one', id],
-    async queryFn(): Promise<DriverOrder> {
-      if (!isUuid(id)) throw new AppError('order_not_found')
+    async queryFn(): Promise<DriverOrder | null> {
+      if (!isUuid(id)) return null
       const { data: row } = await send(
         client
           .from('orders')
@@ -224,7 +225,7 @@ export function driverOrderQuery(client: LaffaClient, id: string, userId: string
           .eq('driver_id', userId)
           .maybeSingle(),
       )
-      if (!row) throw new AppError('order_not_found')
+      if (!row) return null
       const { contact } = row
       return {
         ...toSummary(row, userId),

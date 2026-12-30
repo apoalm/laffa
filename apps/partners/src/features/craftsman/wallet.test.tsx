@@ -171,6 +171,19 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(plain(await dialog('Renew now?'))).toContain('EGP 300 is taken from your wallet right away')
   })
 
+  it('asks with the money that arrived in the meantime', async () => {
+    Object.assign(craftsman.db.subscription, { status: 'expired', ends_at: until('2027-03-20'), renews: false })
+    await openPage('/craftsman/wallet')
+    await subscription()
+    // The page still shows an empty wallet, and the database knows better.
+    craftsman.wallet.balance = 20_000
+    craftsman.db.answer = () => refuse('price_changed')
+    await userEvent.click(renewal())
+    expect(plain(await dialog('Renew now?'))).toContain('EGP 100 is taken from your wallet right away')
+    expect(screen.queryByText(/price has changed/)).toBeNull()
+    expect(plain(document.querySelector('[data-balance]'))).toContain('EGP 200')
+  })
+
   it('does not ask when the money is short: a top-up renews it later', async () => {
     Object.assign(craftsman.db.subscription, { status: 'expired', ends_at: until('2027-03-20'), renews: false })
     craftsman.wallet.balance = 4000

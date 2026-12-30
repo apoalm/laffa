@@ -165,7 +165,7 @@ function Over({ order }: { order: DriverOrder }) {
         ]}
       />
       <Items order={order} />
-      {canReport && isReporting && <ReportSheet orderId={order.id} onClose={() => setIsReporting(false)} />}
+      {isReporting && <ReportSheet orderId={order.id} onClose={() => setIsReporting(false)} />}
     </>
   )
 }
@@ -296,12 +296,10 @@ export function DriverOrderDetail({ id, onClose }: { id: string; onClose(): void
   const { t } = useTranslation()
   const { userId } = useShift()
   const { data: order, error, isFetching, refetch } = useQuery(driverOrderQuery(useSupabase(), id, userId))
-  // What was read before is worth nothing then: the driver must not go on with it.
-  const isGone = error instanceof AppError && error.code === 'order_not_found'
-  if (order && !isGone) return <OrderPanel order={order} onClose={onClose} />
+  if (order) return <OrderPanel order={order} onClose={onClose} />
   return (
     <Detail onClose={onClose}>
-      {isGone ? (
+      {order === null ? (
         <p className="py-8 text-center text-muted-foreground">{t('driver.orders.gone')}</p>
       ) : error ? (
         <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} />

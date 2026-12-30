@@ -1,4 +1,4 @@
-import { claimService, craftJobQuery, craftJobsQuery, type CraftOffer, CRAFTING_KEY } from '@laffa/api'
+import { claimService, craftingQuery, craftJobQuery, craftJobsQuery, type CraftOffer, CRAFTING_KEY } from '@laffa/api'
 import { AppError, formatPrice, joinOr, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
@@ -33,14 +33,15 @@ export function OffersList() {
   const { words } = useWhen()
   const textOf = useSubscriptionText()
   const { userId, crafting, offers } = useCraftShift()
-  const [askingId, setAskingId] = useState<string | null>(null)
+  /** The offer that the question is about, as it was when they pressed. */
+  const [asked, setAsked] = useState<CraftOffer | null>(null)
   const claim = useChange(CRAFTING_KEY, (id: string) => claimService(client, id), { quiet: true })
-  const asking = offers?.find(({ requestId }) => requestId === askingId)
+  const asking = offers?.find(({ requestId }) => requestId === asked?.requestId)
   const findMine = (id: string) => queryClient.getQueryData(craftJobsQuery(client, userId).queryKey)?.find((job) => job.id === id)
 
   /** The request is with the craftsman, whatever the lists say so far. */
   function finish(id: string) {
-    setAskingId(null)
+    setAsked(null)
     const mine = findMine(id)
     if (mine) toast.success(t('craftsman.offers.accepted', { number: `#${mine.number}` }))
     void navigate({ to: '/craftsman/requests/$requestId', params: { requestId: id }, search: { tab: 'mine' } })
@@ -54,25 +55,32 @@ export function OffersList() {
         const code = error instanceof AppError ? error.code : 'unknown'
         toast.error(t(`errors.${code}`))
         // Everything else is an answer, so there is nothing left to ask.
-        if (code !== 'network') setAskingId(null)
+        if (code !== 'network') setAsked(null)
       },
     })
 
   // The offer left while the craftsman still thinks, or while the answer to their press was on its way.
-  const isGone = askingId !== null && !claim.isPending && offers !== undefined && !asking
+  const isGone = asked !== null && !claim.isPending && offers !== undefined && !asking
   const isReady = crafting.state === 'ready'
-  const settle = useEffectEvent(async (id: string) => {
-    setAskingId(null)
+  const settle = useEffectEvent(async (offer: CraftOffer) => {
+    setAsked(null)
     // The page shows why nothing can be taken any more.
     if (!isReady) return
     // The offers and the jobs are read apart, so the lists may not agree yet. The request itself knows.
-    const job = await readNow(queryClient, craftJobQuery(client, id, userId)).catch(() => undefined)
-    if (job) finish(id)
-    else if (job === null) toast.error(t('errors.request_taken'))
+    const [job, state, jobs] = await Promise.all([
+      readNow(queryClient, craftJobQuery(client, offer.requestId, userId)),
+      readNow(queryClient, craftingQuery(client)),
+      readNow(queryClient, craftJobsQuery(client, userId)),
+    ]).catch(() => [])
+    if (job) return finish(offer.requestId)
+    if (job !== null || !state || !jobs) return
+    // One of their own, at the same time, hides it. Nobody took it.
+    const isHidden = offer.timing === 'now' ? !state.hasNowRoom : jobs.some(({ on, period }) => on === offer.on && period === offer.period)
+    if (!isHidden) toast.error(t('errors.request_taken'))
   })
   useEffect(() => {
-    if (isGone && askingId) void settle(askingId)
-  }, [isGone, askingId])
+    if (isGone) void settle(asked)
+  }, [isGone, asked])
 
   if (crafting.state === 'off') return null
   if (crafting.state === 'expired') {
@@ -127,7 +135,7 @@ export function OffersList() {
                 offer={offer}
                 trade={crafting.trades.find(({ id }) => id === offer.tradeId)}
                 now={now}
-                onAccept={() => setAskingId(offer.requestId)}
+                onAccept={() => setAsked(offer)}
               />
             </li>
           ))}
@@ -136,7 +144,7 @@ export function OffersList() {
       {asking && (
         <ConfirmSheet
           open
-          onOpenChange={() => setAskingId(null)}
+          onOpenChange={() => setAsked(null)}
           title={t('craftsman.offers.askTitle')}
           hint={askText(asking)}
           confirmLabel={t('craftsman.offers.askConfirm')}

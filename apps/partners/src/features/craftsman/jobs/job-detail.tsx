@@ -21,7 +21,6 @@ import { useTranslation } from 'react-i18next'
 
 import { useNow } from '../../../lib/use-now'
 import { Detail, Facts } from '../../dashboard/detail'
-import { isGone } from '../../dashboard/read-now'
 import { useChange } from '../../dashboard/use-change'
 import { Box } from '../../orders/box'
 import { Columns } from '../../orders/columns'
@@ -178,7 +177,8 @@ function JobPanel({ job, onClose }: { job: CraftJob; onClose(): void }) {
     >
       {isOpen ? <UnderWay job={job} onChangePrice={() => setAsking('price')} /> : <Over job={job} />}
       {asking === 'price' && (job.status === 'accepted' || job.status === 'quoted') && <QuoteSheet job={job} onClose={close} />}
-      {asking === 'report' && canReport && <ReportSheet id={job.id} onClose={close} />}
+      {/* It closes itself once the answer is there, also if there is nothing left to report by then. */}
+      {asking === 'report' && !isOpen && <ReportSheet id={job.id} onClose={close} />}
       <ConfirmSheet
         open={asking === 'finish' && job.status === 'approved'}
         onOpenChange={close}
@@ -206,12 +206,10 @@ export function CraftJobDetail({ id, onClose }: { id: string; onClose(): void })
   const { t } = useTranslation()
   const { userId } = useCraftShift()
   const { data: job, error, isFetching, refetch } = useQuery(craftJobQuery(useSupabase(), id, userId))
-  // What was read before is worth nothing then, and says who the customer is.
-  const isAway = isGone(error)
-  if (job && !isAway) return <JobPanel job={job} onClose={onClose} />
+  if (job) return <JobPanel job={job} onClose={onClose} />
   return (
     <Detail onClose={onClose}>
-      {isAway ? (
+      {job === null ? (
         <p className="py-8 text-center text-muted-foreground">{t('craftsman.job.gone')}</p>
       ) : error ? (
         <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} />

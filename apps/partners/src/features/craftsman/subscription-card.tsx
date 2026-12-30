@@ -31,17 +31,23 @@ export function SubscriptionCard() {
   const isStopped = name === 'stopped'
   const [asking, setAsking] = useState<'off' | 'pay' | null>(null)
 
+  const readWallet = () => queryClient.invalidateQueries({ queryKey: WALLET_KEY })
   const change = useChange(
     CRAFTING_KEY,
     // A price goes along only if they were asked about it, since it is taken at once.
     ({ renews: next, seenPrice }: { renews: boolean; seenPrice?: number }) => setSubscriptionRenewal(client, next, seenPrice),
-    { quiet: true, onDone: () => void queryClient.invalidateQueries({ queryKey: WALLET_KEY }) },
+    { quiet: true, onDone: () => void readWallet() },
   )
   const send = (value: { renews: boolean; seenPrice?: number }) =>
     change.mutate(value, {
       onSuccess: () => setAsking(null),
-      onError(error) {
+      async onError(error) {
         const code = error instanceof AppError ? error.code : 'unknown'
+        // The wallet has the price by now, which the page did not know. So this is the moment to ask.
+        if (code === 'price_changed' && value.seenPrice === undefined) {
+          await readWallet()
+          return setAsking('pay')
+        }
         toast.error(code === 'price_changed' ? t('craftsman.subscription.priceChanged') : t(`errors.${code}`))
         if (code !== 'network') setAsking(null)
       },

@@ -100,9 +100,9 @@ describe('the requests of a craftsman', () => {
   })
 
   it('says that it is gone when somebody took it away', async () => {
-    await expect(read(craftJobQuery(createStubClient({ body: [] }).client, ID, 'user-1'))).rejects.toMatchObject({ code: 'request_not_found' })
+    await expect(read(craftJobQuery(createStubClient({ body: [] }).client, ID, 'user-1'))).resolves.toBeNull()
     const { client, calls } = createStubClient()
-    await expect(read(craftJobQuery(client, 'x', 'user-1'))).rejects.toMatchObject({ code: 'request_not_found' })
+    await expect(read(craftJobQuery(client, 'x', 'user-1'))).resolves.toBeNull()
     expect(calls).toEqual([])
   })
 

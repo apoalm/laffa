@@ -84,7 +84,8 @@ export function CraftShiftProvider({ userId, supportPhone, crafting, jobs, readA
       return { title: ended ? t(`craftsman.job.${ended}Title`) : t('craftsman.job.gone'), description: nameOf(job) }
     },
     setAvailable: (isAvailable) => setCraftsmanAvailable(client, userId, isAvailable),
-    keepsSound: waitsForAnswer,
+    // A subscription may stop for a few minutes and go on by itself. Nobody is there to turn the sound on again.
+    wantsSound: crafting.state !== 'off' || waitsForAnswer,
   })
   return (
     <ShiftContext

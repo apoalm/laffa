@@ -68,6 +68,8 @@ export function createCraftsman() {
     isDown: false,
     /** What one read answers in the place of the rows. */
     answerRead: null as ((path: string, query: Record<string, string>) => Reply | undefined) | null,
+    /** Reads of this path take longer than the others. */
+    slow: null as string | null,
   }
   const wallet = createWallet()
   const state = () => (db.subscription.status === 'expired' ? 'expired' : db.isAvailable ? 'ready' : 'off')
@@ -131,8 +133,9 @@ export function createCraftsman() {
   }
 
   const READS = ['rpc/my_crafting', 'rpc/service_actions', '/functions/v1/signed-media-url']
-  const stub = createStubClient((call) => {
+  const stub = createStubClient(async (call) => {
     const { method, path, query, body } = call
+    if (path === db.slow) await new Promise((resolve) => setTimeout(resolve, 250))
     if (method === 'GET' || READS.includes(path)) {
       return db.isDown ? { status: 500, body: {} } : (db.answerRead?.(path, query) ?? wallet.reply(call) ?? read(path, query))
     }

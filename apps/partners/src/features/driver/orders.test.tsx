@@ -170,6 +170,11 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await confirm(sheet, 'Yes, I have it')
     await screen.findByText('This order isn’t with you.')
     await screen.findByText('Order #1001 isn’t with you any more.')
+    // Without a connection the page knows nothing new, and must not go back to what it read before.
+    driver.db.answerRead = (path) => (path === 'orders' ? BROKEN : undefined)
+    await change(() => {})
+    await screen.findByText('Not connected.')
+    expect(document.body.textContent).not.toMatch(/منى|0000 0001|شارع المدارس/)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

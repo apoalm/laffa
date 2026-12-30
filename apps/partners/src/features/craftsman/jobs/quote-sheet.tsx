@@ -35,27 +35,24 @@ export function QuoteSheet({ job, onClose }: { job: CraftJob; onClose(): void })
     defaultValues: { price: job.quote ? String(job.quote.cents / 100) : '', work: job.quote?.work ?? '' },
   })
   const typed = serviceQuoteSchema.shape.price.safeParse(useWatch({ control, name: 'price' }))
-  const send = useChange(CRAFTING_KEY, (quote: { cents: number; work: string }) => quoteService(client, { id: job.id, seenAt, ...quote }), { quiet: true })
   const finish = () => {
     toast.success(t('craftsman.job.sent'))
     onClose()
   }
-  const submit = handleSubmit(({ price: cents, work }) =>
-    send.mutate(
-      { cents, work },
-      {
-        onSuccess: finish,
-        onError(error) {
-          // Only the answer may have got lost. The request was read again, and may know.
-          const now = queryClient.getQueryData(craftJobQuery(client, job.id, userId).queryKey)?.quote
-          if (now && now.at !== seenAt && now.cents === cents && now.work === work) return finish()
-          if (!(error instanceof AppError) || !MOVED_ON.includes(error.code)) return
-          toast.error(t(`errors.${error.code}`))
-          onClose()
-        },
-      },
-    ),
-  )
+  // The customer may have answered in the meantime. The form is gone by then, and the craftsman has to hear that the price did not arrive.
+  const send = useChange(CRAFTING_KEY, (quote: { cents: number; work: string }) => quoteService(client, { id: job.id, seenAt, ...quote }), {
+    quiet: true,
+    onDone: finish,
+    onFail(error, { cents, work }) {
+      // Only the answer may have got lost. The request was read again, and may know.
+      const now = queryClient.getQueryData(craftJobQuery(client, job.id, userId).queryKey)?.quote
+      if (now && now.at !== seenAt && now.cents === cents && now.work === work) return finish()
+      if (!(error instanceof AppError) || !MOVED_ON.includes(error.code)) return
+      toast.error(t(`errors.${error.code}`))
+      onClose()
+    },
+  })
+  const submit = handleSubmit(({ price: cents, work }) => send.mutate({ cents, work }))
   return (
     <FormSheet
       title={t('craftsman.job.writeTitle')}
