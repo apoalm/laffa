@@ -35,6 +35,8 @@ describe('entries', () => {
         entry(5, 'adjustment', 5000, { reason: 'تعويض' }),
         entry(4, 'subscription', -10_000, { period_starts_on: '2027-02-26' }),
         entry(3, 'subscription', -10_000, { period_starts_on: '2027-01-31' }),
+        // The clocks change at midnight, so this day begins at one.
+        entry(2, 'subscription', -10_000, { period_starts_on: '2027-04-30' }),
       ],
     })
     const page = await new QueryClient().fetchInfiniteQuery(walletEntriesQuery(client, 'user-1'))
@@ -47,6 +49,7 @@ describe('entries', () => {
       { ...plain, id: 5, type: 'adjustment', cents: 5000, reason: 'تعويض' },
       { ...plain, id: 4, type: 'subscription', cents: -10_000, period: { from: '2027-02-26', to: '2027-03-25' } },
       { ...plain, id: 3, type: 'subscription', cents: -10_000, period: { from: '2027-01-31', to: '2027-02-27' } },
+      { ...plain, id: 2, type: 'subscription', cents: -10_000, period: { from: '2027-04-30', to: '2027-05-29' } },
     ])
     expect(calls[0]).toMatchObject({ path: 'wallet_entries', query: { profile_id: 'eq.user-1', order: 'id.desc', limit: '30' } })
   })

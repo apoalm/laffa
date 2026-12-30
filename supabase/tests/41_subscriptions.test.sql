@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
 create extension if not exists pgrowlocks with schema extensions;
-select plan(81);
+select plan(92);
 
 -- 1 is a customer, 2 an admin, 3 a merchant, 4 a driver, 5 to 7 craftsmen, 8 a suspended craftsman, 9 asks to be one.
 insert into auth.users (id, phone)
@@ -105,6 +105,9 @@ select is(
 select is(
   pg_temp.after(10000, 'active', 0, 20000, true, 'select private.renew_subscriptions()', 8), 'active, 0 days, 20000, paid 0', 'a suspended craftsman does not pay'
 );
+select is(
+  pg_temp.after(10000, 'active', 0, 0, true, 'select pg_temp.pay(8, 50000)', 8), 'active, 0 days, 50000, paid 0', 'not even when money arrives'
+);
 select results_eq(
   $$select jobname collate "default", schedule collate "default" from cron.job where command = 'select private.renew_subscriptions()'$$,
   $$values ('renew-subscriptions', '7 0,21,22 * * *')$$, 'the job runs after midnight in cairo, in summer and in winter'
@@ -171,6 +174,22 @@ select is(
   'active, a month, 10000, paid 1', 'a craftsman who comes back pays from that day'
 );
 
+-- the first price, for real
+
+create function pg_temp.first_price() returns text language plpgsql as $$
+begin
+  update public.platform_settings set subscription_cents = null;
+  update public.craftsman_subscriptions set ends_at = pg_temp.midnight(-30) where craftsman_id = pg_temp.person(5);
+  update public.platform_settings set subscription_cents = 10000;
+  raise exception using errcode = 'TS001', message = (
+    select format('%s from %s to %s', kind, starts_on - pg_temp.today(), ends_on - pg_temp.today()) from public.subscription_periods where craftsman_id = pg_temp.person(5) order by id desc limit 1
+  );
+exception when sqlstate 'TS001' then
+  return sqlerrm;
+end;
+$$;
+select is(pg_temp.first_price(), 'free from -30 to 7', 'all the days that were free are written down');
+
 -- what is written
 
 update public.platform_settings set subscription_cents = 10000;
@@ -191,6 +210,10 @@ select results_eq(
     ('paid', pg_temp.today(), ((pg_temp.today() + interval '1 month')::date - 1), 10000)$$, 'the periods are kept, each with its last day'
 );
 select throws_ok('delete from public.subscription_periods', 'P0001', 'row_is_final', 'and nobody changes them');
+select throws_ok(
+  $$insert into public.subscription_periods (craftsman_id, kind, starts_on, ends_on, amount_cents) values (pg_temp.person(6), 'paid', pg_temp.today(), pg_temp.today() + 5, 1)$$,
+  '23505', null, 'a day is not paid for twice'
+);
 
 -- who receives requests
 
@@ -217,8 +240,17 @@ select is(
   'expired, 5 days, 20000, paid 0', 'a craftsman turns renewal off, and it stops at the end'
 );
 select is(
-  pg_temp.after(10000, 'expired', -5, 20000, false, pg_temp.by(5, 'select public.set_subscription_renewal(true)')), 'active, a month, 10000, paid 1',
+  pg_temp.after(10000, 'expired', -5, 20000, false, pg_temp.by(5, 'select public.set_subscription_renewal(true, 10000)')), 'active, a month, 10000, paid 1',
   'turning it on while stopped pays at once'
+);
+select is(
+  pg_temp.after(15000, 'expired', -5, 20000, false, pg_temp.by(5, 'select public.set_subscription_renewal(true, 10000)')), 'price_changed', 'but only the price that they saw'
+);
+select is(
+  pg_temp.after(10000, 'expired', -5, 20000, false, pg_temp.by(5, 'select public.set_subscription_renewal(true)')), 'price_changed', 'and never without having seen one'
+);
+select is(
+  pg_temp.after(15000, 'active', 5, 20000, false, pg_temp.by(5, 'select public.set_subscription_renewal(true, 10000)')), 'active, 5 days, 20000, paid 0', 'before the end there is nothing to pay, so nothing to compare'
 );
 select is(
   pg_temp.after(10000, 'expired', -5, 0, false, pg_temp.by(5, 'select public.set_subscription_renewal(true)')), 'expired, -5 days, 0, paid 0', 'if there is enough'
@@ -240,9 +272,13 @@ reset role;
 
 create function pg_temp.extend(days integer, who integer default 2, n integer default 5) returns text language sql stable as $$
   select pg_temp.by(who, format('select public.extend_subscription(pg_temp.person(%s), pg_temp.midnight(%s))', n, days)) $$;
-select is(pg_temp.after(10000, 'active', 3, 4000, true, pg_temp.extend(30)), 'active, 30 days, 4000, paid 0', 'an admin extends a paid month, and takes nothing');
+select is(pg_temp.after(10000, 'active', 3, 4000, true, pg_temp.extend(45)), 'active, 45 days, 4000, paid 0', 'an admin extends a paid month, and takes nothing');
 select is(pg_temp.after(10000, 'trial', 3, 0, true, pg_temp.extend(33)), 'trial, 33 days, 0, paid 0', 'and a free period');
 select is(pg_temp.after(10000, 'expired', -20, 0, false, pg_temp.extend(10)), 'trial, 10 days, 0, paid 0', 'a stopped one runs again, for free');
+select is(
+  pg_temp.after(10000, 'active', 0, 10000, true, 'select private.renew_subscriptions(); update public.craftsman_subscriptions set status = ''expired'', ends_at = now() - interval ''5 days'' where craftsman_id = pg_temp.person(5);' || pg_temp.extend(45)),
+  'active, 45 days, 0, paid 1', 'and is no free period for somebody who has paid before'
+);
 select is(pg_temp.after(10000, 'active', 10, 0, true, pg_temp.extend(9)), 'date_invalid', 'it never gets shorter');
 select is(pg_temp.after(10000, 'expired', -20, 0, true, pg_temp.extend(0)), 'date_invalid', 'nor ends in the past');
 select is(pg_temp.after(10000, 'active', 10, 0, true, pg_temp.extend(400)), 'date_invalid', 'nor more than a year from now');
@@ -254,11 +290,21 @@ select is(pg_temp.after(10000, 'active', 3, 0, true, pg_temp.extend(33, 5)), 'no
 select pg_temp.sign_in(2);
 set local role authenticated;
 select public.extend_subscription(pg_temp.person(7), pg_temp.midnight(50));
+-- a second press changes nothing, so the row still shows how it was read.
+select public.extend_subscription(pg_temp.person(7), pg_temp.midnight(50));
+reset role;
+create function pg_temp.is_wallet_locked(n integer) returns boolean language sql as $$
+  select coalesce(bool_or('For Update' = any (l.modes)), false) from extensions.pgrowlocks('public.profiles') as l join public.profiles as p on p.ctid = l.locked_row where p.id = pg_temp.person(n) $$;
+select ok(pg_temp.is_wallet_locked(7), 'the daily job waits for an admin who extends it');
+select pg_temp.sign_in(5);
+set local role authenticated;
+select public.set_subscription_renewal(true);
+reset role;
+select ok(pg_temp.is_wallet_locked(5), 'and for a craftsman who turns the switch');
 select results_eq(
   'select kind::text, starts_on, ends_on, created_by from public.subscription_periods where craftsman_id = pg_temp.person(7) order by id offset 1',
   $$values ('extended'::text, pg_temp.today() + 40, pg_temp.today() + 49, pg_temp.person(2))$$, 'it is known who extended it'
 );
-reset role;
 
 -- the page of the admin
 
@@ -283,6 +329,7 @@ select is(pg_temp.groups_of(10000, 'active', 20, 0, true), 'running', 'a month w
 select is(pg_temp.groups_of(10000, 'active', 3, 4000, true), 'follow running', 'three days left and too little money');
 select is(pg_temp.groups_of(10000, 'active', 4, 4000, true), 'running', 'four days left');
 select is(pg_temp.groups_of(10000, 'active', 3, 10000, true), 'running', 'three days left and enough money');
+select is(pg_temp.groups_of(10000, 'active', 3, 4000, false), 'running', 'who turned renewal off wants it to end');
 select is(pg_temp.groups_of(10000, 'trial', 3, 0, true), 'follow free', 'the free period too');
 select is(pg_temp.groups_of(null, 'trial', 3, 0, true), 'follow free', 'a free period that ends while there is no price');
 select is(pg_temp.groups_of(null, 'trial', -60, 0, true), 'follow free', 'or that ended long ago');
@@ -324,6 +371,7 @@ select results_eq(
     where m.profile_id = pg_temp.person(7) group by c.slug$$,
   $$values ('manfalut', array['electrician', 'plumber'])$$, 'both are stored'
 );
+select lives_ok($$select pg_temp.terms('manfalut', '{plumber}', 8)$$, 'also of one who is suspended');
 select throws_ok($$select pg_temp.terms('manfalut', '{}')$$, 'P0001', 'trades_missing', 'somebody without a trade gets no requests');
 select throws_ok($$select pg_temp.terms('nowhere', '{plumber}')$$, 'P0001', 'center_not_available', 'a center that does not exist');
 select throws_ok($$select pg_temp.terms('manfalut', '{plumber}', 4)$$, 'P0001', 'partner_not_found', 'a driver has no trades');

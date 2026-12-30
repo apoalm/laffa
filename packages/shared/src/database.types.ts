@@ -3920,7 +3920,7 @@ export type Database = {
         Returns: undefined
       }
       set_subscription_renewal: {
-        Args: { p_renews: boolean }
+        Args: { p_price_cents?: number; p_renews: boolean }
         Returns: undefined
       }
       stop_offer: {

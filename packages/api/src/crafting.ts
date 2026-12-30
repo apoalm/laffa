@@ -70,9 +70,12 @@ export async function setCraftsmanAvailable(client: LaffaClient, userId: string,
   await sendOne(client.from('craftsmen').update({ is_available: isAvailable }).eq('profile_id', userId).select('profile_id').single())
 }
 
-/** Turning it on while the subscription is stopped pays for a month at once, if the wallet has the price. */
-export async function setSubscriptionRenewal(client: LaffaClient, renews: boolean): Promise<void> {
-  await send(client.rpc('set_subscription_renewal', { p_renews: renews }))
+/**
+ * Turning it on while the subscription is stopped pays for a month at once, if the wallet has the price. `priceCents` is what the
+ * craftsman saw: price_changed if it is another one by now.
+ */
+export async function setSubscriptionRenewal(client: LaffaClient, renews: boolean, priceCents?: number | null): Promise<void> {
+  await send(client.rpc('set_subscription_renewal', { p_renews: renews, p_price_cents: priceCents ?? undefined }))
 }
 
 /** The requests that the craftsman may take now, the oldest first. RLS leaves it empty for somebody who may take none. */

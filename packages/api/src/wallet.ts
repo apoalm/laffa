@@ -1,4 +1,4 @@
-import { cairoDayStart, cairoLastDayOf, type Database, monthsAfter, type topupSchema } from '@laffa/shared'
+import { type Database, lastDayOfMonthFrom, type topupSchema } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send } from './client'
@@ -41,9 +41,6 @@ export type WalletEntry = {
 
 const PAGE_SIZE = 30
 
-/** As private.renew_subscription counts it. */
-const monthFrom = (day: string) => ({ from: day, to: cairoLastDayOf(monthsAfter(cairoDayStart(day), 1)) })
-
 /** The newest first. */
 export function walletEntriesQuery(client: LaffaClient, profileId: string) {
   return infiniteQueryOptions({
@@ -69,7 +66,7 @@ export function walletEntriesQuery(client: LaffaClient, profileId: string) {
         statement: row.statement && {
           month: row.statement.month, rateBps: row.statement.commission_bps, salesCents: row.statement.sales_cents,
         },
-        period: row.period_starts_on ? monthFrom(row.period_starts_on) : null,
+        period: row.period_starts_on ? { from: row.period_starts_on, to: lastDayOfMonthFrom(row.period_starts_on) } : null,
         byName: row.by?.full_name ?? null,
       }))
     },

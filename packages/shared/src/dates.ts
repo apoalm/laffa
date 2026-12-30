@@ -25,6 +25,8 @@ export function cairoMoment(day: string, hour: number) {
   return toIso(new TZDate(year, month - 1, date, hour, CAIRO))
 }
 export const daysAfter = (day: string, days: number) => format(addDays(startOf(day), days, { in: inCairo }), 'yyyy-MM-dd')
+/** The last day of a month that begins with this day. It counts days, as the database does: a day may begin at one, when the clocks change. */
+export const lastDayOfMonthFrom = (day: string) => daysAfter(format(addMonths(startOf(day), 1, { in: inCairo }), 'yyyy-MM-dd'), -1)
 export const cairoDayEnd = (day: string) => toIso(startOfDay(addDays(startOf(day), 1, { in: inCairo }), { in: inCairo }))
 
 export const cairoDayOf = (iso: string) => format(new TZDate(iso, CAIRO), 'yyyy-MM-dd')

@@ -1,7 +1,9 @@
 -- after a job: the customer rates the craftsman, both sides may report a problem, and partners answer their reviews.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(72);
+-- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
+create extension if not exists pgrowlocks with schema extensions;
+select plan(74);
 
 -- 1 and 2 are customers, 3 an admin, 4 and 5 merchants, 6 and 7 craftsmen, 8 a driver.
 insert into auth.users (id, phone)
@@ -157,6 +159,17 @@ select is(pg_temp.try(6, $$select public.reply_to_review(pg_temp.request(1), 'xx
 select pg_temp.act(6, $$select public.reply_to_review(pg_temp.request(1), 'تسلمي يا فندم')$$);
 select results_eq(
   'select reply, replied_at from public.craftsman_reviews where request_id = pg_temp.request(1)', $$values ('تسلمي يا فندم'::text, now())$$, 'it stands under the review'
+);
+select pg_temp.act(6, $$select public.reply_to_review(pg_temp.request(1), 'تسلمي يا فندم')$$);
+select ok(
+  (select coalesce(bool_or('For Update' = any (l.modes)), false) from extensions.pgrowlocks('public.craftsman_reviews') as l join public.craftsman_reviews as r on r.ctid = l.locked_row where r.request_id = pg_temp.request(1)),
+  'two devices that answer it wait for each other'
+);
+select pg_temp.act(4, $$select public.reply_to_review(pg_temp.order_id(1), 'بالهنا')$$);
+select pg_temp.act(4, $$select public.reply_to_review(pg_temp.order_id(1), 'بالهنا')$$);
+select ok(
+  (select coalesce(bool_or('For Update' = any (l.modes)), false) from extensions.pgrowlocks('public.store_reviews') as l join public.store_reviews as r on r.ctid = l.locked_row where r.order_id = pg_temp.order_id(1)),
+  'the same for a store'
 );
 
 -- hiding

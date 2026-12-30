@@ -1,7 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 
 import {
-  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, formatMonth, isMonth, lastMonths, monthOf, monthRange, monthsAfter, timeAgo,
+  cairoDayEnd, cairoDayOf, cairoDaysAgo, cairoDayStart, cairoLastDayOf, formatClock, formatDate, formatDateTime, formatDay, formatMonth, isMonth, lastDayOfMonthFrom, lastMonths, monthOf, monthRange, monthsAfter, timeAgo,
 } from './dates'
 
 describe('days in Cairo', () => {
@@ -34,6 +34,14 @@ test.each([
   // Already the next day in Cairo.
   ['2026-12-24T22:30:00Z', 1, '2027-01-25'],
 ])('%s and %i months is %s', (iso, months, day) => expect(cairoDayOf(monthsAfter(iso, months))).toBe(day))
+
+test.each([
+  ['2027-02-26', '2027-03-25'],
+  ['2027-01-31', '2027-02-27'],
+  // The clocks change at midnight, so these days begin at one.
+  ['2027-04-30', '2027-05-29'],
+  ['2028-04-28', '2028-05-27'],
+])('a month from %s ends on %s', (from, to) => expect(lastDayOfMonthFrom(from)).toBe(to))
 
 describe('formatDate', () => {
   it('writes the day in Cairo, with Latin digits in both languages', () => {

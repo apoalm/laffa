@@ -84,7 +84,7 @@ export function subscriptionQuery(client: LaffaClient, id: string) {
     queryKey: [...SUBSCRIPTIONS_KEY, 'one', id],
     async queryFn(): Promise<Subscription> {
       if (!isUuid(id)) throw new AppError('partner_not_found')
-      const { data: row } = await send(
+      const readCraftsman = send(
         client
           .from('craftsmen')
           .select(
@@ -95,15 +95,20 @@ export function subscriptionQuery(client: LaffaClient, id: string) {
           .eq('profile_id', id)
           .maybeSingle(),
       )
+      const [{ data: row }, { data: settings }] = await Promise.all([
+        readCraftsman, send(client.from('platform_settings').select('subscription_cents').single()),
+      ])
       // Somebody under review has none yet.
       if (!row?.subscription) throw new AppError('partner_not_found')
+      // As private.subscription_runs: a period that is over has stopped, whatever the job has written so far. Without a price it goes on.
+      const isOver = settings.subscription_cents !== null && Date.parse(row.subscription.ends_at) <= Date.now()
       return {
         id,
         name: row.profile.full_name ?? '',
         phone: row.profile.phone,
         center: toChoice(row.center),
         trades: row.trades.map(({ trade }) => toChoice(trade)),
-        status: row.subscription.status,
+        status: isOver ? 'expired' : row.subscription.status,
         endsAt: row.subscription.ends_at,
         renews: row.subscription.renews,
         periods: row.periods

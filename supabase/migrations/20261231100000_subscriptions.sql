@@ -44,6 +44,8 @@ create table public.subscription_periods (
 create index subscription_periods_craftsman_id_id_idx on public.subscription_periods (craftsman_id, id desc);
 create index subscription_periods_created_by_idx on public.subscription_periods (created_by);
 
+create unique index subscription_periods_paid_once_idx on public.subscription_periods (craftsman_id, starts_on) where kind = 'paid';
+
 comment on column public.subscription_periods.ends_on is 'the last day of it.';
 
 alter table public.subscription_periods enable row level security;
@@ -222,6 +224,56 @@ $$;
 create trigger renew_subscription after insert on public.wallet_entries
 for each row when (new.amount_cents > 0) execute function private.renew_after_money();
 
+create or replace function public.review_topup(p_topup_id uuid, p_approve boolean, p_reason text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  clean_reason constant text := private.trim_whitespace(p_reason);
+  target public.topup_requests;
+begin
+  if not (select private.has_role('admin')) then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+
+  select t.* into target from public.topup_requests as t where t.id = p_topup_id for update;
+  if not found then
+    raise exception 'topup_not_found' using errcode = 'P0001';
+  end if;
+  if p_approve is null then
+    raise exception 'choice_required' using errcode = 'P0001';
+  end if;
+
+  if target.status <> 'pending' then
+    if (target.status = 'approved' and p_approve)
+      or (target.status = 'rejected' and not p_approve and target.rejection_reason = clean_reason) then
+      return;
+    end if;
+    raise exception 'topup_changed' using errcode = 'P0001';
+  end if;
+  if not p_approve and (clean_reason is null or char_length(clean_reason) not between 3 and 300) then
+    raise exception 'reason_invalid' using errcode = 'P0001';
+  end if;
+
+  update public.topup_requests as t
+  set
+    status = case when p_approve then 'approved' else 'rejected' end::public.review_status,
+    reviewed_by = (select auth.uid()),
+    reviewed_at = now(),
+    rejection_reason = case when not p_approve then clean_reason end
+  where t.id = target.id;
+
+  if p_approve then
+    -- the entry may renew a subscription, which locks the wallet. two top-ups of one craftsman would each wait for the other.
+    perform 1 from public.profiles as p where p.id = target.profile_id for update;
+    insert into public.wallet_entries (profile_id, type, amount_cents, topup_id)
+    values (target.profile_id, 'topup', target.amount_cents, target.id);
+  end if;
+end;
+$$;
+
 create function private.give_notice_of_first_price()
 returns trigger
 language plpgsql
@@ -250,12 +302,15 @@ execute function private.give_notice_of_first_price();
 
 -- what a craftsman decides
 
-create function public.set_subscription_renewal(p_renews boolean)
+create function public.set_subscription_renewal(p_renews boolean, p_price_cents integer default null)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  target public.craftsman_subscriptions;
+  price integer;
 begin
   if not (select private.has_role('craftsman')) then
     raise exception 'not_allowed' using errcode = 'P0001';
@@ -266,6 +321,17 @@ begin
 
   -- the job may be taking the next month at this moment.
   perform 1 from public.profiles as p where p.id = (select auth.uid()) for update;
+  select s.* into target from public.craftsman_subscriptions as s where s.craftsman_id = (select auth.uid()) for update;
+  if p_renews then
+    select s.subscription_cents into price from public.platform_settings as s;
+    -- they agreed to a price on their page, and an admin may have changed it since.
+    if (target.status = 'expired' or target.ends_at <= now())
+      and private.wallet_balance((select auth.uid())) >= price
+      and p_price_cents is distinct from price
+    then
+      raise exception 'price_changed' using errcode = 'P0001';
+    end if;
+  end if;
   update public.craftsman_subscriptions as s set renews = p_renews where s.craftsman_id = (select auth.uid());
   if p_renews then
     perform private.renew_subscription((select auth.uid()));
@@ -273,8 +339,8 @@ begin
 end;
 $$;
 
-comment on function public.set_subscription_renewal(boolean) is
-  'a craftsman turns the next month off or on. turning it on while it is stopped pays for a month at once, if the wallet has the price.';
+comment on function public.set_subscription_renewal(boolean, integer) is
+  'a craftsman turns the next month off or on. turning it on while it is stopped pays for a month at once, if the wallet has the price and it is the one that they saw.';
 
 -- what an admin decides
 
@@ -604,7 +670,7 @@ $$;
 
 -- privileges
 
-grant execute on function public.set_subscription_renewal(boolean) to authenticated;
+grant execute on function public.set_subscription_renewal(boolean, integer) to authenticated;
 grant execute on function public.extend_subscription(uuid, timestamptz) to authenticated;
 grant execute on function public.list_subscriptions(public.subscription_group, integer) to authenticated;
 grant execute on function public.subscription_counts() to authenticated;

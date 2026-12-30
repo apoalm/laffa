@@ -36,6 +36,9 @@ describe('receiving requests', () => {
     expect(calls[1]).toMatchObject({ method: 'PATCH', path: 'craftsmen', query: { profile_id: 'eq.user-1' }, body: { is_available: true } })
     await setSubscriptionRenewal(client, false)
     expect(calls[2]).toMatchObject({ path: 'rpc/set_subscription_renewal', body: { p_renews: false } })
+    // It may be paid at once, so it says which price the craftsman saw.
+    await setSubscriptionRenewal(client, true, 10_000)
+    expect(calls[3]?.body).toEqual({ p_renews: true, p_price_cents: 10_000 })
   })
 
   it('reads the offers with their photos, and nothing about the customer', async () => {

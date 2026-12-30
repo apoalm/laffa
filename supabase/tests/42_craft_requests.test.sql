@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
 create extension if not exists pgrowlocks with schema extensions;
-select plan(160);
+select plan(175);
 
 -- 1 and 2 are customers, 3 an admin, 4 a merchant, 5 a driver. 6 and 7 are plumbers, 8 a painter, 9 a plumber of another center.
 insert into auth.users (id, phone)
@@ -47,6 +47,17 @@ update public.platform_settings set subscription_cents = 10000;
 insert into public.craftsman_subscriptions (craftsman_id, ends_at) select profile_id, now() + interval '20 days' from public.craftsmen;
 insert into public.media (path, kind, owner_id, content_type, size_bytes, uploaded_at)
 select format('service_photo/%s.webp', n), 'service_photo', pg_temp.person(case when n = 5 then 2 else 1 end), 'image/webp', 1, now() from generate_series(1, 5) as n;
+
+create function pg_temp.is_locked(which regclass, wanted uuid, mode text default 'For Update') returns boolean language plpgsql as $$
+declare
+  found_it boolean;
+begin
+  execute format(
+    'select coalesce(bool_or($2 = any (l.modes)), false) from extensions.pgrowlocks(%L) as l join %s as t on t.ctid = l.locked_row where t.id = $1', which, which
+  ) into found_it using wanted, mode;
+  return found_it;
+end;
+$$;
 
 -- the hours
 
@@ -169,6 +180,7 @@ select results_eq(
 );
 select pg_temp.act(1, 'select pg_temp.ask(1)');
 select is((select count(*) from public.service_requests), 1::bigint, 'asking again under the same name finds it');
+select ok(pg_temp.is_locked('public.profiles', pg_temp.person(1)), 'two presses of one customer wait for each other');
 select hasnt_column('public', 'service_requests', 'customer_name', 'a request does not name the customer');
 select is(
   (select expires_at from public.service_request_offers), private.period_end((pg_temp.next(2)).day, (pg_temp.next(2)).period), 'an offer is good until its time is over'
@@ -261,9 +273,13 @@ select results_eq(
   'select status::text, craftsman_id, craftsman_name, craftsman_phone, accepted_at is not null from public.service_requests where attempt_id = pg_temp.id(1)',
   $$values ('accepted'::text, pg_temp.person(6), 'محمد عبد الرحيم'::text, '+201000000006'::text, true)$$, 'with the name and the phone of the account'
 );
-select ok(
-  (select coalesce(bool_or('For No Key Update' = any (l.modes)), false) from extensions.pgrowlocks('public.profiles') as l join public.profiles as p on p.ctid = l.locked_row where p.id = pg_temp.person(6)),
-  'two presses of one craftsman wait for each other'
+select ok(pg_temp.is_locked('public.profiles', pg_temp.person(6), 'For No Key Update'), 'two presses of one craftsman wait for each other');
+-- a second press changes nothing, so the row still shows how it was read.
+select pg_temp.act(6, 'select pg_temp.claim(1)');
+select ok(pg_temp.is_locked('public.service_requests', pg_temp.request(1)), 'and two craftsmen who take the same request wait for each other');
+select throws_ok(
+  $$update public.service_requests set status = 'accepted', craftsman_id = pg_temp.person(7) where attempt_id = pg_temp.id(1)$$, 'P0001', 'invalid_status_transition',
+  'whatever a function forgets, a request that somebody has does not pass to another one'
 );
 
 -- the price
@@ -272,6 +288,10 @@ create function pg_temp.quote(n integer, cents integer, work text default 'تغ�
   select public.quote_service(pg_temp.request(n), cents, work, seen) $$;
 grant execute on function pg_temp.quote(integer, integer, text, timestamptz) to authenticated;
 select is(pg_temp.try(6, 'select pg_temp.quote(1, 35000)'), 'quoted', 'the craftsman writes a price');
+select is(
+  pg_temp.try(6, 'select pg_temp.quote(1, 35000)', change => $$update public.craftsman_subscriptions set status = 'expired', ends_at = now() - interval '1 day'; update public.craftsmen set is_available = false$$),
+  'quoted', 'also after the subscription stopped: who has a request finishes it'
+);
 select is(pg_temp.try(6, 'select pg_temp.quote(1, 35000); select pg_temp.quote(1, 35000)'), 'quoted', 'the answer got lost');
 select is(pg_temp.try(6, 'select pg_temp.quote(1, 99)'), 'amount_invalid', 'less than a pound');
 select is(pg_temp.try(6, 'select pg_temp.quote(1, null)'), 'amount_invalid', 'no price');
@@ -286,6 +306,8 @@ select is(pg_temp.try(6, 'select pg_temp.quote(1, 35000, seen => now())'), 'requ
 select pg_temp.act(6, 'select pg_temp.quote(1, 350000)');
 create temp table seen as select pg_temp.quoted_at(1) as first;
 grant select on seen to authenticated;
+select pg_temp.act(6, 'select pg_temp.quote(1, 350000)');
+select ok(pg_temp.is_locked('public.service_requests', pg_temp.request(1)), 'a customer who answers while a price is written waits');
 select is(pg_temp.try(6, 'select pg_temp.quote(1, 35000)'), 'service_quote_changed', 'a second device that does not know the first price');
 select pg_temp.act(6, 'select pg_temp.quote(1, 35000, seen => (select first from seen))');
 select results_eq(
@@ -332,7 +354,18 @@ create function pg_temp.complete(n integer) returns void language sql as $$ sele
 grant execute on function pg_temp.complete(integer) to authenticated;
 select is(pg_temp.try(6, 'select pg_temp.complete(1)'), 'request_changed', 'nobody finishes before the customer agrees');
 select pg_temp.act(1, 'select pg_temp.answer(1, true, pg_temp.quoted_at(1))');
+select pg_temp.act(1, 'select pg_temp.answer(1, true, pg_temp.quoted_at(1))');
+select ok(pg_temp.is_locked('public.service_requests', pg_temp.request(1)), 'a craftsman who changes the price while the customer agrees waits');
 select is(pg_temp.try(6, 'select pg_temp.quote(1, 90000, seen => pg_temp.quoted_at(1))'), 'request_changed', 'after that the price is fixed');
+select is(
+  pg_temp.try(6, 'select pg_temp.complete(1)', change => $$update public.craftsman_subscriptions set status = 'expired', ends_at = now() - interval '1 day'$$), 'completed',
+  'a craftsman whose subscription stopped still finishes'
+);
+select ok(
+  (select min(tgname collate "C") filter (where tgname = 'log_status') < min(tgname collate "C") filter (where tgfoid = 'private.count_completed_job()'::regprocedure)
+   from pg_trigger where tgrelid = 'public.service_requests'::regclass),
+  'the history, which holds the account, is written before the craftsman is counted: everybody takes the two in this order'
+);
 select is(pg_temp.try(6, 'select pg_temp.complete(1); select pg_temp.complete(1)'), 'completed', 'the craftsman finishes, twice is once');
 select is(pg_temp.try(7, 'select pg_temp.complete(1)'), 'request_not_found', 'another craftsman does not');
 select is(pg_temp.try(1, 'select pg_temp.complete(1)'), 'not_allowed', 'nor the customer');
@@ -416,12 +449,33 @@ select is(
   pg_temp.reads_after(6, $$update public.profiles set status = 'suspended' where id = pg_temp.person(6)$$), (select sees from nobody), 'a craftsman who is suspended loses it'
 );
 
+select is(
+  pg_temp.reads_after(6, $$update public.service_requests set status = 'cancelled' where attempt_id = pg_temp.id(1)$$),
+  'offer 0, request 1, person 0, photos 0, steps 5, prices 2, file 0', 'once it is called off, the craftsman loses the name, the phone, the address and the photos'
+);
+create function pg_temp.declined() returns text language plpgsql as $$
+begin
+  perform pg_temp.hand(3, 6);
+  delete from public.service_request_photos;
+  insert into public.service_request_photos (request_id, photo_path) values (pg_temp.request(3), 'service_photo/1.webp');
+  update public.service_requests set status = 'quoted', quote_cents = 100 where attempt_id = pg_temp.id(3);
+  update public.service_requests set status = 'rejected_after_quote' where attempt_id = pg_temp.id(3);
+  raise exception using errcode = 'TS002', message = pg_temp.reads(6, 3) || ', phone ' || (select coalesce(craftsman_phone, 'gone') from public.service_requests where attempt_id = pg_temp.id(3));
+exception when sqlstate 'TS002' then
+  return sqlerrm;
+end;
+$$;
+select is(
+  pg_temp.declined(), 'offer 0, request 1, person 0, photos 0, steps 4, prices 0, file 0, phone gone', 'and once the price is declined, while the customer loses the phone of the craftsman'
+);
 select pg_temp.act(6, 'select pg_temp.complete(1)');
 select results_eq(
   'select status::text, completed_at is not null, closed_at is not null, craftsman_phone from public.service_requests where attempt_id = pg_temp.id(1)',
   $$values ('completed'::text, true, true, '+201000000006'::text)$$, 'the customer keeps the phone of the craftsman after the job'
 );
 select is((select completed_jobs from public.craftsmen where profile_id = pg_temp.person(6)), 1, 'and it counts');
+select pg_temp.act(6, 'select pg_temp.complete(1)');
+select ok(pg_temp.is_locked('public.service_requests', pg_temp.request(1)), 'an admin who closes it at the same moment waits');
 select is(pg_temp.reads(6, 1), 'offer 0, request 1, person 0, photos 0, steps 5, prices 2, file 0', 'once it is over, the craftsman loses the name, the phone, the address and the photos');
 select is(pg_temp.reads(1, 1), 'offer 0, request 1, person 1, photos 2, steps 5, prices 2, file 1', 'the customer keeps all of it');
 select is(pg_temp.reads(7, 1), (select sees from nobody), 'another plumber still reads nothing');
@@ -455,6 +509,22 @@ select is(
 );
 select is(pg_temp.try(3, 'select pg_temp.assign(3, 6)', 3, 'select pg_temp.hand(3, 7)'), 'request_changed', 'somebody took it while the admin was on the phone');
 select is(pg_temp.try(3, 'select pg_temp.assign(3, 6, 7)', 3, 'select pg_temp.hand(3, 7)'), 'accepted', 'an admin who knows that moves it');
+create function pg_temp.moved() returns text language plpgsql as $$
+begin
+  perform pg_temp.hand(3, 7);
+  perform pg_temp.act(3, 'select pg_temp.assign(3, 6, 7)');
+  raise exception using errcode = 'TS002', message = (
+    select string_agg(format('%s %s', h.to_status, right(h.craftsman_id::text, 1)), ', ' order by h.id) from public.service_request_status_history as h where h.request_id = pg_temp.request(3)
+  );
+exception when sqlstate 'TS002' then
+  return sqlerrm;
+end;
+$$;
+select is(pg_temp.moved(), 'pending , accepted 7, pending 7, accepted 6', 'and the history has both of them');
+select is(
+  pg_temp.try(3, 'select pg_temp.assign(3, 6, 7)', 3, $$select pg_temp.hand(3, 7); update public.service_requests set status = 'quoted', quote_cents = 100 where attempt_id = pg_temp.id(3)$$),
+  'request_changed', 'but not once there is a price'
+);
 select is(pg_temp.try(3, 'select pg_temp.release(3, 7)', 3, 'select pg_temp.hand(3, 7)'), 'pending', 'or gives it back to all of them');
 select is(pg_temp.try(3, 'select pg_temp.release(3, 6)', 3, 'select pg_temp.hand(3, 7)'), 'request_changed', 'if it is still with whom they think');
 select is(
@@ -462,6 +532,7 @@ select is(
   'request_changed', 'and has no price yet'
 );
 select is(pg_temp.try(3, $$select pg_temp.call_off(3, 'pending')$$, 3), 'cancelled', 'or calls it off');
+select is(pg_temp.try(3, $$select pg_temp.call_off(3, 'pending'); select pg_temp.call_off(3, 'pending')$$, 3), 'cancelled', 'twice is once');
 select is(pg_temp.try(3, $$select pg_temp.call_off(3, 'pending')$$, 3, 'select pg_temp.hand(3, 7)'), 'request_changed', 'if it is still as they saw it');
 select is(
   pg_temp.try(3, $$select pg_temp.call_off(3, 'approved', 7)$$, 3, $$select pg_temp.hand(3, 7); update public.service_requests set status = 'quoted', quote_cents = 100 where attempt_id = pg_temp.id(3);
@@ -475,6 +546,11 @@ select is(
 );
 
 select pg_temp.act(3, 'select pg_temp.assign(3, 7)');
+select pg_temp.act(3, 'select pg_temp.assign(3, 7)');
+select ok(
+  pg_temp.is_locked('public.service_requests', pg_temp.request(3)) and pg_temp.is_locked('public.profiles', pg_temp.person(7), 'For No Key Update'),
+  'a craftsman who takes it at the same moment waits, and so does an admin who suspends them'
+);
 select pg_temp.act(3, 'select pg_temp.release(3, 7)');
 select results_eq(
   'select status::text, craftsman_id, craftsman_name, craftsman_phone, accepted_at from public.service_requests where attempt_id = pg_temp.id(3)',
@@ -498,7 +574,9 @@ begin
   return n;
 end;
 $$;
-select is(array[pg_temp.reasons(2), pg_temp.reasons(7), pg_temp.reasons(3)], array[0, 0, 1]::bigint[], 'only admins read why');
+-- 4 was called off before anybody took it.
+select pg_temp.act(3, $$select pg_temp.call_off(4, 'pending')$$);
+select is(array[pg_temp.reasons(2), pg_temp.reasons(7), pg_temp.reasons(3)], array[0, 0, 2]::bigint[], 'only admins read why');
 
 set local role authenticated;
 select pg_temp.sign_in(6);

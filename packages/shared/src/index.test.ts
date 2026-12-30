@@ -87,6 +87,7 @@ describe('package entry', () => {
       'isMonth',
       'joinList',
       'kilosText',
+      'lastDayOfMonthFrom',
       'lastMonths',
       'limitsSettingsSchema',
       'lineCents',

@@ -303,6 +303,7 @@
 | `payTitle` | تجدد اشتراكك دلوقتي؟ | Renew now? |
 | `payBody` | هيتخصم {{price}} من محفظتك على طول، والشهر يبدأ من النهارده. | {{price}} is taken from your wallet right away, and the month starts today. |
 | `payConfirm` | أيوه، جدده | Yes, renew |
+| `priceChanged` | سعر الاشتراك اتغيّر. شوف السعر الجديد. | The subscription price has changed. See the new one. |
 | `renewsSoon` (عدد) | اشتراكك هيتجدد بعد {{count}} أيام | Your subscription renews in {{count}} days |
 | `renewsSoonBody` | هيتخصم {{price}} من محفظتك يوم {{date}}. | {{price}} is taken from your wallet on {{date}}. |
 | `stopsSoon` (عدد) | اشتراكك هيقف بعد {{count}} أيام | Your subscription stops in {{count}} days |

@@ -31,13 +31,26 @@ it('counts the groups, and asks again every minute', async () => {
   expect(subscriptionCountsQuery(client).refetchInterval).toBe(60_000)
 })
 
+it.each([
+  ['a month that is over', 'active', '2020-01-01T22:00:00+00:00', 10_000, 'expired'],
+  ['while there is no price', 'trial', '2020-01-01T22:00:00+00:00', null, 'trial'],
+  ['a month that runs', 'active', '2100-01-01T22:00:00+00:00', 10_000, 'active'],
+])('says the same as the list: %s', async (_, status, ends_at, subscription_cents, expected) => {
+  const { client } = createStubClient(({ path }) => ({
+    body: path === 'platform_settings' ? { subscription_cents } : [{
+      profile: { full_name: 'محمد', phone: null }, center: { id: 7, ...names('القوصية', 'El Qusiya') }, trades: [], subscription: { status, ends_at, renews: true }, periods: [],
+    }],
+  }))
+  await expect(read(subscriptionQuery(client, ID))).resolves.toMatchObject({ status: expected })
+})
+
 it('reads one with its periods, the newest first', async () => {
   const period = (id: number, kind: string, more: object = {}) => ({ id, kind, starts_on: '2027-02-26', ends_on: '2027-03-25', amount_cents: null, by: null, ...more })
-  const { client, calls } = createStubClient({ body: [{
+  const { client, calls } = createStubClient(({ path }) => ({ body: path === 'platform_settings' ? { subscription_cents: 10_000 } : [{
     profile: { full_name: 'محمد', phone: '+201000000007' }, center: { id: 7, ...names('القوصية', 'El Qusiya') }, trades: [{ trade: { id: 3, ...names('سباك', 'Plumber') } }],
     subscription: { status: 'active', ends_at: '2027-03-25T22:00:00+00:00', renews: false },
     periods: [period(1, 'free'), period(2, 'paid', { amount_cents: 10_000 }), period(3, 'extended', { by: { full_name: 'أدمن' } })],
-  }] })
+  }] }))
   await expect(read(subscriptionQuery(client, ID))).resolves.toEqual({
     id: ID, name: 'محمد', phone: '+201000000007', center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, trades: [{ id: 3, nameAr: 'سباك', nameEn: 'Plumber' }],
     status: 'active', endsAt: '2027-03-25T22:00:00+00:00', renews: false,

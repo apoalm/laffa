@@ -89,6 +89,10 @@ begin
   end if;
 
   if new.status = old.status then
+    -- a request goes from one craftsman to another through pending only, so a function that forgot to lock cannot take it away.
+    if new.craftsman_id is distinct from old.craftsman_id then
+      raise exception 'invalid_status_transition' using errcode = 'P0001';
+    end if;
     return new;
   end if;
 
@@ -123,6 +127,11 @@ begin
   return new;
 end;
 $$;
+
+-- after log_status, by its name: the history holds the account, and everybody takes the account before the craftsman.
+drop trigger count_completed_job on public.service_requests;
+create trigger number_of_completed_jobs after update of status on public.service_requests
+for each row execute function private.count_completed_job();
 
 -- the parts of a day. packages/shared has the same hours, and both have the same tests.
 

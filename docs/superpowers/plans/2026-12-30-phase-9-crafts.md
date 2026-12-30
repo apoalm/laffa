@@ -60,7 +60,7 @@ pgTAP على الجهاز بيتجرب الأول على Postgres في الذا�
 - `private.subscription_runs(p_craftsman_id uuid) → boolean`: مش `expired`، و(`ends_at > now()` أو مفيش سعر).
 - `private.renew_subscription(p_craftsman_id uuid, p_now timestamptz default now()) → subscription_status`. المكان الوحيد اللي بيخصم اشتراك.
 - `private.renew_subscriptions(p_now timestamptz default now()) → integer`، وpg_cron باسم `renew-subscriptions` في `7 0,21,22 * * *`.
-- `set_subscription_renewal(p_renews boolean)`، و`extend_subscription(p_craftsman_id uuid, p_until timestamptz)`
+- `set_subscription_renewal(p_renews boolean, p_price_cents integer default null)` (السعر اللي الصنايعي شافه. لو هيتخصم دلوقتي واتغيّر: `price_changed`)، و`extend_subscription(p_craftsman_id uuid, p_until timestamptz)`
 - `subscription_group` enum: `follow`, `running`, `free`, `stopped`. و`list_subscriptions(p_group subscription_group, p_offset integer default 0)` (50 في المرة، وفيها الرصيد)، و`subscription_counts()`
 - `set_craftsman_terms(p_profile_id uuid, p_center_id bigint, p_trade_ids bigint[])`. و`set_partner_terms` بترفض الصنايعي بـ `not_allowed`.
 
