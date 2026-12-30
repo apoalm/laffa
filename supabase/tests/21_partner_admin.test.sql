@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(81);
+select plan(78);
 
 -- 1 is a merchant, 2 and 3 drivers, 4 a craftsman, 5 a second merchant, 6 a customer, 7 an admin,
 -- 8 a suspended admin, 9 a driver who has sent nothing, 10 another admin, 11 a second craftsman.
@@ -221,19 +221,7 @@ select results_eq(
   'select center_id, free_until from public.drivers where profile_id = pg_temp.person(2)',
   $$values (pg_temp.id('center:test-other'), null::timestamptz)$$, 'both are stored'
 );
-select throws_ok('select pg_temp.set_terms(4)', 'P0001', 'date_invalid', 'a trial needs an end');
-select lives_ok($$select pg_temp.set_terms(4, center => 'test-other', free => '2027-03-01 22:00+00')$$, 'an admin moves a craftsman, and extends the trial');
-select results_eq(
-  $$select c.center_id, s.ends_at from public.craftsmen as c join public.craftsman_subscriptions as s on s.craftsman_id = c.profile_id
-    where c.profile_id = pg_temp.person(4)$$,
-  $$values (pg_temp.id('center:test-other'), '2027-03-01 22:00+00'::timestamptz)$$, 'both are stored'
-);
-reset role;
-update public.craftsman_subscriptions set status = 'active' where craftsman_id = pg_temp.person(4);
-set local role authenticated;
-select throws_ok(
-  $$select pg_temp.set_terms(4, free => '2030-01-01 22:00+00')$$, 'P0001', 'date_invalid', 'a paid month is no free period'
-);
+select throws_ok($$select pg_temp.set_terms(4, free => '2027-03-01 22:00+00')$$, 'P0001', 'partner_not_found', 'a craftsman has terms of another kind');
 
 -- suspending
 

@@ -25,6 +25,8 @@ from generate_series(5, 6) as n, public.centers as c where c.slug = 'el-qusiya';
 insert into public.craftsmen (profile_id, center_id, is_available)
 select format('00000000-0000-4000-8000-00000000000%s', n)::uuid, c.id, true
 from generate_series(7, 8) as n, public.centers as c where c.slug = 'el-qusiya';
+-- without a price no subscription ends.
+update public.platform_settings set subscription_cents = 10000;
 insert into public.craftsman_subscriptions (craftsman_id, ends_at) select profile_id, now() + interval '1 month' from public.craftsmen;
 insert into public.craftsman_trades (craftsman_id, trade_id)
 select c.id::uuid, t.id
