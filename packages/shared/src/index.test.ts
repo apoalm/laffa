@@ -62,6 +62,7 @@ describe('package entry', () => {
       'craftingSchema',
       'craftsmanTermsSchema',
       'createI18n',
+      'dayName',
       'daysAfter',
       'directionOf',
       'discountedCents',

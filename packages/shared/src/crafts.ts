@@ -1,5 +1,5 @@
 import type { Database } from './database.types'
-import { cairoDayOf, cairoMoment, daysAfter } from './dates'
+import { cairoDayOf, cairoDaysAgo, cairoDayStart, cairoMoment, daysAfter } from './dates'
 import type { StepState } from './order-steps'
 
 type Enums = Database['public']['Enums']
@@ -28,6 +28,16 @@ const DAYS = 7
 export function bookableDays(now: number): string[] {
   const today = cairoDayOf(new Date(now).toISOString())
   return Array.from({ length: DAYS }, (_, index) => daysAfter(today, index)).filter((day) => openPeriods(day, now).length > 0)
+}
+
+const WEEKDAYS = ['days.0', 'days.1', 'days.2', 'days.3', 'days.4', 'days.5', 'days.6'] as const
+
+/** The text with the name of a day, or null for one that is over or not in the next seven: then show the date. */
+export function dayName(day: string, now: number): 'craft.day.today' | 'craft.day.tomorrow' | (typeof WEEKDAYS)[number] | null {
+  const ahead = -cairoDaysAgo(cairoDayStart(day), now)
+  if (ahead === 0) return 'craft.day.today'
+  if (ahead === 1) return 'craft.day.tomorrow'
+  return ahead > 1 && ahead < DAYS ? (WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()] ?? null) : null
 }
 
 const WAY = ['search', 'accepted', 'quote', 'work', 'done'] as const

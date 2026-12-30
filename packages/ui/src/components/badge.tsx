@@ -17,6 +17,7 @@ const badgeVariants = cva(
         rx: 'bg-navy-50 text-navy-700',
         solid: 'bg-navy-800 text-white',
         soon: 'bg-yellow-100 text-yellow-900',
+        urgent: 'bg-yellow-100 text-yellow-900',
       },
     },
   },

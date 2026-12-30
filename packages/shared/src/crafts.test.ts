@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { bookableDays, DAY_PERIODS, openPeriods, periodEnd, periodStart, serviceSteps } from './crafts'
+import { bookableDays, DAY_PERIODS, dayName, openPeriods, periodEnd, periodStart, serviceSteps } from './crafts'
 
 describe('the parts of a day', () => {
   // The same as in 42_craft_requests.test.sql.
@@ -17,6 +17,21 @@ describe('the parts of a day', () => {
   it('follow each other', () => {
     expect(DAY_PERIODS).toEqual({ morning: { from: 9, to: 12 }, afternoon: { from: 12, to: 17 }, evening: { from: 17, to: 22 } })
   })
+})
+
+describe('the name of a day', () => {
+  // In Cairo it is a Thursday, the 31st of December, just after midnight.
+  const now = Date.parse('2026-12-30T22:30:00Z')
+  test.each([
+    ['2026-12-31', 'craft.day.today'],
+    ['2027-01-01', 'craft.day.tomorrow'],
+    ['2027-01-02', 'days.6'],
+    ['2027-01-03', 'days.0'],
+    ['2027-01-06', 'days.3'],
+    // From here on it could be one of two, and a day that is over never has a name.
+    ['2027-01-07', null],
+    ['2026-12-30', null],
+  ])('%s is %s', (day, name) => expect(dayName(day, now)).toBe(name))
 })
 
 describe('what can be booked', () => {

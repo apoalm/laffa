@@ -1,19 +1,17 @@
 import { driverOrdersQuery, drivingQuery } from '@laffa/api'
 import type { SessionProfile } from '@laffa/shared'
-import { LoadFailed } from '@laffa/web-core/components/load-failed'
-import { Loading } from '@laffa/web-core/components/loading'
-import { refreshBootstrap } from '@laffa/web-core/lib/bootstrap-client'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocation, useParams, useRouter } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useLocation, useParams } from '@tanstack/react-router'
 import { Bike, CircleUserRound, ReceiptText, Wallet } from 'lucide-react'
-import { type ReactNode, useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardFrame, type NavItem } from '../../dashboard/frame'
-import { isRefused } from '../shift/read-now'
+import { isRefused } from '../../dashboard/read-now'
+import { useLeaveIf, WaitingPage } from '../../dashboard/waiting'
 import { ShiftProvider, useShift } from '../shift/shift'
-import { ShiftBar, ShiftPill } from '../shift/shift-parts'
+import { DriverShiftBar, DriverShiftPill } from '../shift/shift-parts'
 
 type DriverFrameProps = {
   profile: SessionProfile | null
@@ -40,17 +38,13 @@ function DriverFrame({ profile, mine = 0, status, children }: DriverFrameProps) 
   )
 }
 
-const Waiting = ({ children }: { children: ReactNode }) => (
-  <main className="mx-auto w-full max-w-phone p-5 lg:max-w-none lg:p-6">{children}</main>
-)
-
 /** The dashboard once it is known what the driver has. */
 function OpenDashboard({ profile, children }: { profile: SessionProfile; children: ReactNode }) {
   const { orders } = useShift()
   return (
-    <DriverFrame profile={profile} mine={orders.length} status={<ShiftPill />}>
+    <DriverFrame profile={profile} mine={orders.length} status={<DriverShiftPill />}>
       <div className="flex flex-1 flex-col lg:h-full">
-        <ShiftBar />
+        <DriverShiftBar />
         <div className="flex flex-1 flex-col lg:block lg:min-h-0">{children}</div>
       </div>
     </DriverFrame>
@@ -61,13 +55,8 @@ export function DriverShell({ profile, supportPhone, children }: { profile: Sess
   const client = useSupabase()
   const driving = useQuery(drivingQuery(client))
   const orders = useQuery(driverOrdersQuery(client, profile.id))
-  // Suspended while the page was open. The page data knows which page is right now.
   const isOut = isRefused(driving.error)
-  const queryClient = useQueryClient()
-  const router = useRouter()
-  useEffect(() => {
-    if (isOut) void refreshBootstrap(queryClient).then(() => router.invalidate())
-  }, [isOut, queryClient, router])
+  useLeaveIf(isOut)
   if (driving.data && orders.data) {
     return (
       <ShiftProvider
@@ -82,23 +71,9 @@ export function DriverShell({ profile, supportPhone, children }: { profile: Sess
       </ShiftProvider>
     )
   }
-  const error = driving.error ?? orders.error
   return (
     <DriverFrame profile={profile}>
-      <Waiting>
-        {error ? (
-          <LoadFailed
-            error={error}
-            isRetrying={driving.isFetching || orders.isFetching}
-            onRetry={() => {
-              void driving.refetch()
-              void orders.refetch()
-            }}
-          />
-        ) : (
-          <Loading />
-        )}
-      </Waiting>
+      <WaitingPage readings={[driving, orders]} />
     </DriverFrame>
   )
 }
@@ -106,8 +81,6 @@ export function DriverShell({ profile, supportPhone, children }: { profile: Sess
 /** What the server sends: it does not read the data of the dashboard. */
 export const DriverSkeleton = ({ profile }: { profile: SessionProfile | null }) => (
   <DriverFrame profile={profile}>
-    <Waiting>
-      <Loading />
-    </Waiting>
+    <WaitingPage />
   </DriverFrame>
 )

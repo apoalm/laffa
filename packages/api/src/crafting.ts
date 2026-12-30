@@ -204,6 +204,17 @@ export function craftJobQuery(client: LaffaClient, id: string, userId: string) {
   })
 }
 
+/** Whether the craftsman can still report the customer of a request that is over. The time is a setting that they do not read. */
+export function craftActionsQuery(client: LaffaClient, id: string) {
+  return queryOptions({
+    queryKey: [...CRAFTING_KEY, 'actions', id],
+    async queryFn(): Promise<{ canReport: boolean }> {
+      const { data } = await send(client.rpc('service_actions', { p_id: id }))
+      return { canReport: data?.[0]?.can_complain ?? false }
+    },
+  })
+}
+
 /** Takes a request. request_taken if somebody was faster. */
 export async function claimService(client: LaffaClient, id: string): Promise<void> {
   await send(client.rpc('claim_service', { p_id: id }))

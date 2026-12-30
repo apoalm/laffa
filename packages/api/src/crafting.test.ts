@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { LaffaClient } from './client'
 import {
-  claimService, completeService, craftJobQuery, craftJobsQuery, craftOffersQuery, craftingQuery, pastCraftJobsQuery, quoteService, reportCustomer, setCraftsmanAvailable,
+  claimService, completeService, craftActionsQuery, craftJobQuery, craftJobsQuery, craftOffersQuery, craftingQuery, pastCraftJobsQuery, quoteService, reportCustomer, setCraftsmanAvailable,
   setSubscriptionRenewal, watchCrafting,
 } from './crafting'
 import { createStubClient } from './stub-client'
@@ -113,6 +113,13 @@ describe('the requests of a craftsman', () => {
     expect(every({ status: 'completed', reports: [{ status: 'open' }] })).toBe(30_000)
     expect(every({ status: 'completed', reports: [{ status: 'resolved' }] })).toBe(false)
   })
+})
+
+it('knows whether something can still be said about a customer', async () => {
+  const { client, calls } = createStubClient({ body: [{ can_review: false, can_complain: true }] })
+  await expect(read(craftActionsQuery(client, ID))).resolves.toEqual({ canReport: true })
+  expect(calls[0]).toMatchObject({ path: 'rpc/service_actions', body: { p_id: ID } })
+  await expect(read(craftActionsQuery(createStubClient({ body: [] }).client, ID))).resolves.toEqual({ canReport: false })
 })
 
 it('takes a request, prices it, finishes it and reports its customer', async () => {
