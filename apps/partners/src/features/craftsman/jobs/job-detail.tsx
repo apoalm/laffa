@@ -58,8 +58,8 @@ function UnderWay({ job, onChangePrice }: { job: CraftJob; onChangePrice(): void
         <Box>
           <h3 className="text-option font-extrabold">{t('craftsman.job.written')}</h3>
           <p className="text-h2">{formatPrice(quote.cents, locale)}</p>
-          <p dir="auto" className="text-small whitespace-pre-line text-muted-foreground wrap-anywhere">
-            {quote.work}
+          <p className="text-small whitespace-pre-line text-muted-foreground wrap-anywhere">
+            <bdi>{quote.work}</bdi>
           </p>
           {job.status === 'quoted' && (
             <Button type="button" variant="secondary" onClick={onChangePrice} className="mt-3">
@@ -73,8 +73,8 @@ function UnderWay({ job, onChangePrice }: { job: CraftJob; onChangePrice(): void
         {contact && <CustomerBox name={contact.name} zone={job.zone} contact={contact} />}
         <Box>
           <h3 className="text-option font-extrabold">{t('craftsman.job.problem')}</h3>
-          <p dir="auto" className="mt-1 mb-3 text-small whitespace-pre-line wrap-anywhere">
-            {job.description}
+          <p className="mt-1 mb-3 text-small whitespace-pre-line wrap-anywhere">
+            <bdi>{job.description}</bdi>
           </p>
           <ProblemPhotos paths={job.photos} />
         </Box>

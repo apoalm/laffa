@@ -42,8 +42,8 @@ export function OfferCard({ offer, trade, now, onAccept }: OfferCardProps) {
             </p>
           </div>
         </div>
-        <p dir="auto" className="text-small whitespace-pre-line wrap-anywhere">
-          {offer.description}
+        <p className="text-small whitespace-pre-line wrap-anywhere">
+          <bdi>{offer.description}</bdi>
         </p>
         <ProblemPhotos paths={offer.photos} />
         <Button type="button" block onClick={onAccept} className="mt-auto">

@@ -38,16 +38,16 @@ function Review({ review, action }: { review: OwnReview; action?: ReactNode }) {
           {review.isHidden && <Badge variant="closed">{t('reviews.hidden')}</Badge>}
         </span>
         {review.comment && (
-          <p dir="auto" className="w-full text-small whitespace-pre-line wrap-anywhere">
-            {review.comment}
+          <p className="w-full text-small whitespace-pre-line wrap-anywhere">
+            <bdi>{review.comment}</bdi>
           </p>
         )}
         {review.isHidden && <p className="text-hint text-muted-foreground">{t('reviews.hiddenHint')}</p>}
         {review.reply && (
           <div className="mt-2 w-full rounded-xl bg-background p-3 text-small">
             <h3 className="text-hint font-normal text-muted-foreground">{t('reviews.yourReply')}</h3>
-            <p dir="auto" className="whitespace-pre-line wrap-anywhere">
-              {review.reply}
+            <p className="whitespace-pre-line wrap-anywhere">
+              <bdi>{review.reply}</bdi>
             </p>
           </div>
         )}
