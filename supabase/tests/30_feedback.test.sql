@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
 create extension if not exists pgrowlocks with schema extensions;
-select plan(63);
+select plan(64);
 
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
@@ -155,6 +155,7 @@ select throws_ok($$select pg_temp.report(5, what => ' لا ')$$, 'P0001', 'descr
 select throws_ok($$select pg_temp.report(5, what => repeat('ا', 1001))$$, 'P0001', 'description_invalid', 'too many words');
 select throws_ok('select pg_temp.report(5, kind => null)', 'P0001', 'choice_required', 'no kind');
 select throws_ok($$select pg_temp.report(5, kind => 'refund_refused')$$, 'P0001', 'choice_required', 'a kind that is for drivers');
+select throws_ok($$select pg_temp.report(1, kind => 'overcharged')$$, 'P0001', 'choice_required', 'nor what is about craftsmen');
 select throws_ok(
   $$select pg_temp.report(5, array['complaint_photo/1.webp', 'complaint_photo/2.webp', 'complaint_photo/3.webp', 'complaint_photo/4.webp'])$$,
   'P0001', 'too_many_photos', 'four photos'
