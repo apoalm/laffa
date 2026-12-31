@@ -25,11 +25,21 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const answer = (page: Page, name: string | RegExp) => dialog(page).getByRole('button', { name, exact: true }).click()
 const dayAhead = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(Date.now() + days * 86_400_000)
 
-/** An admin, and the price of a month. It is the same for every test, and none of them ends within one. */
-async function openOffice(phone: string) {
+/** An admin, and the price of a month, which is the same for every test. Nobody of an earlier try offers the trade any more. */
+async function openOffice(phone: string, trade: string) {
   const call = await seedAdmin(phone)
   await call('PATCH', 'platform_settings?id=eq.true', { subscription_cents: PRICE })
+  const old = (await call('GET', `craftsman_trades?select=craftsman_id,trade:trades!inner(slug)&trade.slug=eq.${trade}`)) as { craftsman_id: string }[]
+  const active = (await call('GET', `profiles?select=id&status=eq.active&deleted_at=is.null&id=in.(${old.map((one) => one.craftsman_id).join()})`)) as { id: string }[]
+  for (const { id } of active) await call('POST', 'rpc/set_account_status', { p_profile_id: id, p_status: 'suspended' })
   return call
+}
+
+async function signIn(page: Page, phone: string) {
+  await open(page, `${WEB}/login`)
+  await enterPhone(page, phone)
+  await enterPassword(page)
+  await expect(page).not.toHaveURL(/login/)
 }
 
 async function visitor(browser: Browser, call: Call, viewport = PHONE) {
@@ -76,11 +86,12 @@ for (const [device, viewport, other, trade, tradeName, phones] of [
   ['a phone', PHONE, LAPTOP, 'plumber', 'سباك', ['+201100000390', '+201100000391', '+201100000392', '+201100000393']],
   ['a laptop', LAPTOP, PHONE, 'electrician', 'كهربائي', ['+201100000394', '+201100000395', '+201100000396', '+201100000397']],
 ] as const) {
-  test(`a guest asks for a craftsman, and everybody does their part, on ${device}`, async ({ browser }) => {
+  test(`a guest asks for a craftsman, and everybody does their part, on ${device}`, async ({ browser }, { retry }) => {
     test.setTimeout(240_000)
     const [boss, first, second, customer] = phones
-    const problem = `العطل ده محتاج ${tradeName} بسرعة، ومش عارفين نقفله خالص`
-    const asAdmin = await openOffice(boss)
+    // The request of an earlier try may still wait.
+    const problem = `العطل ده محتاج ${tradeName} بسرعة، ومش عارفين نقفله خالص${'.'.repeat(retry)}`
+    const asAdmin = await openOffice(boss, trade)
     const one = await seedCraftsman({ phone: first, name: 'محمد عبد الرحيم', admin: asAdmin, trades: [trade] })
     const two = await seedCraftsman({ phone: second, name: 'سيد حسن', admin: asAdmin, trades: [trade] })
     const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
@@ -156,10 +167,11 @@ for (const [device, viewport, other, trade, tradeName, phones] of [
     await expect(dialog(page)).toContainText(pounds('350'))
     await answer(page, web.service.quote.yesConfirm)
     await expect(page.getByText(web.service.agreed, { exact: true })).toBeVisible()
-    await expect(fast.getByText(craft.job.collect, { exact: true })).toBeVisible({ timeout: 20_000 })
+    // A laptop has it in the list as well.
+    await expect(fast.getByText(craft.job.collect, { exact: true }).last()).toBeVisible({ timeout: 20_000 })
     await press(fast, craft.job.finish)
     await answer(fast, craft.job.finishYes)
-    await expect(fast.getByText(craft.job.collectNow, { exact: true })).toBeVisible()
+    await expect(fast.getByText(craft.job.collectNow, { exact: true }).last()).toBeVisible()
     // What the craftsman had to know is gone.
     await expect(fast.getByText('منى أحمد')).toHaveCount(0)
     expect(await one.call('GET', 'service_request_contacts?select=*')).toEqual([])
@@ -189,7 +201,7 @@ for (const [device, viewport, other, trade, tradeName, phones] of [
     await open(fast, `${PARTNERS}/craftsman/requests/${id}?tab=done`)
     await press(fast, craft.report.ask)
     await dialog(fast).getByRole('radio', { name: craft.report.not_paid, exact: true }).click()
-    await field(fast, partners.driver.orders.reportWhat).fill('دفع 200 بس من 350')
+    await dialog(fast).getByRole('textbox').fill('دفع 200 بس من 350')
     await answer(fast, craft.report.send)
     await expect(fast.getByText('دفع 200 بس من 350', { exact: true })).toBeVisible()
     expect(await one.call('GET', 'complaints?select=description')).toEqual([{ description: 'دفع 200 بس من 350' }])
@@ -232,7 +244,7 @@ for (const [device, viewport, other, trade, tradeName, phones] of [
 test('an admin gives a request to a craftsman, to another one, back to all, and calls it off', async ({ browser }) => {
   test.setTimeout(120_000)
   const [boss, first, second, customer] = ['+201100000398', '+201100000399', '+201100000400', '+201100000401']
-  const asAdmin = await openOffice(boss)
+  const asAdmin = await openOffice(boss, 'aluminium')
   const one = await seedCraftsman({ phone: first, name: 'محمد عبد الرحيم', admin: asAdmin, trades: ['aluminium'] })
   const two = await seedCraftsman({ phone: second, name: 'سيد حسن', admin: asAdmin, trades: ['aluminium'] })
   const mine = await seedCustomer({ phone: customer, name: 'كريم عادل' })
@@ -281,9 +293,7 @@ test('an admin gives a request to a craftsman, to another one, back to all, and 
 
   // The customer hears that it was Laffa, and not why.
   const { page, said } = await visitor(browser, mine)
-  await open(page, `${WEB}/login`)
-  await enterPhone(page, customer)
-  await enterPassword(page)
+  await signIn(page, customer)
   await open(page, `${WEB}/orders/${id}`)
   await expect(page.getByText(web.service.head.cancelledByLaffa, { exact: true })).toBeVisible()
   await expect(page.getByText(admin.craft.reasons.noCraftsman)).toHaveCount(0)
@@ -295,7 +305,7 @@ test('a subscription ends, stops without money, and goes on with it', async ({ b
   test.setTimeout(120_000)
   const [boss, phone] = ['+201100000402', '+201100000403']
   const { subscription } = craft
-  const asAdmin = await openOffice(boss)
+  const asAdmin = await openOffice(boss, 'painter')
   const painter = await seedCraftsman({ phone, name: 'عمر فتحي', admin: asAdmin, trades: ['painter'] })
   const add = (cents: number) => asAdmin('POST', 'rpc/adjust_wallet', { p_request_id: crypto.randomUUID(), p_profile_id: painter.id, p_amount_cents: cents, p_reason: 'تجربة' })
   await add(4000)
@@ -332,7 +342,7 @@ for (const [locale, trade, phones] of [
     const [boss, busy, free, customer, shop, driver] = phones
     const words = locale === 'ar' ? ar : en
     const texts = words.partners
-    const asAdmin = await openOffice(boss)
+    const asAdmin = await openOffice(boss, trade)
     const one = await seedCraftsman({ phone: busy, name: 'محمد عبد الرحيم عبد العزيز', admin: asAdmin, trades: [trade, 'appliance-repair'] })
     const two = await seedCraftsman({ phone: free, name: 'سيد حسن', admin: asAdmin, trades: [trade] })
     const mine = await seedCustomer({ phone: customer, name: 'عبد الرحمن محمد عبد العزيز إبراهيم' })
@@ -405,10 +415,7 @@ for (const [locale, trade, phones] of [
 
     const { page, said } = await visitor(browser, mine, LAPTOP)
     await changeAccount(customer, { locale })
-    await open(page, `${WEB}/login`)
-    await enterPhone(page, customer)
-    await enterPassword(page)
-    await expect(page).not.toHaveURL(/login/)
+    await signIn(page, customer)
     const [{ id: tradeId }] = (await mine('GET', `trades?select=id&slug=eq.${trade}`)) as [{ id: number }]
     const { services, service, complaint } = words.web
     await shoot(page, WEB, {
