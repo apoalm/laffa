@@ -1,4 +1,4 @@
-import { AppError, type Database, type Named, type OrderStatus } from '@laffa/shared'
+import { type AccountStatus, AppError, type Database, type Named, type OrderStatus } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import {
@@ -33,6 +33,8 @@ export type AdminOrderSummary = {
   createdAt: string
   /** When drivers were offered it, which is again when an admin gives it back. Null while nobody is. */
   offeredAt: string | null
+  /** The one who has it. They cannot see it any more. */
+  isDriverSuspended: boolean
 }
 
 /** What an admin finds in the list of orders. */
@@ -87,7 +89,7 @@ export type AdminOrder = AdminOrderSummary & {
 export const ADMIN_ORDERS_KEY = ['admin-orders']
 
 const SUMMARY = `id, number, status, store_name, store_name_en, customer_name, zone_name_ar, zone_name_en, created_at, center:centers(${CHOICE}),
-  offer:order_offers(created_at)` as const
+  offer:order_offers(created_at), driver:profiles!orders_driver_id_fkey(status)` as const
 
 const OPEN: OrderStatus[] = ['pending', 'accepted', 'driver_assigned', 'picked_up']
 /** Realtime may lose its connection without noticing. */
@@ -96,7 +98,7 @@ const OFTEN = 15_000
 type SummaryRow = Pick<
   Tables['orders']['Row'],
   'id' | 'number' | 'status' | 'store_name' | 'store_name_en' | 'customer_name' | 'zone_name_ar' | 'zone_name_en' | 'created_at'
-> & { center: { id: number; name_ar: string; name_en: string }; offer: { created_at: string } | null }
+> & { center: { id: number; name_ar: string; name_en: string }; offer: { created_at: string } | null; driver: { status: AccountStatus } | null }
 
 const toSummary = (row: SummaryRow): AdminOrderSummary => ({
   kind: 'order',
@@ -110,6 +112,7 @@ const toSummary = (row: SummaryRow): AdminOrderSummary => ({
   center: toChoice(row.center),
   createdAt: row.created_at,
   offeredAt: row.offer?.created_at ?? null,
+  isDriverSuspended: row.driver?.status === 'suspended',
 })
 
 /** Everything that is not over, the oldest first. */

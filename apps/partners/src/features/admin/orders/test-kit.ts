@@ -16,7 +16,7 @@ export const step = (from_status: string | null, to_status: string, more: Row = 
   id: ++steps, from_status, to_status, driver_id: null, actor_id: 'm-1', reason: null, created_at: ago(1),
   driver: more.driver_id ? { full_name: DRIVERS[String(more.driver_id)] } : null, ...more,
 })
-const withDriver = (id: string): Row => ({ driver_id: id, driver_name: DRIVERS[id], driver_phone: '+201000000002' })
+const withDriver = (id: string): Row => ({ driver_id: id, driver_name: DRIVERS[id], driver_phone: '+201000000002', driver: { status: 'active' } })
 
 /** The number of an order is 1000 and its n. It is fresh, unless a test says when it began to wait. */
 export function order(n: number, status: string, more: Row = {}): Row {
@@ -27,7 +27,7 @@ export function order(n: number, status: string, more: Row = {}): Row {
   return {
     id: uuid(n), number: 1000 + n, status, store_name: `مشويات ${n}`, store_name_en: `Grills ${n}`, customer_name: 'منى أحمد', customer_id: 'c-1',
     zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: ago(1), center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' },
-    offer: status === 'accepted' ? { created_at: ago(1) } : null, driver_id: null, driver_name: null, driver_phone: null, ...(hasDriver && withDriver('d-1')),
+    offer: status === 'accepted' ? { created_at: ago(1) } : null, driver_id: null, driver_name: null, driver_phone: null, driver: null, ...(hasDriver && withDriver('d-1')),
     store_phone: '0880000001', store_address: 'شارع الجيش', note: null, failure: status === 'failed' ? 'absent' : null, is_returnable: false, prep_minutes: 20,
     cancel_reason: null, items_total_cents: 25_200, delivery_fee_cents: 1500, payment: { cash_due_cents: 26_700 },
     contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3' },
@@ -170,7 +170,7 @@ export function createOffice() {
       history.push(step(String(target.status), status, { driver_id: more.driver_id ?? target.driver_id, actor_id: ADMIN, ...about }))
       Object.assign(target, { status, offer: null, ...more })
     }
-    const nobody = { driver_id: null, driver_name: null, driver_phone: null, offer: { created_at: ago(0) } }
+    const nobody = { driver_id: null, driver_name: null, driver_phone: null, driver: null, offer: { created_at: ago(0) } }
     if (path === 'rpc/assign_order' || path === 'rpc/release_order') {
       if (target.driver_id !== (body.p_from_driver_id ?? null)) return refuse('order_changed')
       if (target.status === 'driver_assigned') to('accepted', nobody, { driver_id: target.driver_id, driver: { full_name: target.driver_name } })

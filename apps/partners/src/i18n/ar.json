@@ -448,6 +448,9 @@
       "noDriver_other": "محدش قبله من {{count}} دقيقة",
       "noAnswerHint": "كلّم المحل. لو مش هيرد، الغي الأوردر.",
       "noDriverHint": "كلّم مندوب واسنده ليه.",
+      "driverSuspended": "المندوب موقوف",
+      "driverSuspendedHint": "مبقاش شايف الأوردر. انقله لمندوب تاني، أو رجّعه للمناديب.",
+      "driverSuspendedOutHint": "مبقاش شايف الأوردر.",
       "state": {
         "pending": "مستني المحل",
         "accepted": "مستني مندوب",
