@@ -1,4 +1,3 @@
-import { COMPLAINT_KINDS } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { ChoiceRow } from '@laffa/ui/components/choice-row'
 import { Field } from '@laffa/ui/components/field'
@@ -13,9 +12,10 @@ import { type FieldError as FormError, useController } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { Problem } from '../../components/problem'
+import { kindText, REPORTS } from './complaint-kinds'
 import type { ComplaintForm } from './use-complaint'
 
-function KindField({ form }: Pick<ComplaintForm, 'form'>) {
+function KindField({ about, form }: Pick<ComplaintForm, 'about' | 'form'>) {
   const { t } = useTranslation()
   const fieldError = useFieldError()
   const errorId = useId()
@@ -34,7 +34,7 @@ function KindField({ form }: Pick<ComplaintForm, 'form'>) {
           field.onChange(kind)
           form.clearErrors('kind')
         }}
-        options={COMPLAINT_KINDS.map((value) => ({ value, label: t(`complaint.${value}`) }))}
+        options={REPORTS[about].kinds.map((value) => ({ value, label: t(kindText(about, value)) }))}
         className="flex-wrap"
       />
       {error && <FieldError id={errorId}>{error}</FieldError>}
@@ -95,17 +95,17 @@ function PhotosField({ form, uploads }: Pick<ComplaintForm, 'form' | 'uploads'>)
 export function ComplaintFields({ complaint }: { complaint: ComplaintForm }) {
   const { t } = useTranslation()
   const fieldError = useFieldError()
-  const { form, uploads, error, isPending } = complaint
+  const { about, form, uploads, error, isPending } = complaint
   return (
     <div className="flex flex-col gap-4">
-      <KindField form={form} />
+      <KindField about={about} form={form} />
       <Field label={t('complaint.description')} error={fieldError(form.formState.errors.description)}>
         <Textarea maxLength={1000} {...form.register('description')} />
       </Field>
       <PhotosField form={form} uploads={uploads} />
       <p className="flex items-center gap-2 text-hint text-success">
         <ShieldCheck aria-hidden className="size-4 shrink-0" />
-        {t('complaint.privacy')}
+        {t(REPORTS[about].privacy)}
       </p>
       {error !== null && !isPending && <Problem error={error} />}
     </div>

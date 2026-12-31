@@ -12,7 +12,6 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { toast } from '@laffa/ui/components/toaster'
 import { Banknote, ClipboardList, Phone, Undo2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -25,6 +24,7 @@ import { ComplaintCard } from '../feedback/complaint-card'
 import { ComplaintDialog, ComplaintPage } from '../feedback/complaint-page'
 import { ReviewCard } from '../feedback/review-card'
 import { useComplaint } from '../feedback/use-complaint'
+import { useReporting } from '../feedback/use-reporting'
 import { useReview } from '../feedback/use-review'
 import { ChatPage, type ChatView } from '../prescription/chat-page'
 import { FollowPage } from '../prescription/follow-page'
@@ -110,10 +110,10 @@ function Returned({ order: { status, payment } }: { order: MyOrder }) {
   )
 }
 
-type Reporting = {
-  /** The form for a problem is open. */
-  isReporting: boolean
-  onCloseReport(): void
+export type OrderParts = {
+  /** What is open over the page: the form for a problem, or the reviews of a craftsman. */
+  part: 'problem' | 'reviews' | null
+  onClosePart(): void
 }
 type Viewing = {
   /** Which half of a page with a chat a phone shows. Null until somebody chose. */
@@ -121,7 +121,7 @@ type Viewing = {
   onView(view: ChatView): void
 }
 
-function OrderView({ order, userId, chat, view, onView, isReporting, onCloseReport }: { order: MyOrder; userId: string; chat: ChatState; view: ChatView; onView(view: ChatView): void } & Reporting) {
+function OrderView({ order, userId, chat, view, onView, part, onClosePart }: { order: MyOrder; userId: string; chat: ChatState; view: ChatView; onView(view: ChatView): void } & OrderParts) {
   const { t } = useTranslation()
   const locale = useLocale()
   const client = useSupabase()
@@ -135,16 +135,8 @@ function OrderView({ order, userId, chat, view, onView, isReporting, onCloseRepo
   const canComplain = isDelivered && (actions.data?.canComplain ?? (actions.isError ? false : undefined))
   // Both stay here while the form for a problem is open or closed.
   const review = useReview(order.id)
-  const complaint = useComplaint(order.id)
-  // It was sent, or its time is over, or the link was opened too early.
-  const mustClose = isReporting && canComplain === false
-  useEffect(() => {
-    if (!mustClose) return
-    // Nobody writes for nothing without a word. After a report that was sent, nothing is written any more.
-    if (complaint.isStarted) toast.error(t('errors.complaint_closed'))
-    onCloseReport()
-    // Only when it becomes true, whatever the function is by then: going back twice would leave the order.
-  }, [mustClose])
+  const complaint = useComplaint('order', order.id)
+  const isFormOpen = useReporting({ complaint, canComplain, isReporting: part === 'problem', onClose: onClosePart })
   useLiveOrders(userId, isOnItsWay(order.status))
   const cancel = useMutation({
     mutationFn: () => cancelOrder(client, order.id),
@@ -160,8 +152,14 @@ function OrderView({ order, userId, chat, view, onView, isReporting, onCloseRepo
   useEffect(() => settleSent(userId, [order]), [userId, order])
   const hasChanged = cancel.error instanceof AppError && cancel.error.code === 'order_changed'
   const hasDriver = order.status === 'driver_assigned' || order.status === 'picked_up'
-  const isFormOpen = isReporting && canComplain === true
-  if (isFormOpen && !isWide) return <ComplaintPage complaint={complaint} onClose={onCloseReport} number={order.number} />
+  if (isFormOpen && !isWide) {
+    const subtitle = (
+      <>
+        {t('order.title')} <bdi dir="ltr">{`#${order.number}`}</bdi>
+      </>
+    )
+    return <ComplaintPage complaint={complaint} onClose={onClosePart} subtitle={subtitle} />
+  }
   const main = (
     <>
         {cancel.isError && !cancel.isPending && foundStatus === order.status && <Problem error={cancel.error} text={hasChanged ? t('order.errors.changed') : undefined} />}
@@ -178,7 +176,7 @@ function OrderView({ order, userId, chat, view, onView, isReporting, onCloseRepo
         {hasDriver && order.driver && <Courier driver={order.driver} />}
         {isDelivered && actions.data?.canReview && <ReviewCard order={order} review={review} />}
         {order.complaints.map((one) => (
-          <ComplaintCard key={one.id} complaint={one} />
+          <ComplaintCard key={one.id} about="order" complaint={one} />
         ))}
         <div className="max-lg:order-1">
           <OrderTimeline order={order} />
@@ -211,7 +209,7 @@ function OrderView({ order, userId, chat, view, onView, isReporting, onCloseRepo
       >
         {t('order.cancelBody')}
       </ConfirmDialog>
-      {isFormOpen && <ComplaintDialog complaint={complaint} onClose={onCloseReport} />}
+      {isFormOpen && <ComplaintDialog complaint={complaint} onClose={onClosePart} />}
     </>
   )
   const isLive = isOnItsWay(order.status)
@@ -268,7 +266,7 @@ function OrderView({ order, userId, chat, view, onView, isReporting, onCloseRepo
 }
 
 /** One order, from the store to the door. */
-export function OrderPage({ id, userId, view: chosen, onView, ...reporting }: { id: string; userId: string } & Reporting & Viewing) {
+export function OrderPage({ id, userId, view: chosen, onView, ...parts }: { id: string; userId: string } & OrderParts & Viewing) {
   const { t } = useTranslation()
   const isWide = useIsWide()
   const { data: order, error, isFetching, refetch } = useQuery(myOrderQuery(useSupabase(), id))
@@ -305,8 +303,8 @@ export function OrderPage({ id, userId, view: chosen, onView, ...reporting }: { 
       </ShopShell>
     )
   }
-  if (order.kind === 'service') return <ServicePage service={order} userId={userId} />
+  if (order.kind === 'service') return <ServicePage service={order} userId={userId} {...parts} />
   // It becomes an order under the same link once its quote is accepted.
   if (order.kind === 'prescription') return <FollowPage prescription={order} userId={userId} chat={chat} view={view} onView={onView} />
-  return <OrderView order={order} userId={userId} chat={chat} view={view} onView={onView} {...reporting} />
+  return <OrderView order={order} userId={userId} chat={chat} view={view} onView={onView} {...parts} />
 }

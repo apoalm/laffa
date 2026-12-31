@@ -28,7 +28,7 @@ const theirs = (id: string, created_at: string) => ({
   driver_name: null, driver_phone: null, is_returnable: true, returned_at: null, failure: null, status_reason: null, cancel_reason: null, items: [{ count: 1 }], prescription: null,
 })
 const both = (orders: unknown, prescriptions: unknown) =>
-  createStubClient(({ path }) => (path === 'orders' ? { body: orders } : { body: prescriptions }))
+  createStubClient(({ path }) => ({ body: path === 'orders' ? orders : path === 'service_requests' ? [] : prescriptions }))
 const read = <T>(query: { queryKey: readonly unknown[] }) => new QueryClient().fetchQuery(query as never) as Promise<T>
 
 describe('the customer', () => {
@@ -69,6 +69,8 @@ describe('the customer', () => {
     const row = mine('o', 'now', { note: null, private_note: null, history: [], complaints: [], contact: null, driver_name: null, prescription: { created_at: 'a', quoted_at: 'b', closed_at: 'c', customer_note: 'x', customer_unread: 4 } })
     const { client } = createStubClient(({ path }) => {
       if (path === 'orders') return { body: isThere ? [row] : [] }
+      // Nobody asked for a craftsman under this id.
+      if (path !== 'prescription_requests') return { body: [] }
       isThere = true
       return { body: [request({ status: 'accepted' })] }
     })

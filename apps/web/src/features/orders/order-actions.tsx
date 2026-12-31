@@ -59,7 +59,7 @@ export function OrderActions({ order, onCancel, canComplain, isWide }: OrderActi
           <Link
             to="/orders/$orderId/problem"
             params={{ orderId: order.id }}
-            state={{ isReportOpenedHere: true }}
+            state={{ isPartOpenedHere: true }}
             // The dialog of a wide screen stands over the page as it is.
             resetScroll={!isWide}
           >

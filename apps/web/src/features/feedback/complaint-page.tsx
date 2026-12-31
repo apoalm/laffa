@@ -1,10 +1,12 @@
 import { Button } from '@laffa/ui/components/button'
 import { Sheet } from '@laffa/ui/components/sheet'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { BottomBar } from '../../components/bottom-bar'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { ComplaintFields } from './complaint-form'
+import { REPORTS } from './complaint-kinds'
 import type { ComplaintForm } from './use-complaint'
 
 type Props = { complaint: ComplaintForm; onClose(): void }
@@ -19,7 +21,7 @@ function SendButton({ complaint }: { complaint: ComplaintForm }) {
 }
 
 /** On a phone. */
-export function ComplaintPage({ complaint, onClose, number }: Props & { number: number }) {
+export function ComplaintPage({ complaint, onClose, subtitle }: Props & { /** What it is about. */ subtitle: ReactNode }) {
   const { t } = useTranslation()
   return (
     <ShopShell
@@ -27,12 +29,8 @@ export function ComplaintPage({ complaint, onClose, number }: Props & { number: 
         <TitleBar
           hasBack
           onBack={onClose}
-          title={t('complaint.ask')}
-          subtitle={
-            <>
-              {t('order.title')} <bdi dir="ltr">{`#${number}`}</bdi>
-            </>
-          }
+          title={t(REPORTS[complaint.about].ask)}
+          subtitle={subtitle}
         />
       }
       hasNav={false}
@@ -55,7 +53,7 @@ export function ComplaintPage({ complaint, onClose, number }: Props & { number: 
 export function ComplaintDialog({ complaint, onClose }: Props) {
   const { t } = useTranslation()
   return (
-    <Sheet open isRoomy onOpenChange={(open) => !open && !complaint.isPending && onClose()} title={t('complaint.ask')} closeLabel={t('common.close')}>
+    <Sheet open isRoomy onOpenChange={(open) => !open && !complaint.isPending && onClose()} title={t(REPORTS[complaint.about].ask)} closeLabel={t('common.close')}>
       <form noValidate onSubmit={complaint.submit} className="flex flex-col gap-4">
         <ComplaintFields complaint={complaint} />
         <SendButton complaint={complaint} />

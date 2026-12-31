@@ -28,6 +28,7 @@ import { Route as TownSectionsSlugRouteImport } from './routes/_town/sections.$s
 import { Route as AccountAddressesIndexRouteImport } from './routes/account.addresses.index'
 import { Route as AccountAddressesAddressIdRouteImport } from './routes/account.addresses.$addressId'
 import { Route as OrdersOrderIdProblemRouteImport } from './routes/orders.$orderId.problem'
+import { Route as OrdersOrderIdReviewsRouteImport } from './routes/orders.$orderId.reviews'
 import { Route as StoresStoreIdIndexRouteImport } from './routes/stores.$storeId.index'
 import { Route as StoresStoreIdReviewsRouteImport } from './routes/stores.$storeId.reviews'
 
@@ -126,6 +127,11 @@ const OrdersOrderIdProblemRoute = OrdersOrderIdProblemRouteImport.update({
   path: '/problem',
   getParentRoute: () => OrdersOrderIdRoute,
 } as any)
+const OrdersOrderIdReviewsRoute = OrdersOrderIdReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => OrdersOrderIdRoute,
+} as any)
 const StoresStoreIdIndexRoute = StoresStoreIdIndexRouteImport.update({
   id: '/stores/$storeId/',
   path: '/stores/$storeId/',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/sections/$slug': typeof TownSectionsSlugRoute
   '/account/addresses/$addressId': typeof AccountAddressesAddressIdRoute
   '/orders/$orderId/problem': typeof OrdersOrderIdProblemRoute
+  '/orders/$orderId/reviews': typeof OrdersOrderIdReviewsRoute
   '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
   '/account/addresses/': typeof AccountAddressesIndexRoute
   '/stores/$storeId/': typeof StoresStoreIdIndexRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/sections/$slug': typeof TownSectionsSlugRoute
   '/account/addresses/$addressId': typeof AccountAddressesAddressIdRoute
   '/orders/$orderId/problem': typeof OrdersOrderIdProblemRoute
+  '/orders/$orderId/reviews': typeof OrdersOrderIdReviewsRoute
   '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
   '/account/addresses': typeof AccountAddressesIndexRoute
   '/stores/$storeId': typeof StoresStoreIdIndexRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/_town/sections/$slug': typeof TownSectionsSlugRoute
   '/account/addresses/$addressId': typeof AccountAddressesAddressIdRoute
   '/orders/$orderId/problem': typeof OrdersOrderIdProblemRoute
+  '/orders/$orderId/reviews': typeof OrdersOrderIdReviewsRoute
   '/stores/$storeId/reviews': typeof StoresStoreIdReviewsRoute
   '/account/addresses/': typeof AccountAddressesIndexRoute
   '/stores/$storeId/': typeof StoresStoreIdIndexRoute
@@ -225,6 +234,7 @@ export interface FileRouteTypes {
     | '/sections/$slug'
     | '/account/addresses/$addressId'
     | '/orders/$orderId/problem'
+    | '/orders/$orderId/reviews'
     | '/stores/$storeId/reviews'
     | '/account/addresses/'
     | '/stores/$storeId/'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/sections/$slug'
     | '/account/addresses/$addressId'
     | '/orders/$orderId/problem'
+    | '/orders/$orderId/reviews'
     | '/stores/$storeId/reviews'
     | '/account/addresses'
     | '/stores/$storeId'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/_town/sections/$slug'
     | '/account/addresses/$addressId'
     | '/orders/$orderId/problem'
+    | '/orders/$orderId/reviews'
     | '/stores/$storeId/reviews'
     | '/account/addresses/'
     | '/stores/$storeId/'
@@ -428,6 +440,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdersOrderIdProblemRouteImport
       parentRoute: typeof OrdersOrderIdRoute
     }
+    '/orders/$orderId/reviews': {
+      id: '/orders/$orderId/reviews'
+      path: '/reviews'
+      fullPath: '/orders/$orderId/reviews'
+      preLoaderRoute: typeof OrdersOrderIdReviewsRouteImport
+      parentRoute: typeof OrdersOrderIdRoute
+    }
     '/stores/$storeId/': {
       id: '/stores/$storeId/'
       path: '/stores/$storeId'
@@ -467,10 +486,12 @@ const TownRouteRouteWithChildren = TownRouteRoute._addFileChildren(
 
 interface OrdersOrderIdRouteChildren {
   OrdersOrderIdProblemRoute: typeof OrdersOrderIdProblemRoute
+  OrdersOrderIdReviewsRoute: typeof OrdersOrderIdReviewsRoute
 }
 
 const OrdersOrderIdRouteChildren: OrdersOrderIdRouteChildren = {
   OrdersOrderIdProblemRoute: OrdersOrderIdProblemRoute,
+  OrdersOrderIdReviewsRoute: OrdersOrderIdReviewsRoute,
 }
 
 const OrdersOrderIdRouteWithChildren = OrdersOrderIdRoute._addFileChildren(
