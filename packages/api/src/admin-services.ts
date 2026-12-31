@@ -1,4 +1,4 @@
-import type { Database, ServiceStatus } from '@laffa/shared'
+import type { AccountStatus, Database, ServiceStatus } from '@laffa/shared'
 import { queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send } from './client'
@@ -20,6 +20,8 @@ export type AdminServiceSummary = ServiceBase & {
   acceptedAt: string | null
   /** When it was over. */
   closedAt: string | null
+  /** The account of whoever has it was stopped. They read nothing of it any more. */
+  isCraftsmanSuspended: boolean
 }
 
 export type ServiceEvent = {
@@ -54,7 +56,9 @@ export type AdminService = AdminServiceSummary & {
   events: ServiceEvent[]
 }
 
-const SUMMARY = `${SERVICE_BASE}, accepted_at, closed_at, center:centers(${CHOICE}), offer:service_request_offers(created_at), contact:service_request_contacts(customer_name)` as const
+const ACCOUNT = 'profile:profiles!craftsmen_profile_id_fkey(status)'
+const SUMMARY = `${SERVICE_BASE}, accepted_at, closed_at, center:centers(${CHOICE}), offer:service_request_offers(created_at), contact:service_request_contacts(customer_name),
+  craftsman:craftsmen!service_requests_craftsman_id_fkey(${ACCOUNT})` as const
 
 type SummaryRow = ServiceBaseRow & {
   accepted_at: string | null
@@ -62,6 +66,7 @@ type SummaryRow = ServiceBaseRow & {
   center: { id: number; name_ar: string; name_en: string }
   offer: { created_at: string } | null
   contact: { customer_name: string } | null
+  craftsman: { profile: { status: AccountStatus } } | null
 }
 
 const toSummary = (row: SummaryRow): AdminServiceSummary => ({
@@ -72,6 +77,7 @@ const toSummary = (row: SummaryRow): AdminServiceSummary => ({
   offeredAt: row.offer?.created_at ?? null,
   acceptedAt: row.accepted_at,
   closedAt: row.closed_at,
+  isCraftsmanSuspended: row.craftsman?.profile.status === 'suspended',
 })
 
 /** Everything that is not over. */
@@ -153,7 +159,7 @@ export async function readAdminService(client: LaffaClient, id: string): Promise
       .from('service_requests')
       .select(
         `${SERVICE_BASE}, accepted_at, closed_at, center:centers(${CHOICE}), offer:service_request_offers(created_at), trade_id, customer_id, description, quote_note, quoted_at,
-         craftsman_id, craftsman_name, craftsman_phone, craftsman:craftsmen!service_requests_craftsman_id_fkey(rating_avg, rating_count, completed_jobs),
+         craftsman_id, craftsman_name, craftsman_phone, craftsman:craftsmen!service_requests_craftsman_id_fkey(rating_avg, rating_count, completed_jobs, ${ACCOUNT}),
          contact:service_request_contacts(customer_name, phone, street, landmark, floor), photos:service_request_photos(photo_path),
          history:service_request_status_history(id, from_status, to_status, craftsman_id, actor_id, created_at,
            craftsman:profiles!service_request_status_history_craftsman_id_fkey(full_name)),

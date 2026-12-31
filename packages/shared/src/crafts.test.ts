@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { bookableDays, DAY_PERIODS, dayName, openPeriods, periodEnd, periodStart, serviceSteps } from './crafts'
+import { bookableDays, DAY_PERIODS, dayName, isVisitOver, openPeriods, periodEnd, periodStart, serviceSteps } from './crafts'
 
 describe('the parts of a day', () => {
   // The same as in 42_craft_requests.test.sql.
@@ -86,4 +86,12 @@ describe('the steps of a request', () => {
     expect(look('pending', again)).toEqual(['search now', 'accepted todo', 'quote todo', 'work todo', 'done todo'])
     expect(look('accepted', [...again, { status: 'accepted', at: at(25) }])[1]).toBe('accepted now 25')
   })
+})
+
+test('a visit is over with the last moment of its hours, and "now" never is', () => {
+  const visit = { on: '2026-12-24', period: 'morning' } as const
+  // Noon in Cairo.
+  expect(isVisitOver(visit, Date.parse('2026-12-24T09:59:59Z'))).toBe(false)
+  expect(isVisitOver(visit, Date.parse('2026-12-24T10:00:00Z'))).toBe(true)
+  expect(isVisitOver({ on: null, period: null }, Date.parse('2030-01-01T00:00:00Z'))).toBe(false)
 })

@@ -28,6 +28,7 @@ export function useAlertText() {
   const { t } = useTranslation()
   const pastDay = usePastDay()
   return (alert: WorkAlert): string => {
+    if (alert.kind === 'suspended') return t('admin.craft.suspended')
     if ('day' in alert) return t(`admin.craft.${alert.kind}`, { day: pastDay(cairoDayStart(alert.day)) })
     const { kind, minutes } = alert
     if (kind === 'noCraftsman') return t('admin.craft.noCraftsman', { count: minutes })

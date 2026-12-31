@@ -586,6 +586,8 @@
       "pendingBody": "The first free craftsman near you will take your request.",
       "slow": "Still looking... this may take a while",
       "slowBody": "Nobody has accepted yet. We’ll keep looking, and it shows here as soon as somebody does.",
+      "passed": "The time has passed",
+      "passedBody": "Nobody accepted in that time. Ask again for a new time, and cancel this one.",
       "again": "Finding another craftsman",
       "againBody": "The one who accepted can’t come. Your request stands, and it shows here as soon as somebody accepts.",
       "coming": "Coming {{when}}",

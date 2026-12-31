@@ -17,6 +17,9 @@ export const PERIODS = Object.keys(DAY_PERIODS) as DayPeriod[]
 
 export const periodStart = (day: string, period: DayPeriod) => cairoMoment(day, DAY_PERIODS[period].from)
 export const periodEnd = (day: string, period: DayPeriod) => cairoMoment(day, DAY_PERIODS[period].to)
+/** From then on no craftsman is offered a request that nobody took. One that is for now has no such end. */
+export const isVisitOver = ({ on, period }: { on: string | null; period: DayPeriod | null }, now: number) =>
+  on !== null && period !== null && Date.parse(periodEnd(on, period)) <= now
 
 /** What is left of a day. Who needs somebody in a part that has begun asks for now. */
 export const openPeriods = (day: string, now: number): DayPeriod[] => PERIODS.filter((period) => Date.parse(periodStart(day, period)) > now)

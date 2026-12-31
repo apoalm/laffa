@@ -1,7 +1,7 @@
 import {
   ADMIN_ORDERS_KEY, adminCancelService, type AdminService, assignService, type CenterCraftsman, completeService, releaseService,
 } from '@laffa/api'
-import { AppError, cairoDaysAgo, formatClock, formatDateTime, formatPrice, joinList, periodEnd, type ServiceStatus } from '@laffa/shared'
+import { AppError, cairoDaysAgo, formatClock, formatDateTime, formatPrice, isVisitOver, joinList, type ServiceStatus } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
@@ -43,8 +43,6 @@ const ACTIONS: Partial<Record<ServiceStatus, readonly Action[]>> = {
   quoted: ['cancel'],
   approved: ['finish', 'cancel'],
 }
-/** Whether its hours are over. Nobody is offered it any more then, so it can only go to somebody whom an admin called. */
-const isPast = ({ on, period }: AdminService, now: number) => on !== null && period !== null && Date.parse(periodEnd(on, period)) <= now
 const LOOKS = {
   assign: { icon: Wrench },
   release: { icon: Undo2, iconClass: 'rtl:-scale-x-100' },
@@ -52,7 +50,9 @@ const LOOKS = {
   finish: { icon: Check },
   cancel: { variant: 'outline', className: 'text-danger' },
 } as const satisfies Record<Action, object>
-const HINTS = { noCraftsman: 'admin.craft.noCraftsmanHint', timePassed: 'admin.craft.timePassedHint', stillOpen: 'admin.craft.stillOpenHint' } as const
+const HINTS = {
+  suspended: 'admin.craft.suspendedHint', noCraftsman: 'admin.craft.noCraftsmanHint', timePassed: 'admin.craft.timePassedHint', stillOpen: 'admin.craft.stillOpenHint',
+} as const
 const REASONS = ['admin.craft.reasons.noCraftsman', 'admin.craft.reasons.noAnswer', 'admin.orders.reasons.customer'] as const
 
 function ActionButton({ action, isFirst, onPress }: { action: Action; isFirst: boolean; onPress(): void }) {
@@ -211,7 +211,8 @@ export function ServicePanel({ service, isOffline, onClose }: { service: AdminSe
   const alertText = useAlertText()
   const [asked, setAsked] = useState<Asked | null>(null)
   const { id, status, craftsman, quote } = service
-  const actions = (ACTIONS[status] ?? []).filter((action) => action !== 'release' || !isPast(service, now))
+  // Nobody is offered it any more after its hours, so it can only go to somebody whom an admin called.
+  const actions = (ACTIONS[status] ?? []).filter((action) => action !== 'release' || !isVisitOver(service, now))
   const isOver = actions.length === 0
   // A craftsman may have taken it, or written a price, while the admin was on the phone.
   const asking = asked && asked.status === status && asked.craftsmanId === (craftsman?.id ?? null) ? asked : null
@@ -270,7 +271,7 @@ export function ServicePanel({ service, isOffline, onClose }: { service: AdminSe
       title={nameOf(service)}
       pageSubtitle={short(service, now)}
       // The header of a phone has no room for how long nobody took it.
-      badge={<OrderBadge work={service} alert={alert && (isWide || 'day' in alert) ? alert : null} />}
+      badge={<OrderBadge work={service} alert={alert && (isWide || !('minutes' in alert)) ? alert : null} />}
       footer={
         !isOver && (
           <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
@@ -286,8 +287,8 @@ export function ServicePanel({ service, isOffline, onClose }: { service: AdminSe
       {isOffline && !isWide && <OfflineNotice />}
       {alert && 'kind' in alert && alert.kind in HINTS && (
         <Notice tone="warning">
-          {/* This one begins with the same words. */}
-          {alert.kind !== 'timePassed' && `${alertText(alert)}. `}
+          {/* The others begin with the same words. */}
+          {(alert.kind === 'noCraftsman' || alert.kind === 'stillOpen') && `${alertText(alert)}. `}
           {t(HINTS[alert.kind as keyof typeof HINTS])}
         </Notice>
       )}

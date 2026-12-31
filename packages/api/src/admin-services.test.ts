@@ -30,7 +30,7 @@ describe('the lists', () => {
     const found = [{
       kind: 'service', id: ID, number: 1042, status: 'pending', trade: { nameAr: 'سباك', nameEn: 'Plumber', icon: 'droplet' }, zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
       timing: 'scheduled', on: '2026-12-31', period: 'afternoon', quoteCents: null, createdAt: at(1), customerName: 'منى أحمد', center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' },
-      offeredAt: at(2), acceptedAt: null, closedAt: null,
+      offeredAt: at(2), acceptedAt: null, closedAt: null, isCraftsmanSuspended: false,
     }]
     await expect(read(adminOpenOrdersQuery(client))).resolves.toEqual(found)
     await expect(read(adminOrderByNumberQuery(client, 1042))).resolves.toEqual(found)
@@ -50,7 +50,7 @@ describe('one request', () => {
   it('has everything, with every price in its place', async () => {
     const row = full({
       status: 'completed', accepted_at: at(5), offer: null, quote_cents: 35_000, quote_note: 'تغيير الخلاط', quoted_at: at(8), craftsman_id: 'm-1', craftsman_name: 'محمد',
-      craftsman_phone: '+201000000007', craftsman: { rating_avg: 4.9, rating_count: 86, completed_jobs: 128 },
+      craftsman_phone: '+201000000007', craftsman: { rating_avg: 4.9, rating_count: 86, completed_jobs: 128, profile: { status: 'active' } },
       history: [
         change(6, 'approved', 'completed', 'm-1', 30, 'm-1'), change(5, 'quoted', 'approved', 'c-1', 10, 'm-1'), change(4, 'accepted', 'quoted', 'm-1', 7, 'm-1'),
         change(2, 'pending', 'accepted', 'm-1', 5, 'm-1'), change(1, null, 'pending', 'c-1', 1),

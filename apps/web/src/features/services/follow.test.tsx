@@ -89,6 +89,35 @@ describe('the search', () => {
     expect(line.isConnected).toBe(true)
   })
 
+  it('ends with the hours that were chosen, as nobody is offered it after them', async () => {
+    rows = [service('pending', { scheduled_on: '2026-12-24', scheduled_period: 'morning', created_at: at('08:00'), history: history(['pending', '08:00'], ['accepted', '08:05'], ['pending', '08:30']) })]
+    await open()
+    await heading('The time has passed', 2)
+    expect(page()).toContain('Nobody accepted in that time. Ask again for a new time, and cancel this one.')
+    expect(page()).not.toMatch(/looking|Finding/i)
+    expect(document.querySelector('main [role=status]')!.textContent).toBe('The time has passed')
+    expect(screen.getByRole('link', { name: 'Request another craftsman' }).getAttribute('href')).toBe('/services?trade=1')
+    await press('Cancel request')
+    expect((await dialog()).getByRole('button', { name: 'Cancel request' })).toBeTruthy()
+  })
+
+  it('ends while the page is open', async () => {
+    // The afternoon ends at five.
+    vi.setSystemTime(Date.parse(at('16:59')))
+    rows = [service('pending', { scheduled_on: '2026-12-24', created_at: at('16:50'), history: history(['pending', '16:50']) })]
+    await open()
+    await heading('Finding a craftsman', 2)
+    await act(() => vi.advanceTimersByTimeAsync(2 * 60_000))
+    await heading('The time has passed', 2)
+  })
+
+  it('has ended in the list as well', async () => {
+    rows = [service('pending', { scheduled_on: '2026-12-24', scheduled_period: 'morning' })]
+    await openPage('/orders')
+    expect(await screen.findByText('The time has passed')).toBeTruthy()
+    expect(page()).not.toContain('Finding')
+  })
+
   it('begins again when the craftsman cannot come', async () => {
     rows = [service('pending', { created_at: at('10:00'), history: history(['pending', '10:00'], ['accepted', '10:05'], ['pending', '14:55']) })]
     await open()

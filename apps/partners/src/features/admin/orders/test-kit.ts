@@ -66,7 +66,7 @@ export const move = (from_status: string | null, to_status: string, more: Row = 
   craftsman: more.craftsman_id ? { full_name: CRAFTSMEN[String(more.craftsman_id)] } : null, ...more,
 })
 const withCraftsman = (id: string): Row => ({
-  craftsman_id: id, craftsman_name: CRAFTSMEN[id], craftsman_phone: '+201000000007', craftsman: { rating_avg: 4.9, rating_count: 86, completed_jobs: 128 }, accepted_at: ago(1),
+  craftsman_id: id, craftsman_name: CRAFTSMEN[id], craftsman_phone: '+201000000007', craftsman: { rating_avg: 4.9, rating_count: 86, completed_jobs: 128, profile: { status: 'active' } }, accepted_at: ago(1),
 })
 
 /** The number of a request is 1000 and its n. It is for tomorrow at noon, and fresh, unless a test says otherwise. */

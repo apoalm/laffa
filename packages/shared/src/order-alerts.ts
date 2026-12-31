@@ -1,4 +1,4 @@
-import { type DayPeriod, periodEnd, type ServiceStatus, type ServiceTiming } from './crafts'
+import { type DayPeriod, isVisitOver, type ServiceStatus, type ServiceTiming } from './crafts'
 import { cairoDayEnd, cairoDayOf } from './dates'
 import type { OrderStatus } from './order-steps'
 import type { PrescriptionStatus } from './prescription-steps'
@@ -59,19 +59,23 @@ type WaitingService = {
   /** When craftsmen were offered it, which is again when an admin gives it back. Null if it is not offered. */
   offeredAt: string | null
   acceptedAt: string | null
+  /** They cannot read it any more, and nobody told the customer. */
+  isCraftsmanSuspended: boolean
 }
 
-export type ServiceAlert = { kind: 'noCraftsman'; minutes: number } | { kind: 'timePassed' | 'stillOpen'; /** Of Cairo. */ day: string }
+export type ServiceAlert = { kind: 'suspended' } | { kind: 'noCraftsman'; minutes: number } | { kind: 'timePassed' | 'stillOpen'; /** Of Cairo. */ day: string }
 
-/** The same for a request for a craftsman: nobody took it, in time or at all, or its day is over and it is still open. */
-export function serviceAlert({ status, on, period, offeredAt, acceptedAt }: WaitingService, { craftsmanMinutes }: { craftsmanMinutes: number }, now: number): ServiceAlert | null {
+/** The same for a request for a craftsman: nobody took it, in time or at all, its craftsman was suspended, or its day is over and it is still open. */
+export function serviceAlert(service: WaitingService, { craftsmanMinutes }: { craftsmanMinutes: number }, now: number): ServiceAlert | null {
+  const { status, on, offeredAt, acceptedAt } = service
   if (status === 'pending') {
-    if (on !== null && period !== null && Date.parse(periodEnd(on, period)) <= now) return { kind: 'timePassed', day: on }
+    if (on !== null && isVisitOver(service, now)) return { kind: 'timePassed', day: on }
     if (offeredAt === null) return null
     const minutes = minutesSince(offeredAt, now)
     return minutes >= craftsmanMinutes ? { kind: 'noCraftsman', minutes } : null
   }
   if (status !== 'accepted' && status !== 'quoted' && status !== 'approved') return null
+  if (service.isCraftsmanSuspended) return { kind: 'suspended' }
   const day = on ?? (acceptedAt && cairoDayOf(acceptedAt))
   return day !== null && Date.parse(cairoDayEnd(day)) <= now ? { kind: 'stillOpen', day } : null
 }

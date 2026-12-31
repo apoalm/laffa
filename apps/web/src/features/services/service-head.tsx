@@ -1,8 +1,9 @@
-import type { MyService } from '@laffa/api'
+import type { MyService, MyServiceSummary } from '@laffa/api'
+import { isVisitOver } from '@laffa/shared'
 import { SectionTile } from '@laffa/ui/components/section-tile'
 import { cn } from '@laffa/ui/lib/utils'
 import { useWhen } from '@laffa/web-core/lib/use-when'
-import { Ban, Calendar, Check, CircleX, type LucideIcon } from 'lucide-react'
+import { Ban, Calendar, Check, CircleX, Clock, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -12,6 +13,9 @@ const SLOW = 15 * 60_000
 /** When the search began that still goes on: again, if the craftsman could not come. */
 export const searchSince = (service: MyService) => service.history.findLast(({ status }) => status === 'pending')?.at ?? service.createdAt
 export const isSlow = (service: MyService, now: number) => service.status === 'pending' && now - Date.parse(searchSince(service)) >= SLOW
+
+/** Nobody took it in the hours that were chosen, and nobody is offered it any more. */
+export const hasPassed = (service: Pick<MyServiceSummary, 'status' | 'on' | 'period'>, now: number) => service.status === 'pending' && isVisitOver(service, now)
 
 function Head({ picture, title, body }: { picture: ReactNode; title: string; body: string }) {
   return (
@@ -34,6 +38,8 @@ const Circle = ({ icon: Icon, className }: { icon: LucideIcon; className: string
 /** Where a request stands that has nobody to show, or not any more. */
 export function ServiceHead({ service, now }: { service: MyService; now: number }) {
   const { t } = useTranslation()
+  const sand = 'bg-sand-200 text-sand-800'
+  if (hasPassed(service, now)) return <Head picture={<Circle icon={Clock} className={sand} />} title={t('service.head.passed')} body={t('service.head.passedBody')} />
   if (service.status === 'pending') {
     // Whoever opens the page later wants to know where their craftsman is.
     const state = service.wasReleased ? 'again' : isSlow(service, now) ? 'slow' : 'pending'
@@ -49,7 +55,6 @@ export function ServiceHead({ service, now }: { service: MyService; now: number 
       />
     )
   }
-  const sand = 'bg-sand-200 text-sand-800'
   if (service.status === 'completed') {
     return <Head picture={<Circle icon={Check} className="bg-teal-500 text-white ring-6 ring-teal-100" />} title={t('service.head.completed')} body={t('service.head.completedBody')} />
   }

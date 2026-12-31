@@ -136,9 +136,11 @@ for (const [device, viewport, other, trade, tradeName, phones] of [
     await card(slow).getByRole('button', { name: craft.offers.accept, exact: true }).click()
     await expect(dialog(slow)).toBeVisible()
     await card(fast).getByRole('button', { name: craft.offers.accept, exact: true }).click()
+    // It says so for a few seconds only.
+    const told = expect(slow.getByText(shared.errors.request_taken, { exact: true })).toBeVisible({ timeout: 25_000 })
     await answer(fast, craft.offers.askConfirm)
     await expect(heading(fast, numbered(number))).toBeVisible()
-    await expect(slow.getByText(shared.errors.request_taken, { exact: true })).toBeVisible({ timeout: 20_000 })
+    await told
     await expect(card(slow)).toHaveCount(0)
     expect(await two.call('GET', 'service_requests?select=*')).toEqual([])
     for (const text of ['منى أحمد', 'شارع الجيش']) await expect(fast.getByText(text).first()).toBeVisible()

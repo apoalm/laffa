@@ -235,6 +235,19 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(screen.getAllByRole('note').map(plain)).toContain('No craftsman for 34 min. Call a craftsman and assign it.')
   })
 
+  it('needs somebody when its craftsman was suspended, as they cannot see it any more', async () => {
+    const suspended = { craftsman: { rating_avg: 4.9, rating_count: 86, completed_jobs: 128, profile: { status: 'suspended' } } }
+    office.db.services.push(service(2, 'accepted', suspended), service(3, 'accepted'))
+    await openPage('/admin/orders')
+    expect(plain(await findRow(request(1002)))).toContain('Craftsman suspended')
+    expect(screen.queryByText(request(1003), { exact: false })).toBeNull()
+    cleanup()
+    await open(2)
+    expect(screen.getAllByRole('note').map(plain)).toContain('Their account is suspended, so they can’t see the request any more. Call the customer, and decide what happens to it.')
+    expect(plain(screen.getByRole('heading', { name: (name) => name.includes(request(1002)), level: isWide ? 2 : 1 }).closest('header'))).toContain('Craftsman suspended')
+    expect(button('Move it to another craftsman')).toBeTruthy()
+  })
+
   it('has all of one that is over', async () => {
     office.db.services.push(service(2, 'completed', {
       quotes: [{ id: 1, quote_cents: 350_000, created_at: ago(7) }, { id: 2, quote_cents: 35_000, created_at: ago(6) }],

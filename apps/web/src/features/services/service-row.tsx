@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Row, useDayOf } from '../orders/order-row'
 import { useNow } from '../shell/use-now'
+import { hasPassed } from './service-head'
 import { useServiceWhen } from './service-text'
 
 const LOOKS = {
@@ -27,7 +28,7 @@ export function ServiceRow({ service }: { service: MyServiceSummary }) {
       id={service.id}
       picture={<SectionTile size="sm" color="purple" icon={trade.icon} />}
       name={nameIn(locale, trade)}
-      badge={<Badge variant={LOOKS[status]}>{t(`orders.craft.${status}`)}</Badge>}
+      badge={hasPassed(service, now) ? <Badge variant="closed">{t('service.head.passed')}</Badge> : <Badge variant={LOOKS[status]}>{t(`orders.craft.${status}`)}</Badge>}
     >
       <p className="text-small text-muted-foreground">{isServiceOpen(status) ? whenOf(service, now) : day}</p>
       {price && status !== 'rejected_after_quote' && status !== 'cancelled' && (

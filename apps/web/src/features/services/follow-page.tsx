@@ -30,7 +30,7 @@ import { CraftsmanReviews } from './craftsman-reviews'
 import { Questions } from './questions'
 import { AgreedPrice, PayCash, QuoteCard } from './quote-card'
 import { RequestDetails } from './request-details'
-import { ComingBox, ServiceHead } from './service-head'
+import { ComingBox, hasPassed, ServiceHead } from './service-head'
 import { OwnReview, RateCraftsman, useServiceReview } from './service-review'
 import { useRequestName, useServiceWhen } from './service-text'
 import { ServiceTimeline } from './service-timeline'
@@ -77,12 +77,12 @@ function ReviewsLink({ service }: { service: MyService }) {
 }
 
 /** Where the request stands, for a screen reader. The line stays while its words change, or nobody would hear them. */
-function LiveLine({ service }: { service: MyService }) {
+function LiveLine({ service, isPassed }: { service: MyService; isPassed: boolean }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { status, craftsman, quote } = service
   const texts = {
-    pending: t(service.wasReleased ? 'service.head.again' : 'service.head.pending'),
+    pending: t(isPassed ? 'service.head.passed' : service.wasReleased ? 'service.head.again' : 'service.head.pending'),
     accepted: `${t('service.step.accepted')}: ⁨${craftsman?.name ?? ''}⁩`,
     quoted: `${t('service.quote.title')}: ${formatPrice(quote?.cents ?? 0, locale)}`,
     approved: t('service.step.work'),
@@ -111,6 +111,7 @@ export function ServicePage({ service, userId, part, onClosePart }: { service: M
   const answer = useAnswer(service)
   const { status, craftsman, quote, address } = service
   const isLive = isServiceOpen(status)
+  const isPassed = hasPassed(service, now)
   useLiveOrders(userId, isLive)
 
   // Whoever had a craftsman may report something for some time, also if there was no job in the end.
@@ -155,9 +156,12 @@ export function ServicePage({ service, userId, part, onClosePart }: { service: M
       case 'pending':
       case 'accepted':
         return (
-          <Button type="button" variant="ghost" block onClick={() => answer.ask('cancel')} className="text-danger">
-            {t('service.cancel')}
-          </Button>
+          <>
+            {isPassed && <AnotherLink service={service} />}
+            <Button type="button" variant="ghost" block onClick={() => answer.ask('cancel')} className="text-danger">
+              {t('service.cancel')}
+            </Button>
+          </>
         )
       case 'quoted':
         // On a wide screen they stand under the price.
@@ -203,7 +207,7 @@ export function ServicePage({ service, userId, part, onClosePart }: { service: M
     >
       {/* On a phone everything is one column, with the craftsman above what they say. */}
       <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
-        <LiveLine service={service} />
+        <LiveLine service={service} isPassed={isPassed} />
         {answer.problem && <Problem error={null} text={t(`errors.${answer.problem}`)} />}
         {hasHead && <ServiceHead service={service} now={now} />}
         {isDone && quote && <PayCash cents={quote.cents} />}
@@ -222,7 +226,7 @@ export function ServicePage({ service, userId, part, onClosePart }: { service: M
         {service.complaints.map((one) => (
           <ComplaintCard key={one.id} about="service" complaint={one} />
         ))}
-        {!isDone && status !== 'cancelled' && <ServiceTimeline service={service} now={now} />}
+        {!isDone && status !== 'cancelled' && !isPassed && <ServiceTimeline service={service} now={now} />}
       </div>
       <div className="contents lg:flex lg:flex-col lg:gap-3">
         {isWide && who}

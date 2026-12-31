@@ -40,7 +40,7 @@ test.each<[string, Parameters<typeof chatAlert>[0], object | null]>([
   ['nor does what is over', { status: 'expired', waitingSince: null, firstReplyAt: ago(60), lastMessageAt: ago(60) }, null],
 ])('chat: %s', (_, chat, expected) => expect(chatAlert(chat, limits, NOW)).toEqual(expected))
 
-const job = { status: 'pending', timing: 'now', on: null, period: null, offeredAt: ago(30), acceptedAt: null } as const
+const job = { status: 'pending', timing: 'now', on: null, period: null, offeredAt: ago(30), acceptedAt: null, isCraftsmanSuspended: false } as const
 // NOW and a day in Cairo: what is for yesterday, for today and for tomorrow.
 const dayFrom = (days: number) => cairoDayOf(new Date(NOW + days * 86_400_000).toISOString())
 test.each<[string, Parameters<typeof serviceAlert>[0], object | null]>([
@@ -53,4 +53,7 @@ test.each<[string, Parameters<typeof serviceAlert>[0], object | null]>([
   ['for tomorrow, taken yesterday', { ...job, status: 'accepted', timing: 'scheduled', on: dayFrom(1), period: 'morning', offeredAt: null, acceptedAt: ago(1440) }, null],
   ['for yesterday, and the customer has not answered', { ...job, status: 'quoted', timing: 'scheduled', on: dayFrom(-1), period: 'morning', offeredAt: null, acceptedAt: ago(3000) }, { kind: 'stillOpen', day: dayFrom(-1) }],
   ['done', { ...job, status: 'completed', offeredAt: null, acceptedAt: ago(5000) }, null],
+  ['its craftsman was suspended, days before the visit', { ...job, status: 'accepted', timing: 'scheduled', on: dayFrom(4), period: 'morning', offeredAt: null, acceptedAt: ago(5), isCraftsmanSuspended: true }, { kind: 'suspended' }],
+  ['the same while the work goes on', { ...job, status: 'approved', offeredAt: null, acceptedAt: ago(5), isCraftsmanSuspended: true }, { kind: 'suspended' }],
+  ['and nobody minds once it is done', { ...job, status: 'completed', offeredAt: null, acceptedAt: ago(5), isCraftsmanSuspended: true }, null],
 ])('craftsman: %s', (_, work, expected) => expect(serviceAlert(work, { craftsmanMinutes: 30 }, NOW)).toEqual(expected))

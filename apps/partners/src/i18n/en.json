@@ -732,6 +732,8 @@
       "noCraftsman_other": "No craftsman for {{count}} min",
       "timePassed": "Time passed",
       "stillOpen": "Open since {{day}}",
+      "suspended": "Craftsman suspended",
+      "suspendedHint": "Their account is suspended, so they can’t see the request any more. Call the customer, and decide what happens to it.",
       "noCraftsmanHint": "Call a craftsman and assign it.",
       "timePassedHint": "The time passed, so craftsmen no longer see it. Call the customer, then assign or cancel it.",
       "stillOpenHint": "The day is over and the request is still open. Call both, and close it yourself if the job is done.",
