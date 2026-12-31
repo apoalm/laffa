@@ -240,8 +240,8 @@ function OrderPanel({ order, talk, isOffline, onClose }: { order: AdminOrder; ta
         {t('merchant.orders.order')} <bdi>#{order.number}</bdi>
       </>
     ),
-    // The header of a phone has no room for more than the state.
-    badge: <OrderBadge work={order} alert={isWide ? alert : null} />,
+    // The header of a phone has no room for how long somebody waits.
+    badge: <OrderBadge work={order} alert={alert && (isWide || !('minutes' in alert)) ? alert : null} />,
   }
   const footer = actions.length > 0 && (
           <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">

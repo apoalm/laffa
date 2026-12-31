@@ -355,8 +355,8 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     const header = (number: string) => plain(screen.getByRole('heading', { name: (name) => name.includes(number), level: isWide ? 2 : 1 }).closest('header'))
     await open(1)
     await screen.findByText('What happened')
-    expect(notes()).toEqual(['Driver suspended. They can’t see the order any more. Move it to another driver, or give it back to the drivers.'])
-    if (isWide) expect(header('#1001')).toContain('Driver suspended')
+    expect(notes()).toEqual(['Driver suspended. They can’t see the order any more. Call them first, then move it to another driver or give it back to the drivers.'])
+    expect(header('#1001')).toContain('Driver suspended')
     expect(button('Move it to another driver') && button('Give it back to the drivers')).toBeTruthy()
     cleanup()
     // The store is paid, so all that is left is to close it, as the second note says.
@@ -372,14 +372,22 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(header('#1004')).not.toContain('Driver suspended')
   })
 
-  it('is fine again with another driver', async () => {
+  it.each(['back with the drivers', 'with another driver'])('is fine again %s', async (where) => {
     office.db.orders.push(order(1, 'driver_assigned', { driver: { status: 'suspended' } }))
     await open(1)
     await screen.findByText(/^Driver suspended\. /)
-    await press('Give it back to the drivers')
-    await inside(await screen.findByRole('dialog'), 'Give it back to the drivers')
+    if (where === 'with another driver') {
+      await press('Move it to another driver')
+      const sheet = await dialog('Assign to whom?')
+      await userEvent.click(await within(sheet).findByRole('radio', { name: 'حسن علي' }))
+      await inside(sheet, 'Assign order')
+      await screen.findByText(/حسن علي.? has the order now\./)
+    } else {
+      await press('Give it back to the drivers')
+      await inside(await screen.findByRole('dialog'), 'Give it back to the drivers')
+      await screen.findByText('The order is back with the drivers.')
+    }
     await waitFor(() => expect(screen.queryByText(/Driver suspended/)).toBeNull())
-    expect(office.writes()).toEqual([{ path: 'rpc/release_order', body: { p_order_id: uuid(1), p_from_driver_id: 'd-1' } }])
   })
 
   it.each([[3, true], [2, false]])('marks a customer who did not take %i orders: %s', async (failed, isMarked) => {

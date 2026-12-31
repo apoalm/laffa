@@ -421,7 +421,7 @@
       "noAnswerHint": "Call the store. If it won’t answer, cancel the order.",
       "noDriverHint": "Call a driver and assign it.",
       "driverSuspended": "Driver suspended",
-      "driverSuspendedHint": "They can’t see the order any more. Move it to another driver, or give it back to the drivers.",
+      "driverSuspendedHint": "They can’t see the order any more. Call them first, then move it to another driver or give it back to the drivers.",
       "driverSuspendedOutHint": "They can’t see the order any more.",
       "state": {
         "pending": "Waiting for the store",
