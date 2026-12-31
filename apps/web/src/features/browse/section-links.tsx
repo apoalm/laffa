@@ -6,15 +6,17 @@ import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { isShown } from './use-town-shop'
+import { isCrafts, isShown } from './use-town-shop'
 
-/** The sections that have a store in this town, in the order of the admin. */
-export function SectionLinks({ sections, stores }: { sections: readonly Section[]; stores: readonly StoreSummary[] }) {
+type SectionLinksProps = { sections: readonly Section[]; stores: readonly StoreSummary[]; hasCrafts: boolean }
+
+/** The sections that have a store or a craftsman in this town, in the order of the admin. */
+export function SectionLinks({ sections, stores, hasCrafts }: SectionLinksProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const id = useId()
   const used = new Set(stores.map(({ sectionId }) => sectionId))
-  const shown = sections.filter((section) => isShown(section) && used.has(section.id))
+  const shown = sections.filter((section) => (isShown(section) && used.has(section.id)) || (isCrafts(section) && hasCrafts))
   if (shown.length === 0) return null
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
@@ -25,8 +27,7 @@ export function SectionLinks({ sections, stores }: { sections: readonly Section[
         {shown.map((section, index) => (
           <Link
             key={section.id}
-            to="/sections/$slug"
-            params={{ slug: section.slug }}
+            {...(isCrafts(section) ? { to: '/services' } : { to: '/sections/$slug', params: { slug: section.slug } })}
             className="flex min-w-0 flex-col items-center gap-2 rounded-xl py-1 text-center text-hint font-semibold focus-visible:outline-2 focus-visible:outline-ring"
           >
             <SectionTile color={section.color} icon={section.icon} flip={index % 2 === 1} />

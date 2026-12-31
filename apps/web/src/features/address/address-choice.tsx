@@ -12,8 +12,8 @@ import { AddressFields } from './address-form'
 import { AddressLines } from './address-list'
 import { useAddressText } from './address-text'
 
-/** Where the order goes: an address they have, or a new one. */
-export function AddressChoice({ checkout }: { checkout: Checkout }) {
+/** Where the order goes: an address they have, or a new one. On a wide screen they may stand in two columns. */
+export function AddressChoice({ checkout, title, isInColumns }: { checkout: Checkout; title?: string; isInColumns?: boolean }) {
   const { t } = useTranslation()
   const { labelOf } = useAddressText()
   const titleId = useId()
@@ -31,6 +31,7 @@ export function AddressChoice({ checkout }: { checkout: Checkout }) {
             labelledBy={titleId}
             value={address?.id ?? null}
             onChange={choose}
+            className={isInColumns ? 'lg:grid lg:grid-cols-2' : undefined}
             options={saved.map((one) => ({
               value: one.id,
               label: labelOf(one.label),
@@ -59,7 +60,7 @@ export function AddressChoice({ checkout }: { checkout: Checkout }) {
   return (
     <Card className="flex flex-col gap-3">
       <h2 id={titleId} className="text-title font-extrabold">
-        {t('address.deliverTo')}
+        {title ?? t('address.deliverTo')}
       </h2>
       {content()}
     </Card>

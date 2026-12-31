@@ -5,7 +5,7 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
-import { clearDraft } from '../address/address-draft'
+import { addressDraft } from '../address/address-draft'
 import { useSaveAddress } from '../address/use-addresses'
 
 export type NewRequest = {
@@ -32,7 +32,7 @@ export function useSend({ onSent, onAddressSaved }: Options) {
       let addressId = address
       if (typeof addressId !== 'string') {
         addressId = (await saveNew(userId, addressId)).id
-        clearDraft()
+        addressDraft.clear()
         onAddressSaved(addressId)
       }
       const content = JSON.stringify([userId, addressId, request])

@@ -56,6 +56,8 @@ type TitleBarProps = {
   /** After the title, where there is room for it. */
   note?: ReactNode
   end?: ReactNode
+  /** Across the whole width, such as how far a form came. */
+  below?: ReactNode
   /** A page of the bar at the bottom has none. */
   hasBack?: boolean
   /** Where it leads for somebody who came with a link. */
@@ -64,7 +66,7 @@ type TitleBarProps = {
 }
 
 /** The name of a page: the header of a phone, and a line above the content of a wide screen. */
-export function TitleBar({ title, subtitle, start, note, end, hasBack, backTo, onBack }: TitleBarProps) {
+export function TitleBar({ title, subtitle, start, note, end, below, hasBack, backTo, onBack }: TitleBarProps) {
   return (
     <div className="border-b bg-card lg:border-0 lg:bg-transparent">
       <div className={cn(WIDTH, 'flex min-h-16 items-center gap-2 py-2 lg:pt-6 lg:pb-0')}>
@@ -81,6 +83,7 @@ export function TitleBar({ title, subtitle, start, note, end, hasBack, backTo, o
         {note && <p className="ms-1 text-small text-muted-foreground max-lg:hidden">{note}</p>}
         {end && <div className="ms-auto flex shrink-0 items-center gap-2">{end}</div>}
       </div>
+      {below && <div className={WIDTH}>{below}</div>}
     </div>
   )
 }

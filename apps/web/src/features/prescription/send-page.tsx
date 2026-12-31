@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 
 import { BottomBar } from '../../components/bottom-bar'
 import { Problem } from '../../components/problem'
+import { usePhotos } from '../../lib/use-photos'
 import { useCustomer } from '../account/use-customer'
 import { AddressChoice } from '../address/address-choice'
 import { useCheckout } from '../cart/use-checkout'
@@ -24,7 +25,6 @@ import { usePlace } from '../place/use-place'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { ChosenPharmacy, type Pharmacies, PharmacyList, usePharmacies } from './pharmacy-choice'
 import { PhotosCard } from './photos-card'
-import { usePhotos } from './use-photos'
 import { useSend } from './use-send'
 
 const Shell = ({ className, children }: { className?: string; children: ReactNode }) => {
@@ -82,7 +82,7 @@ type SendFormProps = { customer: SessionProfile; centerId: number; pharmacies: P
 function SendForm({ customer, centerId, pharmacies, again }: SendFormProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const photos = usePhotos(again.photos)
+  const photos = usePhotos('prescription', again.photos)
   const [note, setNote] = useState(again.note)
   const checkout = useCheckout({ centerId })
   const { address, form, addresses, mustChoose } = checkout

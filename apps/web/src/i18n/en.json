@@ -73,6 +73,15 @@
       "expired": "Quote expired",
       "declined": "Turned down",
       "abandoned": "Chat closed"
+    },
+    "craft": {
+      "pending": "Finding someone",
+      "accepted": "Coming",
+      "quoted": "Price quote",
+      "approved": "In progress",
+      "completed": "Done",
+      "rejected_after_quote": "Declined",
+      "cancelled": "Cancelled"
     }
   },
   "browse": {
@@ -253,7 +262,11 @@
     "courier": "Courier: {{name}}",
     "courierHint": "Only Laffa sees the courier’s rating.",
     "send": "Send rating",
-    "thanks": "Thanks for your rating."
+    "thanks": "Thanks for your rating.",
+    "craftTitle": "Rate the craftsman",
+    "craftBody": "Your feedback helps others.",
+    "craftReply": "Reply from the craftsman",
+    "craftComment": "Tell others about the job (optional)"
   },
   "address": {
     "deliverTo": "Deliver to",
@@ -381,7 +394,10 @@
     "rejected": "Closed",
     "waiting": "We’ll answer you here on this page.",
     "answer": "Laffa’s answer",
-    "overcharged": "Asked for more money"
+    "overcharged": "Asked for more money",
+    "craftAsk": "Problem with the job?",
+    "craftQuality": "Quality of the work",
+    "craftPrivacy": "Only Laffa sees this, not the craftsman."
   },
   "coupon": {
     "title": "Coupon",
@@ -514,5 +530,109 @@
       "address": "Deliver to",
       "changeAddress": "Change"
     }
+  },
+  "services": {
+    "title": "Book a craftsman",
+    "step": "Step {{step}} of 4",
+    "trade": {
+      "title": "What do you need?",
+      "body": "Pick a trade. The first available craftsman in {{center}} takes your request.",
+      "none": "No craftsmen here yet",
+      "noneBody": "We’re adding craftsmen. Try again in a few days."
+    },
+    "problem": {
+      "title": "What’s the problem?",
+      "label": "Describe the problem",
+      "hint": "The clearer you are, the more likely they bring the right tools.",
+      "noContact": "Don’t write your number or a link here. Only the one who accepts sees your number."
+    },
+    "photos": {
+      "title": "Photos of the problem",
+      "count": "{{count}} of 3"
+    },
+    "guest": {
+      "title": "Photos and address after signing in",
+      "body": "You’ll come back to this step, and what you wrote stays.",
+      "button": "Sign in and continue"
+    },
+    "time": {
+      "title": "When do you need it?",
+      "nowHint": "The first free craftsman comes",
+      "scheduled": "Schedule",
+      "scheduledHint": "Pick a day and time of day",
+      "day": "Day",
+      "period": "Time of day"
+    },
+    "review": {
+      "title": "Review your request"
+    },
+    "summary": {
+      "title": "Your request",
+      "trade": "Trade",
+      "problem": "Problem",
+      "photos_one": "{{count}} photo",
+      "photos_other": "{{count}} photos",
+      "when": "When",
+      "payment": "Payment",
+      "cash": "Cash to the craftsman when the job is done",
+      "notYet": "Not yet"
+    },
+    "freeVisit": "The visit is free. The craftsman writes you a price after seeing the job, and you decide.",
+    "send": "Request craftsman"
+  },
+  "service": {
+    "head": {
+      "pending": "Finding a craftsman",
+      "pendingBody": "The first free craftsman near you will take your request.",
+      "slow": "Still looking... this may take a while",
+      "slowBody": "Nobody has accepted yet. We’ll keep looking, and it shows here as soon as somebody does.",
+      "again": "Finding another craftsman",
+      "againBody": "The one who accepted can’t come. Your request stands, and it shows here as soon as somebody accepts.",
+      "coming": "Coming {{when}}",
+      "comingNow": "Coming now",
+      "comingBody": "They’ll call you before they come.",
+      "completed": "The job is done",
+      "completedBody": "Thanks for using Laffa.",
+      "declined": "You declined the price",
+      "declinedBody": "The request is closed, and you pay nothing.",
+      "cancelled": "Request cancelled",
+      "cancelledByMe": "You cancelled the request. You can ask again any time.",
+      "cancelledByLaffa": "Laffa cancelled the request, and you pay nothing. Contact support to find out why."
+    },
+    "step": {
+      "search": "Finding a craftsman",
+      "accepted": "Craftsman accepted",
+      "quote": "Price quote",
+      "work": "Work in progress",
+      "done": "Done"
+    },
+    "quote": {
+      "title": "Price quote",
+      "wrote": "The craftsman wrote:",
+      "was": "Was {{price}}, changed by the craftsman",
+      "free": "If you say no, you pay nothing.",
+      "yes": "OK, start",
+      "no": "No, thanks",
+      "yesTitle": "Agree to {{price}}?",
+      "yesBody": "The craftsman starts, and the price no longer changes. You pay cash when the job is done.",
+      "yesConfirm": "Yes, start",
+      "noTitle": "Decline the price?",
+      "noBody": "The request closes and you pay nothing. The visit is free.",
+      "noConfirm": "Yes, decline",
+      "changedTitle": "The price changed",
+      "changedBody": "It was {{before}} and is now {{price}}. Agree only if it suits you.",
+      "changedConfirm": "Agree to {{price}}"
+    },
+    "agreed": "Agreed price",
+    "pay": "Pay {{price}} cash to the craftsman",
+    "details": "Request details",
+    "call": "Call the craftsman",
+    "readReviews": "Read reviews",
+    "cancel": "Cancel request",
+    "cancelTitle": "Cancel the request?",
+    "cancelBody": "We’ll stop looking, and you pay nothing.",
+    "cancelBodyAccepted": "We’ll tell the craftsman. You can cancel until they write a price.",
+    "cancelled": "Request cancelled.",
+    "another": "Request another craftsman"
   }
 }

@@ -7,11 +7,13 @@ import type { RouterContext } from '@laffa/web-core/site'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
 
-import { useOwnDraftOnly } from '../features/address/address-draft'
+import { addressDraft } from '../features/address/address-draft'
 import { followCart } from '../features/cart/cart-store'
 import { useOwnDiscount } from '../features/cart/use-own-discount'
 import { readPlace } from '../features/place/place-cookie'
+import { SERVICE_DRAFTS } from '../features/services/service-draft'
 import { createAppI18n } from '../lib/i18n'
+import { useOwnDraftsOnly } from '../lib/tab-draft'
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context }) => ({
@@ -24,6 +26,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   component: Root,
 })
 
+const DRAFTS = [addressDraft, ...SERVICE_DRAFTS]
+
 /** Above the cart, or the menu, at the bottom of a phone. */
 const TOAST_OFFSET = { bottom: 80 }
 
@@ -35,7 +39,7 @@ function Root() {
   useBootstrapRecovery()
   useFollowSession()
   useEffect(followCart, [])
-  useOwnDraftOnly()
+  useOwnDraftsOnly(DRAFTS)
   useOwnDiscount()
   return <Outlet />
 }

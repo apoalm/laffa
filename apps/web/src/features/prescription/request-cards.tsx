@@ -1,35 +1,13 @@
-import { type MyPrescription, signedMediaQuery } from '@laffa/api'
+import type { MyPrescription } from '@laffa/api'
 import { formatClock, formatNumber, formatPrice, prescriptionSteps } from '@laffa/shared'
 import { Card } from '@laffa/ui/components/card'
-import { Skeleton } from '@laffa/ui/components/skeleton'
 import { Timeline } from '@laffa/ui/components/timeline'
-import { ZoomPhoto } from '@laffa/ui/components/zoom-photo'
-import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { PrivatePhoto } from '../../components/private-photo'
 import { usePrescriptionStep } from './step-look'
-
-function Photo({ path, label }: { path: string; label: string }) {
-  const { t } = useTranslation()
-  const link = useQuery(signedMediaQuery(useSupabase(), path))
-  if (!link.data) return <Skeleton className="size-16 rounded-lg" />
-  return (
-    <div className="size-16 shrink-0">
-      <ZoomPhoto
-        label={label}
-        src={link.data}
-        openLabel={t('upload.open', { name: label })}
-        closeLabel={t('common.close')}
-        // The link lives for a few minutes, and the page may be open for longer.
-        onError={() => link.isStale && void link.refetch()}
-        className="h-16"
-      />
-    </div>
-  )
-}
 
 /** What the customer sent. */
 export function SentCard({ prescription: { photos, note } }: { prescription: MyPrescription }) {
@@ -40,7 +18,7 @@ export function SentCard({ prescription: { photos, note } }: { prescription: MyP
       <Card className="flex flex-wrap items-center gap-3">
         <div className="flex gap-2">
           {photos.map((path, index) => (
-            <Photo key={path} path={path} label={photos.length === 1 ? t('cart.rx.photo') : `${t('cart.rx.photo')} ${index + 1}`} />
+            <PrivatePhoto key={path} path={path} label={photos.length === 1 ? t('cart.rx.photo') : `${t('cart.rx.photo')} ${index + 1}`} />
           ))}
         </div>
         <div className="min-w-40 flex-1">

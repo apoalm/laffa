@@ -1,11 +1,11 @@
 import { centerStoresQuery } from '@laffa/api'
 import { nameIn } from '@laffa/shared'
 import { getPublicClient, prefetchPage } from '@laffa/web-core/lib/public-client'
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 
 import { SectionPage } from '../../features/browse/section-page'
-import { isShown, shopSectionsQuery } from '../../features/browse/use-town-shop'
+import { isCrafts, isShown, shopSectionsQuery } from '../../features/browse/use-town-shop'
 import { pageTitle } from '../../lib/head'
 
 /** Only what is on stands in the link. */
@@ -19,6 +19,7 @@ export const Route = createFileRoute('/_town/sections/$slug')({
     const sections = shopSectionsQuery(client)
     await prefetchPage(context.queryClient, [sections, centerStoresQuery(client, context.place.centerId)])
     const known = context.queryClient.getQueryData(sections.queryKey)
+    if (known?.some((one) => one.slug === params.slug && isCrafts(one))) throw redirect({ to: '/services' })
     const section = known?.find((one) => one.slug === params.slug && isShown(one))
     if (known && !section) throw notFound()
     return section ? { nameAr: section.nameAr, nameEn: section.nameEn } : null

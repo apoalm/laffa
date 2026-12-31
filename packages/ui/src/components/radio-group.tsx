@@ -66,13 +66,18 @@ type RadioGroupItemProps = Omit<ComponentProps<typeof Radix.Item>, 'children'> &
   extra?: ReactNode
 }
 
-export function RadioCircle(props: Omit<ComponentProps<typeof Radix.Item>, 'children' | 'className'>) {
+type RadioCircleProps = Omit<ComponentProps<typeof Radix.Item>, 'children' | 'className'> & { tone?: 'navy' | 'purple' }
+
+export function RadioCircle({ tone = 'navy', ...props }: RadioCircleProps) {
   return (
     <Radix.Item
-      className="flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-sand-500 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:border-sand-300 disabled:bg-sand-100 data-[state=checked]:border-navy-800"
+      className={cn(
+        'flex size-5.5 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-sand-500 bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default disabled:border-sand-300 disabled:bg-sand-100',
+        tone === 'navy' ? 'data-[state=checked]:border-navy-800' : 'data-[state=checked]:border-purple-600',
+      )}
       {...props}
     >
-      <Radix.Indicator className="size-2.5 rounded-full bg-navy-800" />
+      <Radix.Indicator className={cn('size-2.5 rounded-full', tone === 'navy' ? 'bg-navy-800' : 'bg-purple-600')} />
     </Radix.Item>
   )
 }
