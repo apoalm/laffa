@@ -87,6 +87,7 @@ describe('package entry', () => {
       'isAppErrorCode',
       'isIconName',
       'isMonth',
+      'isVisitOver',
       'joinList',
       'joinOr',
       'kilosText',

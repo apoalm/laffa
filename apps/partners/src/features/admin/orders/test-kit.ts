@@ -47,9 +47,9 @@ export const prescription = (n: number, more: Row = {}): Row => ({
   store: { phone: '0880000002', address: 'شارع الجيش' }, customer: { phone: '+201000000001' },
   images: [{ image_path: 'prescription/1.webp', position: 0 }, { image_path: 'prescription/2.webp', position: 1 }], items: [], ...more,
 })
-/** What it has once the pharmacy sent a quote of 281. */
-export const quoted = (minutes: number): Row => ({
-  status: 'quoted', waiting_since: null, first_reply_at: ago(minutes), last_message_at: ago(minutes), closes_at: ago(minutes - 120), quoted_at: ago(minutes), expires_at: ago(minutes - 120), prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
+/** What it has once the pharmacy sent a quote of 281, which is its first reply: both have the same moment, whatever the clock does. */
+export const quoted = (minutes: number, at = ago(minutes), end = ago(minutes - 120)): Row => ({
+  status: 'quoted', waiting_since: null, first_reply_at: at, last_message_at: at, closes_at: end, quoted_at: at, expires_at: end, prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
   items: [
     { id: 1, name: 'Augmentin 1g', pieces: 1, unit_price_cents: 18_500, position: 1 }, { id: 2, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 2 },
     { id: 3, name: 'Brufen 400', pieces: 1, unit_price_cents: null, position: 3 },
