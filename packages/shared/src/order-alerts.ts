@@ -25,7 +25,7 @@ type WaitingChat = {
 /** From platform_settings. */
 type Limits = { merchantMinutes: number; driverMinutes: number }
 
-export type OrderAlert = { kind: 'driverSuspended' | 'storeSuspended' } | { kind: 'noAnswer' | 'noDriver'; minutes: number }
+export type OrderAlert = { kind: 'driverSuspended' } | { kind: 'storeSuspended' } | { kind: 'noAnswer' | 'noDriver'; minutes: number }
 
 /** Whether an admin has to step in: a store that does not answer, an order that no driver takes, or one whose driver or store was suspended. */
 export function orderAlert({ status, createdAt, offeredAt, isDriverSuspended, isStoreSuspended }: Waiting, limits: Limits, now: number): OrderAlert | null {
