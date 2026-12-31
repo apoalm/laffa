@@ -98,7 +98,9 @@ export function OwnReview({ name, review }: { name: string; review: NonNullable<
   const { t } = useTranslation()
   return (
     <ReviewCard title={t('review.thanks')} name={name}>
-      <Stars size="default" value={review.stars} label={t('review.star', { count: review.stars })} />
+      <div className="flex justify-center">
+        <Stars size="default" value={review.stars} label={t('review.star', { count: review.stars })} />
+      </div>
       {review.comment && (
         <OwnText lines="all" className="text-start">
           {review.comment}
