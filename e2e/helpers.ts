@@ -195,6 +195,24 @@ export async function seedDriver({ phone, name, admin, freeUntil = '2099-02-24T2
   return call
 }
 
+type NewCraftsman = { phone: string; name: string; admin: Call; /** Their slugs. */ trades: readonly string[] }
+
+/** A craftsman of El Qusiya whom an admin approved, with the free months that begin then. Returns how to call the data API as them. */
+export async function seedCraftsman({ phone, name, admin, trades }: NewCraftsman) {
+  await seedAccount({ phone, name, role: 'craftsman', status: 'pending' })
+  const call = await callAs(phone)
+  const { center } = await idsOf(call)
+  const chosen = (await call('GET', `trades?select=id&slug=in.(${trades.join()})`)) as { id: number }[]
+  const photo = (kind: string) => seedPhoto(call, kind)
+  await call('POST', 'rpc/submit_partner_application', {
+    p_center_id: center, p_trade_ids: chosen.map(({ id }) => id), p_id_card_front_path: await photo('id_card'), p_id_card_back_path: await photo('id_card'),
+    p_selfie_path: await photo('selfie'), p_photo_path: await photo('craftsman_photo'),
+  })
+  const [me] = (await admin('GET', `partner_applications?select=profile_id,submitted_at,profile:profiles!partner_applications_profile_id_fkey!inner(phone)&profile.phone=eq.${encodeURIComponent(phone)}`)) as { profile_id: string; submitted_at: string }[]
+  await admin('POST', 'rpc/review_partner', { p_profile_id: me!.profile_id, p_submitted_at: me!.submitted_at, p_approve: true })
+  return { call, id: me!.profile_id }
+}
+
 /** An order out of the items of the store, for tests that are not about ordering. The functions of test-orders.sql make it. */
 export async function createTestOrder(merchant: string, customer: string) {
   return (await callAsAdmin('POST', '/rest/v1/rpc/create_test_order', { p_merchant_phone: merchant, p_customer_phone: customer })) as number
@@ -211,12 +229,15 @@ export async function closeTestMonth(merchant: string) {
 }
 
 /** Runs the real script. Rejects if it fails. */
-export async function grantAdmin(phone: string) {
-  const script = fileURLToPath(new URL('../scripts/grant-admin.mjs', import.meta.url))
-  return promisify(execFile)(process.execPath, [script, phone], {
+function runScript(name: string, ...args: string[]) {
+  const script = fileURLToPath(new URL(`../scripts/${name}.mjs`, import.meta.url))
+  return promisify(execFile)(process.execPath, [script, ...args], {
     env: { ...process.env, SUPABASE_URL: stack.apiUrl, SUPABASE_SECRET_KEY: stack.secretKey },
   })
 }
+export const grantAdmin = (phone: string) => runScript('grant-admin', phone)
+/** The subscription of a craftsman ends in some days, or is renewed or stopped now. Returns what the script says. */
+export const endSubscription = async (phone: string, days: number) => (await runScript('test-order', 'subscription', phone, String(days))).stdout.trim()
 
 // Texts
 

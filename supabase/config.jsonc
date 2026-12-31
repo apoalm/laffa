@@ -11,7 +11,7 @@
     // Must match the hosted project.
     "major_version": 17,
     // For laffa-dev and CI. On a hosted project they run only with `db push --include-seed`, and each of them once.
-    "seed": { "enabled": true, "sql_paths": ["./seed.sql", "./test-orders.sql", "./test-months.sql"] }
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql", "./test-orders.sql", "./test-months.sql", "./test-crafts.sql"] }
   },
 
   "functions": {
@@ -45,7 +45,8 @@
         "201000000009": "123456",
         "201000000010": "123456",
         "201000000011": "123456",
-        "201000000012": "123456"
+        "201000000012": "123456",
+        "201000000013": "123456"
       },
       // Phone login needs a provider to be set. No SMS is sent until these are real values.
       "twilio": {

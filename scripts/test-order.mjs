@@ -1,8 +1,9 @@
-// Orders for trying out the dashboard of a merchant, before customers can order:
+// Orders for trying out the dashboard of a merchant, before customers can order, and the end of a subscription:
 //   pnpm order:test new <merchant phone> <customer phone>
 //   pnpm order:test move <number> <status> [driver phone]
 //   pnpm order:test month <merchant phone>
-// It needs the functions of supabase/test-orders.sql and test-months.sql, so it cannot work on laffa-prod.
+//   pnpm order:test subscription <craftsman phone> <days>
+// It needs the functions of supabase/test-orders.sql, test-months.sql and test-crafts.sql, so it cannot work on laffa-prod.
 // Reads SUPABASE_URL and SUPABASE_SECRET_KEY from .env.admin. Never print the key.
 
 const PHONE = /^\+201[0125]\d{8}$/
@@ -11,6 +12,7 @@ const USAGE = `Usage:
   pnpm order:test new +201XXXXXXXXX +201XXXXXXXXX        (the merchant, then the customer)
   pnpm order:test move 1042 driver_assigned +201XXXXXXXXX (the driver, for the first step only)
   pnpm order:test month +201XXXXXXXXX                     (moves this month of the store a month back, and issues its statement)
+  pnpm order:test subscription +201XXXXXXXXX 3            (the subscription of the craftsman ends in 3 days. 0 renews it now, or stops it)
   Statuses: ${STATUSES.join(', ')}`
 
 const DATABASE_ERRORS = {
@@ -19,6 +21,9 @@ const DATABASE_ERRORS = {
   driver_not_found: 'No driver has this phone number.',
   store_has_no_items: 'The store has no available items.',
   order_not_found: 'No order has this number.',
+  craftsman_not_found: 'No approved craftsman has this phone number.',
+  days_invalid: 'The days must be between 0 and 365.',
+  month_is_paid: 'This craftsman paid for a month today already. Try again tomorrow, or with some days.',
   month_is_closed: 'The last month of this store has a statement already. Its orders would never be charged.',
   invalid_status_transition: 'An order cannot go to this status from where it is.',
 }
@@ -32,6 +37,9 @@ function readCall() {
     return { name: 'move_test_order', body: { p_number: Number(first), p_status: second, p_driver_phone: third } }
   }
   if (command === 'month' && PHONE.test(first)) return { name: 'close_test_month', body: { p_merchant_phone: first } }
+  if (command === 'subscription' && PHONE.test(first) && /^\d{1,3}$/.test(second)) {
+    return { name: 'end_test_subscription', body: { p_craftsman_phone: first, p_days: Number(second) } }
+  }
   throw new Error(USAGE)
 }
 
@@ -69,6 +77,7 @@ try {
       create_test_order: `Order ${text} is waiting for the merchant.`,
       move_test_order: `Order ${body.p_number} is now ${body.p_status}.`,
       close_test_month: `Statements issued: ${text}.`,
+      end_test_subscription: `The subscription of ${body.p_craftsman_phone} is ${text.replaceAll('"', '')}${body.p_days > 0 ? `, and ends in ${body.p_days} days` : ''}.`,
     }[name],
   )
 } catch (error) {

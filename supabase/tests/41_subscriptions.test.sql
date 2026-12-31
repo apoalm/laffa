@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 -- tells how a row is locked. one session cannot race with itself, so the tests look for the lock that makes another one wait.
 create extension if not exists pgrowlocks with schema extensions;
-select plan(92);
+select plan(94);
 
 -- 1 is a customer, 2 an admin, 3 a merchant, 4 a driver, 5 to 7 craftsmen, 8 a suspended craftsman, 9 asks to be one.
 insert into auth.users (id, phone)
@@ -396,6 +396,34 @@ select is(
      (values ($$select * from public.list_subscriptions('follow')$$), ('select * from public.subscription_counts()'),
        ($$select pg_temp.terms('manfalut', '{plumber}')$$)) as c (call)),
   (select string_agg('not_allowed', ' ') from generate_series(1, 12)), 'only an admin lists them or changes a craftsman'
+);
+
+-- the function of test-crafts.sql
+
+select ok(
+  not has_function_privilege('authenticated', 'public.end_test_subscription(text, integer)', 'execute')
+  and not has_function_privilege('anon', 'public.end_test_subscription(text, integer)', 'execute')
+  and has_function_privilege('service_role', 'public.end_test_subscription(text, integer)', 'execute'),
+  'only the script ends a subscription for a test'
+);
+create function pg_temp.ends(days integer, phone text default '+201000000005') returns text language sql as $$
+  select format('set local role service_role; select public.end_test_subscription(%L, %s); reset role', phone, days) $$;
+-- 4000 is in the wallet since the tests above.
+select results_eq(
+  $$select case_name, left_over from (values
+    (1, 'soon', pg_temp.after(10000, 'trial', 40, 0, true, pg_temp.ends(3))),
+    (2, 'today, with money', pg_temp.after(10000, 'active', 40, 15000, true, pg_temp.ends(0))),
+    (3, 'today, without money', pg_temp.after(10000, 'active', 40, 0, true, pg_temp.ends(0))),
+    (4, 'today, without a price', pg_temp.after(null, 'trial', 40, 0, true, pg_temp.ends(0))),
+    (5, 'one that has stopped', pg_temp.after(10000, 'expired', -4, 0, true, pg_temp.ends(5))),
+    (6, 'twice on a day', pg_temp.after(10000, 'active', 40, 50000, true, pg_temp.ends(0) || ';' || pg_temp.ends(0))),
+    (7, 'a customer', pg_temp.after(10000, 'active', 40, 0, true, pg_temp.ends(3, '+201000000001'))),
+    (8, 'the past', pg_temp.after(10000, 'active', 40, 0, true, pg_temp.ends(-1)))
+  ) as c (n, case_name, left_over) order by n$$,
+  $$values ('soon', 'trial, 3 days, 4000, paid 0'), ('today, with money', 'active, a month, 9000, paid 1'), ('today, without money', 'expired, 0 days, 4000, paid 0'),
+    ('today, without a price', 'trial, 0 days, 4000, paid 0'), ('one that has stopped', 'trial, 5 days, 4000, paid 0'), ('twice on a day', 'month_is_paid'),
+    ('a customer', 'craftsman_not_found'), ('the past', 'days_invalid')$$,
+  'the script ends a subscription in some days, or renews it now'
 );
 
 select * from finish();
