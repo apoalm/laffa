@@ -425,7 +425,7 @@
       "driverSuspendedOutHint": "They can’t see the order any more.",
       "storeSuspended": "Store suspended",
       "storeSuspendedNewHint": "It can’t see the order any more, so it can’t accept it. Call the customer, then cancel the order.",
-      "storeSuspendedHint": "It can’t see the order any more. Call it and make sure that it is preparing the order. If it isn’t, cancel the order.",
+      "storeSuspendedHint": "It can’t see the order any more. Call the store and make sure it’s preparing the order. If it isn’t, cancel it.",
       "state": {
         "pending": "Waiting for the store",
         "accepted": "Waiting for a driver",

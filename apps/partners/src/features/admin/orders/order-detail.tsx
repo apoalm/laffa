@@ -165,6 +165,8 @@ function OrderPanel({ order, talk, isOffline, onClose }: { order: AdminOrder; ta
   const client = useSupabase()
   const alert = useAlertOf()?.(order)
   const alertText = useAlertText()
+  // Before a driver goes there, or another one, somebody has to ask whether there is anything to pick up.
+  const isStoreNext = order.isStoreSuspended && alert && alert.kind !== 'storeSuspended' && (order.status === 'accepted' || order.status === 'driver_assigned')
   const [asked, setAsked] = useState<Asked | null>(null)
   const actions = ACTIONS[order.status] ?? []
   const asking = asked && isStillAsked(asked, order) ? asked : null
@@ -255,6 +257,11 @@ function OrderPanel({ order, talk, isOffline, onClose }: { order: AdminOrder; ta
     <>
       {/* A wide screen says it above the list. */}
       {isOffline && !isWide && <OfflineNotice />}
+      {isStoreNext && (
+        <Notice tone="warning">
+          {t('admin.orders.storeSuspended')}. {t('admin.orders.storeSuspendedHint')}
+        </Notice>
+      )}
       {alert && (
         <Notice tone="warning">
           {alertText(alert)}. {t(hintOf(alert.kind, order.status))}
