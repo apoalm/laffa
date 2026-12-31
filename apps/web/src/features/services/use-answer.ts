@@ -44,8 +44,9 @@ export function useAnswer(service: MyService) {
 
   const isAboutPrice = asked !== null && asked.question !== 'cancel'
   const isOtherQuote = isAboutPrice && quote !== null && asked.seen?.at !== quote.at
-  // Another price can be agreed to right here. Another description has to be read first, and so has a price before a no.
-  const before = isOtherQuote && asked.question === 'yes' && asked.seen && asked.seen.cents !== quote.cents ? asked.seen.cents : null
+  // Another price for the same work can be agreed to right here. Other work has to be read first, and so has a price before a no.
+  const isSameWork = asked?.seen?.work === quote?.work
+  const before = isOtherQuote && asked.question === 'yes' && asked.seen && isSameWork && asked.seen.cents !== quote.cents ? asked.seen.cents : null
   const mustClose = asked !== null && (!OPEN[asked.question].includes(status) || (isOtherQuote && before === null))
   useEffect(() => {
     if (!mustClose) return

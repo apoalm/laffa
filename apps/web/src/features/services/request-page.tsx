@@ -70,20 +70,27 @@ function RequestForm({ customer, center, trades, step: wanted, tradeId, onStep, 
   const { checkout, photos, request } = form
   /** The step whose button was pressed. Nobody is told what is missing before that. */
   const [asked, setAsked] = useState<Step | null>(null)
+  // An answer may come when they are somewhere else, and nobody is pulled back for it.
+  const isHere = useRef(true)
+  useEffect(() => {
+    isHere.current = true
+    return () => void (isHere.current = false)
+  }, [])
   const { send, isPending, refusalOf } = useRequest({
     userId: customer?.id ?? null,
     onSent(orderId) {
       serviceDraft.clear()
       // The form is not a place to come back to: it would send the same again.
-      void navigate({ to: '/orders/$orderId', params: { orderId }, replace: true })
+      if (isHere.current) void navigate({ to: '/orders/$orderId', params: { orderId }, replace: true })
     },
-    onRefused: (step) => step !== 4 && onStep(step, true),
+    onRefused: (step) => step !== 4 && isHere.current && onStep(step, true),
   })
   const saveAddress = useSaveAddress()
   const save = useMutation({
     mutationFn: (values: Parameters<typeof saveAddress>[1]) => saveAddress(customer?.id ?? '', values),
     onSuccess({ id }) {
       addressDraft.clear()
+      if (!isHere.current) return
       checkout.choose(id)
       go(3)
     },
@@ -139,7 +146,7 @@ function RequestForm({ customer, center, trades, step: wanted, tradeId, onStep, 
         {step === 4 ? <FreeVisit /> : <RequestSummary form={form} />}
         <BottomBar>
           {refusal?.step === step && !isContact && <Problem error={null} text={t(`errors.${refusal.code}`)} />}
-          {step === 2 && save.isError && <Problem error={save.error} />}
+          {step === 2 && checkout.isNew && save.isError && <Problem error={save.error} />}
           {step === 2 && !customer ? (
             <Button asChild block>
               <Link to="/login" search={{ redirect: `/services?step=2&trade=${tradeId}` }}>

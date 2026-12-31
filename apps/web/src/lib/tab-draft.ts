@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 // A phone with little memory closes the page while its owner looks for the code in their messages. What they
 // typed waits in this tab. A guest's draft goes on to whoever signs in, and nobody sees that of another account.
+// Until a new account has a name, its owner is still a guest to the pages, and so is their draft.
 
 export type TabDraft<T> = {
   /** Null if there is none for this account, or for a guest. */
@@ -60,7 +61,8 @@ const root = getRouteApi('__root__')
 export function useOwnDraftsOnly(drafts: readonly Pick<TabDraft<unknown>, 'read'>[]) {
   // Missing only if the page data itself failed to load.
   const userId = root.useRouteContext({
-    select: ({ bootstrap }) => (!bootstrap || isAccountUnknown(bootstrap) ? undefined : (bootstrap.profile?.id ?? null)),
+    select: ({ bootstrap }) =>
+      !bootstrap || isAccountUnknown(bootstrap) || bootstrap.profile?.status === 'incomplete' ? undefined : (bootstrap.profile?.id ?? null),
   })
   useEffect(() => {
     if (userId !== undefined) drafts.forEach((draft) => draft.read(userId))

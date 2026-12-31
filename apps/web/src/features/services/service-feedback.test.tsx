@@ -176,6 +176,7 @@ describe('a problem with the job', () => {
     wide(isWide)
     const { href } = await openPage(PAGE)
     await userEvent.click(await report())
+    await waitFor(() => expect(document.title).toContain('Problem with the job?'))
     const form = isWide ? within(await screen.findByRole('dialog', { name: 'Problem with the job?' })) : (await heading('Problem with the job?', 1), screen)
     if (!isWide) expect(plain(document.querySelector('h1')?.parentElement?.textContent)).toContain('Plumber request #1042')
     expect(within(form.getByRole('radiogroup', { name: 'What went wrong?' })).getAllByRole('radio').map((radio) => radio.textContent)).toEqual([

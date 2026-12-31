@@ -69,6 +69,22 @@ describe('the list', () => {
     expect(past.pages[0]).toMatchObject(ids.map(([kind, id]) => ({ kind, id })))
   })
 
+  it('loses nothing of the three lists between two pages', async () => {
+    const at = (hour: number) => `2026-12-24T${String(hour).padStart(2, '0')}:00:00Z`
+    // 23 hours of orders, and a request for a craftsman after every second one of them.
+    const orders = Array.from({ length: 23 }, (_, index) => summary({ id: `o${index}`, status: 'delivered', created_at: at(index) })).toReversed()
+    const services = Array.from({ length: 11 }, (_, index) => ({ id: `s${index}`, number: 7, status: 'completed', timing: 'now', scheduled_on: null, scheduled_period: null, quote_cents: 1, created_at: at(index * 2).replace(':00:00Z', ':30:00Z'), trade_name_ar: 'أ', trade_name_en: 'A', zone_name_ar: 'أ', zone_name_en: 'A', trade: null })).toReversed()
+    const { client } = createStubClient(({ path, query }) => {
+      const rows: { created_at: string }[] = path === 'orders' ? orders : path === 'service_requests' ? services : []
+      return { body: rows.filter(({ created_at }) => !query.created_at || created_at < query.created_at.replace('lt.', '')).slice(0, 20) }
+    })
+    const { pages } = await new QueryClient().fetchInfiniteQuery({ ...myPastOrdersQuery(client, 'user-1'), pages: 3 })
+    const ids = pages.flat().map(({ id }) => id)
+    expect(pages.map((page) => page.length)).toEqual([20, 14])
+    expect(new Set(ids).size).toBe(34)
+    expect(pages.flat().map(({ createdAt }) => createdAt)).toEqual(pages.flat().map(({ createdAt }) => createdAt).toSorted().toReversed())
+  })
+
   it('has no logo of a store that customers may not see', async () => {
     const { client } = ordersOnly([summary({ store: null })])
     await expect(read(myOrdersQuery(client, 'user-1'))).resolves.toMatchObject([{ store: null, storeName: 'مشويات' }])

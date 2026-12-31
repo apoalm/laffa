@@ -17,9 +17,7 @@ export function QuoteCard({ quote }: { quote: NonNullable<MyService['quote']> })
       <h2 id={titleId} className="text-hint font-semibold text-purple-700">
         {t('service.quote.title')}
       </h2>
-      <p aria-live="polite" className="text-display">
-        {formatPrice(quote.cents, locale)}
-      </p>
+      <p className="text-display">{formatPrice(quote.cents, locale)}</p>
       {quote.beforeCents !== null && (
         <Badge variant="urgent" className="h-auto min-h-6 py-0.5 whitespace-normal">
           {t('service.quote.was', { price: formatPrice(quote.beforeCents, locale) })}

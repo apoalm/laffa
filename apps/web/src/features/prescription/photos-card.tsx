@@ -28,7 +28,7 @@ export function PhotosCard({ places }: Photos) {
         {isEmpty && first ? (
           <UploadPhotoField label={t('cart.rx.add')} hint={t('rx.addHint')} icon={Camera} upload={first.upload} />
         ) : (
-          <PhotoTiles places={places} name={t('cart.rx.photo')} />
+          <PhotoTiles places={places} name={t('cart.rx.photo')} add={t('cart.rx.add')} />
         )}
         <PhotoErrors places={places} />
         <p className="flex items-start gap-2 text-hint text-teal-700">

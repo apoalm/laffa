@@ -19,9 +19,7 @@ function Head({ picture, title, body }: { picture: ReactNode; title: string; bod
       <span aria-hidden className="mb-2">
         {picture}
       </span>
-      <div aria-live="polite">
-        <h2 className="text-h2">{title}</h2>
-      </div>
+      <h2 className="text-h2">{title}</h2>
       <p className="max-w-80 text-option text-muted-foreground">{body}</p>
     </div>
   )
@@ -37,7 +35,8 @@ const Circle = ({ icon: Icon, className }: { icon: LucideIcon; className: string
 export function ServiceHead({ service, now }: { service: MyService; now: number }) {
   const { t } = useTranslation()
   if (service.status === 'pending') {
-    const state = isSlow(service, now) ? 'slow' : service.wasReleased ? 'again' : 'pending'
+    // Whoever opens the page later wants to know where their craftsman is.
+    const state = service.wasReleased ? 'again' : isSlow(service, now) ? 'slow' : 'pending'
     return (
       <Head
         picture={

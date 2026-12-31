@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { Photos } from '../lib/use-photos'
 
-function Tile({ upload, path, name }: Photos['places'][number] & { name: string }) {
+function Tile({ upload, path, name, add }: Photos['places'][number] & { name: string; add: string }) {
   const { t } = useTranslation()
   // A photo from before is not on this device any more.
   const isStored = upload.status === 'done' && upload.previewUrl === undefined
@@ -20,7 +20,7 @@ function Tile({ upload, path, name }: Photos['places'][number] & { name: string 
       onPick={upload.pick}
       onRetry={upload.retry}
       onRemove={upload.remove}
-      texts={{ add: t('cart.rx.add'), running: t('upload.running'), done: t('upload.done'), failed: t('upload.failed'), remove: t('upload.remove', { name }) }}
+      texts={{ add, running: t('upload.running'), done: t('upload.done'), failed: t('upload.failed'), remove: t('upload.remove', { name }) }}
     />
   )
 }
@@ -39,12 +39,14 @@ export function PhotoErrors({ places }: Pick<Photos, 'places'>) {
   )
 }
 
-/** The photos of a form, with one free place at a time. `name` is that of one photo, before its number. */
-export function PhotoTiles({ places, name }: Pick<Photos, 'places'> & { name: string }) {
+type PhotoTilesProps = Pick<Photos, 'places'> & { /** Of one photo, before its number. */ name: string; /** What the free place is for. */ add: string }
+
+/** The photos of a form, with one free place at a time. */
+export function PhotoTiles({ places, name, add }: PhotoTilesProps) {
   const free = places.findIndex(({ upload }) => upload.status === 'empty')
   return (
     <div className="flex gap-4 pt-1">
-      {places.map((one, place) => (one.upload.status !== 'empty' || place === free) && <Tile key={place} {...one} name={`${name} ${place + 1}`} />)}
+      {places.map((one, place) => (one.upload.status !== 'empty' || place === free) && <Tile key={place} {...one} name={`${name} ${place + 1}`} add={add} />)}
     </div>
   )
 }

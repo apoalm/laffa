@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import {
   address, bootstrapOf, choosePlace, customer, deviceOf, heading, network, NOW, openPage, press, refuse, resetBrowser, stubBrowser, written,
 } from '../../test-kit'
+import { service, servicesOf } from './test-kit'
 
 // From the choice of a trade to a request that was sent. follow.test.tsx has what comes after.
 
@@ -18,6 +19,7 @@ vi.mock('@laffa/web-core/lib/shrink-image', () => ({ shrinkImage: async (file: B
 const UPLOAD = '/functions/v1/upload-media'
 const LINK = '/functions/v1/signed-media-url'
 const REQUEST = '00000000-0000-4000-f000-000000000001'
+const SECOND = '00000000-0000-4000-f000-000000000002'
 const PROBLEM = 'The kitchen tap drips'
 const trade = (id: number, name: string, icon: string) => ({ id, name_ar: `${name} ar`, name_en: name, icon, position: id })
 const TRADES = [trade(1, 'Plumber', 'droplet'), trade(2, 'Electrician', 'zap'), trade(3, 'Carpenter', 'hammer')]
@@ -34,6 +36,14 @@ const pick = async () => {
   fireEvent.change(input!, { target: { files: [new File(['x'], 'tap.jpg', { type: 'image/jpeg' })] } })
 }
 const sent = () => written('rpc/request_service').map(({ body }) => body as Record<string, unknown>)
+const changes = new Set<() => void>()
+/** Somebody turns the phone, or makes the window wider. */
+const resize = (isWide: boolean) => {
+  window.matchMedia = ((query: string) => ({
+    matches: isWide, media: query, addEventListener: (_: string, listener: () => void) => changes.add(listener), removeEventListener: (_: string, listener: () => void) => changes.delete(listener),
+  })) as never
+  act(() => changes.forEach((listener) => listener()))
+}
 /** To the last step, with a request for now. */
 async function fill(text = PROBLEM) {
   const page = await openPage('/services')
@@ -69,9 +79,11 @@ beforeEach(() => {
   })
   choosePlace(7, 3)
   signIn('user-1')
+  resize(false)
 })
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -231,6 +243,76 @@ describe('asking', () => {
     await heading('When do you need it?', 2)
   })
 
+  it('waits for a photo also when the browser goes forward', async () => {
+    const { router } = await fill()
+    await act(async () => router.history.go(-2))
+    await problem()
+    let arrive = () => {}
+    network.answers[UPLOAD] = () => new Promise((resolve) => (arrive = () => resolve({ body: { path: 'service_photo/late.webp' } })))
+    await pick()
+    await act(async () => router.history.go(2))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' }).getAttribute('aria-busy')).toBe('true'))
+    expect(screen.queryByRole('button', { name: 'Request craftsman' })).toBeNull()
+    await act(async () => arrive())
+    await next()
+    await choose('Now')
+    await next()
+    await press('Request craftsman')
+    await waitFor(() => expect(sent()).toMatchObject([{ p_photos: ['service_photo/late.webp'] }]))
+  })
+
+  it('names the photo for what it is, and leads the keyboard through the addresses', async () => {
+    await openPage('/services?step=2&trade=1')
+    expect(await screen.findByLabelText('Take a photo or choose one')).toBeTruthy()
+    await userEvent.click(await screen.findByRole('button', { name: 'Change Address' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Home' })))
+    await choose('Mum')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Change Address' })))
+  })
+
+  it('forgets why an address was not saved once they take another', async () => {
+    network.answers.customer_addresses = ({ method }) => (method === 'POST' ? refuse() : { body: [address('home', 'Home')] })
+    await openPage('/services?step=2&trade=1')
+    await userEvent.type(await problem(), PROBLEM)
+    await press('Change Address')
+    await press('New address')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Street and building no.' }), 'River street 9')
+    await next()
+    await screen.findByText(/Something went wrong/)
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Address' })).getByRole('radio', { name: 'Home' }))
+    expect(screen.queryByText(/Something went wrong/)).toBeNull()
+  })
+
+  it('keeps everything when the width changes', async () => {
+    const page = await openPage('/services?step=2&trade=1')
+    await userEvent.type(await problem(), PROBLEM)
+    await pick()
+    await screen.findAllByText('Uploaded')
+    await press('Change Address')
+    await choose('Mum')
+    resize(true)
+    expect((await screen.findByRole('radio', { name: 'Mum' })).getAttribute('aria-checked')).toBe('true')
+    expect((await problem()).value).toBe(PROBLEM)
+    expect(screen.getAllByText('Uploaded')).toHaveLength(1)
+    resize(false)
+    expect((await problem()).value).toBe(PROBLEM)
+    expect(await screen.findByText('School street 3')).toBeTruthy()
+    expect(page.href()).toBe('/services?step=2&trade=1')
+  })
+
+  it('works without the storage of the browser', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    network.answers['rpc/request_service'] = { status: 400, body: { message: 'TypeError: fetch failed' } }
+    await fill()
+    await press('Request craftsman')
+    await screen.findByRole('alert')
+    await press('Request craftsman')
+    await waitFor(() => expect(sent()).toHaveLength(2))
+    expect(sent()[1]!.p_attempt_id).toBe(sent()[0]!.p_attempt_id)
+  })
+
   it('saves a new address on the way', async () => {
     network.answers.customer_addresses = ({ method, body }) =>
       method === 'POST' ? { body: address('river', 'Home', body as object) } : { body: [address('far', 'Far', { zone: { id: 9, name_ar: 'x', name_en: 'x', center_id: 8 } })] }
@@ -321,7 +403,61 @@ describe('what the database refuses', () => {
   })
 })
 
+describe('something that is gone', () => {
+  it('is said at the trades, whether it was refused or read again', async () => {
+    network.answers['rpc/request_service'] = () => ((network.answers['rpc/town_trades'] = { body: [{ trade_id: 2 }] }), refuse('trade_not_available'))
+    const { router } = await fill()
+    await press('Request craftsman')
+    await heading('What do you need?', 2)
+    const text = 'Nobody offers this trade right now. Choose another one.'
+    expect((await screen.findByRole('alert')).textContent).toBe(text)
+    await choose('Electrician')
+    expect(screen.queryByText(text)).toBeNull()
+    await next()
+    await problem()
+    network.answers['rpc/town_trades'] = { body: [{ trade_id: 1 }] }
+    await act(() => router.options.context.queryClient.invalidateQueries())
+    await heading('What do you need?', 2)
+    expect(screen.getByRole('alert').textContent).toBe(text)
+  })
+
+  it('is said at the address, also if it was the only one', async () => {
+    network.answers.customer_addresses = { body: [address('home', 'Home')] }
+    network.answers['rpc/request_service'] = () => ((network.answers.customer_addresses = { body: [] }), refuse('address_not_found'))
+    await fill()
+    await press('Request craftsman')
+    await problem()
+    await screen.findByRole('textbox', { name: 'Street and building no.' })
+    expect(screen.getByRole('alert').textContent).toBe('This address doesn’t exist. Choose another.')
+  })
+})
+
 describe('sending it once', () => {
+  it('is a new request if the one before was called off in the meantime', async () => {
+    network.answers['rpc/request_service'] = { status: 400, body: { message: 'TypeError: fetch failed' } }
+    const { href } = await fill()
+    await press('Request craftsman')
+    await screen.findByRole('alert')
+    // It had arrived, and they cancelled it from their orders. The database finds it by its attempt.
+    const [first] = sent()
+    network.answers['rpc/request_service'] = ({ body }) => ({ body: (body as { p_attempt_id: string }).p_attempt_id === first!.p_attempt_id ? REQUEST : SECOND })
+    network.answers.service_requests = servicesOf(() => [service('cancelled'), service('pending', { id: SECOND })])
+    await press('Request craftsman')
+    await waitFor(() => expect(href()).toBe(`/orders/${SECOND}`))
+    expect(new Set(sent().map((body) => body.p_attempt_id)).size).toBe(2)
+  })
+
+  it('does not pull somebody back who has left', async () => {
+    let answer = () => {}
+    network.answers['rpc/request_service'] = () => new Promise((resolve) => (answer = () => resolve(refuse('time_passed'))))
+    const { href, router } = await fill()
+    await press('Request craftsman')
+    await act(() => router.navigate({ to: '/orders' }))
+    await heading('My orders', 1)
+    await act(async () => (answer(), new Promise((resolve) => setTimeout(resolve, 50))))
+    expect(href()).toBe('/orders')
+  })
+
   it('is the same request after an answer that got lost, also once the page was closed', async () => {
     network.answers['rpc/request_service'] = { status: 400, body: { message: 'TypeError: fetch failed' } }
     await fill()
@@ -381,6 +517,24 @@ describe('a guest', () => {
     expect((await problem()).value).toBe(PROBLEM)
     await next()
     await heading('When do you need it?', 2)
+  })
+
+  it('finds it also after stepping back from the name that a new account still needs', async () => {
+    await openPage('/services?step=2&trade=1')
+    await userEvent.type(await problem(), PROBLEM)
+    cleanup()
+    mocks.client.current = deviceOf('user-1')
+    mocks.getBootstrap.mockResolvedValue(bootstrapOf({ ...customer, status: 'incomplete' }))
+    // The page that asks for the name sorts the drafts too.
+    await openPage('/')
+    await screen.findByRole('region', { name: 'What do you need today?' })
+    cleanup()
+    await openPage('/services?step=2&trade=1')
+    expect((await problem()).value).toBe(PROBLEM)
+    cleanup()
+    signIn('user-1')
+    await openPage('/services?step=2&trade=1')
+    expect((await problem()).value).toBe(PROBLEM)
   })
 
   it('does not get further by a link', async () => {

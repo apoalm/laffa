@@ -40,13 +40,17 @@ export function useServiceForm({ customer, center, trades, tradeId }: Options) {
     tradeId: trade?.id ?? null, description, photos: photos.paths, addressId: address?.id ?? null, timing, day, period,
   })
   const issues = parsed.success ? [] : parsed.error.issues.map(({ path, message }) => ({ field: String(path[0]), message }))
-  const missing = issues.reduce<Step>((first, { field }) => Math.min(first, STEP_OF[field] ?? 1) as Step, 4)
+  const firstIssue = issues.reduce<Step>((first, { field }) => Math.min(first, STEP_OF[field] ?? 1) as Step, 4)
+  // A photo on its way, or one that failed, is not in the request yet. Nobody finds that out later.
+  const missing = photos.isUploading || photos.hasFailed ? (Math.min(firstIssue, 2) as Step) : firstIssue
 
   return {
     customer,
     center,
     trades,
     trade,
+    /** It is in the link, and nobody here offers it, or not any more. */
+    isTradeGone: tradeId !== null && trade === null,
     text: { description, timing, day, period },
     change: (next: Partial<typeof text>) => setText((old) => ({ ...old, ...next })),
     /** The part of the day goes along to another day, unless that has begun there. */

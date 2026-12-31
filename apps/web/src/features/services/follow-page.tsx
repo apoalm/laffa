@@ -1,5 +1,5 @@
 import { isServiceOpen, type MyService, serviceActionsQuery } from '@laffa/api'
-import { nameIn } from '@laffa/shared'
+import { formatPrice, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
@@ -19,7 +19,7 @@ import { useComplaint } from '../feedback/use-complaint'
 import { useReporting } from '../feedback/use-reporting'
 import { LiveBadge } from '../orders/live-badge'
 import type { OrderParts } from '../orders/order-page'
-import { SupportLink } from '../orders/support-link'
+import { SupportLink, useSupportPhone } from '../orders/support-link'
 import { useLiveOrders } from '../orders/use-live-orders'
 import { findPlace } from '../place/place'
 import { usePlace } from '../place/use-place'
@@ -76,6 +76,27 @@ function ReviewsLink({ service }: { service: MyService }) {
   )
 }
 
+/** Where the request stands, for a screen reader. The line stays while its words change, or nobody would hear them. */
+function LiveLine({ service }: { service: MyService }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { status, craftsman, quote } = service
+  const texts = {
+    pending: t(service.wasReleased ? 'service.head.again' : 'service.head.pending'),
+    accepted: `${t('service.step.accepted')}: ⁨${craftsman?.name ?? ''}⁩`,
+    quoted: `${t('service.quote.title')}: ${formatPrice(quote?.cents ?? 0, locale)}`,
+    approved: t('service.step.work'),
+    completed: t('service.head.completed'),
+    rejected_after_quote: t('service.head.declined'),
+    cancelled: t('service.head.cancelled'),
+  }
+  return (
+    <p role="status" className="sr-only">
+      {texts[status]}
+    </p>
+  )
+}
+
 /** A request for a craftsman, from the search to the end of the job. */
 export function ServicePage({ service, userId, part, onClosePart }: { service: MyService; userId: string } & OrderParts) {
   const { t } = useTranslation()
@@ -86,6 +107,7 @@ export function ServicePage({ service, userId, part, onClosePart }: { service: M
   const whenOf = useServiceWhen()
   const { streetOf } = useAddressText()
   const { towns } = usePlace()
+  const supportPhone = useSupportPhone()
   const answer = useAnswer(service)
   const { status, craftsman, quote, address } = service
   const isLive = isServiceOpen(status)
@@ -157,7 +179,7 @@ export function ServicePage({ service, userId, part, onClosePart }: { service: M
         )
       case 'completed':
         if (canComplain === undefined) return null
-        return canComplain ? <ProblemLink service={service} /> : <SupportLink />
+        return canComplain ? <ProblemLink service={service} /> : supportPhone && <SupportLink />
       default:
         return null
     }
@@ -181,6 +203,7 @@ export function ServicePage({ service, userId, part, onClosePart }: { service: M
     >
       {/* On a phone everything is one column, with the craftsman above what they say. */}
       <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
+        <LiveLine service={service} />
         {answer.problem && <Problem error={null} text={t(`errors.${answer.problem}`)} />}
         {hasHead && <ServiceHead service={service} now={now} />}
         {isDone && quote && <PayCash cents={quote.cents} />}

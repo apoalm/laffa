@@ -1,4 +1,4 @@
-import { ADDRESSES_KEY, MY_ORDERS_KEY, PLACES_KEY, requestService, SHOP_KEY } from '@laffa/api'
+import { ADDRESSES_KEY, isServiceOpen, MY_ORDERS_KEY, myOrderQuery, PLACES_KEY, requestService, SHOP_KEY } from '@laffa/api'
 import { AppError, type AppErrorCode, type ServiceRequestValues } from '@laffa/shared'
 import { newId } from '@laffa/web-core/lib/new-id'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
@@ -26,18 +26,27 @@ export function useRequest({ userId, onSent, onRefused }: Options) {
   const last = useRef<{ content: string; id: string }>(undefined)
   const isRunning = useRef(false)
 
-  function attemptOf(request: ServiceRequestValues): string {
-    const content = JSON.stringify(request)
-    const known = last.current ?? attemptDraft.read(userId)
-    const attempt = known?.content === content ? known : { content, id: newId() }
+  function remember(attempt: { content: string; id: string }) {
     last.current = attempt
     // Before it is sent: the phone may close the page while it waits.
     attemptDraft.save(userId, attempt)
     return attempt.id
   }
 
+  async function sendOnce(request: ServiceRequestValues): Promise<string> {
+    const content = JSON.stringify(request)
+    const known = last.current ?? attemptDraft.read(userId)
+    const isAgain = known?.content === content
+    const id = await requestService(client, remember(isAgain ? known : { content, id: newId() }), request)
+    if (!isAgain) return id
+    // The first one had arrived. If it is over by now, such as by their own hand, they mean another one.
+    const found = await queryClient.fetchQuery({ ...myOrderQuery(client, id), staleTime: 0 }).catch(() => null)
+    if (found?.kind !== 'service' || isServiceOpen(found.status)) return id
+    return requestService(client, remember({ content, id: newId() }), request)
+  }
+
   const mutation = useMutation({
-    mutationFn: (request: ServiceRequestValues) => requestService(client, attemptOf(request), request),
+    mutationFn: sendOnce,
     onSuccess(id) {
       attemptDraft.clear()
       void queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
@@ -63,10 +72,15 @@ export function useRequest({ userId, onSent, onRefused }: Options) {
       mutation.mutate(request)
     },
     isPending: mutation.isPending,
-    /** What was wrong with this very request, and null once something in it is another. */
+    /**
+     * What was wrong with this very request, and null once something in it is another. An address that is gone leaves a
+     * request without one, which is null, until they have another.
+     */
     refusalOf(request: ServiceRequestValues | null): { code: AppErrorCode; step: Step } | null {
-      if (!mutation.isError || mutation.isPending || JSON.stringify(mutation.variables) !== JSON.stringify(request)) return null
+      if (!mutation.isError || mutation.isPending) return null
       const code = mutation.error instanceof AppError ? mutation.error.code : 'unknown'
+      const isPlaceGone = request === null && (code === 'address_not_found' || code === 'zone_not_available')
+      if (!isPlaceGone && JSON.stringify(mutation.variables) !== JSON.stringify(request)) return null
       return { code, step: STEP_OF[code] ?? 4 }
     },
   }

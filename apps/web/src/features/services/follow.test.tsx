@@ -69,6 +69,26 @@ describe('the search', () => {
     expect(current()).toBe('Finding a craftsman16 minutes ago')
   })
 
+  it('says why it began again for as long as it goes on', async () => {
+    rows = [service('pending', { created_at: at('10:00'), history: history(['pending', '10:00'], ['accepted', '10:05'], ['pending', '14:30']) })]
+    await open()
+    await heading('Finding another craftsman', 2)
+    expect(current()).toBe('Finding a craftsman30 minutes ago')
+  })
+
+  it('tells a screen reader what changes, on a line that stays', async () => {
+    rows = [service('pending')]
+    await open()
+    await heading('Finding a craftsman', 2)
+    const line = document.querySelector('main [role=status]')!
+    expect(line.textContent).toBe('Finding a craftsman')
+    await change(service('accepted'))
+    await waitFor(() => expect(plain(line.textContent)).toBe('Craftsman accepted: محمد عبد الرحيم'))
+    await change(service('quoted'))
+    await waitFor(() => expect(plain(line.textContent)).toBe('Price quote: EGP 350'))
+    expect(line.isConnected).toBe(true)
+  })
+
   it('begins again when the craftsman cannot come', async () => {
     rows = [service('pending', { created_at: at('10:00'), history: history(['pending', '10:00'], ['accepted', '10:05'], ['pending', '14:55']) })]
     await open()
@@ -201,6 +221,39 @@ describe('the price', () => {
     expect(sent('decline_service_quote')).toEqual([])
   })
 
+  it('has to be read again if the work changed with the price', async () => {
+    rows = [service('quoted')]
+    await open()
+    await press('OK, start')
+    await dialog()
+    await change({ ...higher(), quote_note: 'جلدة بس، والخلاط عليك' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('alert').textContent).toBe('The price has changed. Check it again.')
+    expect(screen.getByText('جلدة بس، والخلاط عليك')).toBeTruthy()
+  })
+
+  it('is not agreed to by a press that began on the one before', async () => {
+    rows = [service('quoted')]
+    await open()
+    await press('OK, start')
+    const user = userEvent.setup()
+    await user.pointer({ keys: '[MouseLeft>]', target: (await dialog()).getByRole('button', { name: 'Yes, start' }) })
+    await change(higher())
+    await user.pointer({ keys: '[/MouseLeft]', target: await screen.findByRole('button', { name: /^Agree to/ }) })
+    expect(sent('approve_service_quote')).toEqual([])
+  })
+
+  it('is no question any more when Laffa calls the request off', async () => {
+    rows = [service('quoted')]
+    await open()
+    await press('OK, start')
+    await dialog()
+    await change(service('cancelled'))
+    await heading('Request cancelled', 2)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('is agreed to once, although the answer got lost', async () => {
     rows = [service('quoted')]
     await open()
@@ -277,6 +330,17 @@ describe('the end', () => {
     expect(screen.queryByText('Updates live')).toBeNull()
     expect(live.channels).toHaveLength(0)
   })
+})
+
+it('has no empty bar at the bottom without a number for the support', async () => {
+  mocks.getBootstrap.mockResolvedValue({ ...bootstrapOf(customer), supportPhone: null })
+  rows = [service('completed')]
+  network.answers['rpc/service_actions'] = { body: [{ can_review: false, can_complain: false }] }
+  await open()
+  await heading('The job is done', 2)
+  await waitFor(() => expect(network.requests.some(({ path }) => path === 'rpc/service_actions')).toBe(true))
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
+  expect(document.querySelector('main .sticky')).toBeNull()
 })
 
 describe('the list', () => {

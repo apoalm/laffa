@@ -19,7 +19,7 @@ export function TradeStep({ form, isAsked, isMoved, onTrade }: StepProps & { isM
         value={form.trade?.id ?? null}
         onChange={onTrade}
       />
-      {isAsked && <StepError code={form.problemOf('tradeId')} />}
+      <StepError code={form.isTradeGone ? 'trade_not_available' : isAsked ? form.problemOf('tradeId') : undefined} />
     </StepPanel>
   )
 }

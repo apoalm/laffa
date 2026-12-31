@@ -19,10 +19,13 @@ export function Questions({ service, answer }: { service: MyService; answer: Ans
     error: failure ? t(`errors.${failure}`) : undefined,
     onConfirm: answer.confirm,
   }
+  // Each price has buttons of its own: a press that began on the one before agrees to nothing.
+  const name = service.quote?.at
   return (
     <>
       {beforeCents === null ? (
         <ConfirmSheet
+          key={name}
           {...common}
           open={question === 'yes'}
           title={t('service.quote.yesTitle', { price })}
@@ -31,6 +34,7 @@ export function Questions({ service, answer }: { service: MyService; answer: Ans
         />
       ) : (
         <ConfirmSheet
+          key={name}
           {...common}
           open={question === 'yes'}
           title={t('service.quote.changedTitle')}

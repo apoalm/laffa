@@ -8,7 +8,7 @@ import { Textarea } from '@laffa/ui/components/textarea'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Lock, MapPin } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { OwnText } from '../../components/own-text'
@@ -27,7 +27,7 @@ function PhotosField({ photos }: Pick<ServiceForm, 'photos'>) {
         <Badge variant="closed">{t('common.optional')}</Badge>
         <span className="ms-auto text-hint text-muted-foreground">{t('services.photos.count', { count: photos.paths.length })}</span>
       </div>
-      <PhotoTiles places={photos.places} name={t('services.photos.title')} />
+      <PhotoTiles places={photos.places} name={t('services.photos.title')} add={t('upload.pick')} />
       <PhotoErrors places={photos.places} />
     </div>
   )
@@ -41,15 +41,27 @@ function PlaceField({ form: { center, checkout } }: Pick<StepProps, 'form'>) {
   const { zoneOf, streetOf } = useAddressText()
   const [isPicking, setIsPicking] = useState(false)
   const { address } = checkout
+  // The button that was pressed is gone, so the keyboard goes on at what took its place.
+  const box = useRef<HTMLDivElement>(null)
+  const wasPicking = useRef(isPicking)
+  useEffect(() => {
+    if (wasPicking.current === isPicking) return
+    wasPicking.current = isPicking
+    box.current?.querySelector<HTMLElement>(isPicking ? '[role=radio][aria-checked=true]' : 'button')?.focus()
+  }, [isPicking])
   if (!address || isWide || isPicking) {
     const choose = (id: string) => {
       checkout.choose(id)
       setIsPicking(false)
     }
-    return <AddressChoice checkout={{ ...checkout, choose }} title={t('order.address')} isInColumns />
+    return (
+      <div ref={box}>
+        <AddressChoice checkout={{ ...checkout, choose }} title={t('order.address')} isInColumns />
+      </div>
+    )
   }
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={box} className="flex flex-col gap-2">
       <GroupName>{t('order.address')}</GroupName>
       <Card className="flex items-center gap-3 py-2 pe-1">
         <MapPin aria-hidden className="size-5 shrink-0 text-purple-600" />
