@@ -3536,6 +3536,10 @@ export type Database = {
         Args: { p_id: string; p_quoted_at: string }
         Returns: undefined
       }
+      end_test_subscription: {
+        Args: { p_craftsman_phone: string; p_days: number }
+        Returns: Database["public"]["Enums"]["subscription_status"]
+      }
       extend_subscription: {
         Args: { p_craftsman_id: string; p_until: string }
         Returns: undefined
