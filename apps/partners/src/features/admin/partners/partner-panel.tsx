@@ -6,6 +6,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { Loading } from '@laffa/web-core/components/loading'
 import { Detail } from '../../dashboard/detail'
+import { CraftsmanTermsPanel } from './craftsman-terms'
 import { isApproved } from './partner-detail'
 import { PartnerReview } from './partner-review'
 import { type ChatsView, PartnerTermsPanel } from './partner-terms'
@@ -17,7 +18,8 @@ export function PartnerPanel({ id, tab, chats }: { id: string; tab: PartnerTab; 
   const close = () => void navigate({ to: '/admin/partners', search: { tab } })
   if (partner.data) {
     const props = { partner: partner.data, seenAt: partner.dataUpdatedAt, onClose: close }
-    return isApproved(partner.data) ? <PartnerTermsPanel {...props} chats={chats} /> : <PartnerReview {...props} />
+    if (!isApproved(partner.data)) return <PartnerReview {...props} />
+    return partner.data.role === 'craftsman' ? <CraftsmanTermsPanel {...props} /> : <PartnerTermsPanel {...props} chats={chats} />
   }
   return (
     <Detail onClose={close}>

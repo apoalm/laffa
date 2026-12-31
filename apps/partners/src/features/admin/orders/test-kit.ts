@@ -119,6 +119,7 @@ export function createOffice() {
 
   function read(path: string, query: Record<string, string>): Reply {
     if (path === 'platform_settings') return { body: db.settings }
+    if (path === 'rpc/subscription_counts') return { body: [] }
     if (path === 'drivers') return { body: db.drivers }
     if (path === 'craftsmen') return { body: db.craftsmen }
     if (path === 'centers') return { body: { max_open_orders_per_driver: 2 } }

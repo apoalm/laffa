@@ -32,6 +32,7 @@ import { Route as AppAdminPlacesRouteImport } from './routes/_app/admin/places'
 import { Route as AppAdminRewardsRouteImport } from './routes/_app/admin/rewards'
 import { Route as AppAdminSectionsRouteImport } from './routes/_app/admin/sections'
 import { Route as AppAdminSettingsRouteImport } from './routes/_app/admin/settings'
+import { Route as AppAdminSubscriptionsRouteImport } from './routes/_app/admin/subscriptions'
 import { Route as AppAdminTradesRouteImport } from './routes/_app/admin/trades'
 import { Route as AppCraftsmanIndexRouteImport } from './routes/_app/craftsman/index'
 import { Route as AppCraftsmanAccountRouteImport } from './routes/_app/craftsman/account'
@@ -58,6 +59,7 @@ import { Route as AppAdminOrdersOrderIdRouteImport } from './routes/_app/admin/o
 import { Route as AppAdminPartnersPartnerIdRouteImport } from './routes/_app/admin/partners.$partnerId'
 import { Route as AppAdminPlacesCenterIdRouteImport } from './routes/_app/admin/places.$centerId'
 import { Route as AppAdminSectionsSectionIdRouteImport } from './routes/_app/admin/sections.$sectionId'
+import { Route as AppAdminSubscriptionsCraftsmanIdRouteImport } from './routes/_app/admin/subscriptions.$craftsmanId'
 import { Route as AppAdminTradesTradeIdRouteImport } from './routes/_app/admin/trades.$tradeId'
 import { Route as AppCraftsmanRequestsRequestIdRouteImport } from './routes/_app/craftsman/requests.$requestId'
 import { Route as AppCraftsmanWalletIndexRouteImport } from './routes/_app/craftsman/wallet.index'
@@ -190,6 +192,11 @@ const AppAdminSectionsRoute = AppAdminSectionsRouteImport.update({
 const AppAdminSettingsRoute = AppAdminSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminSubscriptionsRoute = AppAdminSubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminTradesRoute = AppAdminTradesRouteImport.update({
@@ -326,6 +333,12 @@ const AppAdminSectionsSectionIdRoute =
     path: '/$sectionId',
     getParentRoute: () => AppAdminSectionsRoute,
   } as any)
+const AppAdminSubscriptionsCraftsmanIdRoute =
+  AppAdminSubscriptionsCraftsmanIdRouteImport.update({
+    id: '/$craftsmanId',
+    path: '/$craftsmanId',
+    getParentRoute: () => AppAdminSubscriptionsRoute,
+  } as any)
 const AppAdminTradesTradeIdRoute = AppAdminTradesTradeIdRouteImport.update({
   id: '/$tradeId',
   path: '/$tradeId',
@@ -453,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/admin/rewards': typeof AppAdminRewardsRoute
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
+  '/admin/subscriptions': typeof AppAdminSubscriptionsRouteWithChildren
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/craftsman/account': typeof AppCraftsmanAccountRoute
   '/craftsman/requests': typeof AppCraftsmanRequestsRouteWithChildren
@@ -479,6 +493,7 @@ export interface FileRoutesByFullPath {
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/admin/subscriptions/$craftsmanId': typeof AppAdminSubscriptionsCraftsmanIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
   '/craftsman/requests/$requestId': typeof AppCraftsmanRequestsRequestIdRoute
   '/craftsman/wallet/add': typeof AppCraftsmanWalletAddRoute
@@ -518,6 +533,7 @@ export interface FileRoutesByTo {
   '/admin/rewards': typeof AppAdminRewardsRoute
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
+  '/admin/subscriptions': typeof AppAdminSubscriptionsRouteWithChildren
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/craftsman/account': typeof AppCraftsmanAccountRoute
   '/craftsman/requests': typeof AppCraftsmanRequestsRouteWithChildren
@@ -544,6 +560,7 @@ export interface FileRoutesByTo {
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/admin/subscriptions/$craftsmanId': typeof AppAdminSubscriptionsCraftsmanIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
   '/craftsman/requests/$requestId': typeof AppCraftsmanRequestsRequestIdRoute
   '/craftsman/wallet/add': typeof AppCraftsmanWalletAddRoute
@@ -589,6 +606,7 @@ export interface FileRoutesById {
   '/_app/admin/rewards': typeof AppAdminRewardsRoute
   '/_app/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/_app/admin/settings': typeof AppAdminSettingsRoute
+  '/_app/admin/subscriptions': typeof AppAdminSubscriptionsRouteWithChildren
   '/_app/admin/trades': typeof AppAdminTradesRouteWithChildren
   '/_app/craftsman/account': typeof AppCraftsmanAccountRoute
   '/_app/craftsman/requests': typeof AppCraftsmanRequestsRouteWithChildren
@@ -615,6 +633,7 @@ export interface FileRoutesById {
   '/_app/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/_app/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/_app/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/_app/admin/subscriptions/$craftsmanId': typeof AppAdminSubscriptionsCraftsmanIdRoute
   '/_app/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
   '/_app/craftsman/requests/$requestId': typeof AppCraftsmanRequestsRequestIdRoute
   '/_app/craftsman/wallet/add': typeof AppCraftsmanWalletAddRoute
@@ -660,6 +679,7 @@ export interface FileRouteTypes {
     | '/admin/rewards'
     | '/admin/sections'
     | '/admin/settings'
+    | '/admin/subscriptions'
     | '/admin/trades'
     | '/craftsman/account'
     | '/craftsman/requests'
@@ -686,6 +706,7 @@ export interface FileRouteTypes {
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
+    | '/admin/subscriptions/$craftsmanId'
     | '/admin/trades/$tradeId'
     | '/craftsman/requests/$requestId'
     | '/craftsman/wallet/add'
@@ -725,6 +746,7 @@ export interface FileRouteTypes {
     | '/admin/rewards'
     | '/admin/sections'
     | '/admin/settings'
+    | '/admin/subscriptions'
     | '/admin/trades'
     | '/craftsman/account'
     | '/craftsman/requests'
@@ -751,6 +773,7 @@ export interface FileRouteTypes {
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
+    | '/admin/subscriptions/$craftsmanId'
     | '/admin/trades/$tradeId'
     | '/craftsman/requests/$requestId'
     | '/craftsman/wallet/add'
@@ -795,6 +818,7 @@ export interface FileRouteTypes {
     | '/_app/admin/rewards'
     | '/_app/admin/sections'
     | '/_app/admin/settings'
+    | '/_app/admin/subscriptions'
     | '/_app/admin/trades'
     | '/_app/craftsman/account'
     | '/_app/craftsman/requests'
@@ -821,6 +845,7 @@ export interface FileRouteTypes {
     | '/_app/admin/partners/$partnerId'
     | '/_app/admin/places/$centerId'
     | '/_app/admin/sections/$sectionId'
+    | '/_app/admin/subscriptions/$craftsmanId'
     | '/_app/admin/trades/$tradeId'
     | '/_app/craftsman/requests/$requestId'
     | '/_app/craftsman/wallet/add'
@@ -1016,6 +1041,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSettingsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/subscriptions': {
+      id: '/_app/admin/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/admin/subscriptions'
+      preLoaderRoute: typeof AppAdminSubscriptionsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/trades': {
       id: '/_app/admin/trades'
       path: '/trades'
@@ -1197,6 +1229,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/sections/$sectionId'
       preLoaderRoute: typeof AppAdminSectionsSectionIdRouteImport
       parentRoute: typeof AppAdminSectionsRoute
+    }
+    '/_app/admin/subscriptions/$craftsmanId': {
+      id: '/_app/admin/subscriptions/$craftsmanId'
+      path: '/$craftsmanId'
+      fullPath: '/admin/subscriptions/$craftsmanId'
+      preLoaderRoute: typeof AppAdminSubscriptionsCraftsmanIdRouteImport
+      parentRoute: typeof AppAdminSubscriptionsRoute
     }
     '/_app/admin/trades/$tradeId': {
       id: '/_app/admin/trades/$tradeId'
@@ -1427,6 +1466,19 @@ const AppAdminSectionsRouteChildren: AppAdminSectionsRouteChildren = {
 const AppAdminSectionsRouteWithChildren =
   AppAdminSectionsRoute._addFileChildren(AppAdminSectionsRouteChildren)
 
+interface AppAdminSubscriptionsRouteChildren {
+  AppAdminSubscriptionsCraftsmanIdRoute: typeof AppAdminSubscriptionsCraftsmanIdRoute
+}
+
+const AppAdminSubscriptionsRouteChildren: AppAdminSubscriptionsRouteChildren = {
+  AppAdminSubscriptionsCraftsmanIdRoute: AppAdminSubscriptionsCraftsmanIdRoute,
+}
+
+const AppAdminSubscriptionsRouteWithChildren =
+  AppAdminSubscriptionsRoute._addFileChildren(
+    AppAdminSubscriptionsRouteChildren,
+  )
+
 interface AppAdminTradesRouteChildren {
   AppAdminTradesTradeIdRoute: typeof AppAdminTradesTradeIdRoute
 }
@@ -1473,6 +1525,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminRewardsRoute: typeof AppAdminRewardsRoute
   AppAdminSectionsRoute: typeof AppAdminSectionsRouteWithChildren
   AppAdminSettingsRoute: typeof AppAdminSettingsRoute
+  AppAdminSubscriptionsRoute: typeof AppAdminSubscriptionsRouteWithChildren
   AppAdminTradesRoute: typeof AppAdminTradesRouteWithChildren
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppAdminCustomersCustomerIdRoute: typeof AppAdminCustomersCustomerIdRoute
@@ -1494,6 +1547,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminRewardsRoute: AppAdminRewardsRoute,
   AppAdminSectionsRoute: AppAdminSectionsRouteWithChildren,
   AppAdminSettingsRoute: AppAdminSettingsRoute,
+  AppAdminSubscriptionsRoute: AppAdminSubscriptionsRouteWithChildren,
   AppAdminTradesRoute: AppAdminTradesRouteWithChildren,
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppAdminCustomersCustomerIdRoute: AppAdminCustomersCustomerIdRoute,

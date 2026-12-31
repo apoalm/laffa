@@ -20,6 +20,7 @@ type Person = {
   id: string; role: Role; status: Status; name: string; sentAt: string; reason: string | null
   zoneId?: number; commission?: number; freeUntil?: string
 }
+const trade = (id: number, en: string, is_active = true) => ({ ...names(id, en), icon: 'wrench', is_active, position: id })
 const person = (id: string, role: Role, name: string, status: Status = 'pending'): Person => ({
   id, role, status, name, sentAt: `2026-12-24T10:00:0${id.at(-1)}.123456+00:00`, reason: null,
 })
@@ -31,7 +32,7 @@ const work = ({ role, zoneId = 11, commission, freeUntil }: Person) => ({
       }
     : null,
   driver: role === 'driver' ? { free_until: freeUntil ?? null, center } : null,
-  craftsman: role === 'craftsman' ? { center, photo_path: 'craftsman_photo/ali.webp', trades: [{ trade: names(4, 'Plumber') }, { trade: names(5, 'AC repair') }], subscription: freeUntil ? { ends_at: freeUntil } : null } : null,
+  craftsman: role === 'craftsman' ? { center, photo_path: 'craftsman_photo/ali.webp', completed_jobs: 128, trades: [{ trade: names(4, 'Plumber') }, { trade: names(5, 'AC repair') }], subscription: freeUntil ? { ends_at: freeUntil, status: 'active' } : null } : null,
 })
 const profile = (one: Person) => ({ id: one.id, role: one.role, status: one.status, full_name: one.name, phone: '+201000000003', ...work(one) })
 const photos = ({ id, role }: Person) => role === 'merchant'
@@ -105,7 +106,9 @@ beforeEach(() => {
     }
     if (path === 'platform_settings') return { body: { free_months: server.freeMonths, default_commission_bps: 1000 } }
     if (path === 'governorates') return server.places()
-    if (path === 'rpc/set_partner_terms') return server.terms()
+    if (path === 'rpc/set_partner_terms' || path === 'rpc/set_craftsman_terms') return server.terms()
+    if (path === 'trades') return { body: [trade(3, 'Carpenter'), trade(4, 'Plumber'), trade(5, 'AC repair', false), trade(6, 'Old trade', false)] }
+    if (path === 'complaints' && query['request.craftsman_id']) return { headers: { 'content-range': '*/2' } }
     if (path === 'rpc/set_account_status') {
       const change = body as { p_profile_id: string; p_status: Status }
       const answer = server.status?.()
@@ -159,7 +162,7 @@ describe('the dashboard', () => {
     const main = within(screen.getByRole('main'))
     // The arrows stand at the end of their rows.
     expect(main.getByText('Places').className).toContain('flex-1')
-    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/complaints', '/admin/coupons', '/admin/rewards', '/admin/places', '/admin/sections', '/admin/offers', '/admin/banners', '/admin/settings'])
+    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/complaints', '/admin/coupons', '/admin/rewards', '/admin/places', '/admin/sections', '/admin/subscriptions', '/admin/offers', '/admin/banners', '/admin/settings'])
     expect(main.getByRole('button', { name: 'العربية' })).toBeTruthy()
     expect(main.getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })
@@ -386,14 +389,14 @@ describe('approving', () => {
   it('is sent once, and nothing else can be decided meanwhile', async () => {
     let answer: (reply: unknown) => void = () => {}
     const client = mocks.client.current as { rpc: unknown }
-    const rpc = vi.fn(() => new Promise((resolve) => (answer = resolve)))
+    const rpc = vi.fn((name: string) => new Promise((resolve) => void (name === 'review_partner' && (answer = resolve))))
     client.rpc = rpc
     await open('/admin/partners/p-1')
     await heading('Mohamed', 2)
     await press('Approve')
     await press('Approve')
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Reject' }).disabled).toBe(true)
-    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc.mock.calls.filter(([name]) => name === 'review_partner')).toHaveLength(1)
     await act(async () => answer({ data: null, error: null, status: 204 }))
     await heading('Grill House', 2)
   })
@@ -604,22 +607,35 @@ describe('the terms of a partner', () => {
     expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-1', p_center_id: 1, p_free_until: '2027-03-10T15:30:00.123456+00:00' }])
   })
 
-  it('end the free period of a driver, but never of a craftsman', async () => {
+  it('end the free period of a driver', async () => {
     await openOne({ role: 'driver', freeUntil: '2027-02-24T22:00:00+00:00' }, 'Mohamed')
     expect(screen.getByText(/the driver pays the fee from the first order/)).toBeTruthy()
     fireEvent.change(await freeUntil(), { target: { value: '' } })
     await press('Save')
     await screen.findByText('Saved.')
     expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-1', p_center_id: 1 }])
-    cleanup()
-    toast.dismiss()
+  })
+
+  it('of a craftsman are the center and the trades, and the subscription is somewhere else', async () => {
     await openOne({ role: 'craftsman', freeUntil: '2027-02-24T22:00:00+00:00' }, 'Ali')
-    expect(facts()).toMatchObject({ Trades: 'Plumber, AC repair' })
-    expect(screen.queryByText(/the driver pays the fee/)).toBeNull()
-    fireEvent.change(await freeUntil(), { target: { value: '' } })
+    // A hidden trade is there only for whoever has it already.
+    const trades = within(await screen.findByRole('group', { name: 'Trades' }))
+    expect(trades.getAllByRole('checkbox').map((one) => [one.textContent, one.getAttribute('aria-checked')])).toEqual([['Carpenter', 'false'], ['Plumber', 'true'], ['AC repair', 'true']])
+    expect(screen.getByText('A request they already have goes on.')).toBeTruthy()
+    expect(screen.queryByLabelText('Free until')).toBeNull()
+    await waitFor(() => expect(facts()).toMatchObject({ 'Complaints about them': '2', 'Finished jobs': '128' }))
+    expect(screen.getByRole('link', { name: /24 Feb/ }).getAttribute('href')).toBe('/admin/subscriptions/p-3')
+    await userEvent.click(trades.getByRole('checkbox', { name: 'AC repair' }))
+    await userEvent.click(trades.getByRole('checkbox', { name: 'Plumber' }))
     await press('Save')
-    await screen.findByText('Choose a valid date.')
-    expect(sent('set_partner_terms')).toHaveLength(1)
+    await screen.findByText('Choose at least one trade.')
+    expect(sent('set_craftsman_terms')).toEqual([])
+    await userEvent.click(trades.getByRole('checkbox', { name: 'Carpenter' }))
+    await choose('Center', 'Dairut, Assiut')
+    await press('Save')
+    await screen.findByText('Saved.')
+    expect(sent('set_craftsman_terms')).toEqual([{ p_profile_id: 'p-3', p_center_id: 3, p_trade_ids: [3] }])
+    expect(sent('set_partner_terms')).toEqual([])
   })
 
   it('say what the database refused, at its field', async () => {

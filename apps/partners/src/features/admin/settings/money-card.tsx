@@ -43,7 +43,7 @@ export function MoneyCard({ settings }: { settings: PlatformSettings }) {
       <Field label={t('admin.settings.money.driverFee')} error={fieldError(errors.driverFee)}>
         <UnitInput unit={t('common.currency')} {...register('driverFee')} />
       </Field>
-      <Field label={t('admin.settings.money.subscription')} error={fieldError(errors.subscription)}>
+      <Field label={t('admin.settings.money.subscription')} hint={t('admin.settings.money.subscriptionHint')} error={fieldError(errors.subscription)}>
         <UnitInput unit={t('common.currency')} placeholder={t('admin.settings.money.subscriptionEmpty')} {...register('subscription')} />
       </Field>
       <Field

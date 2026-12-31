@@ -1,9 +1,8 @@
-import { cairoDaysAgo, cairoDayStart, type ChatAlert, formatShortDay, type OrderAlert, type OrderStatus, type PrescriptionStatus, type ServiceAlert, type ServiceStatus } from '@laffa/shared'
+import { cairoDayStart, type ChatAlert, type OrderAlert, type OrderStatus, type PrescriptionStatus, type ServiceAlert, type ServiceStatus } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
-import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useTranslation } from 'react-i18next'
 
-import { useNow } from '../../../lib/use-now'
+import { usePastDay } from '../../../lib/use-past-day'
 import { LOOKS, type Look } from './order-state'
 
 const SERVICES: Record<ServiceStatus, Look | 'new'> = {
@@ -27,15 +26,9 @@ export type WorkAlert = OrderAlert | ChatAlert | ServiceAlert
 /** Says why something needs an admin. */
 export function useAlertText() {
   const { t } = useTranslation()
-  const locale = useLocale()
-  const now = useNow()
+  const pastDay = usePastDay()
   return (alert: WorkAlert): string => {
-    if ('day' in alert) {
-      const start = cairoDayStart(alert.day)
-      // Inside a sentence.
-      const day = cairoDaysAgo(start, now) === 1 ? t('ago.days', { count: 1 }).toLowerCase() : formatShortDay(start, now, locale)
-      return t(`admin.craft.${alert.kind}`, { day })
-    }
+    if ('day' in alert) return t(`admin.craft.${alert.kind}`, { day: pastDay(cairoDayStart(alert.day)) })
     const { kind, minutes } = alert
     if (kind === 'noCraftsman') return t('admin.craft.noCraftsman', { count: minutes })
     return kind === 'late' || kind === 'stalled' ? t(`admin.rx.${kind}`, { count: minutes }) : t(`admin.orders.${kind}`, { count: minutes })

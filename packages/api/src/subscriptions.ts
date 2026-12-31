@@ -59,7 +59,8 @@ export function subscriptionCountsQuery(client: LaffaClient) {
   return queryOptions({
     queryKey: [...SUBSCRIPTIONS_KEY, 'counts'],
     async queryFn(): Promise<SubscriptionCounts> {
-      const { data } = await send(client.rpc('subscription_counts'))
+      // It only reads, and every page of an admin asks for it.
+      const { data } = await send(client.rpc('subscription_counts', undefined, { get: true }))
       return data?.[0] ?? { follow: 0, running: 0, free: 0, stopped: 0, unpriced: 0 }
     },
     refetchInterval: 60_000,

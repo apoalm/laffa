@@ -3,6 +3,7 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send, supabaseCodeOf } from './client'
 import { CHOICE, type Choice, toChoice, toNames } from './names'
+import type { SubscriptionStatus } from './subscriptions'
 
 // Admins only: for anybody else RLS finds nothing, and the functions refuse.
 
@@ -86,6 +87,8 @@ export type Partner = Omit<PartnerSummary, 'storeName'> & {
   photos: { front: string; back: string; selfie: string } | null
   /** Path of the photo of a craftsman that customers will see. */
   publicPhoto: string | null
+  /** What a craftsman did so far, and until when they receive requests. */
+  craftsman: { jobs: number; subscription: { status: SubscriptionStatus; endsAt: string } | null } | null
 }
 
 const PLACE = `center:centers(${CHOICE}, governorate:governorates(name_ar, name_en))` as const
@@ -101,8 +104,8 @@ async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
          store:stores(id, name, phone, address, ${PLACE}, section:sections(${CHOICE}, allows_prescription), zone:zones(${CHOICE}),
            terms:store_terms(commission_bps)),
          driver:drivers(free_until, ${PLACE}),
-         craftsman:craftsmen(photo_path, ${PLACE}, trades:craftsman_trades(trade:trades(${CHOICE})),
-           subscription:craftsman_subscriptions(ends_at))`,
+         craftsman:craftsmen(photo_path, completed_jobs, ${PLACE}, trades:craftsman_trades(trade:trades(${CHOICE})),
+           subscription:craftsman_subscriptions(ends_at, status))`,
       )
       .eq('id', id)
       .single(),
@@ -137,11 +140,33 @@ async function fetchPartner(client: LaffaClient, id: string): Promise<Partner> {
     freeUntil: driver?.free_until ?? craftsman?.subscription?.ends_at ?? null,
     photos: front && back && selfie ? { front, back, selfie } : null,
     publicPhoto: craftsman?.photo_path ?? null,
+    craftsman: craftsman && {
+      jobs: craftsman.completed_jobs,
+      subscription: craftsman.subscription && { status: craftsman.subscription.status, endsAt: craftsman.subscription.ends_at },
+    },
   }
 }
 
 export function partnerQuery(client: LaffaClient, id: string) {
   return queryOptions({ queryKey: [...PARTNERS_KEY, 'one', id], queryFn: () => fetchPartner(client, id) })
+}
+
+/** How many problems customers reported about a craftsman. */
+export function complaintsAboutQuery(client: LaffaClient, craftsmanId: string) {
+  return queryOptions({
+    queryKey: [...PARTNERS_KEY, 'complaints-about', craftsmanId],
+    async queryFn(): Promise<number> {
+      const { count } = await send(
+        client
+          .from('complaints')
+          .select('id, request:service_requests!inner(craftsman_id)', { count: 'exact', head: true })
+          .eq('request.craftsman_id', craftsmanId)
+          // Their own reports are about customers.
+          .neq('reporter_id', craftsmanId),
+      )
+      return count ?? 0
+    },
+  })
 }
 
 /** How many wait for a review. It asks again every minute while the page is open. */

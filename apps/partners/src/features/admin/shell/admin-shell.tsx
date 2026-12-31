@@ -1,9 +1,10 @@
-import { ADMIN_ORDERS_KEY, openComplaintsQuery, waitingCountQuery, waitingTopupsQuery, watchAllOrders } from '@laffa/api'
-import type { SessionProfile } from '@laffa/shared'
+import { ADMIN_ORDERS_KEY, openComplaintsQuery, subscriptionCountsQuery, waitingCountQuery, waitingTopupsQuery, watchAllOrders } from '@laffa/api'
+import { joinList, type SessionProfile } from '@laffa/shared'
+import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { BadgePercent, Ellipsis, GalleryHorizontalEnd, Gift, LayoutGrid, MapPin, MessageSquareWarning, ReceiptText, Settings, ShieldCheck, TicketPercent, UserCheck, Wallet } from 'lucide-react'
+import { BadgePercent, Ellipsis, GalleryHorizontalEnd, Gift, LayoutGrid, MapPin, MessageSquareWarning, ReceiptText, RefreshCw, Settings, ShieldCheck, TicketPercent, UserCheck, Wallet } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -21,12 +22,17 @@ type AdminFrameProps = {
   topups: number
   /** Problems with orders that nobody has answered. */
   complaints: number
+  /** Subscriptions of craftsmen that end without enough money, or have just stopped. */
+  subscriptions: number
   children: ReactNode
 }
 
-function AdminFrame({ profile, stuck, waiting, topups, complaints, children }: AdminFrameProps) {
+function AdminFrame({ profile, stuck, waiting, topups, complaints, subscriptions, children }: AdminFrameProps) {
   const { t } = useTranslation()
+  const locale = useLocale()
   const problems = { count: complaints, countLabel: t('admin.complaints.waiting', { count: complaints }) }
+  const ending = { count: subscriptions, countLabel: t('admin.subscriptions.waiting', { count: subscriptions }) }
+  const inMore = [problems, ending].filter(({ count }) => count > 0)
   const items: NavItem[] = [
     {
       to: '/admin/orders',
@@ -60,17 +66,19 @@ function AdminFrame({ profile, stuck, waiting, topups, complaints, children }: A
       icon: LayoutGrid,
       only: 'wide',
     },
+    { to: '/admin/subscriptions', label: t('admin.nav.subscriptions'), icon: RefreshCw, only: 'wide', ...ending },
     { to: '/admin/offers', label: t('admin.nav.offers'), icon: BadgePercent, only: 'wide' },
     { to: '/admin/banners', label: t('admin.nav.banners'), icon: GalleryHorizontalEnd, only: 'wide' },
     { to: '/admin/settings', label: t('admin.nav.settings'), icon: Settings, only: 'wide' },
     // What has no room in the bar of a phone.
     {
       to: '/admin/more',
-      also: ['/admin/complaints', '/admin/coupons', '/admin/rewards', '/admin/places', '/admin/sections', '/admin/trades', '/admin/offers', '/admin/banners', '/admin/settings'],
+      also: ['/admin/complaints', '/admin/coupons', '/admin/rewards', '/admin/places', '/admin/sections', '/admin/trades', '/admin/subscriptions', '/admin/offers', '/admin/banners', '/admin/settings'],
       label: t('admin.nav.more'),
       icon: Ellipsis,
       only: 'phone',
-      ...problems,
+      count: complaints + subscriptions,
+      countLabel: joinList(locale, inMore.map(({ countLabel }) => countLabel)),
     },
   ]
   return (
@@ -85,22 +93,23 @@ function AdminFrame({ profile, stuck, waiting, topups, complaints, children }: A
   )
 }
 
-export function AdminShell(props: Omit<AdminFrameProps, 'stuck' | 'waiting' | 'topups' | 'complaints'>) {
+export function AdminShell(props: Omit<AdminFrameProps, 'stuck' | 'waiting' | 'topups' | 'complaints' | 'subscriptions'>) {
   const client = useSupabase()
   const queryClient = useQueryClient()
   const { data: waiting = 0 } = useQuery(waitingCountQuery(client))
   const { data: topups = 0 } = useQuery(waitingTopupsQuery(client))
   const { data: complaints = [] } = useQuery(openComplaintsQuery(client))
+  const { data: subscriptions } = useQuery(subscriptionCountsQuery(client))
   const { stuck } = useOpenOrders()
   // Here and not on the page of the orders: the number in the navigation is for every page.
   useEffect(() => watchAllOrders(client, () => void queryClient.invalidateQueries({ queryKey: ADMIN_ORDERS_KEY })), [client, queryClient])
-  return <AdminFrame {...props} stuck={stuck?.length ?? 0} waiting={waiting} topups={topups} complaints={complaints.length} />
+  return <AdminFrame {...props} stuck={stuck?.length ?? 0} waiting={waiting} topups={topups} complaints={complaints.length} subscriptions={subscriptions?.follow ?? 0} />
 }
 
 /** What the server sends: it does not read the data of the dashboard. */
 export function AdminSkeleton({ profile }: { profile: SessionProfile | null }) {
   return (
-    <AdminFrame profile={profile} stuck={0} waiting={0} topups={0} complaints={0}>
+    <AdminFrame profile={profile} stuck={0} waiting={0} topups={0} complaints={0} subscriptions={0}>
       <main className="mx-auto max-w-phone p-5 lg:max-w-none lg:p-6">
         <Loading />
       </main>
