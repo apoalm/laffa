@@ -69,7 +69,8 @@ where schema = 'public'
   and name <> all (array[
     'public.phone_status(p_phone text)',
     'public.quote_cart(p_store_id uuid, p_items jsonb, p_zone_id bigint)',
-    'public.search_products(p_center_id bigint, p_query text)'
+    'public.search_products(p_center_id bigint, p_query text)',
+    'public.town_trades(p_center_id bigint)'
   ]);
 
 -- usage on a sequence allows nextval, which writes to it.

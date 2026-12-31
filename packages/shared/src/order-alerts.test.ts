@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 
-import { chatAlert, orderAlert } from './order-alerts'
+import { cairoDayOf } from './dates'
+import { chatAlert, orderAlert, serviceAlert } from './order-alerts'
 import type { OrderStatus } from './order-steps'
 
 const NOW = Date.parse('2026-12-24T12:00:00Z')
@@ -38,3 +39,21 @@ test.each<[string, Parameters<typeof chatAlert>[0], object | null]>([
   ['an order needs no answer in the chat', { status: 'accepted', waitingSince: ago(60), firstReplyAt: ago(60), lastMessageAt: ago(60) }, null],
   ['nor does what is over', { status: 'expired', waitingSince: null, firstReplyAt: ago(60), lastMessageAt: ago(60) }, null],
 ])('chat: %s', (_, chat, expected) => expect(chatAlert(chat, limits, NOW)).toEqual(expected))
+
+const job = { status: 'pending', timing: 'now', on: null, period: null, offeredAt: ago(30), acceptedAt: null, isCraftsmanSuspended: false } as const
+// NOW and a day in Cairo: what is for yesterday, for today and for tomorrow.
+const dayFrom = (days: number) => cairoDayOf(new Date(NOW + days * 86_400_000).toISOString())
+test.each<[string, Parameters<typeof serviceAlert>[0], object | null]>([
+  ['nobody took it in time', job, { kind: 'noCraftsman', minutes: 30 }],
+  ['a minute earlier', { ...job, offeredAt: ago(29) }, null],
+  ['nor for tomorrow', { ...job, timing: 'scheduled', on: dayFrom(1), period: 'morning' }, { kind: 'noCraftsman', minutes: 30 }],
+  ['its time is over', { ...job, timing: 'scheduled', on: dayFrom(-1), period: 'evening', offeredAt: ago(3000) }, { kind: 'timePassed', day: dayFrom(-1) }],
+  ['with a craftsman since today', { ...job, status: 'accepted', offeredAt: null, acceptedAt: ago(1) }, null],
+  ['with a craftsman since yesterday', { ...job, status: 'approved', offeredAt: null, acceptedAt: ago(1440) }, { kind: 'stillOpen', day: dayFrom(-1) }],
+  ['for tomorrow, taken yesterday', { ...job, status: 'accepted', timing: 'scheduled', on: dayFrom(1), period: 'morning', offeredAt: null, acceptedAt: ago(1440) }, null],
+  ['for yesterday, and the customer has not answered', { ...job, status: 'quoted', timing: 'scheduled', on: dayFrom(-1), period: 'morning', offeredAt: null, acceptedAt: ago(3000) }, { kind: 'stillOpen', day: dayFrom(-1) }],
+  ['done', { ...job, status: 'completed', offeredAt: null, acceptedAt: ago(5000) }, null],
+  ['its craftsman was suspended, days before the visit', { ...job, status: 'accepted', timing: 'scheduled', on: dayFrom(4), period: 'morning', offeredAt: null, acceptedAt: ago(5), isCraftsmanSuspended: true }, { kind: 'suspended' }],
+  ['the same while the work goes on', { ...job, status: 'approved', offeredAt: null, acceptedAt: ago(5), isCraftsmanSuspended: true }, { kind: 'suspended' }],
+  ['and nobody minds once it is done', { ...job, status: 'completed', offeredAt: null, acceptedAt: ago(5), isCraftsmanSuspended: true }, null],
+])('craftsman: %s', (_, work, expected) => expect(serviceAlert(work, { craftsmanMinutes: 30 }, NOW)).toEqual(expected))

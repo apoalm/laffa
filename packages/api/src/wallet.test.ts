@@ -6,7 +6,7 @@ import { balanceQuery, myTopupsQuery, requestTopup, topupAccountsQuery, walletEn
 
 const read = <T>(query: { queryKey: readonly unknown[] }) => new QueryClient().fetchQuery(query as never) as Promise<T>
 const entry = (id: number, type: string, amount_cents: number, more: object = {}) => ({
-  id, type, amount_cents, created_at: '2026-12-26T12:41:00Z', reason: null, payout_method: null, order: null, topup: null, statement: null, by: null, ...more,
+  id, type, amount_cents, created_at: '2026-12-26T12:41:00Z', reason: null, payout_method: null, order: null, topup: null, statement: null, period_starts_on: null, by: null, ...more,
 })
 const topup = (id: string, status: string, more: object = {}) => ({
   id, amount_cents: 10_000, method: 'instapay', status, created_at: '2026-12-26T12:10:00Z', rejection_reason: null, ...more,
@@ -33,16 +33,23 @@ describe('entries', () => {
         entry(7, 'topup', 10_000, { topup: { method: 'vodafone_cash' } }),
         entry(6, 'payout', -13_500, { payout_method: 'cash', by: { full_name: 'أدمن' } }),
         entry(5, 'adjustment', 5000, { reason: 'تعويض' }),
+        entry(4, 'subscription', -10_000, { period_starts_on: '2027-02-26' }),
+        entry(3, 'subscription', -10_000, { period_starts_on: '2027-01-31' }),
+        // The clocks change at midnight, so this day begins at one.
+        entry(2, 'subscription', -10_000, { period_starts_on: '2027-04-30' }),
       ],
     })
     const page = await new QueryClient().fetchInfiniteQuery(walletEntriesQuery(client, 'user-1'))
-    const plain = { at: '2026-12-26T12:41:00Z', orderNumber: null, reason: null, method: null, statement: null, byName: null }
+    const plain = { at: '2026-12-26T12:41:00Z', orderNumber: null, reason: null, method: null, statement: null, period: null, byName: null }
     expect(page.pages[0]).toEqual([
       { ...plain, id: 9, type: 'order_fee', cents: -300, orderNumber: 1042 },
       { ...plain, id: 8, type: 'commission', cents: -84_000, statement: { month: '2026-11-01', rateBps: 1000, salesCents: 840_000 } },
       { ...plain, id: 7, type: 'topup', cents: 10_000, method: 'vodafone_cash' },
       { ...plain, id: 6, type: 'payout', cents: -13_500, method: 'cash', byName: 'أدمن' },
       { ...plain, id: 5, type: 'adjustment', cents: 5000, reason: 'تعويض' },
+      { ...plain, id: 4, type: 'subscription', cents: -10_000, period: { from: '2027-02-26', to: '2027-03-25' } },
+      { ...plain, id: 3, type: 'subscription', cents: -10_000, period: { from: '2027-01-31', to: '2027-02-27' } },
+      { ...plain, id: 2, type: 'subscription', cents: -10_000, period: { from: '2027-04-30', to: '2027-05-29' } },
     ])
     expect(calls[0]).toMatchObject({ path: 'wallet_entries', query: { profile_id: 'eq.user-1', order: 'id.desc', limit: '30' } })
   })

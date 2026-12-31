@@ -104,7 +104,7 @@ export function PartnerFacts({ partner, seenAt }: { partner: Partner; seenAt: nu
         [t('admin.partners.phone'), !isWide && phone && <PhoneLink phone={phone} />],
         [t('admin.partners.section'), store && nameIn(locale, store.section)],
         [t('admin.partners.storePhone'), store && <PhoneLink phone={store.phone} />],
-        [t('admin.partners.trades'), joinList(locale, trades.map((trade) => nameIn(locale, trade)))],
+        [t('admin.partners.trades'), !hasTerms && joinList(locale, trades.map((trade) => nameIn(locale, trade)))],
         [
           t('admin.partners.center'),
           !hasTerms && center && governorate && joinList(locale, [nameIn(locale, center), nameIn(locale, governorate)]),

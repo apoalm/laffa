@@ -34,7 +34,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('a customer on 
     await heading('منى أحمد', 1)
     await waitFor(() => expect(plain(document.body)).toContain('Wallet balanceEGP 25'))
     const text = plain(document.body)
-    for (const part of ['Active', 'Customer since 3 Nov 2026, El Qusiya', 'Delivered orders14', 'Not received3', 'Complaints2']) expect(text).toContain(part)
+    for (const part of ['Active', 'Customer since 3 Nov 2026, El Qusiya', 'Delivered orders14', 'Not received3', 'Finished craft requests5', 'Cancelled after accepting1', 'Complaints2']) expect(text).toContain(part)
     expect(screen.getByRole('link', { name: 'Call منى أحمد' }).getAttribute('href')).toBe('tel:+201000000001')
     expect(plain(screen.getByRole('link', { name: /Wallet balance|EGP/ }))).toContain('EGP 25')
   })

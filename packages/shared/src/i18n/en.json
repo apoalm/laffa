@@ -162,7 +162,7 @@
     "stars_required": "Choose the stars.",
     "already_reviewed": "You’ve already rated this order.",
     "review_closed": "The time to rate this order is over.",
-    "complaint_closed": "The time to report this order is over. Contact support.",
+    "complaint_closed": "The time to report this is over. Contact support.",
     "complaint_exists": "We have your report and we’re looking into it.",
     "description_invalid": "Tell us what happened, in 3 to 1000 letters.",
     "too_many_photos": "The limit is 3 photos.",
@@ -199,7 +199,22 @@
     "message_empty": "Write a message or send a photo.",
     "too_many_messages": "This chat has reached its message limit.",
     "network": "We couldn’t connect. Check your connection and try again.",
-    "unknown": "Something went wrong. Try again in a moment."
+    "unknown": "Something went wrong. Try again in a moment.",
+    "request_not_found": "This request doesn’t exist.",
+    "request_changed": "This request has changed. Check where it is now.",
+    "request_taken": "This request was taken. See the next one.",
+    "too_many_services": "You have 3 requests waiting for a craftsman. Wait, or cancel one.",
+    "trade_not_available": "Nobody offers this trade right now. Choose another one.",
+    "time_passed": "That time has passed. Choose another one.",
+    "craftsman_off": "You’re not available. Start receiving requests first.",
+    "craftsman_busy": "You already have a request at that time. Finish it first.",
+    "subscription_expired": "Your subscription has stopped. Add money to take requests.",
+    "craftsman_not_available": "This craftsman can’t take it. Choose another one.",
+    "service_quote_changed": "The price has changed. Check it again.",
+    "work_invalid": "Say what you’ll do, in 3 to 500 characters.",
+    "review_not_found": "This review doesn’t exist.",
+    "reply_invalid": "Write a reply of 3 to 1000 characters.",
+    "reply_exists": "You’ve already replied to this review."
   },
   "account": {
     "title": "Account",
@@ -301,12 +316,14 @@
       "order_reward": "Order reward",
       "referral_reward": "Invite reward",
       "order_payment": "Used on order {{number}}",
-      "order_payment_return": "Returned from order {{number}}"
+      "order_payment_return": "Returned from order {{number}}",
+      "subscription": "One month’s subscription"
     },
     "note": {
       "discount": "The customer paid less. Laffa covers it",
       "failed": "Not received",
-      "commission": "{{rate}} of {{sales}} in sales"
+      "commission": "{{rate}} of {{sales}} in sales",
+      "subscription": "{{from}} to {{to}}"
     }
   },
   "coupon": {
@@ -341,5 +358,34 @@
     "prescription": "Prescription",
     "photoReady": "Photo",
     "you": "You"
+  },
+  "craft": {
+    "now": "Now",
+    "period": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "hours": {
+      "morning": "9–12",
+      "afternoon": "12–5",
+      "evening": "5–10"
+    },
+    "when": "{{day}} · {{period}} {{hours}}",
+    "requestOf": "{{trade}} request {{number}}",
+    "isNew": "New on Laffa",
+    "reviews_one": "{{count}} review",
+    "reviews_other": "{{count}} reviews",
+    "jobs_one": "{{count}} job",
+    "jobs_other": "{{count}} jobs",
+    "day": {
+      "today": "today",
+      "tomorrow": "tomorrow"
+    },
+    "words": {
+      "morning": "{{day}} in the morning, 9–12",
+      "afternoon": "{{day}} in the afternoon, 12–5",
+      "evening": "{{day}} in the evening, 5–10"
+    }
   }
 }

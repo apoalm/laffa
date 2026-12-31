@@ -51,8 +51,8 @@ describe('partnerQuery', () => {
   const profile = {
     id: 'p-1', role: 'craftsman', status: 'active', full_name: 'علي', phone: '+201000000003', store: null, driver: null,
     craftsman: {
-      center: { ...center, governorate: { name_ar: 'أسيوط', name_en: 'Assiut' } }, photo_path: 'craftsman_photo/1.webp', trades: [{ trade: { id: 4, name_ar: 'سباك', name_en: 'Plumber' } }],
-      subscription: { ends_at: '2027-02-24T22:00:00+00:00' },
+      center: { ...center, governorate: { name_ar: 'أسيوط', name_en: 'Assiut' } }, photo_path: 'craftsman_photo/1.webp', completed_jobs: 128, trades: [{ trade: { id: 4, name_ar: 'سباك', name_en: 'Plumber' } }],
+      subscription: { ends_at: '2027-02-24T22:00:00+00:00', status: 'trial' },
     },
     application: {
       submitted_at: SENT, rejection_reason: null, id_card_front_path: 'id_card/1.webp', id_card_back_path: 'id_card/2.webp', selfie_path: 'selfie/1.webp',
@@ -65,7 +65,7 @@ describe('partnerQuery', () => {
       id: 'p-1', role: 'craftsman', status: 'active', name: 'علي', phone: '+201000000003', submittedAt: SENT, rejectionReason: null,
       center: { id: 1, nameAr: 'القوصية', nameEn: 'El Qusiya' }, governorate: { nameAr: 'أسيوط', nameEn: 'Assiut' }, store: null, trades: [{ id: 4, nameAr: 'سباك', nameEn: 'Plumber' }],
       freeUntil: '2027-02-24T22:00:00+00:00', photos: { front: 'id_card/1.webp', back: 'id_card/2.webp', selfie: 'selfie/1.webp' },
-      publicPhoto: 'craftsman_photo/1.webp',
+      publicPhoto: 'craftsman_photo/1.webp', craftsman: { jobs: 128, subscription: { status: 'trial', endsAt: '2027-02-24T22:00:00+00:00' } },
     })
     expect(calls).toMatchObject([{ path: 'profiles', query: { id: 'eq.p-1' } }])
   })

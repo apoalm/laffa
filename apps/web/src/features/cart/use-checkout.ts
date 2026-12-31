@@ -8,7 +8,7 @@ import { useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { useCustomer } from '../account/use-customer'
-import { readDraft, saveDraft } from '../address/address-draft'
+import { addressDraft } from '../address/address-draft'
 import { newAddress, useAddressForm } from '../address/address-form'
 import { useLabelKind } from '../address/address-text'
 import { findPlace } from '../place/place'
@@ -16,8 +16,10 @@ import { usePlace } from '../place/use-place'
 
 const NEW = 'new'
 
+type Options = Pick<NonNullable<Cart>, 'centerId'> & { /** What was chosen before the page was closed. */ firstChoice?: string | null }
+
 /** Who orders, and where it goes. */
-export function useCheckout({ centerId }: Pick<NonNullable<Cart>, 'centerId'>) {
+export function useCheckout({ centerId, firstChoice = null }: Options) {
   const { t } = useTranslation()
   const { customer, isUnknown } = useCustomer()
   const { place, towns } = usePlace()
@@ -26,12 +28,12 @@ export function useCheckout({ centerId }: Pick<NonNullable<Cart>, 'centerId'>) {
   const userId = customer?.id ?? null
 
   // Nobody loses theirs because the page does not know yet who they are.
-  const [draft] = useState(() => (isUnknown ? null : readDraft(userId)))
+  const [draft] = useState(() => (isUnknown ? null : addressDraft.read(userId)))
   const fresh = newAddress(t('address.home'), headerZoneId, customer?.phone)
   const form = useAddressForm(draft ? { ...draft, phone: draft.phone || fresh.phone } : fresh)
   const formZoneId = useWatch({ control: form.control, name: 'zoneId' })
   // The id of an address, or "new". Null until the addresses are there.
-  const [choice, setChoice] = useState<string | null>(draft?.street ? NEW : null)
+  const [choice, setChoice] = useState<string | null>(firstChoice ?? (draft?.street ? NEW : null))
 
   const addresses = useQuery({ ...addressesQuery(useSupabase(), userId ?? ''), enabled: customer !== null })
   const saved = customer ? addresses.data : []
@@ -44,7 +46,7 @@ export function useCheckout({ centerId }: Pick<NonNullable<Cart>, 'centerId'>) {
   // The one they chose is gone, or its area has closed. An order never goes to another place in silence.
   const mustChoose = choice !== null && saved !== undefined && !isNew && !address
 
-  useEffect(() => form.subscribe({ formState: { values: true }, callback: ({ values }) => saveDraft(userId, values) }), [form, userId])
+  useEffect(() => form.subscribe({ formState: { values: true }, callback: ({ values }) => addressDraft.save(userId, values) }), [form, userId])
 
   // Somebody who changes the area in the header means this order too.
   const lastHeaderZone = useRef(headerZoneId)
@@ -74,7 +76,8 @@ export function useCheckout({ centerId }: Pick<NonNullable<Cart>, 'centerId'>) {
     address,
     isNew,
     mustChoose,
-    choose: setChoice,
+    choice,
+    choose: (id: string) => setChoice(id),
     chooseNew,
     form,
     zoneId: address ? address.zoneId : isNew ? formZoneId : null,

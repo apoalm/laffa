@@ -13,7 +13,7 @@ import { PrescriptionBox } from '../../orders/prescription-box'
 import { storeName } from '../../orders/route-text'
 import { CustomerLink } from '../customers/customer-link'
 import { AdminChat, ReadOnly } from './admin-chat'
-import { alertText, OrderBadge } from './order-badge'
+import { OrderBadge, useAlertText } from './order-badge'
 import { PrescriptionHistory } from './order-history'
 import { useAlertOf } from './use-open-orders'
 
@@ -25,6 +25,7 @@ export function PrescriptionPanel({ request, chat, view, onView, isOffline, onCl
   const locale = useLocale()
   const isWide = useIsWide()
   const alert = useAlertOf()?.(request)
+  const alertText = useAlertText()
   const store = storeName(locale, request)
   return (
     <ChatDetail
@@ -44,7 +45,7 @@ export function PrescriptionPanel({ request, chat, view, onView, isOffline, onCl
           {isOffline && !isWide && <OfflineNotice />}
           {alert && (
             <Notice tone="warning">
-              {alertText(t, alert)}. {t(alert.kind === 'stalled' ? 'admin.rx.stalledHint' : 'admin.rx.lateHint')}
+              {alertText(alert)}. {t(alert.kind === 'stalled' ? 'admin.rx.stalledHint' : 'admin.rx.lateHint')}
             </Notice>
           )}
         </>

@@ -9,15 +9,16 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { imageUrl } from '../../env'
+import { isCrafts } from '../browse/use-town-shop'
 import { usePlace } from '../place/use-place'
 import { CouponSheet } from './coupon-sheet'
 
-type BannersProps = { stores: readonly StoreSummary[]; sections: readonly Section[]; now: number }
+type BannersProps = { stores: readonly StoreSummary[]; sections: readonly Section[]; hasCrafts: boolean; now: number }
 
 const LOOK = 'block rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white'
 
 /** The slides that lead somewhere from this town. */
-export function Banners({ stores, sections, now }: BannersProps) {
+export function Banners({ stores, sections, hasCrafts, now }: BannersProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { center } = usePlace()
@@ -54,10 +55,10 @@ export function Banners({ stores, sections, now }: BannersProps) {
         </button>,
       ]
     }
-    const section = banner.target === 'section' && sections.find(({ id }) => id === banner.section_id && used.has(id))
+    const section = banner.target === 'section' && sections.find((one) => one.id === banner.section_id && (isCrafts(one) ? hasCrafts : used.has(one.id)))
     if (!section) return []
     return [
-      <Link key={banner.id} to="/sections/$slug" params={{ slug: section.slug }} className={LOOK}>
+      <Link key={banner.id} {...(isCrafts(section) ? { to: '/services' } : { to: '/sections/$slug', params: { slug: section.slug } })} className={LOOK}>
         {picture}
       </Link>,
     ]

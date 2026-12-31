@@ -1,13 +1,13 @@
-import { balanceQuery } from '@laffa/api'
+import { balanceQuery, MY_STORE_KEY } from '@laffa/api'
 import { formatPrice, storeStatus } from '@laffa/shared'
 import { Card } from '@laffa/ui/components/card'
 import { ChoiceRow } from '@laffa/ui/components/choice-row'
 import { cn } from '@laffa/ui/lib/utils'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
-import { ChevronRight, Clock, Pencil, User, Wallet } from 'lucide-react'
+import { ChevronRight, Clock, Pencil, Star, User, Wallet } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,6 +16,8 @@ import { useNow } from '../../../lib/use-now'
 import { DashboardPage } from '../../dashboard/page'
 import { SignOutButton } from '../../dashboard/sign-out-button'
 import { WalletParts } from '../../wallet/wallet-parts'
+import { OwnReviews } from '../../reviews/review-list'
+import { Score } from '../../reviews/score'
 import { StatementList } from '../statements/statement-list'
 import { useMyStore } from '../shell/my-store'
 import { SetupCard, useSetup } from '../shell/setup-card'
@@ -27,6 +29,7 @@ import { StatusCard, statusLine } from './store-status'
 const PARTS = [
   { part: 'details', to: '/merchant/store/details', icon: Pencil },
   { part: 'hours', to: '/merchant/store/hours', icon: Clock },
+  { part: 'reviews', to: '/merchant/store/reviews', icon: Star },
   { part: 'wallet', to: '/merchant/store/wallet', icon: Wallet },
   { part: 'account', to: '/merchant/store/account', icon: User },
 ] as const
@@ -41,6 +44,20 @@ function Debt({ profileId }: { profileId: string }) {
   const { data = 0 } = useQuery(balanceQuery(useSupabase(), profileId))
   if (data >= 0) return null
   return <span className="ms-auto text-end text-hint font-normal text-danger">{t('merchant.store.owes', { amount: formatPrice(-data, locale) })}</span>
+}
+
+/** The store is read once, and reviews come while its page stays open, so the average is read again with them. */
+function StoreReviews() {
+  const { t } = useTranslation()
+  const { id, rating, ratingCount } = useMyStore()
+  const queryClient = useQueryClient()
+  useEffect(() => void queryClient.invalidateQueries({ queryKey: MY_STORE_KEY }), [queryClient])
+  return (
+    <>
+      {rating !== null && <Score rating={rating}>{t('craft.reviews', { count: ratingCount })}</Score>}
+      <OwnReviews kind="store" id={id} />
+    </>
+  )
 }
 
 /** On a phone each part is a page of its own, and this leads to them. */
@@ -62,6 +79,11 @@ function PartLinks({ profileId }: { profileId?: string }) {
               {t(`merchant.store.${part}`)}
               {part === 'hours' && (
                 <span className="ms-auto text-end text-hint font-normal text-muted-foreground">{statusLine(t, locale, status)}</span>
+              )}
+              {part === 'reviews' && store.rating !== null && (
+                <span className="ms-auto text-end text-hint font-normal text-muted-foreground">
+                  {t('merchant.store.rating', { rating: store.rating.toFixed(1), count: store.ratingCount })}
+                </span>
               )}
               {part === 'wallet' && profileId && <Debt profileId={profileId} />}
               <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground not-[span+&]:ms-auto rtl:-scale-x-100" />
@@ -88,7 +110,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
     if (isWide && isHome) void navigate({ to: '/merchant/store/details', replace: true })
   }, [isWide, isHome, navigate])
 
-  const showsStatus = isHome || (isWide && part !== 'account' && part !== 'wallet')
+  const showsStatus = isHome || (isWide && part !== 'account' && part !== 'wallet' && part !== 'reviews')
   return (
     <DashboardPage
       title={isWide || isHome ? t('merchant.nav.store') : t(`merchant.store.${part}`)}
@@ -110,6 +132,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
         <div key={part} className="flex flex-1 flex-col gap-3 lg:flex-none">
           {part === 'details' && <StoreDetails />}
           {part === 'hours' && <StoreHours />}
+          {part === 'reviews' && <StoreReviews />}
           {part === 'wallet' && profile && (
             <WalletParts
               profileId={profile.id}

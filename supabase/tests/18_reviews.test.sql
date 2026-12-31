@@ -37,11 +37,11 @@ insert into public.craftsmen (profile_id, center_id)
 select format('00000000-0000-4000-8000-00000000000%s', n)::uuid, c.id
 from generate_series(7, 8) as n, public.centers as c where c.slug = 'el-qusiya';
 insert into public.service_requests (
-  id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en,
+  id, customer_id, center_id, zone_id, trade_id, zone_name_ar, zone_name_en,
   trade_name_ar, trade_name_en, description, timing
 )
 select format('00000000-0000-4000-d000-00000000000%s', n)::uuid, format('00000000-0000-4000-8000-00000000000%s', n)::uuid,
-  z.center_id, z.id, t.id, 'منى علي', z.name_ar, z.name_en, t.name_ar, t.name_en, 'حنفية بتنقط', 'now'
+  z.center_id, z.id, t.id, z.name_ar, z.name_en, t.name_ar, t.name_en, 'حنفية بتنقط', 'now'
 from generate_series(1, 2) as n, public.zones as z, public.trades as t where z.name_en = 'test-zone' and t.slug = 'plumber';
 update public.service_requests set status = 'accepted', craftsman_id = '00000000-0000-4000-8000-000000000007';
 

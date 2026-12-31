@@ -1,11 +1,11 @@
-import { openComplaintsQuery } from '@laffa/api'
+import { openComplaintsQuery, subscriptionCountsQuery } from '@laffa/api'
 import { formatNumber, type SessionProfile } from '@laffa/shared'
 import { Card } from '@laffa/ui/components/card'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Gift, LayoutGrid, MapPin, MessageSquareWarning, Settings, ShieldCheck, TicketPercent } from 'lucide-react'
+import { BadgePercent, ChevronRight, GalleryHorizontalEnd, Gift, LayoutGrid, MapPin, MessageSquareWarning, RefreshCw, Settings, ShieldCheck, TicketPercent } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardPage } from '../../dashboard/page'
@@ -17,6 +17,7 @@ const LINKS = [
   { to: '/admin/rewards', name: 'rewards', icon: Gift },
   { to: '/admin/places', name: 'places', icon: MapPin },
   { to: '/admin/sections', name: 'sections', icon: LayoutGrid },
+  { to: '/admin/subscriptions', name: 'subscriptions', icon: RefreshCw },
   { to: '/admin/offers', name: 'offers', icon: BadgePercent },
   { to: '/admin/banners', name: 'banners', icon: GalleryHorizontalEnd },
   { to: '/admin/settings', name: 'settings', icon: Settings },
@@ -26,7 +27,13 @@ const LINKS = [
 export function MorePage({ profile }: { profile: SessionProfile | null }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { data: complaints = [] } = useQuery(openComplaintsQuery(useSupabase()))
+  const client = useSupabase()
+  const { data: complaints = [] } = useQuery(openComplaintsQuery(client))
+  const { data: subscriptions } = useQuery(subscriptionCountsQuery(client))
+  const counts: Partial<Record<(typeof LINKS)[number]['name'], { count: number; label: string }>> = {
+    complaints: { count: complaints.length, label: t('admin.complaints.waiting', { count: complaints.length }) },
+    subscriptions: { count: subscriptions?.follow ?? 0, label: t('admin.subscriptions.waiting', { count: subscriptions?.follow ?? 0 }) },
+  }
   return (
     <DashboardPage title={t('admin.nav.more')}>
       <Card className="flex items-center gap-3">
@@ -47,10 +54,10 @@ export function MorePage({ profile }: { profile: SessionProfile | null }) {
               >
                 <Icon aria-hidden className="size-5 text-navy-600" />
                 <span className="min-w-0 flex-1">{t(`admin.nav.${name}`)}</span>
-                {name === 'complaints' && complaints.length > 0 && (
+                {counts[name] && counts[name].count > 0 && (
                   <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1 text-caption text-white">
-                    <span aria-hidden>{formatNumber(complaints.length, locale)}</span>
-                    <span className="sr-only">{t('admin.complaints.waiting', { count: complaints.length })}</span>
+                    <span aria-hidden>{formatNumber(counts[name].count, locale)}</span>
+                    <span className="sr-only">{counts[name].label}</span>
                   </span>
                 )}
                 <ChevronRight aria-hidden className="size-5 text-muted-foreground rtl:-scale-x-100" />

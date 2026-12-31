@@ -58,14 +58,16 @@ type WalletPartsProps = {
   profileId: string
   /** What the balance means for this partner. */
   hintFor(cents: number): string | undefined
-  addTo: '/driver/wallet/add' | '/merchant/store/wallet/add'
+  addTo: '/driver/wallet/add' | '/craftsman/wallet/add' | '/merchant/store/wallet/add'
   supportPhone: string | null
+  /** Under the balance. */
+  side?: ReactNode
   /** Above the entries. */
   children?: ReactNode
 }
 
 /** The wallet of a partner: the balance and what waits at the side of a wide screen, and what moved beside it. */
-export function WalletParts({ profileId, hintFor, addTo, supportPhone, children }: WalletPartsProps) {
+export function WalletParts({ profileId, hintFor, addTo, supportPhone, side, children }: WalletPartsProps) {
   const { t } = useTranslation()
   const { data: cents, error, isFetching, refetch } = useQuery(balanceQuery(useSupabase(), profileId))
   if (cents === undefined) return error ? <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} /> : <Loading />
@@ -84,6 +86,7 @@ export function WalletParts({ profileId, hintFor, addTo, supportPhone, children 
             </Button>
           }
         />
+        {side}
         <Topups profileId={profileId} />
         {cents > 0 && supportPhone && (
           <Button asChild variant="ghost" className="max-lg:order-last">

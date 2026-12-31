@@ -199,7 +199,22 @@
     "message_empty": "اكتب رسالة أو ابعت صورة.",
     "too_many_messages": "المحادثة وصلت لأقصى عدد رسايل.",
     "network": "مقدرناش نتصل. اتأكد من النت وجرّب تاني.",
-    "unknown": "حصلت مشكلة. جرّب تاني كمان شوية."
+    "unknown": "حصلت مشكلة. جرّب تاني كمان شوية.",
+    "request_not_found": "الطلب ده مش موجود.",
+    "request_changed": "الطلب ده اتغيّر. شوف حالته الجديدة.",
+    "request_taken": "الطلب ده اتاخد. شوف اللي بعده.",
+    "too_many_services": "عندك 3 طلبات مستنيين صنايعي. استنى حد يقبل أو الغي واحد.",
+    "trade_not_available": "مفيش صنايعي في الصنعة دي دلوقتي. اختار صنعة تانية.",
+    "time_passed": "الميعاد ده فات. اختار ميعاد تاني.",
+    "craftsman_off": "إنت مش متاح. ابدأ استقبال الطلبات الأول.",
+    "craftsman_busy": "معاك طلب في نفس الوقت. خلّصه الأول.",
+    "subscription_expired": "اشتراكك واقف. اشحن محفظتك عشان تقبل طلبات.",
+    "craftsman_not_available": "الصنايعي ده مش هينفع. اختار غيره.",
+    "service_quote_changed": "السعر اتغيّر. راجعه تاني.",
+    "work_invalid": "اكتب هتعمل إيه، من 3 لـ 500 حرف.",
+    "review_not_found": "التقييم ده مش موجود.",
+    "reply_invalid": "اكتب ردك، من 3 لـ 1000 حرف.",
+    "reply_exists": "رديت على التقييم ده قبل كده."
   },
   "account": {
     "title": "حسابي",
@@ -313,12 +328,14 @@
       "order_reward": "مكافأة طلبات",
       "referral_reward": "مكافأة دعوة",
       "order_payment": "استخدمته في طلب {{number}}",
-      "order_payment_return": "رجع من طلب {{number}}"
+      "order_payment_return": "رجع من طلب {{number}}",
+      "subscription": "اشتراك شهر"
     },
     "note": {
       "discount": "العميل دفع أقل، والفرق من لفه",
       "failed": "العميل مستلمش",
-      "commission": "{{rate}} من مبيعات {{sales}}"
+      "commission": "{{rate}} من مبيعات {{sales}}",
+      "subscription": "{{from}} لـ {{to}}"
     }
   },
   "coupon": {
@@ -361,5 +378,42 @@
     "prescription": "الروشتة",
     "photoReady": "صورة",
     "you": "إنت"
+  },
+  "craft": {
+    "now": "دلوقتي",
+    "period": {
+      "morning": "الصبح",
+      "afternoon": "الضهر",
+      "evening": "بالليل"
+    },
+    "hours": {
+      "morning": "9 لـ 12",
+      "afternoon": "12 لـ 5",
+      "evening": "5 لـ 10"
+    },
+    "when": "{{day}} · {{period}} {{hours}}",
+    "requestOf": "طلب {{trade}} {{number}}",
+    "isNew": "جديد على لفه",
+    "reviews_zero": "من غير تقييمات",
+    "reviews_one": "تقييم واحد",
+    "reviews_two": "تقييمين",
+    "reviews_few": "{{count}} تقييمات",
+    "reviews_many": "{{count}} تقييم",
+    "reviews_other": "{{count}} تقييم",
+    "jobs_zero": "لسه مفيش شغلانات",
+    "jobs_one": "شغلانة واحدة",
+    "jobs_two": "شغلانتين",
+    "jobs_few": "{{count}} شغلانات",
+    "jobs_many": "{{count}} شغلانة",
+    "jobs_other": "{{count}} شغلانة",
+    "day": {
+      "today": "النهارده",
+      "tomorrow": "بكرة"
+    },
+    "words": {
+      "morning": "{{day}} الصبح، من 9 لـ 12",
+      "afternoon": "{{day}} الضهر، من 12 لـ 5",
+      "evening": "{{day}} بالليل، من 5 لـ 10"
+    }
   }
 }

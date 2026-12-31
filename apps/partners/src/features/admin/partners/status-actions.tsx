@@ -1,4 +1,4 @@
-import { type Partner, PARTNERS_KEY, setAccountStatus } from '@laffa/api'
+import { type Partner, PARTNERS_KEY, setAccountStatus, SUBSCRIPTIONS_KEY, WALLET_KEY } from '@laffa/api'
 import { AppError } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
@@ -36,6 +36,11 @@ export function StatusActions({ partner }: { partner: Partner }) {
           search: { tab: isActive ? 'suspended' : 'active' },
           replace: true,
         })
+      }
+      if (partner.craftsman) {
+        // Only active accounts are counted there, and one that comes back may pay for its month at once.
+        void queryClient.invalidateQueries({ queryKey: SUBSCRIPTIONS_KEY })
+        void queryClient.invalidateQueries({ queryKey: WALLET_KEY })
       }
       // Until this is done, the button would offer the same change again.
       await queryClient.invalidateQueries({ queryKey: PARTNERS_KEY })

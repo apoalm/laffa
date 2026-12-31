@@ -8,6 +8,7 @@ The database and the functions of Laffa. The rules are in [CLAUDE.md](../CLAUDE.
 | `seed.sql` | Data for trying things out. It runs in CI, and on `laffa-dev` with `pnpm supabase db push --remote --include-seed`. Never on `laffa-prod`. |
 | `test-orders.sql` | Seed as well: the functions behind `pnpm order:test`, which makes orders without the site, and moves them as a driver would until phase 6. The CLI runs a seed file once for each project, so a change of it needs a new file name. |
 | `test-months.sql` | The same for `pnpm order:test month`: moves what a store delivered this month to the last one, and issues its statement. |
+| `test-crafts.sql` | The same for `pnpm order:test subscription`: moves the end of a craftsman's subscription to a day that is near, and renews or stops it as the daily job would. |
 | `tests/` | pgTAP. `00_guards.test.sql` checks every table and function: a new table that guests read, or that apps write to directly, has to be added to its lists. |
 | `functions/` | Edge Functions. |
 

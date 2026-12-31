@@ -4,20 +4,22 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { OwnText } from '../../components/own-text'
+import { kindText, type ReportAbout } from './complaint-kinds'
 
 const LOOKS = { open: 'paused', resolved: 'open', rejected: 'closed' } as const
 
 /** What was reported, and what Laffa said about it. */
-export function ComplaintCard({ complaint }: { complaint: MyComplaint }) {
+export function ComplaintCard({ about, complaint }: { about: ReportAbout; complaint: MyComplaint }) {
   const { t } = useTranslation()
   const titleId = useId()
-  // Only drivers report the other one.
-  const kind = complaint.kind === 'refund_refused' ? 'other' : complaint.kind
+  // Only drivers and craftsmen report the others.
+  const { kind: reported } = complaint
+  const kind = reported === 'refund_refused' || reported === 'not_paid' || reported === 'no_show' ? 'other' : reported
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-2 rounded-2xl bg-card p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <h2 id={titleId} className="text-body font-extrabold">
-          {t('complaint.problem', { kind: t(`complaint.${kind}`) })}
+          {t('complaint.problem', { kind: t(kindText(about, kind)) })}
         </h2>
         <Badge variant={LOOKS[complaint.status]}>{t(`complaint.${complaint.status}`)}</Badge>
       </div>

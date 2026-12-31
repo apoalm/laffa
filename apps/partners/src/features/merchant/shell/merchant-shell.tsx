@@ -15,7 +15,7 @@ import { MyStoreContext } from './my-store'
 
 /** On a phone these take the whole screen, like what is open in a list. */
 const WHOLE_PAGES = [
-  '/merchant/categories', '/merchant/store/details', '/merchant/store/hours', '/merchant/store/account', '/merchant/store/wallet',
+  '/merchant/categories', '/merchant/store/details', '/merchant/store/hours', '/merchant/store/account', '/merchant/store/wallet', '/merchant/store/reviews',
   '/merchant/store/wallet/add',
 ]
 

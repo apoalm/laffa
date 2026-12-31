@@ -1,12 +1,12 @@
 import { type WalletEntry, walletEntriesQuery } from '@laffa/api'
-import { formatDateTime, formatMonth, formatPercent, formatPrice } from '@laffa/shared'
+import { cairoDayStart, formatDateTime, formatMonth, formatPercent, formatPrice, formatShortDay } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { cn } from '@laffa/ui/lib/utils'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import {
-  FileText, Gift, HandCoins, type LucideIcon, PackageX, PenLine, Plus, ReceiptText, ShoppingBag, TicketPercent, Trophy, Undo2, UserPlus, Wallet,
+  FileText, Gift, HandCoins, type LucideIcon, PackageX, PenLine, Plus, ReceiptText, RefreshCw, ShoppingBag, TicketPercent, Trophy, Undo2, UserPlus, Wallet,
 } from 'lucide-react'
 import { Fragment, type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +18,7 @@ import { Loading } from './loading'
 
 const ICONS: Record<WalletEntry['type'], LucideIcon> = {
   topup: Plus, order_fee: ReceiptText, discount_compensation: TicketPercent, failed_order_compensation: PackageX, commission: FileText,
-  subscription: FileText, refund: Undo2, gift: Gift, order_reward: Trophy, referral_reward: UserPlus, order_payment: ShoppingBag,
+  subscription: RefreshCw, refund: Undo2, gift: Gift, order_reward: Trophy, referral_reward: UserPlus, order_payment: ShoppingBag,
   order_payment_return: Undo2, adjustment: PenLine, payout: HandCoins, store_refund: Undo2,
 }
 
@@ -43,9 +43,12 @@ function useEntryText() {
         return { title: t('wallet.type.discount_compensation', { number }), notes: [t('wallet.note.discount')] }
       case 'failed_order_compensation':
         return { title: t('wallet.type.failed_order_compensation', { number }), notes: [t('wallet.note.failed')] }
-      // The subscription of a craftsman gets its own words with the pages of craftsmen.
-      case 'subscription':
-        return { title: t('wallet.type.adjustment'), notes: [reason] }
+      case 'subscription': {
+        const { period } = entry
+        // The year of the entry is the one that nobody has to be told.
+        const dayOf = (day: string) => formatShortDay(cairoDayStart(day), Date.parse(entry.at), locale)
+        return { title: t('wallet.type.subscription'), notes: [period && t('wallet.note.subscription', { from: dayOf(period.from), to: dayOf(period.to) }), reason] }
+      }
       default:
         return { title: t(`wallet.type.${entry.type}`, { number }), notes: [entry.method && <bdi>{t(`wallet.method.${entry.method}`)}</bdi>, reason] }
     }

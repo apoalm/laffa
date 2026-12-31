@@ -7,15 +7,20 @@ export const Route = createFileRoute('/_app/admin/partners/$partnerId')({ compon
 
 function OnePartner() {
   const { partnerId } = Route.useParams()
-  const { tab, chats } = Route.useSearch()
+  const { tab, chats, reviews } = Route.useSearch()
   const navigate = Route.useNavigate()
-  const show = (next: ChatFilter | undefined) => void navigate({ search: { tab, chats: next }, replace: true, resetScroll: false })
+  const show = (next: { chats?: ChatFilter; reviews?: true }) => void navigate({ search: { tab, ...next }, replace: true, resetScroll: false })
   return (
     <PartnerPanel
       key={partnerId}
       id={partnerId}
       tab={tab}
-      chats={{ isShown: chats !== undefined, filter: chats ?? 'all', onShow: (isShown) => show(isShown ? 'all' : undefined), onFilter: show }}
+      views={{
+        shown: chats ? 'chats' : reviews ? 'reviews' : 'details',
+        filter: chats ?? 'all',
+        onShow: (view) => show(view === 'chats' ? { chats: 'all' } : view === 'reviews' ? { reviews: true } : {}),
+        onFilter: (filter) => show({ chats: filter }),
+      }}
     />
   )
 }

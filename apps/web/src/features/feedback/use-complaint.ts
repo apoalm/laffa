@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { MY_ORDERS_KEY, openComplaint, orderActionsQuery } from '@laffa/api'
-import { AppError, type ComplaintValues, complaintSchema } from '@laffa/shared'
+import { MY_ORDERS_KEY } from '@laffa/api'
+import { AppError } from '@laffa/shared'
 import { toast } from '@laffa/ui/components/toaster'
 import { usePhotoUpload } from '@laffa/web-core/lib/use-photo-upload'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
@@ -8,19 +8,22 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type Resolver, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
+import { type ReportAbout, type ReportKind, REPORTS, type ReportValues } from './complaint-kinds'
+
 /** The fields as they stand, valid or not. */
-type ComplaintText = { kind: ComplaintValues['kind'] | null; description: string; photos: (string | null)[] }
+type ComplaintText = { kind: ReportKind | null; description: string; photos: (string | null)[] }
 
 /**
- * A report until it is sent. It lives in the page of the order, so that nothing is lost when the form moves between
+ * A report until it is sent, about an order or the job of a craftsman. It lives in the page of the order, so that nothing is lost when the form moves between
  * a page and a dialog, or is closed for a moment.
  */
-export function useComplaint(orderId: string) {
+export function useComplaint(about: ReportAbout, id: string) {
   const { t } = useTranslation()
   const client = useSupabase()
   const queryClient = useQueryClient()
-  const form = useForm<ComplaintText, unknown, ComplaintValues>({
-    resolver: zodResolver(complaintSchema) as unknown as Resolver<ComplaintText, unknown, ComplaintValues>,
+  const { schema, actionsKey, send } = REPORTS[about]
+  const form = useForm<ComplaintText, unknown, ReportValues>({
+    resolver: zodResolver(schema) as unknown as Resolver<ComplaintText, unknown, ReportValues>,
     defaultValues: { kind: null, description: '', photos: [null, null, null] },
   })
 
@@ -36,13 +39,13 @@ export function useComplaint(orderId: string) {
 
   /** The form closes once there is nothing to report any more. */
   async function close() {
-    queryClient.setQueryData(orderActionsQuery(client, orderId).queryKey, (actions) => actions && { ...actions, canComplain: false })
+    queryClient.setQueryData(actionsKey(client, id), (actions) => actions && { ...actions, canComplain: false })
     await queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
   }
   const mutation = useMutation({
-    async mutationFn(values: ComplaintValues) {
+    async mutationFn(values: ReportValues) {
       try {
-        await openComplaint(client, { orderId, ...values })
+        await send(client, id, values)
       } catch (error) {
         // The answer to the first press got lost.
         if (!(error instanceof AppError && error.code === 'complaint_exists')) throw error
@@ -59,6 +62,7 @@ export function useComplaint(orderId: string) {
   })
 
   return {
+    about,
     form,
     uploads,
     submit: form.handleSubmit((values) => {

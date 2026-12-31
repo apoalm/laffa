@@ -62,11 +62,11 @@ insert into public.prescription_images (request_id, image_path) values
   ('00000000-0000-4000-e000-000000000001', 'prescription/request.webp');
 
 insert into public.service_requests (
-  id, customer_id, center_id, zone_id, trade_id, customer_name, zone_name_ar, zone_name_en,
+  id, customer_id, center_id, zone_id, trade_id, zone_name_ar, zone_name_en,
   trade_name_ar, trade_name_en, description, timing
 )
 select '00000000-0000-4000-d000-000000000001', '00000000-0000-4000-8000-000000000001',
-  z.center_id, z.id, t.id, 'منى علي', z.name_ar, z.name_en, t.name_ar, t.name_en, 'حنفية بتنقط', 'now'
+  z.center_id, z.id, t.id, z.name_ar, z.name_en, t.name_ar, t.name_en, 'حنفية بتنقط', 'now'
 from public.zones as z, public.trades as t where z.name_en = 'test-zone' and t.slug = 'plumber';
 insert into public.service_request_photos (request_id, photo_path) values ('00000000-0000-4000-d000-000000000001', 'service_photo/1.webp');
 insert into public.complaints (id, reporter_id, order_id, kind, description) values

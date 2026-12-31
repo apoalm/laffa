@@ -5,7 +5,7 @@ import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
-import { clearDraft } from '../address/address-draft'
+import { addressDraft } from '../address/address-draft'
 import { useSaveAddress } from '../address/use-addresses'
 import { cartActions } from './cart-store'
 import { forgetSent, lastSent, rememberSent } from './sent-request'
@@ -88,7 +88,7 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
         setIsUnsent(true)
         throw error
       }
-      clearDraft()
+      addressDraft.clear()
       onAddressSaved(addressId)
     }
 
@@ -130,7 +130,7 @@ export function usePlaceOrder({ onSent, onAddressSaved }: Options) {
       if ('change' in result) return setChange(result.change)
       forgetSent()
       cartActions.takeOut(result.cart)
-      clearDraft()
+      addressDraft.clear()
       void queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
       void queryClient.invalidateQueries({ queryKey: WALLET_KEY })
       onSent(result.orderId)

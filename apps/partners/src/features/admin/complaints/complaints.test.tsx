@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { adminBootstrap, findRow, heading, openPage, press, refuse, resize, row, screenSize, stubBrowser } from '../../dashboard/test-kit'
-import { complaint, createDesk, CUSTOMER, uuid } from './test-kit'
+import { complaint, createDesk, CUSTOMER, jobComplaint, uuid } from './test-kit'
 
 const mocks = vi.hoisted(() => ({ getBootstrap: vi.fn(), client: { current: undefined as unknown } }))
 vi.mock('../../../lib/bootstrap.functions', () => ({ getBootstrap: mocks.getBootstrap }))
@@ -14,6 +14,7 @@ vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () =>
 let desk: ReturnType<typeof createDesk>
 beforeAll(stubBrowser)
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-26T14:00:00Z') })
   screenSize.isWide = true
   desk = createDesk()
   desk.db.complaints = [complaint(1), complaint(2, { kind: 'refund_refused', created_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]
@@ -23,6 +24,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   toast.dismiss()
+  vi.useRealTimers()
 })
 
 /** Without what keeps a price on one line, and a name apart from the text around it. */
@@ -54,6 +56,52 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(screen.getByRole('radio', { name: 'Open 2' }).getAttribute('aria-checked')).toBe('true')
     const nav = within(screen.getByRole('navigation'))
     expect(nav.getByRole('link', { name: isWide ? /^Complaints ?2 complaints to answer$/ : /^More ?2 complaints to answer$/ }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('has those about jobs among them, by either side', async () => {
+    desk.db.complaints = [jobComplaint(3), jobComplaint(4, { kind: 'not_paid' }), complaint(1)]
+    await openPage('/admin/complaints')
+    expect(plain(await findRow('Asked for more money'))).toMatch(/40 min.*Plumber request #1003.*منى أحمد, Customer/)
+    expect(plain(row('The customer didn’t pay'))).toMatch(/Plumber request #1004.*محمد عبد الرحيم, Craftsman/)
+    expect(screen.getByRole('radio', { name: 'Open 3' })).toBeTruthy()
+  })
+
+  it('shows one about a job with both sides, and answers it without any money', async () => {
+    desk.db.complaints = [jobComplaint(3)]
+    await open(3)
+    const text = plain(document.body)
+    for (const part of ['طلب 100 زيادة', 'El Hamra', 'شارع المدارس', 'Cancelled 1 time after accepting', '2 complaints before', 'Plumber request #1003', 'Agreed priceEGP 350', 'The workتغيير الخلاط كله']) expect(text).toContain(part)
+    expect(screen.getByRole('link', { name: 'Call the customer, منى أحمد' }).getAttribute('href')).toBe('tel:+201000000001')
+    expect(screen.getByRole('link', { name: 'Call محمد عبد الرحيم' }).getAttribute('href')).toBe('tel:+201000000007')
+    expect(screen.getByRole('link', { name: 'Open request' }).getAttribute('href')).toContain(`/admin/orders/${uuid(203)}`)
+    expect(screen.getByText('It was paid in cash outside Laffa, so the answer has no money.')).toBeTruthy()
+    expect([amount, () => screen.getByRole('switch')].map((find) => { try { return find() } catch { return null } })).toEqual([null, null])
+    await press('Send answer')
+    await screen.findByText(/Write an answer/)
+    await say('كلّمنا الصنايعي')
+    await press('Send answer')
+    await screen.findByText('Answer sent.')
+    expect(answers()).toEqual([{ p_complaint_id: uuid(3), p_accept: true, p_answer: 'كلّمنا الصنايعي', p_refund_cents: 0, p_charge_store: false }])
+  })
+
+  it('says to a craftsman what they will read, and refuses without money too', async () => {
+    desk.db.complaints = [jobComplaint(4, { kind: 'not_paid' })]
+    await open(4)
+    expect(screen.getByRole('textbox', { name: 'Answer. The craftsman reads it' })).toBeTruthy()
+    // What customers said about them is no answer to this.
+    expect(plain(document.body)).toMatch(/محمد عبد الرحيم ?Wrote the complaint/)
+    expect(plain(document.body)).not.toContain('complaints before')
+    await userEvent.type(screen.getByRole('textbox'), 'العميل دفع')
+    await press('Reject complaint')
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reject complaint' }))
+    await waitFor(() => expect(answers()).toEqual([{ p_complaint_id: uuid(4), p_accept: false, p_answer: 'العميل دفع', p_refund_cents: 0, p_charge_store: false }]))
+  })
+
+  it('shows what was answered about a job', async () => {
+    desk.db.complaints = [jobComplaint(3, { status: 'resolved', resolution: 'السعر 350 بس', resolved_at: '2026-12-26T13:00:00Z', by: { full_name: 'Hoda' } })]
+    await openPage(`/admin/complaints/${uuid(3)}?tab=done`)
+    await screen.findByText('السعر 350 بس')
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 
   it('shows a complaint of a customer with all that an answer needs', async () => {

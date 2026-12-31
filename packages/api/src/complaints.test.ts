@@ -27,9 +27,9 @@ describe('the lists', () => {
     await expect(read(openComplaintsQuery(client))).resolves.toEqual([
       {
         id: ID, kind: 'missing_item', status: 'open', at: '2026-12-26T12:00:00Z', resolvedAt: null, isByDriver: false, orderNumber: 1042, storeName: 'مشويات',
-        storeNameEn: 'Grills', reporterName: 'منى أحمد',
+        storeNameEn: 'Grills', reporterName: 'منى أحمد', about: 'order', role: 'customer',
       },
-      expect.objectContaining({ id: 'two', isByDriver: true }),
+      expect.objectContaining({ id: 'two', isByDriver: true, role: 'driver' }),
     ])
     expect(calls[0]).toMatchObject({ path: 'complaints', query: { status: 'eq.open', order: 'created_at.asc,id.asc' } })
     expect(openComplaintsQuery(client).refetchInterval).toBe(60_000)
@@ -43,6 +43,49 @@ describe('the lists', () => {
     const page = Array.from({ length: 30 }, () => ({ resolvedAt: '2026-12-26T13:00:00Z' })) as never
     expect(query.getNextPageParam(page, [page], null, [])).toBe('2026-12-26T13:00:00Z')
     expect(query.getNextPageParam([], [], null, [])).toBeNull()
+  })
+})
+
+describe('a complaint about a job', () => {
+  const request = (more: object = {}) => ({
+    id: 'r', number: 1036, trade_name_ar: 'سباك', trade_name_en: 'Plumber', trade: { icon: 'droplet' }, customer_id: CUSTOMER, craftsman_id: 'm-1', status: 'completed', quote_cents: 35_000,
+    quote_note: 'تغيير الخلاط', created_at: '2026-12-26T09:00:00Z', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' },
+    contact: { customer_name: 'منى أحمد', phone: '+201000000001', street: 'شارع المدارس', landmark: null, floor: null }, craftsman: { profile: { full_name: 'محمد', phone: '+201000000007' } }, ...more,
+  })
+  const about = (more: object = {}, reported: object = {}) => ({
+    ...full({ kind: 'overcharged', description: 'طلب 100 زيادة', ...more }), order: null, request: request(reported),
+  })
+  const answering = (row: object) =>
+    createStubClient(({ method, path }) => (method === 'HEAD' ? { headers: { 'content-range': `*/${path === 'complaints' ? 2 : 1}` } } : { body: path === 'complaints' ? row : [] }))
+
+  it('is in the lists with its request, and says who wrote it', async () => {
+    const craftsman = { reporter: { id: 'm-1', full_name: 'محمد', phone: '+2010' }, kind: 'other', id: 'two' }
+    const { client } = createStubClient({ body: [about(), about(craftsman)] })
+    await expect(read(openComplaintsQuery(client))).resolves.toEqual([
+      {
+        id: ID, kind: 'overcharged', status: 'open', at: '2026-12-26T12:00:00Z', resolvedAt: null, reporterName: 'منى أحمد', about: 'service', role: 'customer', number: 1036,
+        trade: { nameAr: 'سباك', nameEn: 'Plumber', icon: 'droplet' },
+      },
+      expect.objectContaining({ id: 'two', about: 'service', role: 'craftsman' }),
+    ])
+  })
+
+  it('has both sides and what they agreed on, and no money', async () => {
+    const { client, calls } = answering(about())
+    const found = await read(complaintQuery(client, ID))
+    expect(found).toMatchObject({
+      about: 'service', description: 'طلب 100 زيادة', photos: ['complaint_photo/1.webp'], reporter: { id: CUSTOMER }, answer: null,
+      request: {
+        id: 'r', status: 'completed', quote: { cents: 35_000, work: 'تغيير الخلاط' }, zone: { nameEn: 'El Hamra' }, center: { id: 7 },
+        contact: { street: 'شارع المدارس' }, customer: { id: CUSTOMER, name: 'منى أحمد', phone: '+201000000001', cancelledBefore: 1 },
+        craftsman: { id: 'm-1', name: 'محمد', phone: '+201000000007', complaintsBefore: 2 },
+      },
+    })
+    expect(found).not.toHaveProperty('maxRefundCents')
+    // What customers said about them before this one. Their own reports are about customers.
+    expect(calls.find(({ method, path }) => method === 'HEAD' && path === 'complaints')?.query).toMatchObject({
+      'request.craftsman_id': 'eq.m-1', reporter_id: 'neq.m-1', created_at: 'lt.2026-12-26T12:00:00Z',
+    })
   })
 })
 
@@ -108,14 +151,21 @@ describe('a customer', () => {
 
   it('has what they did so far', async () => {
     const { client, calls } = createStubClient(({ method, path, query }) => {
-      if (method === 'HEAD') return { headers: { 'content-range': `*/${path === 'complaints' ? 2 : query.status === 'eq.failed' ? 3 : 14}` } }
+      if (method === 'HEAD') return { headers: { 'content-range': `*/${path === 'complaints' ? 2 : path === 'service_requests' ? (query.status === 'eq.cancelled' ? 1 : 5) : query.status === 'eq.failed' ? 3 : 14}` } }
       return path === 'profiles' ? { body: customer } : { body: [{ center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } }] }
     })
     await expect(read(customerQuery(client, CUSTOMER))).resolves.toEqual({
       id: CUSTOMER, name: 'منى أحمد', phone: '+201000000001', isSuspended: false, since: '2026-11-03T10:00:00Z', center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' },
-      delivered: 14, failed: 3, complaints: 2,
+      delivered: 14, failed: 3, jobs: 5, cancelledJobs: 1, complaints: 2,
     })
     expect(calls.find(({ path }) => path === 'profiles')?.query).toMatchObject({ id: `eq.${CUSTOMER}`, role: 'eq.customer' })
+  })
+
+  it('belongs to the town of their last request for a craftsman if they never ordered', async () => {
+    const { client } = createStubClient(({ method, path }) =>
+      method === 'HEAD' ? { headers: { 'content-range': '*/0' } } : path === 'profiles' ? { body: customer } : { body: path === 'service_requests' ? [{ center: { id: 7, name_ar: 'أ', name_en: 'A' } }] : [] },
+    )
+    await expect(read(customerQuery(client, CUSTOMER))).resolves.toMatchObject({ center: { id: 7 }, jobs: 0 })
   })
 
   it('may have ordered nothing yet, or not be there', async () => {

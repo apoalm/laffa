@@ -11,6 +11,7 @@ import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { settleSent } from '../cart/sent-request'
+import { ServiceRow } from '../services/service-row'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { OrderRow, PrescriptionRow } from './order-row'
 import { useLiveOrders } from './use-live-orders'
@@ -24,7 +25,10 @@ function Part({ title, orders, children }: { title: string; orders: readonly MyO
         {title}
       </h2>
       <ul className="grid gap-3 lg:grid-cols-2 lg:items-start">
-        {orders.map((row) => (row.kind === 'order' ? <OrderRow key={row.id} order={row} /> : <PrescriptionRow key={row.id} prescription={row} />))}
+        {orders.map((row) => {
+          if (row.kind === 'service') return <ServiceRow key={row.id} service={row} />
+          return row.kind === 'order' ? <OrderRow key={row.id} order={row} /> : <PrescriptionRow key={row.id} prescription={row} />
+        })}
       </ul>
       {children}
     </section>

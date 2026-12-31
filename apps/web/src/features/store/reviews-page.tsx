@@ -1,5 +1,4 @@
-import { type StoreReview, storeQuery, storeReviewsQuery } from '@laffa/api'
-import { formatDate, timeAgo } from '@laffa/shared'
+import { storeQuery, storeReviewsQuery } from '@laffa/api'
 import { Button } from '@laffa/ui/components/button'
 import { EmptyState } from '@laffa/ui/components/empty-state'
 import { Stars } from '@laffa/ui/components/stars'
@@ -9,45 +8,12 @@ import { usePublicClient } from '@laffa/web-core/lib/public-client'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Star } from 'lucide-react'
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { OwnText } from '../../components/own-text'
 import { ownName } from '../../lib/names'
+import { ReviewItem } from '../feedback/review-item'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
-import { useNow } from '../shell/use-now'
 import { StoreGone } from './store-page'
-
-function Review({ review }: { review: StoreReview }) {
-  const { t } = useTranslation()
-  const locale = useLocale()
-  const id = useId()
-  const ago = timeAgo(review.createdAt, useNow())
-  return (
-    <article aria-labelledby={id} className="flex flex-col items-start gap-1 py-4">
-      <div className="flex w-full items-baseline justify-between gap-3">
-        <h2 id={id} className="text-body font-extrabold">
-          <bdi>{review.name}</bdi>
-        </h2>
-        <time dateTime={review.createdAt} className="shrink-0 text-hint text-muted-foreground">
-          {ago ? t(`ago.${ago.unit}`, { count: ago.count }) : formatDate(review.createdAt, locale)}
-        </time>
-      </div>
-      <Stars value={review.stars} label={t('review.star', { count: review.stars })} />
-      {review.comment && (
-        <OwnText lines="all" className="text-small">
-          {review.comment}
-        </OwnText>
-      )}
-      {review.reply && (
-        <div className="mt-2 w-full rounded-xl bg-background p-3 text-small">
-          <h3 className="text-hint font-extrabold">{t('review.reply')}</h3>
-          <OwnText lines="all">{review.reply}</OwnText>
-        </div>
-      )}
-    </article>
-  )
-}
 
 export function ReviewsPage({ id }: { id: string }) {
   const { t } = useTranslation()
@@ -83,7 +49,7 @@ export function ReviewsPage({ id }: { id: string }) {
           )}
           <div className="divide-y divide-sand-200">
             {all.map((review) => (
-              <Review key={review.id} review={review} />
+              <ReviewItem key={review.id} review={review} replyTitle={t('review.reply')} />
             ))}
           </div>
           {reviews.hasNextPage && (

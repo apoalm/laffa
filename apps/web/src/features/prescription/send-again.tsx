@@ -1,4 +1,4 @@
-import type { MyOrderRow } from '@laffa/api'
+import type { MyOrderSummary, MyPrescription } from '@laffa/api'
 import { Button } from '@laffa/ui/components/button'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { Link } from '@tanstack/react-router'
@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { cartStoreName } from '../../lib/names'
 
 type SendAgainLinkProps = Pick<ComponentProps<typeof Button>, 'variant' | 'block' | 'className'> & {
-  prescription: MyOrderRow
+  prescription: MyOrderSummary | MyPrescription
   /** The pharmacy did not help, or was too expensive. */
   isElsewhere?: boolean
   /** Its name says which pharmacy, in a list of many. */

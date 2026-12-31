@@ -93,6 +93,8 @@ function OpenCustomer({ customer, onBack }: { customer: Customer; onBack(): void
             facts={[
               [t('admin.customer.delivered'), number(customer.delivered)],
               [t('admin.customer.failed'), <span key="failed" className={customer.failed > 0 ? 'text-danger' : undefined}>{number(customer.failed)}</span>],
+              [t('admin.customer.jobs'), number(customer.jobs)],
+              [t('admin.customer.cancelledJobs'), <span key="cancelled" className={customer.cancelledJobs > 0 ? 'text-danger' : undefined}>{number(customer.cancelledJobs)}</span>],
               [t('admin.customer.complaints'), number(customer.complaints)],
               [t('admin.customer.balance'), <Balance key="balance" id={id} />],
             ]}

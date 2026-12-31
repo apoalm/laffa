@@ -17,7 +17,7 @@ import { Route as RejectedRouteImport } from './routes/rejected'
 import { Route as SuspendedRouteImport } from './routes/suspended'
 import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
-import { Route as AppCraftsmanRouteImport } from './routes/_app/craftsman'
+import { Route as AppCraftsmanRouteRouteImport } from './routes/_app/craftsman/route'
 import { Route as AppDriverRouteRouteImport } from './routes/_app/driver/route'
 import { Route as AppMerchantRouteRouteImport } from './routes/_app/merchant/route'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
@@ -32,7 +32,12 @@ import { Route as AppAdminPlacesRouteImport } from './routes/_app/admin/places'
 import { Route as AppAdminRewardsRouteImport } from './routes/_app/admin/rewards'
 import { Route as AppAdminSectionsRouteImport } from './routes/_app/admin/sections'
 import { Route as AppAdminSettingsRouteImport } from './routes/_app/admin/settings'
+import { Route as AppAdminSubscriptionsRouteImport } from './routes/_app/admin/subscriptions'
 import { Route as AppAdminTradesRouteImport } from './routes/_app/admin/trades'
+import { Route as AppCraftsmanIndexRouteImport } from './routes/_app/craftsman/index'
+import { Route as AppCraftsmanAccountRouteImport } from './routes/_app/craftsman/account'
+import { Route as AppCraftsmanRequestsRouteImport } from './routes/_app/craftsman/requests'
+import { Route as AppCraftsmanReviewsRouteImport } from './routes/_app/craftsman/reviews'
 import { Route as AppDriverIndexRouteImport } from './routes/_app/driver/index'
 import { Route as AppDriverAccountRouteImport } from './routes/_app/driver/account'
 import { Route as AppDriverOrdersRouteImport } from './routes/_app/driver/orders'
@@ -54,7 +59,11 @@ import { Route as AppAdminOrdersOrderIdRouteImport } from './routes/_app/admin/o
 import { Route as AppAdminPartnersPartnerIdRouteImport } from './routes/_app/admin/partners.$partnerId'
 import { Route as AppAdminPlacesCenterIdRouteImport } from './routes/_app/admin/places.$centerId'
 import { Route as AppAdminSectionsSectionIdRouteImport } from './routes/_app/admin/sections.$sectionId'
+import { Route as AppAdminSubscriptionsCraftsmanIdRouteImport } from './routes/_app/admin/subscriptions.$craftsmanId'
 import { Route as AppAdminTradesTradeIdRouteImport } from './routes/_app/admin/trades.$tradeId'
+import { Route as AppCraftsmanRequestsRequestIdRouteImport } from './routes/_app/craftsman/requests.$requestId'
+import { Route as AppCraftsmanWalletIndexRouteImport } from './routes/_app/craftsman/wallet.index'
+import { Route as AppCraftsmanWalletAddRouteImport } from './routes/_app/craftsman/wallet.add'
 import { Route as AppDriverOrdersOrderIdRouteImport } from './routes/_app/driver/orders.$orderId'
 import { Route as AppDriverWalletIndexRouteImport } from './routes/_app/driver/wallet.index'
 import { Route as AppDriverWalletAddRouteImport } from './routes/_app/driver/wallet.add'
@@ -65,6 +74,7 @@ import { Route as AppMerchantStoreIndexRouteImport } from './routes/_app/merchan
 import { Route as AppMerchantStoreAccountRouteImport } from './routes/_app/merchant/store.account'
 import { Route as AppMerchantStoreDetailsRouteImport } from './routes/_app/merchant/store.details'
 import { Route as AppMerchantStoreHoursRouteImport } from './routes/_app/merchant/store.hours'
+import { Route as AppMerchantStoreReviewsRouteImport } from './routes/_app/merchant/store.reviews'
 import { Route as AppAdminMoneyTopupsTopupIdRouteImport } from './routes/_app/admin/money.topups.$topupId'
 import { Route as AppAdminMoneyWalletsProfileIdRouteImport } from './routes/_app/admin/money.wallets.$profileId'
 import { Route as AppMerchantStoreStatementsMonthRouteImport } from './routes/_app/merchant/store.statements.$month'
@@ -110,7 +120,7 @@ const AppAdminRouteRoute = AppAdminRouteRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppCraftsmanRoute = AppCraftsmanRouteImport.update({
+const AppCraftsmanRouteRoute = AppCraftsmanRouteRouteImport.update({
   id: '/craftsman',
   path: '/craftsman',
   getParentRoute: () => AppRouteRoute,
@@ -185,10 +195,35 @@ const AppAdminSettingsRoute = AppAdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminSubscriptionsRoute = AppAdminSubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminTradesRoute = AppAdminTradesRouteImport.update({
   id: '/trades',
   path: '/trades',
   getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppCraftsmanIndexRoute = AppCraftsmanIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppCraftsmanRouteRoute,
+} as any)
+const AppCraftsmanAccountRoute = AppCraftsmanAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppCraftsmanRouteRoute,
+} as any)
+const AppCraftsmanRequestsRoute = AppCraftsmanRequestsRouteImport.update({
+  id: '/requests',
+  path: '/requests',
+  getParentRoute: () => AppCraftsmanRouteRoute,
+} as any)
+const AppCraftsmanReviewsRoute = AppCraftsmanReviewsRouteImport.update({
+  id: '/reviews',
+  path: '/reviews',
+  getParentRoute: () => AppCraftsmanRouteRoute,
 } as any)
 const AppDriverIndexRoute = AppDriverIndexRouteImport.update({
   id: '/',
@@ -299,10 +334,32 @@ const AppAdminSectionsSectionIdRoute =
     path: '/$sectionId',
     getParentRoute: () => AppAdminSectionsRoute,
   } as any)
+const AppAdminSubscriptionsCraftsmanIdRoute =
+  AppAdminSubscriptionsCraftsmanIdRouteImport.update({
+    id: '/$craftsmanId',
+    path: '/$craftsmanId',
+    getParentRoute: () => AppAdminSubscriptionsRoute,
+  } as any)
 const AppAdminTradesTradeIdRoute = AppAdminTradesTradeIdRouteImport.update({
   id: '/$tradeId',
   path: '/$tradeId',
   getParentRoute: () => AppAdminTradesRoute,
+} as any)
+const AppCraftsmanRequestsRequestIdRoute =
+  AppCraftsmanRequestsRequestIdRouteImport.update({
+    id: '/$requestId',
+    path: '/$requestId',
+    getParentRoute: () => AppCraftsmanRequestsRoute,
+  } as any)
+const AppCraftsmanWalletIndexRoute = AppCraftsmanWalletIndexRouteImport.update({
+  id: '/wallet/',
+  path: '/wallet/',
+  getParentRoute: () => AppCraftsmanRouteRoute,
+} as any)
+const AppCraftsmanWalletAddRoute = AppCraftsmanWalletAddRouteImport.update({
+  id: '/wallet/add',
+  path: '/wallet/add',
+  getParentRoute: () => AppCraftsmanRouteRoute,
 } as any)
 const AppDriverOrdersOrderIdRoute = AppDriverOrdersOrderIdRouteImport.update({
   id: '/$orderId',
@@ -357,6 +414,11 @@ const AppMerchantStoreHoursRoute = AppMerchantStoreHoursRouteImport.update({
   path: '/store/hours',
   getParentRoute: () => AppMerchantRouteRoute,
 } as any)
+const AppMerchantStoreReviewsRoute = AppMerchantStoreReviewsRouteImport.update({
+  id: '/store/reviews',
+  path: '/store/reviews',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
 const AppAdminMoneyTopupsTopupIdRoute =
   AppAdminMoneyTopupsTopupIdRouteImport.update({
     id: '/$topupId',
@@ -396,9 +458,9 @@ export interface FileRoutesByFullPath {
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
   '/admin': typeof AppAdminRouteRouteWithChildren
+  '/craftsman': typeof AppCraftsmanRouteRouteWithChildren
   '/driver': typeof AppDriverRouteRouteWithChildren
   '/merchant': typeof AppMerchantRouteRouteWithChildren
-  '/craftsman': typeof AppCraftsmanRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/complaints': typeof AppAdminComplaintsRouteWithChildren
   '/admin/coupons': typeof AppAdminCouponsRouteWithChildren
@@ -410,7 +472,11 @@ export interface FileRoutesByFullPath {
   '/admin/rewards': typeof AppAdminRewardsRoute
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
+  '/admin/subscriptions': typeof AppAdminSubscriptionsRouteWithChildren
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/craftsman/account': typeof AppCraftsmanAccountRoute
+  '/craftsman/requests': typeof AppCraftsmanRequestsRouteWithChildren
+  '/craftsman/reviews': typeof AppCraftsmanReviewsRoute
   '/driver/account': typeof AppDriverAccountRoute
   '/driver/orders': typeof AppDriverOrdersRouteWithChildren
   '/merchant/categories': typeof AppMerchantCategoriesRoute
@@ -418,6 +484,7 @@ export interface FileRoutesByFullPath {
   '/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/merchant/orders': typeof AppMerchantOrdersRouteWithChildren
   '/admin/': typeof AppAdminIndexRoute
+  '/craftsman/': typeof AppCraftsmanIndexRoute
   '/driver/': typeof AppDriverIndexRoute
   '/merchant/': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
@@ -432,7 +499,10 @@ export interface FileRoutesByFullPath {
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/admin/subscriptions/$craftsmanId': typeof AppAdminSubscriptionsCraftsmanIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/craftsman/requests/$requestId': typeof AppCraftsmanRequestsRequestIdRoute
+  '/craftsman/wallet/add': typeof AppCraftsmanWalletAddRoute
   '/driver/orders/$orderId': typeof AppDriverOrdersOrderIdRoute
   '/driver/wallet/add': typeof AppDriverWalletAddRoute
   '/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
@@ -441,7 +511,9 @@ export interface FileRoutesByFullPath {
   '/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/merchant/store/reviews': typeof AppMerchantStoreReviewsRoute
   '/admin/money/': typeof AppAdminMoneyIndexRoute
+  '/craftsman/wallet/': typeof AppCraftsmanWalletIndexRoute
   '/driver/wallet/': typeof AppDriverWalletIndexRoute
   '/merchant/store/': typeof AppMerchantStoreIndexRoute
   '/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
@@ -457,7 +529,6 @@ export interface FileRoutesByTo {
   '/rejected': typeof RejectedRoute
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
-  '/craftsman': typeof AppCraftsmanRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/complaints': typeof AppAdminComplaintsRouteWithChildren
   '/admin/coupons': typeof AppAdminCouponsRouteWithChildren
@@ -469,7 +540,11 @@ export interface FileRoutesByTo {
   '/admin/rewards': typeof AppAdminRewardsRoute
   '/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/admin/settings': typeof AppAdminSettingsRoute
+  '/admin/subscriptions': typeof AppAdminSubscriptionsRouteWithChildren
   '/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/craftsman/account': typeof AppCraftsmanAccountRoute
+  '/craftsman/requests': typeof AppCraftsmanRequestsRouteWithChildren
+  '/craftsman/reviews': typeof AppCraftsmanReviewsRoute
   '/driver/account': typeof AppDriverAccountRoute
   '/driver/orders': typeof AppDriverOrdersRouteWithChildren
   '/merchant/categories': typeof AppMerchantCategoriesRoute
@@ -477,6 +552,7 @@ export interface FileRoutesByTo {
   '/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/merchant/orders': typeof AppMerchantOrdersRouteWithChildren
   '/admin': typeof AppAdminIndexRoute
+  '/craftsman': typeof AppCraftsmanIndexRoute
   '/driver': typeof AppDriverIndexRoute
   '/merchant': typeof AppMerchantIndexRoute
   '/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
@@ -491,7 +567,10 @@ export interface FileRoutesByTo {
   '/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/admin/subscriptions/$craftsmanId': typeof AppAdminSubscriptionsCraftsmanIdRoute
   '/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/craftsman/requests/$requestId': typeof AppCraftsmanRequestsRequestIdRoute
+  '/craftsman/wallet/add': typeof AppCraftsmanWalletAddRoute
   '/driver/orders/$orderId': typeof AppDriverOrdersOrderIdRoute
   '/driver/wallet/add': typeof AppDriverWalletAddRoute
   '/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
@@ -500,7 +579,9 @@ export interface FileRoutesByTo {
   '/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/merchant/store/reviews': typeof AppMerchantStoreReviewsRoute
   '/admin/money': typeof AppAdminMoneyIndexRoute
+  '/craftsman/wallet': typeof AppCraftsmanWalletIndexRoute
   '/driver/wallet': typeof AppDriverWalletIndexRoute
   '/merchant/store': typeof AppMerchantStoreIndexRoute
   '/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
@@ -519,9 +600,9 @@ export interface FileRoutesById {
   '/suspended': typeof SuspendedRoute
   '/wrong-app': typeof WrongAppRoute
   '/_app/admin': typeof AppAdminRouteRouteWithChildren
+  '/_app/craftsman': typeof AppCraftsmanRouteRouteWithChildren
   '/_app/driver': typeof AppDriverRouteRouteWithChildren
   '/_app/merchant': typeof AppMerchantRouteRouteWithChildren
-  '/_app/craftsman': typeof AppCraftsmanRoute
   '/_app/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/_app/admin/complaints': typeof AppAdminComplaintsRouteWithChildren
   '/_app/admin/coupons': typeof AppAdminCouponsRouteWithChildren
@@ -533,7 +614,11 @@ export interface FileRoutesById {
   '/_app/admin/rewards': typeof AppAdminRewardsRoute
   '/_app/admin/sections': typeof AppAdminSectionsRouteWithChildren
   '/_app/admin/settings': typeof AppAdminSettingsRoute
+  '/_app/admin/subscriptions': typeof AppAdminSubscriptionsRouteWithChildren
   '/_app/admin/trades': typeof AppAdminTradesRouteWithChildren
+  '/_app/craftsman/account': typeof AppCraftsmanAccountRoute
+  '/_app/craftsman/requests': typeof AppCraftsmanRequestsRouteWithChildren
+  '/_app/craftsman/reviews': typeof AppCraftsmanReviewsRoute
   '/_app/driver/account': typeof AppDriverAccountRoute
   '/_app/driver/orders': typeof AppDriverOrdersRouteWithChildren
   '/_app/merchant/categories': typeof AppMerchantCategoriesRoute
@@ -541,6 +626,7 @@ export interface FileRoutesById {
   '/_app/merchant/offers': typeof AppMerchantOffersRouteWithChildren
   '/_app/merchant/orders': typeof AppMerchantOrdersRouteWithChildren
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/craftsman/': typeof AppCraftsmanIndexRoute
   '/_app/driver/': typeof AppDriverIndexRoute
   '/_app/merchant/': typeof AppMerchantIndexRoute
   '/_app/admin/banners/$bannerId': typeof AppAdminBannersBannerIdRoute
@@ -555,7 +641,10 @@ export interface FileRoutesById {
   '/_app/admin/partners/$partnerId': typeof AppAdminPartnersPartnerIdRoute
   '/_app/admin/places/$centerId': typeof AppAdminPlacesCenterIdRoute
   '/_app/admin/sections/$sectionId': typeof AppAdminSectionsSectionIdRoute
+  '/_app/admin/subscriptions/$craftsmanId': typeof AppAdminSubscriptionsCraftsmanIdRoute
   '/_app/admin/trades/$tradeId': typeof AppAdminTradesTradeIdRoute
+  '/_app/craftsman/requests/$requestId': typeof AppCraftsmanRequestsRequestIdRoute
+  '/_app/craftsman/wallet/add': typeof AppCraftsmanWalletAddRoute
   '/_app/driver/orders/$orderId': typeof AppDriverOrdersOrderIdRoute
   '/_app/driver/wallet/add': typeof AppDriverWalletAddRoute
   '/_app/merchant/items/$productId': typeof AppMerchantItemsProductIdRoute
@@ -564,7 +653,9 @@ export interface FileRoutesById {
   '/_app/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/_app/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/_app/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/_app/merchant/store/reviews': typeof AppMerchantStoreReviewsRoute
   '/_app/admin/money/': typeof AppAdminMoneyIndexRoute
+  '/_app/craftsman/wallet/': typeof AppCraftsmanWalletIndexRoute
   '/_app/driver/wallet/': typeof AppDriverWalletIndexRoute
   '/_app/merchant/store/': typeof AppMerchantStoreIndexRoute
   '/_app/admin/money/topups/$topupId': typeof AppAdminMoneyTopupsTopupIdRoute
@@ -583,9 +674,9 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/wrong-app'
     | '/admin'
+    | '/craftsman'
     | '/driver'
     | '/merchant'
-    | '/craftsman'
     | '/admin/banners'
     | '/admin/complaints'
     | '/admin/coupons'
@@ -597,7 +688,11 @@ export interface FileRouteTypes {
     | '/admin/rewards'
     | '/admin/sections'
     | '/admin/settings'
+    | '/admin/subscriptions'
     | '/admin/trades'
+    | '/craftsman/account'
+    | '/craftsman/requests'
+    | '/craftsman/reviews'
     | '/driver/account'
     | '/driver/orders'
     | '/merchant/categories'
@@ -605,6 +700,7 @@ export interface FileRouteTypes {
     | '/merchant/offers'
     | '/merchant/orders'
     | '/admin/'
+    | '/craftsman/'
     | '/driver/'
     | '/merchant/'
     | '/admin/banners/$bannerId'
@@ -619,7 +715,10 @@ export interface FileRouteTypes {
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
+    | '/admin/subscriptions/$craftsmanId'
     | '/admin/trades/$tradeId'
+    | '/craftsman/requests/$requestId'
+    | '/craftsman/wallet/add'
     | '/driver/orders/$orderId'
     | '/driver/wallet/add'
     | '/merchant/items/$productId'
@@ -628,7 +727,9 @@ export interface FileRouteTypes {
     | '/merchant/store/account'
     | '/merchant/store/details'
     | '/merchant/store/hours'
+    | '/merchant/store/reviews'
     | '/admin/money/'
+    | '/craftsman/wallet/'
     | '/driver/wallet/'
     | '/merchant/store/'
     | '/admin/money/topups/$topupId'
@@ -644,7 +745,6 @@ export interface FileRouteTypes {
     | '/rejected'
     | '/suspended'
     | '/wrong-app'
-    | '/craftsman'
     | '/admin/banners'
     | '/admin/complaints'
     | '/admin/coupons'
@@ -656,7 +756,11 @@ export interface FileRouteTypes {
     | '/admin/rewards'
     | '/admin/sections'
     | '/admin/settings'
+    | '/admin/subscriptions'
     | '/admin/trades'
+    | '/craftsman/account'
+    | '/craftsman/requests'
+    | '/craftsman/reviews'
     | '/driver/account'
     | '/driver/orders'
     | '/merchant/categories'
@@ -664,6 +768,7 @@ export interface FileRouteTypes {
     | '/merchant/offers'
     | '/merchant/orders'
     | '/admin'
+    | '/craftsman'
     | '/driver'
     | '/merchant'
     | '/admin/banners/$bannerId'
@@ -678,7 +783,10 @@ export interface FileRouteTypes {
     | '/admin/partners/$partnerId'
     | '/admin/places/$centerId'
     | '/admin/sections/$sectionId'
+    | '/admin/subscriptions/$craftsmanId'
     | '/admin/trades/$tradeId'
+    | '/craftsman/requests/$requestId'
+    | '/craftsman/wallet/add'
     | '/driver/orders/$orderId'
     | '/driver/wallet/add'
     | '/merchant/items/$productId'
@@ -687,7 +795,9 @@ export interface FileRouteTypes {
     | '/merchant/store/account'
     | '/merchant/store/details'
     | '/merchant/store/hours'
+    | '/merchant/store/reviews'
     | '/admin/money'
+    | '/craftsman/wallet'
     | '/driver/wallet'
     | '/merchant/store'
     | '/admin/money/topups/$topupId'
@@ -705,9 +815,9 @@ export interface FileRouteTypes {
     | '/suspended'
     | '/wrong-app'
     | '/_app/admin'
+    | '/_app/craftsman'
     | '/_app/driver'
     | '/_app/merchant'
-    | '/_app/craftsman'
     | '/_app/admin/banners'
     | '/_app/admin/complaints'
     | '/_app/admin/coupons'
@@ -719,7 +829,11 @@ export interface FileRouteTypes {
     | '/_app/admin/rewards'
     | '/_app/admin/sections'
     | '/_app/admin/settings'
+    | '/_app/admin/subscriptions'
     | '/_app/admin/trades'
+    | '/_app/craftsman/account'
+    | '/_app/craftsman/requests'
+    | '/_app/craftsman/reviews'
     | '/_app/driver/account'
     | '/_app/driver/orders'
     | '/_app/merchant/categories'
@@ -727,6 +841,7 @@ export interface FileRouteTypes {
     | '/_app/merchant/offers'
     | '/_app/merchant/orders'
     | '/_app/admin/'
+    | '/_app/craftsman/'
     | '/_app/driver/'
     | '/_app/merchant/'
     | '/_app/admin/banners/$bannerId'
@@ -741,7 +856,10 @@ export interface FileRouteTypes {
     | '/_app/admin/partners/$partnerId'
     | '/_app/admin/places/$centerId'
     | '/_app/admin/sections/$sectionId'
+    | '/_app/admin/subscriptions/$craftsmanId'
     | '/_app/admin/trades/$tradeId'
+    | '/_app/craftsman/requests/$requestId'
+    | '/_app/craftsman/wallet/add'
     | '/_app/driver/orders/$orderId'
     | '/_app/driver/wallet/add'
     | '/_app/merchant/items/$productId'
@@ -750,7 +868,9 @@ export interface FileRouteTypes {
     | '/_app/merchant/store/account'
     | '/_app/merchant/store/details'
     | '/_app/merchant/store/hours'
+    | '/_app/merchant/store/reviews'
     | '/_app/admin/money/'
+    | '/_app/craftsman/wallet/'
     | '/_app/driver/wallet/'
     | '/_app/merchant/store/'
     | '/_app/admin/money/topups/$topupId'
@@ -832,7 +952,7 @@ declare module '@tanstack/react-router' {
       id: '/_app/craftsman'
       path: '/craftsman'
       fullPath: '/craftsman'
-      preLoaderRoute: typeof AppCraftsmanRouteImport
+      preLoaderRoute: typeof AppCraftsmanRouteRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/driver': {
@@ -933,12 +1053,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSettingsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/subscriptions': {
+      id: '/_app/admin/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/admin/subscriptions'
+      preLoaderRoute: typeof AppAdminSubscriptionsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/trades': {
       id: '/_app/admin/trades'
       path: '/trades'
       fullPath: '/admin/trades'
       preLoaderRoute: typeof AppAdminTradesRouteImport
       parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/craftsman/': {
+      id: '/_app/craftsman/'
+      path: '/'
+      fullPath: '/craftsman/'
+      preLoaderRoute: typeof AppCraftsmanIndexRouteImport
+      parentRoute: typeof AppCraftsmanRouteRoute
+    }
+    '/_app/craftsman/account': {
+      id: '/_app/craftsman/account'
+      path: '/account'
+      fullPath: '/craftsman/account'
+      preLoaderRoute: typeof AppCraftsmanAccountRouteImport
+      parentRoute: typeof AppCraftsmanRouteRoute
+    }
+    '/_app/craftsman/requests': {
+      id: '/_app/craftsman/requests'
+      path: '/requests'
+      fullPath: '/craftsman/requests'
+      preLoaderRoute: typeof AppCraftsmanRequestsRouteImport
+      parentRoute: typeof AppCraftsmanRouteRoute
+    }
+    '/_app/craftsman/reviews': {
+      id: '/_app/craftsman/reviews'
+      path: '/reviews'
+      fullPath: '/craftsman/reviews'
+      preLoaderRoute: typeof AppCraftsmanReviewsRouteImport
+      parentRoute: typeof AppCraftsmanRouteRoute
     }
     '/_app/driver/': {
       id: '/_app/driver/'
@@ -1087,12 +1242,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSectionsSectionIdRouteImport
       parentRoute: typeof AppAdminSectionsRoute
     }
+    '/_app/admin/subscriptions/$craftsmanId': {
+      id: '/_app/admin/subscriptions/$craftsmanId'
+      path: '/$craftsmanId'
+      fullPath: '/admin/subscriptions/$craftsmanId'
+      preLoaderRoute: typeof AppAdminSubscriptionsCraftsmanIdRouteImport
+      parentRoute: typeof AppAdminSubscriptionsRoute
+    }
     '/_app/admin/trades/$tradeId': {
       id: '/_app/admin/trades/$tradeId'
       path: '/$tradeId'
       fullPath: '/admin/trades/$tradeId'
       preLoaderRoute: typeof AppAdminTradesTradeIdRouteImport
       parentRoute: typeof AppAdminTradesRoute
+    }
+    '/_app/craftsman/requests/$requestId': {
+      id: '/_app/craftsman/requests/$requestId'
+      path: '/$requestId'
+      fullPath: '/craftsman/requests/$requestId'
+      preLoaderRoute: typeof AppCraftsmanRequestsRequestIdRouteImport
+      parentRoute: typeof AppCraftsmanRequestsRoute
+    }
+    '/_app/craftsman/wallet/': {
+      id: '/_app/craftsman/wallet/'
+      path: '/wallet'
+      fullPath: '/craftsman/wallet/'
+      preLoaderRoute: typeof AppCraftsmanWalletIndexRouteImport
+      parentRoute: typeof AppCraftsmanRouteRoute
+    }
+    '/_app/craftsman/wallet/add': {
+      id: '/_app/craftsman/wallet/add'
+      path: '/wallet/add'
+      fullPath: '/craftsman/wallet/add'
+      preLoaderRoute: typeof AppCraftsmanWalletAddRouteImport
+      parentRoute: typeof AppCraftsmanRouteRoute
     }
     '/_app/driver/orders/$orderId': {
       id: '/_app/driver/orders/$orderId'
@@ -1162,6 +1345,13 @@ declare module '@tanstack/react-router' {
       path: '/store/hours'
       fullPath: '/merchant/store/hours'
       preLoaderRoute: typeof AppMerchantStoreHoursRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
+    '/_app/merchant/store/reviews': {
+      id: '/_app/merchant/store/reviews'
+      path: '/store/reviews'
+      fullPath: '/merchant/store/reviews'
+      preLoaderRoute: typeof AppMerchantStoreReviewsRouteImport
       parentRoute: typeof AppMerchantRouteRoute
     }
     '/_app/admin/money/topups/$topupId': {
@@ -1295,6 +1485,19 @@ const AppAdminSectionsRouteChildren: AppAdminSectionsRouteChildren = {
 const AppAdminSectionsRouteWithChildren =
   AppAdminSectionsRoute._addFileChildren(AppAdminSectionsRouteChildren)
 
+interface AppAdminSubscriptionsRouteChildren {
+  AppAdminSubscriptionsCraftsmanIdRoute: typeof AppAdminSubscriptionsCraftsmanIdRoute
+}
+
+const AppAdminSubscriptionsRouteChildren: AppAdminSubscriptionsRouteChildren = {
+  AppAdminSubscriptionsCraftsmanIdRoute: AppAdminSubscriptionsCraftsmanIdRoute,
+}
+
+const AppAdminSubscriptionsRouteWithChildren =
+  AppAdminSubscriptionsRoute._addFileChildren(
+    AppAdminSubscriptionsRouteChildren,
+  )
+
 interface AppAdminTradesRouteChildren {
   AppAdminTradesTradeIdRoute: typeof AppAdminTradesTradeIdRoute
 }
@@ -1341,6 +1544,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminRewardsRoute: typeof AppAdminRewardsRoute
   AppAdminSectionsRoute: typeof AppAdminSectionsRouteWithChildren
   AppAdminSettingsRoute: typeof AppAdminSettingsRoute
+  AppAdminSubscriptionsRoute: typeof AppAdminSubscriptionsRouteWithChildren
   AppAdminTradesRoute: typeof AppAdminTradesRouteWithChildren
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppAdminCustomersCustomerIdRoute: typeof AppAdminCustomersCustomerIdRoute
@@ -1362,6 +1566,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminRewardsRoute: AppAdminRewardsRoute,
   AppAdminSectionsRoute: AppAdminSectionsRouteWithChildren,
   AppAdminSettingsRoute: AppAdminSettingsRoute,
+  AppAdminSubscriptionsRoute: AppAdminSubscriptionsRouteWithChildren,
   AppAdminTradesRoute: AppAdminTradesRouteWithChildren,
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppAdminCustomersCustomerIdRoute: AppAdminCustomersCustomerIdRoute,
@@ -1374,6 +1579,38 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
 const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
   AppAdminRouteRouteChildren,
 )
+
+interface AppCraftsmanRequestsRouteChildren {
+  AppCraftsmanRequestsRequestIdRoute: typeof AppCraftsmanRequestsRequestIdRoute
+}
+
+const AppCraftsmanRequestsRouteChildren: AppCraftsmanRequestsRouteChildren = {
+  AppCraftsmanRequestsRequestIdRoute: AppCraftsmanRequestsRequestIdRoute,
+}
+
+const AppCraftsmanRequestsRouteWithChildren =
+  AppCraftsmanRequestsRoute._addFileChildren(AppCraftsmanRequestsRouteChildren)
+
+interface AppCraftsmanRouteRouteChildren {
+  AppCraftsmanAccountRoute: typeof AppCraftsmanAccountRoute
+  AppCraftsmanRequestsRoute: typeof AppCraftsmanRequestsRouteWithChildren
+  AppCraftsmanReviewsRoute: typeof AppCraftsmanReviewsRoute
+  AppCraftsmanIndexRoute: typeof AppCraftsmanIndexRoute
+  AppCraftsmanWalletAddRoute: typeof AppCraftsmanWalletAddRoute
+  AppCraftsmanWalletIndexRoute: typeof AppCraftsmanWalletIndexRoute
+}
+
+const AppCraftsmanRouteRouteChildren: AppCraftsmanRouteRouteChildren = {
+  AppCraftsmanAccountRoute: AppCraftsmanAccountRoute,
+  AppCraftsmanRequestsRoute: AppCraftsmanRequestsRouteWithChildren,
+  AppCraftsmanReviewsRoute: AppCraftsmanReviewsRoute,
+  AppCraftsmanIndexRoute: AppCraftsmanIndexRoute,
+  AppCraftsmanWalletAddRoute: AppCraftsmanWalletAddRoute,
+  AppCraftsmanWalletIndexRoute: AppCraftsmanWalletIndexRoute,
+}
+
+const AppCraftsmanRouteRouteWithChildren =
+  AppCraftsmanRouteRoute._addFileChildren(AppCraftsmanRouteRouteChildren)
 
 interface AppDriverOrdersRouteChildren {
   AppDriverOrdersOrderIdRoute: typeof AppDriverOrdersOrderIdRoute
@@ -1449,6 +1686,7 @@ interface AppMerchantRouteRouteChildren {
   AppMerchantStoreAccountRoute: typeof AppMerchantStoreAccountRoute
   AppMerchantStoreDetailsRoute: typeof AppMerchantStoreDetailsRoute
   AppMerchantStoreHoursRoute: typeof AppMerchantStoreHoursRoute
+  AppMerchantStoreReviewsRoute: typeof AppMerchantStoreReviewsRoute
   AppMerchantStoreIndexRoute: typeof AppMerchantStoreIndexRoute
   AppMerchantStoreStatementsMonthRoute: typeof AppMerchantStoreStatementsMonthRoute
   AppMerchantStoreWalletAddRoute: typeof AppMerchantStoreWalletAddRoute
@@ -1464,6 +1702,7 @@ const AppMerchantRouteRouteChildren: AppMerchantRouteRouteChildren = {
   AppMerchantStoreAccountRoute: AppMerchantStoreAccountRoute,
   AppMerchantStoreDetailsRoute: AppMerchantStoreDetailsRoute,
   AppMerchantStoreHoursRoute: AppMerchantStoreHoursRoute,
+  AppMerchantStoreReviewsRoute: AppMerchantStoreReviewsRoute,
   AppMerchantStoreIndexRoute: AppMerchantStoreIndexRoute,
   AppMerchantStoreStatementsMonthRoute: AppMerchantStoreStatementsMonthRoute,
   AppMerchantStoreWalletAddRoute: AppMerchantStoreWalletAddRoute,
@@ -1475,16 +1714,16 @@ const AppMerchantRouteRouteWithChildren =
 
 interface AppRouteRouteChildren {
   AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
+  AppCraftsmanRouteRoute: typeof AppCraftsmanRouteRouteWithChildren
   AppDriverRouteRoute: typeof AppDriverRouteRouteWithChildren
   AppMerchantRouteRoute: typeof AppMerchantRouteRouteWithChildren
-  AppCraftsmanRoute: typeof AppCraftsmanRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
+  AppCraftsmanRouteRoute: AppCraftsmanRouteRouteWithChildren,
   AppDriverRouteRoute: AppDriverRouteRouteWithChildren,
   AppMerchantRouteRoute: AppMerchantRouteRouteWithChildren,
-  AppCraftsmanRoute: AppCraftsmanRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

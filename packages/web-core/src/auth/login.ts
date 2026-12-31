@@ -35,7 +35,7 @@ export function createLogin(router: AnyRouter, queryClient: QueryClient, site: S
     const page = currentPage()
     if (!page) return router.invalidate()
     if (page.trail.length > 0) return go(-page.trail.length)
-    await router.navigate({ to: '/login', search: ({ redirect }: LoginSearch) => ({ redirect }), replace: true })
+    await router.navigate({ to: '/login', search: ({ redirect }: Pick<LoginSearch, 'redirect'>) => ({ redirect }), replace: true })
   }
 
   async function loadProfile(): Promise<{ profile: SessionProfile; profileKnown: boolean }> {
@@ -73,7 +73,7 @@ export function createLogin(router: AnyRouter, queryClient: QueryClient, site: S
       if ('go' in plan) return router.history.go(plan.go)
       void router.navigate({
         to: '/login',
-        search: ({ redirect }: LoginSearch) => ({ redirect, step: next }),
+        search: ({ redirect }: Pick<LoginSearch, 'redirect'>) => ({ redirect, step: next }),
         replace: plan.replace,
         state: { loginTrail: plan.trail },
       })

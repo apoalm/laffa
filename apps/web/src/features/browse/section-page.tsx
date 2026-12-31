@@ -7,7 +7,7 @@ import { SectionTile } from '@laffa/ui/components/section-tile'
 import { NotFoundPage } from '@laffa/web-core/components/fallback-pages'
 import { LoadFailed } from '@laffa/web-core/components/load-failed'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { Link } from '@tanstack/react-router'
+import { Link, Navigate } from '@tanstack/react-router'
 import { Clock, Search, Star, Store } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,7 +16,7 @@ import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { useNow } from '../shell/use-now'
 import { AllClosed } from './all-closed'
 import { StoreList, StoreListSkeleton } from './store-list'
-import { isShown, useTownShop } from './use-town-shop'
+import { isCrafts, isShown, useTownShop } from './use-town-shop'
 
 export type SectionFilters = { top?: true; open?: true }
 
@@ -41,6 +41,8 @@ export function SectionPage({ slug, filters, onFilter }: SectionPageProps) {
   const { stores, sections, sectionOf, failure } = useTownShop()
   const { t } = useTranslation()
   const section = sections?.find((one) => one.slug === slug && isShown(one))
+  // The server sends whoever comes with a link there itself.
+  if (sections?.some((one) => one.slug === slug && isCrafts(one))) return <Navigate to="/services" replace />
   if (sections && !section) return <NotFoundPage />
   const own = section && stores?.filter(({ sectionId }) => sectionId === section.id)
   return (

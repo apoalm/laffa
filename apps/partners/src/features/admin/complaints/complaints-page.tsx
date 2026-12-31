@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useNow } from '../../../lib/use-now'
 import { Split } from '../../dashboard/split'
+import { useRequestName } from '../../craftsman/jobs/job-state'
 import { storeName } from '../../orders/route-text'
 import { useRoleText } from '../money/money-parts'
 import { type ComplaintTab, COMPLAINT_TABS, STATUS_LOOKS } from './complaint-look'
@@ -27,6 +28,7 @@ function ComplaintRow({ complaint, tab }: { complaint: ComplaintSummary; tab: Co
   const locale = useLocale()
   const roleText = useRoleText()
   const now = useNow()
+  const nameOf = useRequestName()
   const { status, at } = complaint
   const ago = timeAgo(at, now)
   return (
@@ -47,10 +49,12 @@ function ComplaintRow({ complaint, tab }: { complaint: ComplaintSummary; tab: Co
           )}
         </span>{' '}
         <span className="mt-1 block text-hint text-muted-foreground wrap-anywhere">
-          {joinList(locale, [`${t('merchant.orders.order')} \u2066#${complaint.orderNumber}\u2069`, `\u2068${storeName(locale, complaint)}\u2069`])}
+          {complaint.about === 'service'
+            ? nameOf(complaint)
+            : joinList(locale, [`${t('merchant.orders.order')} \u2066#${complaint.orderNumber}\u2069`, `\u2068${storeName(locale, complaint)}\u2069`])}
         </span>{' '}
         <span className="block text-hint text-muted-foreground wrap-anywhere">
-          {joinList(locale, [`\u2068${complaint.reporterName}\u2069`, roleText(complaint.isByDriver ? 'driver' : 'customer')])}
+          {joinList(locale, [`\u2068${complaint.reporterName}\u2069`, roleText(complaint.role)])}
         </span>
       </Link>
     </li>

@@ -47,13 +47,52 @@ export const prescription = (n: number, more: Row = {}): Row => ({
   store: { phone: '0880000002', address: 'شارع الجيش' }, customer: { phone: '+201000000001' },
   images: [{ image_path: 'prescription/1.webp', position: 0 }, { image_path: 'prescription/2.webp', position: 1 }], items: [], ...more,
 })
-/** What it has once the pharmacy sent a quote of 281. */
-export const quoted = (minutes: number): Row => ({
-  status: 'quoted', waiting_since: null, first_reply_at: ago(minutes), last_message_at: ago(minutes), closes_at: ago(minutes - 120), quoted_at: ago(minutes), expires_at: ago(minutes - 120), prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
+/** What it has once the pharmacy sent a quote of 281, which is its first reply: both have the same moment, whatever the clock does. */
+export const quoted = (minutes: number, at = ago(minutes), end = ago(minutes - 120)): Row => ({
+  status: 'quoted', waiting_since: null, first_reply_at: at, last_message_at: at, closes_at: end, quoted_at: at, expires_at: end, prep_minutes: 25, pharmacist_note: 'اسأل دكتورك',
   items: [
     { id: 1, name: 'Augmentin 1g', pieces: 1, unit_price_cents: 18_500, position: 1 }, { id: 2, name: 'Panadol', pieces: 2, unit_price_cents: 4800, position: 2 },
     { id: 3, name: 'Brufen 400', pieces: 1, unit_price_cents: null, position: 3 },
   ],
+})
+
+/** A day of Cairo, so many days from now. */
+export const day = (ahead: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(Date.now() + ahead * 86_400_000)
+const CRAFTSMEN: Record<string, string> = { 'm-1': 'محمد عبد الرحيم', 'm-2': 'سيد حسن', 'm-3': 'عمر فتحي' }
+let changes = 0
+/** A change of a request for a craftsman. */
+export const move = (from_status: string | null, to_status: string, more: Row = {}): Row => ({
+  id: ++changes, from_status, to_status, craftsman_id: null, actor_id: ADMIN, created_at: ago(1),
+  craftsman: more.craftsman_id ? { full_name: CRAFTSMEN[String(more.craftsman_id)] } : null, ...more,
+})
+const withCraftsman = (id: string): Row => ({
+  craftsman_id: id, craftsman_name: CRAFTSMEN[id], craftsman_phone: '+201000000007', craftsman: { rating_avg: 4.9, rating_count: 86, completed_jobs: 128, profile: { status: 'active' } }, accepted_at: ago(1),
+})
+
+/** The number of a request is 1000 and its n. It is for tomorrow at noon, and fresh, unless a test says otherwise. */
+export function service(n: number, status: string, more: Row = {}): Row {
+  const hasPrice = ['quoted', 'approved', 'completed', 'rejected_after_quote'].includes(status)
+  const isTaken = hasPrice || status === 'accepted'
+  const hasEnded = ['completed', 'rejected_after_quote', 'cancelled'].includes(status)
+  const history = [move(null, 'pending', { actor_id: 'c-1', created_at: ago(9) })]
+  if (isTaken) history.push(move('pending', 'accepted', { craftsman_id: 'm-1', actor_id: 'm-1', created_at: ago(8) }))
+  if (hasPrice) history.push(move('accepted', 'quoted', { craftsman_id: 'm-1', actor_id: 'm-1', created_at: ago(7) }))
+  if (status === 'approved' || status === 'completed') history.push(move('quoted', 'approved', { craftsman_id: 'm-1', actor_id: 'c-1', created_at: ago(5) }))
+  if (status === 'completed') history.push(move('approved', 'completed', { craftsman_id: 'm-1', actor_id: 'm-1', created_at: ago(4) }))
+  if (status === 'rejected_after_quote') history.push(move('quoted', status, { craftsman_id: 'm-1', actor_id: 'c-1', created_at: ago(4) }))
+  return {
+    id: uuid(n), number: 1000 + n, status, timing: 'scheduled', scheduled_on: day(1), scheduled_period: 'afternoon', quote_cents: hasPrice ? 35_000 : null, created_at: ago(9),
+    trade_name_ar: 'سباك', trade_name_en: 'Plumber', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', trade: { icon: 'droplet' }, accepted_at: null, closed_at: hasEnded ? ago(4) : null,
+    center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, offer: status === 'pending' ? { created_at: ago(9) } : null, trade_id: 3, customer_id: 'c-1',
+    description: 'حنفية المطبخ بتنقط', quote_note: hasPrice ? 'تغيير الخلاط كله' : null, quoted_at: hasPrice ? ago(6) : null,
+    craftsman_id: null, craftsman_name: null, craftsman_phone: null, craftsman: null, ...(isTaken && withCraftsman('m-1')),
+    contact: { customer_name: 'منى أحمد', phone: '+201000000001', street: 'شارع المدارس', landmark: null, floor: '3' },
+    photos: [{ photo_path: 'service_photo/1.webp' }], history, quotes: hasPrice ? [{ id: 1, quote_cents: 35_000, created_at: ago(7) }] : [],
+    cancel_reason: null, review: null, complaints: [], ...more,
+  }
+}
+const craftsman = (id: string, is_available: boolean) => ({
+  is_available, profile: { id, full_name: CRAFTSMEN[id], phone: '+201000000007' }, trades: [{ trade_id: 3 }], subscription: { status: 'active', ends_at: '2099-01-01T00:00:00Z' },
 })
 
 const driver = (id: string, is_available: boolean) => ({ is_available, profile: { id, full_name: DRIVERS[id], phone: '+201000000002' } })
@@ -63,8 +102,12 @@ export function createOffice() {
   const db = {
     orders: [] as Row[],
     prescriptions: [] as Row[],
+    services: [] as Row[],
+    craftsmen: [craftsman('m-3', false), craftsman('m-2', true), craftsman('m-1', true)],
+    /** What the customer called off after somebody had accepted. */
+    lateCancels: 0,
     drivers: [driver('d-3', false), driver('d-1', true), driver('d-2', true)],
-    settings: { merchant_response_minutes: 10, driver_accept_minutes: 12, failed_orders_alert: 3 } as Row,
+    settings: { merchant_response_minutes: 10, driver_accept_minutes: 12, craftsman_accept_minutes: 30, subscription_cents: 10_000, failed_orders_alert: 3 } as Row,
     /** What the customer did not take before. */
     failedBefore: 0,
     /** What the database answers to a write in the place of doing it. */
@@ -77,17 +120,49 @@ export function createOffice() {
 
   function read(path: string, query: Record<string, string>): Reply {
     if (path === 'platform_settings') return { body: db.settings }
+    if (path === 'rpc/subscription_counts') return { body: [] }
     if (path === 'drivers') return { body: db.drivers }
+    if (path === 'craftsmen') {
+      const jobsOf = (id: string) => db.services.filter((row) => row.craftsman_id === id && ['accepted', 'quoted', 'approved'].includes(String(row.status)))
+      return { body: db.craftsmen.map((one) => ({ ...one, jobs: jobsOf(one.profile.id) })) }
+    }
     if (path === 'centers') return { body: { max_open_orders_per_driver: 2 } }
-    if (path !== 'orders' && path !== 'prescription_requests') throw new Error(`The admin reads ${path}.`)
-    const rows = path === 'orders' ? db.orders : db.prescriptions
+    const tables: Record<string, Row[]> = { orders: db.orders, prescription_requests: db.prescriptions, service_requests: db.services }
+    const rows = tables[path]
+    if (!rows) throw new Error(`The admin reads ${path}.`)
     if (query.id) return { body: rows.filter((row) => query.id === `eq.${String(row.id)}`) }
     if (query.number) return { body: rows.filter((row) => query.number === `eq.${String(row.number)}` && query.status !== `neq.${String(row.status)}`) }
     const statuses = query.status?.slice(4, -1).split(',') ?? []
     return { body: rows.filter((row) => statuses.includes(String(row.status))) }
   }
 
+  /** What the functions about requests for craftsmen do. */
+  function writeService(path: string, body: Row): Reply {
+    const target = db.services.find((row) => row.id === body.p_id)
+    if (!target) return refuse('request_not_found')
+    const to = (status: string, more: Row = {}, about: Row = {}) => {
+      ;(target.history as Row[]).push(move(String(target.status), status, { craftsman_id: more.craftsman_id ?? target.craftsman_id, ...about }))
+      Object.assign(target, { status, offer: null, ...more })
+    }
+    const isAsSeen = target.craftsman_id === (body.p_from_craftsman_id ?? null)
+    if (path === 'rpc/assign_service' || path === 'rpc/release_service') {
+      if (!isAsSeen || !['pending', 'accepted'].includes(String(target.status))) return refuse('request_changed')
+      if (target.status === 'accepted') to('pending', { craftsman_id: null, craftsman_name: null, craftsman_phone: null, craftsman: null, accepted_at: null, offer: { created_at: ago(0) } }, { craftsman_id: target.craftsman_id, craftsman: { full_name: target.craftsman_name } })
+      if (path === 'rpc/assign_service') to('accepted', withCraftsman(String(body.p_craftsman_id)))
+    }
+    if (path === 'rpc/admin_cancel_service') {
+      if (!isAsSeen || target.status !== body.p_from_status) return refuse('request_changed')
+      to('cancelled', { craftsman_phone: null, cancel_reason: { reason: body.p_reason } })
+    }
+    if (path === 'rpc/complete_service') {
+      if (target.status !== 'approved') return refuse('request_changed')
+      to('completed')
+    }
+    return { status: 204 }
+  }
+
   function write(path: string, body: Row): Reply {
+    if (/_service$/.test(path)) return writeService(path, body)
     const target = db.orders.find((row) => row.id === body.p_order_id)
     if (!target) return refuse('order_not_found')
     const history = target.history as Row[]
@@ -115,7 +190,7 @@ export function createOffice() {
     if (path === 'partner_applications' || path === 'topup_requests' || path === 'complaints') return { headers: { 'content-range': '*/0' } }
     if (path === '/functions/v1/signed-media-url') return { body: { url: 'https://private.test/rx.webp' }, headers: { 'content-type': 'application/json' } as Record<string, string> }
     if (db.broken.includes(path)) return { status: 400, body: { code: 'XX000', message: 'broken' } }
-    if (method === 'HEAD') return { headers: { 'content-range': `*/${db.failedBefore}` } }
+    if (method === 'HEAD') return { headers: { 'content-range': `*/${path === 'service_requests' ? db.lateCancels : db.failedBefore}` } }
     if (method === 'GET') return read(path, query)
     await db.hold
     return db.answer?.(path) ?? write(path, body as Row)

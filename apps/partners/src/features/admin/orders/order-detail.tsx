@@ -39,10 +39,11 @@ import { CustomerLink } from '../customers/customer-link'
 import { AdminChat, ReadOnly } from './admin-chat'
 import { AssignSheet } from './assign-sheet'
 import { CancelSheet } from './cancel-sheet'
-import { alertText, OrderBadge } from './order-badge'
+import { OrderBadge, useAlertText } from './order-badge'
 import { OrderHistory } from './order-history'
 import { type Action, ACTIONS, type Asked, isStillAsked } from './order-state'
 import { PrescriptionPanel } from './prescription-detail'
+import { ServicePanel } from './service-detail'
 import { useAlertOf, useLimits } from './use-open-orders'
 
 /** Everybody whom an admin may have to call. */
@@ -129,6 +130,7 @@ function Feedback({ order: { ratings, complaintId } }: { order: AdminOrder }) {
     <Box>
       <h3 className="pb-2 text-option font-extrabold">{t('admin.orders.feedback.title')}</h3>
       <Facts
+        isInBox
         facts={[
           [t('admin.orders.store'), stars(ratings.store)],
           [t('admin.orders.driver'), stars(ratings.driver)],
@@ -155,6 +157,7 @@ function OrderPanel({ order, talk, isOffline, onClose }: { order: AdminOrder; ta
   const isWide = useIsWide()
   const client = useSupabase()
   const alert = useAlertOf()?.(order)
+  const alertText = useAlertText()
   const [asked, setAsked] = useState<Asked | null>(null)
   const actions = ACTIONS[order.status] ?? []
   const asking = asked && isStillAsked(asked, order) ? asked : null
@@ -247,7 +250,7 @@ function OrderPanel({ order, talk, isOffline, onClose }: { order: AdminOrder; ta
       {isOffline && !isWide && <OfflineNotice />}
       {alert && (
         <Notice tone="warning">
-          {alertText(t, alert)}. {t(alert.kind === 'noDriver' ? 'admin.orders.noDriverHint' : 'admin.orders.noAnswerHint')}
+          {alertText(alert)}. {t(alert.kind === 'noDriver' ? 'admin.orders.noDriverHint' : 'admin.orders.noAnswerHint')}
         </Notice>
       )}
       {order.status === 'picked_up' && <Notice tone="info">{t('admin.orders.pickedUpNotice')}</Notice>}
@@ -347,19 +350,21 @@ export function AdminOrderDetail({ id, view: chosen, onView, onClose }: { id: st
   const queryClient = useQueryClient()
   const isWide = useIsWide()
   const { data: order, error, isFetching, refetch } = useQuery(adminOrderQuery(client, id))
-  const hasChat = order !== undefined && (order.kind === 'prescription' || order.isFromPrescription)
+  const work = order === undefined || order.kind === 'service' || (order.kind === 'order' && !order.isFromPrescription) ? null : order
+  const hasChat = work !== null
   // What an admin can do is in the details of an order. Without one, the talk is what there is.
   const [firstView, setFirstView] = useState<ChatView | null>(null)
-  if (order && firstView === null) setFirstView(order.kind === 'order' ? 'details' : 'chat')
+  if (order && firstView === null) setFirstView(order.kind === 'prescription' ? 'chat' : 'details')
   const view = chosen ?? firstView ?? 'chat'
   const chat = useChat({
     requestId: id, me: null, isOn: hasChat, isVisible: isWide || view === 'chat', unread: 0,
-    version: order ? chatVersion(order) : null, keys: [[...ADMIN_ORDERS_KEY, 'one', id]],
+    version: work && chatVersion(work), keys: [[...ADMIN_ORDERS_KEY, 'one', id]],
   })
   // The lists wait for a pause between two messages, and the chat in front of somebody does not.
   useEffect(() => {
     if (hasChat) return watchPrescription(client, id, () => void queryClient.invalidateQueries({ queryKey: [...CHAT_KEY, id] }))
   }, [hasChat, client, id, queryClient])
+  if (order?.kind === 'service') return <ServicePanel service={order} isOffline={error !== null} onClose={onClose} />
   const talk = { chat, view, onView }
   if (order?.kind === 'prescription') return <PrescriptionPanel request={order} {...talk} isOffline={error !== null} onClose={onClose} />
   if (order) return <OrderPanel order={order} talk={talk} isOffline={error !== null} onClose={onClose} />

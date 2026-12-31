@@ -12,18 +12,22 @@ type ChoiceCardsProps<T extends string> = {
   value: T | null
   onChange?(value: T): void
   options: readonly ChoiceCard<T>[]
+  /** Of the chosen one. What is about craftsmen is purple. */
+  tone?: 'navy' | 'purple'
+  className?: string
 }
 
-function CardRow<T extends string>({ value, label, children, icon, disabled }: ChoiceCard<T>) {
+function CardRow<T extends string>({ value, label, children, icon, disabled, tone }: ChoiceCard<T> & { tone: 'navy' | 'purple' }) {
   const id = useId()
   return (
     <label
       className={cn(
-        'flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] border-input p-3 has-aria-checked:border-navy-800',
+        'flex cursor-pointer items-start gap-3 rounded-xl border-[1.5px] border-input bg-card p-3',
+        tone === 'navy' ? 'has-aria-checked:border-navy-800' : 'items-center has-aria-checked:border-purple-600 has-aria-checked:ring-3 has-aria-checked:ring-purple-50',
         disabled && 'cursor-default bg-sand-100',
       )}
     >
-      <RadioCircle value={value} disabled={disabled} aria-label={label} aria-describedby={children ? id : undefined} />
+      <RadioCircle tone={tone} value={value} disabled={disabled} aria-label={label} aria-describedby={children ? id : undefined} />
       {icon}
       <span className="min-w-0 flex-1">
         <span className="block text-option font-extrabold wrap-anywhere">
@@ -40,11 +44,11 @@ function CardRow<T extends string>({ value, label, children, icon, disabled }: C
 }
 
 /** One choice of a few that need more than a line, such as addresses. */
-export function ChoiceCards<T extends string>({ labelledBy, value, onChange, options }: ChoiceCardsProps<T>) {
+export function ChoiceCards<T extends string>({ labelledBy, value, onChange, options, tone = 'navy', className }: ChoiceCardsProps<T>) {
   return (
-    <Radix.Root aria-labelledby={labelledBy} value={value ?? ''} onValueChange={(next) => onChange?.(next as T)} className="flex flex-col gap-2">
+    <Radix.Root aria-labelledby={labelledBy} value={value ?? ''} onValueChange={(next) => onChange?.(next as T)} className={cn('flex flex-col gap-2', className)}>
       {options.map((option) => (
-        <CardRow key={option.value} {...option} />
+        <CardRow key={option.value} tone={tone} {...option} />
       ))}
     </Radix.Root>
   )

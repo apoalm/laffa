@@ -51,6 +51,7 @@ export function createStore() {
   const store = {
     id: ids.store, name: 'مشويات التجربة', name_en: null, description: null, description_en: null, phone: '01000000001',
     address: 'شارع الجيش', logo_path: null as string | null, cover_path: null as string | null, min_order_cents: 0, is_paused: false,
+    rating_avg: null as number | null, rating_count: 0,
     zone_id: 3, center_id: 1, center: { id: 1, ...names('El Qusiya'), max_order_cents: 100_000 } as object | null,
     section: { id: 4, ...names('Restaurants'), icon: 'utensils', color: 'yellow', allows_prescription: false } as object | null,
     hours: [] as { weekday: number; opens_at: string; closes_at: string }[],
@@ -64,6 +65,7 @@ export function createStore() {
     offers: [] as Row[],
     orders: [] as Row[],
     prescription_requests: [] as Row[],
+    store_reviews: [] as Row[],
     profiles: [{ id: 'user-1', full_name: 'Hoda' }] as Row[],
   }
   const state = {
@@ -108,6 +110,10 @@ export function createStore() {
         const index = (body.p_ids as string[]).indexOf(row.id)
         if (index >= 0) row.position = index + 1
       }
+      return { status: 204 }
+    }
+    if (path === 'rpc/reply_to_review') {
+      Object.assign(tables.store_reviews.find((row) => row.order_id === body.p_id)!, { reply: body.p_reply })
       return { status: 204 }
     }
     if (path === 'rpc/save_product') return { body: body.p_id ?? 'new-product' }

@@ -23,6 +23,9 @@ export const nameIn = (locale: Locale, item: Named) => (locale === 'ar' ? item.n
 
 export const joinList = (locale: Locale, items: readonly string[]) => items.join(locale === 'ar' ? '، ' : ', ')
 
+/** The same for things of which one is enough, such as "a plumber or an electrician". */
+export const joinOr = (locale: Locale, items: readonly string[]) => new Intl.ListFormat(locale, { type: 'disjunction' }).format(items)
+
 /**
  * The direction of something that was written in a chat. A browser goes by the first letter, and an Arabic sentence that begins with
  * the name of a medicine would come out in pieces.

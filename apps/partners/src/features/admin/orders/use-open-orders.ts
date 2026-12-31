@@ -1,5 +1,5 @@
 import { adminOpenOrdersQuery, type AdminWork, platformSettingsQuery } from '@laffa/api'
-import { chatAlert, orderAlert } from '@laffa/shared'
+import { chatAlert, orderAlert, serviceAlert } from '@laffa/shared'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useQuery } from '@tanstack/react-query'
 
@@ -16,6 +16,7 @@ export function useAlertOf(): ((work: AdminWork) => WorkAlert | null) | undefine
   if (!settings) return undefined
   const limits = { merchantMinutes: settings.merchant_response_minutes, driverMinutes: settings.driver_accept_minutes }
   return (work) => {
+    if (work.kind === 'service') return serviceAlert(work, { craftsmanMinutes: settings.craftsman_accept_minutes }, now)
     // A pharmacy has as long as any store, for every message until there is an order.
     return work.kind === 'order' ? orderAlert(work, limits, now) : chatAlert(work, limits, now)
   }

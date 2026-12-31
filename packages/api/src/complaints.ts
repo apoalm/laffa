@@ -1,11 +1,14 @@
-import { AppError, type Database, type OrderStatus } from '@laffa/shared'
+import { AppError, type Database, type Named, type OrderStatus, type ServiceStatus } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
+import { countLateCancels } from './admin-services'
 import { isUuid, type LaffaClient, send } from './client'
 import { CHOICE, type Choice, toChoice } from './names'
 import { type OrderItem, toOrderItems } from './orders'
+import type { RequestedTrade } from './services'
 
-// Problems with orders: customers and drivers write them, and admins answer. Everything but the report of a driver is for admins only.
+// Problems with orders and with the jobs of craftsmen: customers, drivers and craftsmen write them, and admins answer.
+// Everything but the report of a driver is for admins only.
 
 type Enums = Database['public']['Enums']
 
@@ -14,40 +17,62 @@ export const COMPLAINTS_KEY = ['complaints']
 const MINUTE = 60_000
 const PAGE_SIZE = 30
 
-export type ComplaintSummary = {
+type Common = {
   id: string
   kind: Enums['complaint_kind']
   status: Enums['complaint_status']
   at: string
   resolvedAt: string | null
+  reporterName: string
+  /** Who wrote it. */
+  role: 'customer' | 'driver' | 'craftsman'
+}
+
+export type OrderComplaintSummary = Common & {
+  about: 'order'
   /** A store did not repay them. Customers write all the others. */
   isByDriver: boolean
   orderNumber: number
   storeName: string
   storeNameEn: string | null
-  reporterName: string
 }
+
+/** About the job of a craftsman, by either side. */
+export type ServiceComplaintSummary = Common & { about: 'service'; number: number; trade: RequestedTrade }
+
+export type ComplaintSummary = OrderComplaintSummary | ServiceComplaintSummary
 
 const SUMMARY = `id, kind, status, created_at, resolved_at, reporter:profiles!complaints_reporter_id_fkey(id, full_name, phone),
-  order:orders!inner(id, number, store_name, store_name_en)` as const
+  order:orders(id, number, store_name, store_name_en),
+  request:service_requests(id, number, trade_name_ar, trade_name_en, craftsman_id, trade:trades!service_requests_trade_id_fkey(icon))` as const
 
 type SummaryRow = Pick<Database['public']['Tables']['complaints']['Row'], 'id' | 'kind' | 'status' | 'created_at' | 'resolved_at'> & {
-  reporter: { full_name: string | null }
-  order: { number: number; store_name: string; store_name_en: string | null }
+  reporter: { id: string; full_name: string | null }
+  order: { number: number; store_name: string; store_name_en: string | null } | null
+  request: { number: number; trade_name_ar: string; trade_name_en: string; craftsman_id: string | null; trade: { icon: string } | null } | null
 }
 
-const toSummary = (row: SummaryRow): ComplaintSummary => ({
-  id: row.id,
-  kind: row.kind,
-  status: row.status,
-  at: row.created_at,
-  resolvedAt: row.resolved_at,
-  isByDriver: row.kind === 'refund_refused',
-  orderNumber: row.order.number,
-  storeName: row.order.store_name,
-  storeNameEn: row.order.store_name_en,
-  reporterName: row.reporter.full_name ?? '',
+const toCommon = (row: SummaryRow) => ({ id: row.id, kind: row.kind, status: row.status, at: row.created_at, resolvedAt: row.resolved_at, reporterName: row.reporter.full_name ?? '' })
+
+function toOrderSummary(row: SummaryRow, order: NonNullable<SummaryRow['order']>): OrderComplaintSummary {
+  const isByDriver = row.kind === 'refund_refused'
+  return {
+    ...toCommon(row), about: 'order', role: isByDriver ? 'driver' : 'customer', isByDriver, orderNumber: order.number, storeName: order.store_name, storeNameEn: order.store_name_en,
+  }
+}
+
+const toServiceSummary = (row: SummaryRow, request: NonNullable<SummaryRow['request']>): ServiceComplaintSummary => ({
+  ...toCommon(row),
+  about: 'service',
+  // Something else can be wrong for both of them.
+  role: row.reporter.id === request.craftsman_id ? 'craftsman' : 'customer',
+  number: request.number,
+  trade: { nameAr: request.trade_name_ar, nameEn: request.trade_name_en, icon: request.trade?.icon ?? null },
 })
+
+/** The database keeps every complaint about exactly one of the two. */
+const toSummaries = (rows: readonly SummaryRow[]): ComplaintSummary[] =>
+  rows.flatMap((row): ComplaintSummary[] => (row.request ? [toServiceSummary(row, row.request)] : row.order ? [toOrderSummary(row, row.order)] : []))
 
 /** What waits for an answer, the oldest first. */
 export function openComplaintsQuery(client: LaffaClient) {
@@ -55,7 +80,7 @@ export function openComplaintsQuery(client: LaffaClient) {
     queryKey: [...COMPLAINTS_KEY, 'open'],
     async queryFn(): Promise<ComplaintSummary[]> {
       const { data } = await send(client.from('complaints').select(SUMMARY).eq('status', 'open').order('created_at').order('id'))
-      return (data ?? []).map(toSummary)
+      return toSummaries(data ?? [])
     },
     refetchInterval: MINUTE,
   })
@@ -69,18 +94,24 @@ export function doneComplaintsQuery(client: LaffaClient) {
       let request = client.from('complaints').select(SUMMARY).neq('status', 'open')
       if (pageParam) request = request.lt('resolved_at', pageParam)
       const { data } = await send(request.order('resolved_at', { ascending: false }).limit(PAGE_SIZE))
-      return (data ?? []).map(toSummary)
+      return toSummaries(data ?? [])
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? null : (last.at(-1)?.resolvedAt ?? null)),
   })
 }
 
-export type Complaint = ComplaintSummary & {
+type Written = {
   description: string
   /** The paths of the photos, which are private. */
   photos: string[]
   reporter: { id: string; name: string; phone: string | null }
+  /** What became of it. */
+  answer: string | null
+  byName: string | null
+}
+
+export type OrderComplaint = OrderComplaintSummary & Written & {
   /** How many orders the customer did not take before this one. */
   failedBefore: number
   order: {
@@ -103,11 +134,36 @@ export type Complaint = ComplaintSummary & {
   couponCents: number
   /** What is left of that after other complaints about the order. */
   maxRefundCents: number
-  /** What became of it. */
-  answer: string | null
-  byName: string | null
   refundedCents: number
   isChargedToStore: boolean
+}
+
+/** They paid in cash outside Laffa, so there is no money in the answer. */
+export type ServiceComplaint = ServiceComplaintSummary & Written & {
+  request: {
+    id: string
+    status: ServiceStatus
+    quote: { cents: number; work: string } | null
+    zone: Named
+    center: Choice
+    contact: { street: string; landmark: string | null; floor: string | null } | null
+    customer: { id: string; name: string; phone: string | null; /** Requests that they called off after somebody had accepted. */ cancelledBefore: number }
+    /** `complaintsBefore` is what customers said about them before this one. */
+    craftsman: { id: string; name: string; phone: string | null; complaintsBefore: number } | null
+  }
+}
+
+export type Complaint = OrderComplaint | ServiceComplaint
+
+/** How many problems customers reported about a craftsman. Their own reports are about customers. */
+export async function countComplaintsAbout(client: LaffaClient, craftsmanId: string, before?: string): Promise<number> {
+  let request = client
+    .from('complaints')
+    .select('id, request:service_requests!inner(craftsman_id)', { count: 'exact', head: true })
+    .eq('request.craftsman_id', craftsmanId)
+    .neq('reporter_id', craftsmanId)
+  if (before) request = request.lt('created_at', before)
+  return (await send(request)).count ?? 0
 }
 
 export function complaintQuery(client: LaffaClient, id: string) {
@@ -121,7 +177,10 @@ export function complaintQuery(client: LaffaClient, id: string) {
           .select(
             `id, kind, status, created_at, resolved_at, description, resolution, reporter:profiles!complaints_reporter_id_fkey(id, full_name, phone),
              by:profiles!complaints_resolved_by_fkey(full_name), photos:complaint_photos(photo_path),
-             order:orders!inner(id, number, store_name, store_name_en, customer_id, status, delivered_at, returned_at, created_at, store_phone, store_address,
+             request:service_requests(id, number, trade_name_ar, trade_name_en, customer_id, craftsman_id, status, quote_cents, quote_note, created_at, zone_name_ar, zone_name_en,
+               trade:trades!service_requests_trade_id_fkey(icon), center:centers(${CHOICE}), contact:service_request_contacts(customer_name, phone, street, landmark, floor),
+               craftsman:craftsmen!service_requests_craftsman_id_fkey(profile:profiles!craftsmen_profile_id_fkey(full_name, phone))),
+             order:orders(id, number, store_name, store_name_en, customer_id, status, delivered_at, returned_at, created_at, store_phone, store_address,
                items_total_cents, delivery_fee_cents, center:centers(${CHOICE}), payment:order_payments(cash_due_cents, wallet_cents, coupon_discount_cents),
                entries:wallet_entries(type, amount_cents, complaint_id),
                items:order_items(id, name, pieces, grams, options, line_total_cents, position))`,
@@ -130,8 +189,37 @@ export function complaintQuery(client: LaffaClient, id: string) {
           .maybeSingle(),
       )
       if (!row) throw new AppError('complaint_not_found')
-      const { order } = row
-      const summary = toSummary(row)
+      const { order, request } = row
+      const written: Written = {
+        description: row.description,
+        photos: row.photos.map((photo) => photo.photo_path),
+        reporter: { id: row.reporter.id, name: row.reporter.full_name ?? '', phone: row.reporter.phone },
+        answer: row.resolution,
+        byName: row.by?.full_name ?? null,
+      }
+      if (request) {
+        const { contact, craftsman, craftsman_id: craftsmanId } = request
+        const [cancelledBefore, complaintsBefore] = await Promise.all([
+          countLateCancels(client, request.customer_id, request.created_at),
+          craftsmanId ? countComplaintsAbout(client, craftsmanId, row.created_at) : 0,
+        ])
+        return {
+          ...toServiceSummary(row, request),
+          ...written,
+          request: {
+            id: request.id,
+            status: request.status,
+            quote: request.quote_cents === null ? null : { cents: request.quote_cents, work: request.quote_note ?? '' },
+            zone: { nameAr: request.zone_name_ar, nameEn: request.zone_name_en },
+            center: toChoice(request.center),
+            contact: contact && { street: contact.street, landmark: contact.landmark, floor: contact.floor },
+            customer: { id: request.customer_id, name: contact?.customer_name ?? '', phone: contact?.phone ?? null, cancelledBefore },
+            craftsman: craftsmanId === null ? null : { id: craftsmanId, name: craftsman?.profile.full_name ?? '', phone: craftsman?.profile.phone ?? null, complaintsBefore },
+          },
+        }
+      }
+      if (!order) throw new AppError('complaint_not_found')
+      const summary = toOrderSummary(row, order)
       const failed = summary.isByDriver
         ? null
         : await send(
@@ -142,9 +230,7 @@ export function complaintQuery(client: LaffaClient, id: string) {
       const paidCents = order.payment ? order.payment.cash_due_cents + order.payment.wallet_cents : 0
       return {
         ...summary,
-        description: row.description,
-        photos: row.photos.map((photo) => photo.photo_path),
-        reporter: { id: row.reporter.id, name: summary.reporterName, phone: row.reporter.phone },
+        ...written,
         failedBefore: failed?.count ?? 0,
         order: {
           id: order.id,
@@ -161,8 +247,6 @@ export function complaintQuery(client: LaffaClient, id: string) {
         paidCents,
         couponCents: order.payment?.coupon_discount_cents ?? 0,
         maxRefundCents: paidCents - sum(order.entries.filter((entry) => entry.type === 'refund')),
-        answer: row.resolution,
-        byName: row.by?.full_name ?? null,
         refundedCents: sum(own.filter((entry) => entry.amount_cents > 0)),
         isChargedToStore: own.some((entry) => entry.type === 'store_refund'),
       }
@@ -191,11 +275,14 @@ export type Customer = {
   phone: string | null
   isSuspended: boolean
   since: string
-  /** Of their last order. */
+  /** Of their last order, or of their last request for a craftsman if they never ordered. */
   center: Choice | null
   delivered: number
   /** Orders that they did not take. */
   failed: number
+  /** Requests for craftsmen that were done, and those that they called off after somebody had accepted. */
+  jobs: number
+  cancelledJobs: number
   complaints: number
 }
 
@@ -209,13 +296,16 @@ export function customerQuery(client: LaffaClient, id: string) {
       if (!row) throw new AppError('customer_not_found')
       const countOf = async (status: 'delivered' | 'failed') =>
         (await send(client.from('orders').select('id', { count: 'exact', head: true }).eq('customer_id', id).eq('status', status))).count ?? 0
-      const [delivered, failed, complaints, last] = await Promise.all([
+      const [delivered, failed, jobs, cancelledJobs, complaints, last, lastJob] = await Promise.all([
         countOf('delivered'),
         countOf('failed'),
+        send(client.from('service_requests').select('id', { count: 'exact', head: true }).eq('customer_id', id).eq('status', 'completed')),
+        countLateCancels(client, id),
         send(client.from('complaints').select('id', { count: 'exact', head: true }).eq('reporter_id', id)),
         send(client.from('orders').select(`center:centers(${CHOICE})`).eq('customer_id', id).order('created_at', { ascending: false }).limit(1)),
+        send(client.from('service_requests').select(`center:centers(${CHOICE})`).eq('customer_id', id).order('created_at', { ascending: false }).limit(1)),
       ])
-      const center = last.data?.[0]?.center
+      const center = (last.data?.[0] ?? lastJob.data?.[0])?.center
       return {
         id: row.id,
         name: row.full_name ?? '',
@@ -225,6 +315,8 @@ export function customerQuery(client: LaffaClient, id: string) {
         center: center ? toChoice(center) : null,
         delivered,
         failed,
+        jobs: jobs.count ?? 0,
+        cancelledJobs,
         complaints: complaints.count ?? 0,
       }
     },

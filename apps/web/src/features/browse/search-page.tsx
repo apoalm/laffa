@@ -85,12 +85,12 @@ export function SearchPage({ query, shown, onShow, onClear }: SearchPageProps) {
   const { t } = useTranslation()
   const now = useNow()
   const { center } = usePlace()
-  const { stores, sections, sectionOf, failure } = useTownShop()
+  const { stores, sections, hasCrafts, sectionOf, failure } = useTownShop()
   const found = useQuery({ ...searchProductsQuery(usePublicClient(), center?.id ?? 0, query), enabled: center !== null })
 
   function content() {
     if (!stores || !sections) return failure ? <LoadFailed {...failure} /> : <Loading />
-    if (!isSearchable(query)) return <SectionLinks sections={sections} stores={stores} />
+    if (!isSearchable(query)) return <SectionLinks sections={sections} stores={stores} hasCrafts={hasCrafts} />
 
     const { open, closed } = sortStores(stores.filter((store) => matches(store, query)), now)
     const foundStores = [...open, ...closed]

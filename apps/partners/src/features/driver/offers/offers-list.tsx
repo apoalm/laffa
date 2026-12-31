@@ -14,8 +14,8 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useNow } from '../../../lib/use-now'
+import { readNow } from '../../dashboard/read-now'
 import { useChange } from '../../dashboard/use-change'
-import { readNow } from '../shift/read-now'
 import { useShift } from '../shift/shift'
 import { OfferCard } from './offer-card'
 

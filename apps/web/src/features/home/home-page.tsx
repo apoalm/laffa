@@ -18,7 +18,7 @@ const LAYOUT = 'flex flex-col gap-6 lg:gap-9'
 export function HomePage() {
   const { t } = useTranslation()
   const now = useNow()
-  const { stores, sections, sectionOf, failure } = useTownShop()
+  const { stores, sections, hasCrafts, sectionOf, failure } = useTownShop()
 
   if (!stores || !sections) {
     return (
@@ -44,8 +44,8 @@ export function HomePage() {
       className={LAYOUT}
     >
       <h1 className="sr-only">{t('meta.description')}</h1>
-      <Banners stores={stores} sections={sections} now={now} />
-      <SectionLinks sections={sections} stores={stores} />
+      <Banners stores={stores} sections={sections} hasCrafts={hasCrafts} now={now} />
+      <SectionLinks sections={sections} stores={stores} hasCrafts={hasCrafts} />
       <StoreList
         {...list}
         title={t('browse.offers')}

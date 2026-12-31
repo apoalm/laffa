@@ -9,12 +9,12 @@ import { pageTitle } from '../lib/head'
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
-    /** The form for a problem was opened from the page of its order. */
-    isReportOpenedHere?: boolean
+    /** A part of the page of an order, such as the form for a problem, was opened from there. */
+    isPartOpenedHere?: boolean
   }
 }
 
-/** The form for a problem is a part of this page, so that neither of them loses what was written in it. */
+/** The form for a problem and the reviews of a craftsman are parts of this page, so that none of them loses what was written. */
 export const Route = createFileRoute('/orders/$orderId')({
   ssr: 'data-only',
   validateSearch: z.object({ view: z.enum(CHAT_VIEWS).optional().catch(undefined) }),
@@ -32,12 +32,12 @@ function Order() {
   const navigate = Route.useNavigate()
   const router = useRouter()
   const profile = Route.useRouteContext({ select: (context) => context.bootstrap.profile })
-  const isReporting = useChildMatches({ select: (matches) => matches.length > 0 })
-  const isOpenedHere = useLocation({ select: ({ state }) => state.isReportOpenedHere === true })
+  const part = useChildMatches({ select: ([match]) => (match ? (match.routeId === '/orders/$orderId/problem' ? 'problem' : 'reviews') : null) })
+  const isOpenedHere = useLocation({ select: ({ state }) => state.isPartOpenedHere === true })
   if (!profile) return <ConnectionProblem />
 
-  function closeReport() {
-    // The way back is the page before. A form from a link has none, and stays out of the history.
+  function closePart() {
+    // The way back is the page before. A part from a link has none, and stays out of the history.
     if (isOpenedHere) return router.history.back()
     void navigate({ to: '/orders/$orderId', params: { orderId }, replace: true })
   }
@@ -49,8 +49,8 @@ function Order() {
       userId={profile.id}
       view={view ?? null}
       onView={(next) => void navigate({ to: '.', search: { view: next }, replace: true, resetScroll: false })}
-      isReporting={isReporting}
-      onCloseReport={closeReport}
+      part={part}
+      onClosePart={closePart}
     />
   )
 }

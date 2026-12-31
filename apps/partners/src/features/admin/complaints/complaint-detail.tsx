@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ADMIN_MONEY_KEY, ADMIN_ORDERS_KEY, type Complaint, complaintQuery, COMPLAINTS_KEY, openComplaintsQuery, resolveComplaint, WALLET_KEY } from '@laffa/api'
+import { ADMIN_MONEY_KEY, ADMIN_ORDERS_KEY, type Complaint, complaintQuery, COMPLAINTS_KEY, openComplaintsQuery, type OrderComplaint, resolveComplaint, WALLET_KEY } from '@laffa/api'
 import { AppError, complaintAnswerSchema, formatDateTime, formatPrice, nameIn, parsePrice } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
@@ -35,6 +35,7 @@ import { OrderBadge } from '../orders/order-badge'
 import { useLimits } from '../orders/use-open-orders'
 import { PrivatePhoto } from '../../../components/photo'
 import { type ComplaintTab, STATUS_LOOKS } from './complaint-look'
+import { JobBox, JobPeople } from './job-parts'
 
 type Schema = ReturnType<typeof complaintAnswerSchema>
 type Values = z.input<Schema>
@@ -66,7 +67,7 @@ function Story({ complaint }: { complaint: Complaint }) {
 }
 
 /** Who wrote it, and the store that it is about. */
-function People({ complaint }: { complaint: Complaint }) {
+function People({ complaint }: { complaint: OrderComplaint }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { data: settings } = useLimits()
@@ -102,7 +103,7 @@ function People({ complaint }: { complaint: Complaint }) {
   )
 }
 
-function OrderBox({ complaint }: { complaint: Complaint }) {
+function OrderBox({ complaint }: { complaint: OrderComplaint }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const { order, isByDriver, couponCents } = complaint
@@ -160,8 +161,8 @@ function OrderBox({ complaint }: { complaint: Complaint }) {
 function Answered({ complaint }: { complaint: Complaint }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const { refundedCents } = complaint
-  const amount = refundedCents > 0 && formatPrice(refundedCents, locale)
+  const order = complaint.about === 'order' ? complaint : null
+  const amount = order !== null && order.refundedCents > 0 && formatPrice(order.refundedCents, locale)
   const by = [complaint.byName && t('admin.complaints.by', { name: `\u2068${complaint.byName}\u2069` }), complaint.resolvedAt && formatDateTime(complaint.resolvedAt, locale)]
   return (
     <>
@@ -174,8 +175,8 @@ function Answered({ complaint }: { complaint: Complaint }) {
       </div>
       <Facts
         facts={[
-          [complaint.isByDriver ? t('driver.orders.laffaRepays') : t('admin.complaints.refunded'), amount],
-          [t('admin.complaints.charged'), complaint.isChargedToStore && amount],
+          [order?.isByDriver ? t('driver.orders.laffaRepays') : t('admin.complaints.refunded'), amount],
+          [t('admin.complaints.charged'), order?.isChargedToStore && amount],
         ]}
       />
     </>
@@ -195,12 +196,29 @@ function Frame({ complaint, footer, children, onClose }: PanelProps & { footer?:
       onClose={onClose}
     >
       <Story complaint={complaint} />
-      <People complaint={complaint} />
-      <OrderBox complaint={complaint} />
+      {complaint.about === 'service' ? (
+        <>
+          <JobPeople complaint={complaint} />
+          <JobBox complaint={complaint} />
+        </>
+      ) : (
+        <>
+          <People complaint={complaint} />
+          <OrderBox complaint={complaint} />
+        </>
+      )}
       {children}
     </Detail>
   )
 }
+
+/** What an answer can move. A job was paid in cash outside Laffa, so nothing. */
+function moneyOf(complaint: Complaint) {
+  if (complaint.about === 'service') return { isByDriver: false, isReturned: false, itemsCents: 0, maxRefundCents: 0, givenCents: 0, number: complaint.number }
+  const { isByDriver, order, maxRefundCents, paidCents, orderNumber } = complaint
+  return { isByDriver, isReturned: order.isReturned, itemsCents: order.itemsCents, maxRefundCents, givenCents: paidCents - maxRefundCents, number: orderNumber }
+}
+const ANSWERS = { customer: 'admin.complaints.answerCustomer', driver: 'admin.complaints.answerDriver', craftsman: 'admin.complaints.answerCraftsman' } as const
 
 function Waiting({ complaint, onClose }: PanelProps) {
   const { t } = useTranslation()
@@ -213,16 +231,15 @@ function Waiting({ complaint, onClose }: PanelProps) {
   const router = useRouter()
   const formId = useId()
   const [rejection, setRejection] = useState<string | null>(null)
-  const { isByDriver, order, maxRefundCents } = complaint
-  const givenCents = complaint.paidCents - maxRefundCents
-  const canRepay = isByDriver && !order.isReturned && order.itemsCents > 0
+  const { isByDriver, isReturned, itemsCents, maxRefundCents, givenCents, number } = moneyOf(complaint)
+  const canRepay = isByDriver && !isReturned && itemsCents > 0
   const { control, register, setValue, getValues, trigger, handleSubmit, formState } = useForm<Values, unknown, z.output<Schema>>({
-    resolver: zodResolver(complaintAnswerSchema({ isByDriver, canRepay, itemsCents: order.itemsCents, maxRefundCents })),
+    resolver: zodResolver(complaintAnswerSchema({ isByDriver, canRepay, itemsCents, maxRefundCents })),
     defaultValues: { answer: '', refund: '', isRepaid: false, isCharged: false },
   })
   const { errors } = formState
   const [refund, isRepaid, isCharged] = useWatch({ control, name: ['refund', 'isRepaid', 'isCharged'] })
-  const cents = isByDriver ? (canRepay && isRepaid ? order.itemsCents : 0) : (parsePrice(refund) ?? 0)
+  const cents = isByDriver ? (canRepay && isRepaid ? itemsCents : 0) : (parsePrice(refund) ?? 0)
   const amount = formatPrice(cents, locale)
   const unsaved = useUnsaved(formState.isDirty)
 
@@ -262,7 +279,7 @@ function Waiting({ complaint, onClose }: PanelProps) {
   const charge = cents > 0 && (
     <SwitchRow
       label={t('admin.complaints.charge')}
-      hint={t('admin.complaints.chargeHint', { number: `\u2066#${complaint.orderNumber}\u2069` })}
+      hint={t('admin.complaints.chargeHint', { number: `\u2066#${number}\u2069` })}
       checked={isCharged}
       onChange={(next) => setValue('isCharged', next, { shouldDirty: true })}
     />
@@ -294,7 +311,7 @@ function Waiting({ complaint, onClose }: PanelProps) {
             if (!send.isPending) void accept(event)
           }}
         >
-          <Field label={t(isByDriver ? 'admin.complaints.answerDriver' : 'admin.complaints.answerCustomer')} error={fieldError(errors.answer)}>
+          <Field label={t(ANSWERS[complaint.role])} hint={complaint.about === 'service' ? t('admin.complaints.noMoney') : undefined} error={fieldError(errors.answer)}>
             <Textarea dir="auto" {...register('answer')} readOnly={send.isPending} />
           </Field>
           {!isByDriver && maxRefundCents > 0 && (
@@ -314,7 +331,7 @@ function Waiting({ complaint, onClose }: PanelProps) {
               {charge}
             </div>
           )}
-          {isByDriver && order.isReturned && (
+          {isByDriver && isReturned && (
             <Notice tone="warning">
               <p>{t('admin.complaints.storeConfirmed')}</p>
               <Link
@@ -329,7 +346,7 @@ function Waiting({ complaint, onClose }: PanelProps) {
           {canRepay && (
             <div className="-my-3">
               <SwitchRow
-                label={t('admin.complaints.repay', { amount: formatPrice(order.itemsCents, locale) })}
+                label={t('admin.complaints.repay', { amount: formatPrice(itemsCents, locale) })}
                 hint={t('admin.complaints.repayHint')}
                 checked={isRepaid}
                 onChange={(next) => setValue('isRepaid', next, { shouldDirty: true })}

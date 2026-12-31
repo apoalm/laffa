@@ -26,6 +26,9 @@ export type MyStore = {
   maxOrderCents: number | null
   section: (Choice & { icon: string; color: Database['public']['Enums']['brand_color']; allowsPrescription: boolean }) | null
   hours: DayHours[]
+  /** The average of the stars, null until somebody gave some. */
+  rating: number | null
+  ratingCount: number
 }
 
 export const MY_STORE_KEY = ['my-store']
@@ -39,7 +42,7 @@ export function myStoreQuery(client: LaffaClient, userId: string) {
         client
           .from('stores')
           .select(
-            `id, name, name_en, description, description_en, phone, address, logo_path, cover_path, min_order_cents, is_paused,
+            `id, name, name_en, description, description_en, phone, address, logo_path, cover_path, min_order_cents, is_paused, rating_avg, rating_count,
              zone_id, center_id, center:centers(${CHOICE}, max_order_cents), section:sections(${CHOICE}, icon, color, allows_prescription),
              hours:store_hours(weekday, opens_at, closes_at)`,
           )
@@ -65,6 +68,8 @@ export function myStoreQuery(client: LaffaClient, userId: string) {
         centerId: row.center_id,
         center: center && toChoice(center),
         maxOrderCents: center?.max_order_cents ?? null,
+        rating: row.rating_avg,
+        ratingCount: row.rating_count,
         section: section && {
           ...toChoice(section),
           icon: section.icon,

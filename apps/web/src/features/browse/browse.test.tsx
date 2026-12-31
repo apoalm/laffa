@@ -62,7 +62,7 @@ describe('the home page', () => {
     expect(card('Grills').textContent).toMatch(/4\.8.*10 reviews/)
   })
 
-  it('has the sections with stores in them, and never the craftsmen', async () => {
+  it('has the sections with stores in them, and no craftsmen in a town without any', async () => {
     await openPage('/')
     const region = await screen.findByRole('region', { name: 'What do you need today?' })
     const links = within(region).getAllByRole('link')
@@ -177,8 +177,8 @@ describe('a section', () => {
     await heading('No stores here yet')
   })
 
-  it.each(['/sections/nothing', '/sections/craftsmen'])('is not found at %s', async (path) => {
-    await openPage(path)
+  it('is not found if there is no such section', async () => {
+    await openPage('/sections/nothing')
     await heading('This page doesn’t exist', 1)
   })
 })

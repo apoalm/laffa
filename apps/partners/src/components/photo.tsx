@@ -14,8 +14,8 @@ type PhotoProps = {
   path: string
   label: string
   note?: string
-  /** In the place of the label under the photo, where a title says it already. */
-  caption?: string
+  /** In the place of the label under the photo, where a title says it already. Null shows nothing there. */
+  caption?: string | null
   /** For the button that opens it, if the label alone would not do. */
   openLabel?: string
   /** The height, and how the photo fills it. */
@@ -56,10 +56,12 @@ function PhotoFrame({ label, note, caption = label, openLabel, className, src, i
       ) : (
         <Skeleton className={className} />
       )}
-      <figcaption className="mt-1 text-hint text-muted-foreground">
-        {caption}
-        {note && <span className="block">{note}</span>}
-      </figcaption>
+      {caption !== null && (
+        <figcaption className="mt-1 text-hint text-muted-foreground">
+          {caption}
+          {note && <span className="block">{note}</span>}
+        </figcaption>
+      )}
     </figure>
   )
 }

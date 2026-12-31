@@ -158,9 +158,9 @@ describe('the orders of a driver', () => {
 
   it('says that an order is not with them, also for a link that was cut short', async () => {
     const { client, calls } = createStubClient({ body: [] })
-    await expect(read(driverOrderQuery(client, ID, 'user-1'))).rejects.toMatchObject({ code: 'order_not_found' })
+    await expect(read(driverOrderQuery(client, ID, 'user-1'))).resolves.toBeNull()
     expect(calls[0]?.query).toMatchObject({ id: `eq.${ID}`, driver_id: 'eq.user-1' })
-    await expect(read(driverOrderQuery(client, 'abc', 'user-1'))).rejects.toMatchObject({ code: 'order_not_found' })
+    await expect(read(driverOrderQuery(client, 'abc', 'user-1'))).resolves.toBeNull()
     expect(calls).toHaveLength(1)
   })
 })

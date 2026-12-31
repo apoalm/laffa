@@ -9,7 +9,8 @@ import { Box } from '../../orders/box'
 
 type Line = { key: string; at: string; text: string; hint?: string | null; reason: string | null; isByLaffa?: boolean }
 
-function History({ lines }: { lines: readonly Line[] }) {
+/** What happened, each with its time. */
+export function History({ lines }: { lines: readonly Line[] }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const now = useNow()

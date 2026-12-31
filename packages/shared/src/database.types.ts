@@ -573,6 +573,7 @@ export type Database = {
           craftsman_id: string
           created_at: string
           ends_at: string
+          renews: boolean
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
         }
@@ -581,6 +582,7 @@ export type Database = {
           craftsman_id: string
           created_at?: string
           ends_at: string
+          renews?: boolean
           status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
         }
@@ -588,6 +590,7 @@ export type Database = {
           craftsman_id?: string
           created_at?: string
           ends_at?: string
+          renews?: boolean
           status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
         }
@@ -2351,10 +2354,71 @@ export type Database = {
           },
         ]
       }
+      service_cancel_reasons: {
+        Row: {
+          created_at: string
+          reason: string
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          reason: string
+          request_id: string
+        }
+        Update: {
+          created_at?: string
+          reason?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_cancel_reasons_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_quotes: {
+        Row: {
+          created_at: string
+          id: number
+          note: string
+          quote_cents: number
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          note: string
+          quote_cents: number
+          request_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          note?: string
+          quote_cents?: number
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_quotes_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       service_request_contacts: {
         Row: {
           address_label: string
           created_at: string
+          customer_name: string
           floor: string | null
           landmark: string | null
           latitude: number | null
@@ -2367,6 +2431,7 @@ export type Database = {
         Insert: {
           address_label: string
           created_at?: string
+          customer_name: string
           floor?: string | null
           landmark?: string | null
           latitude?: number | null
@@ -2378,6 +2443,7 @@ export type Database = {
         Update: {
           address_label?: string
           created_at?: string
+          customer_name?: string
           floor?: string | null
           landmark?: string | null
           latitude?: number | null
@@ -2401,6 +2467,7 @@ export type Database = {
           center_id: number
           created_at: string
           description: string
+          expires_at: string | null
           request_id: string
           scheduled_on: string | null
           scheduled_period: Database["public"]["Enums"]["day_period"] | null
@@ -2414,6 +2481,7 @@ export type Database = {
           center_id: number
           created_at?: string
           description: string
+          expires_at?: string | null
           request_id: string
           scheduled_on?: string | null
           scheduled_period?: Database["public"]["Enums"]["day_period"] | null
@@ -2426,6 +2494,7 @@ export type Database = {
           center_id?: number
           created_at?: string
           description?: string
+          expires_at?: string | null
           request_id?: string
           scheduled_on?: string | null
           scheduled_period?: Database["public"]["Enums"]["day_period"] | null
@@ -2550,20 +2619,23 @@ export type Database = {
       }
       service_requests: {
         Row: {
+          accepted_at: string | null
+          attempt_id: string | null
           cancelled_from: Database["public"]["Enums"]["service_status"] | null
           center_id: number
+          closed_at: string | null
           completed_at: string | null
           craftsman_id: string | null
           craftsman_name: string | null
           craftsman_phone: string | null
           created_at: string
           customer_id: string
-          customer_name: string
           description: string
           id: string
           number: number
           quote_cents: number | null
           quote_note: string | null
+          quoted_at: string | null
           scheduled_on: string | null
           scheduled_period: Database["public"]["Enums"]["day_period"] | null
           status: Database["public"]["Enums"]["service_status"]
@@ -2579,20 +2651,23 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted_at?: string | null
+          attempt_id?: string | null
           cancelled_from?: Database["public"]["Enums"]["service_status"] | null
           center_id: number
+          closed_at?: string | null
           completed_at?: string | null
           craftsman_id?: string | null
           craftsman_name?: string | null
           craftsman_phone?: string | null
           created_at?: string
           customer_id: string
-          customer_name: string
           description: string
           id?: string
           number?: number
           quote_cents?: number | null
           quote_note?: string | null
+          quoted_at?: string | null
           scheduled_on?: string | null
           scheduled_period?: Database["public"]["Enums"]["day_period"] | null
           status?: Database["public"]["Enums"]["service_status"]
@@ -2607,20 +2682,23 @@ export type Database = {
           zone_name_en: string
         }
         Update: {
+          accepted_at?: string | null
+          attempt_id?: string | null
           cancelled_from?: Database["public"]["Enums"]["service_status"] | null
           center_id?: number
+          closed_at?: string | null
           completed_at?: string | null
           craftsman_id?: string | null
           craftsman_name?: string | null
           craftsman_phone?: string | null
           created_at?: string
           customer_id?: string
-          customer_name?: string
           description?: string
           id?: string
           number?: number
           quote_cents?: number | null
           quote_note?: string | null
+          quoted_at?: string | null
           scheduled_on?: string | null
           scheduled_period?: Database["public"]["Enums"]["day_period"] | null
           status?: Database["public"]["Enums"]["service_status"]
@@ -2945,6 +3023,55 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "zones"
             referencedColumns: ["id", "center_id"]
+          },
+        ]
+      }
+      subscription_periods: {
+        Row: {
+          amount_cents: number | null
+          craftsman_id: string
+          created_at: string
+          created_by: string | null
+          ends_on: string
+          id: number
+          kind: Database["public"]["Enums"]["subscription_period_kind"]
+          starts_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents?: number | null
+          craftsman_id: string
+          created_at?: string
+          created_by?: string | null
+          ends_on: string
+          id?: never
+          kind: Database["public"]["Enums"]["subscription_period_kind"]
+          starts_on: string
+        }
+        Update: {
+          amount_cents?: number | null
+          craftsman_id?: string
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string
+          id?: never
+          kind?: Database["public"]["Enums"]["subscription_period_kind"]
+          starts_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_periods_craftsman_id_fkey"
+            columns: ["craftsman_id"]
+            isOneToOne: false
+            referencedRelation: "craftsmen"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "subscription_periods_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3277,7 +3404,20 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_cancel_service: {
+        Args: {
+          p_from_craftsman_id?: string
+          p_from_status: Database["public"]["Enums"]["service_status"]
+          p_id: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       admin_prescription_stats: { Args: { p_store_id: string }; Returns: Json }
+      approve_service_quote: {
+        Args: { p_id: string; p_quoted_at: string }
+        Returns: undefined
+      }
       assign_order: {
         Args: {
           p_driver_id: string
@@ -3286,14 +3426,24 @@ export type Database = {
         }
         Returns: undefined
       }
+      assign_service: {
+        Args: {
+          p_craftsman_id: string
+          p_from_craftsman_id?: string
+          p_id: string
+        }
+        Returns: undefined
+      }
       can_read_media: { Args: { p_path: string }; Returns: boolean }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
       cancel_prescription: { Args: { p_id: string }; Returns: undefined }
+      cancel_service: { Args: { p_id: string }; Returns: undefined }
       change_partner_role: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] }
         Returns: undefined
       }
       claim_order: { Args: { p_order_id: string }; Returns: undefined }
+      claim_service: { Args: { p_id: string }; Returns: undefined }
       close_test_month: { Args: { p_merchant_phone: string }; Returns: number }
       commission_month: {
         Args: { p_month: string }
@@ -3335,6 +3485,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      complete_service: { Args: { p_id: string }; Returns: undefined }
       configure_media_cleanup: {
         Args: { p_secret: string; p_url: string }
         Returns: undefined
@@ -3381,11 +3532,41 @@ export type Database = {
         Args: { p_id: string; p_quoted_at: string }
         Returns: undefined
       }
+      decline_service_quote: {
+        Args: { p_id: string; p_quoted_at: string }
+        Returns: undefined
+      }
+      end_test_subscription: {
+        Args: { p_craftsman_phone: string; p_days: number }
+        Returns: Database["public"]["Enums"]["subscription_status"]
+      }
+      extend_subscription: {
+        Args: { p_craftsman_id: string; p_until: string }
+        Returns: undefined
+      }
       finish_media_deletions: {
         Args: { p_paths: string[] }
         Returns: undefined
       }
       grant_admin: { Args: { p_phone: string }; Returns: undefined }
+      list_subscriptions: {
+        Args: {
+          p_group: Database["public"]["Enums"]["subscription_group"]
+          p_offset?: number
+        }
+        Returns: {
+          balance_cents: number
+          center_ar: string
+          center_en: string
+          craftsman_id: string
+          ends_at: string
+          name: string
+          phone: string
+          renews: boolean
+          status: Database["public"]["Enums"]["subscription_status"]
+          trades: Json
+        }[]
+      }
       list_wallets: {
         Args: { p_offset?: number; p_query: string; p_side: string }
         Returns: {
@@ -3416,6 +3597,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      my_crafting: { Args: Record<PropertyKey, never>; Returns: Json }
       my_driving: { Args: Record<PropertyKey, never>; Returns: Json }
       my_partner_application: {
         Args: Record<PropertyKey, never>
@@ -3451,6 +3633,15 @@ export type Database = {
           p_description: string
           p_kind: Database["public"]["Enums"]["complaint_kind"]
           p_order_id: string
+          p_photos: string[]
+        }
+        Returns: string
+      }
+      open_service_complaint: {
+        Args: {
+          p_description: string
+          p_id: string
+          p_kind: Database["public"]["Enums"]["complaint_kind"]
           p_photos: string[]
         }
         Returns: string
@@ -3510,6 +3701,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      quote_service: {
+        Args: {
+          p_cents: number
+          p_id: string
+          p_note: string
+          p_quoted_at?: string
+        }
+        Returns: undefined
+      }
       read_prescription_messages: {
         Args: { p_id: string; p_seen: string }
         Returns: undefined
@@ -3535,6 +3735,10 @@ export type Database = {
         Args: { p_from_driver_id: string; p_order_id: string }
         Returns: undefined
       }
+      release_service: {
+        Args: { p_from_craftsman_id: string; p_id: string }
+        Returns: undefined
+      }
       reorder: {
         Args: {
           p_ids: number[]
@@ -3549,6 +3753,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      reply_to_review: {
+        Args: { p_id: string; p_reply: string }
+        Returns: undefined
+      }
       report_unpaid_return: {
         Args: { p_description: string; p_order_id: string }
         Returns: string
@@ -3560,6 +3768,19 @@ export type Database = {
           p_photos: string[]
           p_request_id: string
           p_store_id: string
+        }
+        Returns: string
+      }
+      request_service: {
+        Args: {
+          p_address_id: string
+          p_attempt_id: string
+          p_description: string
+          p_on?: string
+          p_period?: Database["public"]["Enums"]["day_period"]
+          p_photos: string[]
+          p_timing: Database["public"]["Enums"]["service_timing"]
+          p_trade_id: number
         }
         Returns: string
       }
@@ -3597,6 +3818,10 @@ export type Database = {
           p_reason?: string
           p_submitted_at: string
         }
+        Returns: undefined
+      }
+      review_service: {
+        Args: { p_comment: string; p_id: string; p_stars: number }
         Returns: undefined
       }
       review_topup: {
@@ -3658,10 +3883,25 @@ export type Database = {
         }
         Returns: string
       }
+      service_actions: {
+        Args: { p_id: string }
+        Returns: {
+          can_complain: boolean
+          can_review: boolean
+        }[]
+      }
       set_account_status: {
         Args: {
           p_profile_id: string
           p_status: Database["public"]["Enums"]["account_status"]
+        }
+        Returns: undefined
+      }
+      set_craftsman_terms: {
+        Args: {
+          p_center_id: number
+          p_profile_id: string
+          p_trade_ids: number[]
         }
         Returns: undefined
       }
@@ -3673,6 +3913,18 @@ export type Database = {
           p_profile_id: string
           p_zone_id?: number
         }
+        Returns: undefined
+      }
+      set_review_hidden: {
+        Args: {
+          p_hidden: boolean
+          p_id: string
+          p_kind: Database["public"]["Enums"]["review_kind"]
+        }
+        Returns: undefined
+      }
+      set_subscription_renewal: {
+        Args: { p_price_cents?: number; p_renews: boolean }
         Returns: undefined
       }
       stop_offer: {
@@ -3695,6 +3947,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      subscription_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          follow: number
+          free: number
+          running: number
+          stopped: number
+          unpriced: number
+        }[]
+      }
       take_unused_media: {
         Args: { p_limit?: number }
         Returns: {
@@ -3707,6 +3969,12 @@ export type Database = {
         Returns: {
           instapay: string
           vodafone_cash: string
+        }[]
+      }
+      town_trades: {
+        Args: { p_center_id: number }
+        Returns: {
+          trade_id: number
         }[]
       }
     }
@@ -3730,7 +3998,11 @@ export type Database = {
         | "delay"
         | "refund_refused"
         | "other"
+        | "overcharged"
+        | "not_paid"
+        | "no_show"
       complaint_status: "open" | "resolved" | "rejected"
+      craftsman_state: "ready" | "off" | "expired"
       day_period: "morning" | "afternoon" | "evening"
       delivery_failure: "refused" | "absent" | "no_answer"
       discount_type: "percent" | "amount"
@@ -3770,6 +4042,7 @@ export type Database = {
         | "rejected"
         | "cancelled"
         | "expired"
+      review_kind: "store" | "craftsman"
       review_status: "pending" | "approved" | "rejected"
       reward_kind: "monthly_orders" | "lifetime_orders" | "referral"
       sale_unit: "piece" | "kg"
@@ -3783,6 +4056,8 @@ export type Database = {
         | "rejected_after_quote"
         | "cancelled"
       service_timing: "now" | "scheduled"
+      subscription_group: "follow" | "running" | "free" | "stopped"
+      subscription_period_kind: "free" | "paid" | "extended"
       subscription_status: "trial" | "active" | "expired"
       topup_method: "instapay" | "vodafone_cash"
       wallet_entry_type:
@@ -3948,8 +4223,12 @@ export const Constants = {
         "delay",
         "refund_refused",
         "other",
+        "overcharged",
+        "not_paid",
+        "no_show",
       ],
       complaint_status: ["open", "resolved", "rejected"],
+      craftsman_state: ["ready", "off", "expired"],
       day_period: ["morning", "afternoon", "evening"],
       delivery_failure: ["refused", "absent", "no_answer"],
       discount_type: ["percent", "amount"],
@@ -3992,6 +4271,7 @@ export const Constants = {
         "cancelled",
         "expired",
       ],
+      review_kind: ["store", "craftsman"],
       review_status: ["pending", "approved", "rejected"],
       reward_kind: ["monthly_orders", "lifetime_orders", "referral"],
       sale_unit: ["piece", "kg"],
@@ -4006,6 +4286,8 @@ export const Constants = {
         "cancelled",
       ],
       service_timing: ["now", "scheduled"],
+      subscription_group: ["follow", "running", "free", "stopped"],
+      subscription_period_kind: ["free", "paid", "extended"],
       subscription_status: ["trial", "active", "expired"],
       topup_method: ["instapay", "vodafone_cash"],
       wallet_entry_type: [
