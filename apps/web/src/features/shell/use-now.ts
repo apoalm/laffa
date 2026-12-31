@@ -31,8 +31,8 @@ function subscribe(listener: () => void) {
 }
 
 function read() {
-  // Nobody kept it up to date.
-  if (Date.now() - now >= MINUTE) now = Date.now()
+  // Nobody kept it up to date, or the clock of the phone was set back.
+  if (Math.abs(Date.now() - now) >= MINUTE) now = Date.now()
   return now
 }
 

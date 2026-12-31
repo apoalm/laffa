@@ -1,4 +1,4 @@
-import type { MyOrderItem, MyOrderRow, MyOrderSummary, MyPrescription } from '@laffa/api'
+import type { MyOrderItem, MyOrderSummary, MyPrescription } from '@laffa/api'
 import { cairoDaysAgo, formatClock, formatDay, formatNumber, formatPrice, kilosText } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
@@ -51,7 +51,7 @@ export const canOrderAgain = (order: MyOrderSummary) => order.store !== null && 
 export const canSendAgain = (order: MyOrderSummary) => order.isFromPrescription && isEnded(order)
 
 /** When it was, in as few words as there are. */
-function useWhen(iso: string) {
+export function useDayOf(iso: string) {
   const { t } = useTranslation()
   const locale = useLocale()
   const now = useNow()
@@ -60,7 +60,7 @@ function useWhen(iso: string) {
   return days === 1 ? t('orders.yesterday') : formatDay(iso, now, locale)
 }
 
-type RowProps = { row: MyOrderRow; badge: ReactNode; children: ReactNode }
+type RowProps = { id: string; picture: ReactNode; name: string; badge: ReactNode; /** What was written since the last look. */ unread?: number; children: ReactNode }
 
 /** What the pharmacy wrote since the last look. */
 function Unread({ count }: { count: number }) {
@@ -75,23 +75,23 @@ function Unread({ count }: { count: number }) {
   )
 }
 
-function Row({ row, badge, children }: RowProps) {
-  const locale = useLocale()
+/** A line of the list, which leads to the page of the whole. */
+export function Row({ id, picture, name, badge, unread = 0, children }: RowProps) {
   return (
     <li className="relative flex gap-3 rounded-xl bg-card p-4 shadow-sm">
-      <StoreLogo store={{ name: row.storeName, nameEn: row.storeNameEn, logoPath: row.store?.logoPath ?? null }} section={row.store?.section} size="sm" />
+      {picture}
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <Link
             to="/orders/$orderId"
-            params={{ orderId: row.id }}
+            params={{ orderId: id }}
             className="min-w-0 text-option font-extrabold wrap-anywhere outline-hidden after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-ring"
           >
-            <bdi>{cartStoreName(locale, row)}</bdi>
+            <bdi>{name}</bdi>
           </Link>
           <span className="flex shrink-0 items-center gap-1.5">
             {badge}
-            <Unread count={row.unread} />
+            <Unread count={unread} />
           </span>
         </div>
         {children}
@@ -100,13 +100,25 @@ function Row({ row, badge, children }: RowProps) {
   )
 }
 
+/** What a row says about its store. */
+function useStoreRow(row: MyOrderSummary | MyPrescription) {
+  const locale = useLocale()
+  return {
+    id: row.id,
+    picture: <StoreLogo store={{ name: row.storeName, nameEn: row.storeNameEn, logoPath: row.store?.logoPath ?? null }} section={row.store?.section} size="sm" />,
+    name: cartStoreName(locale, row),
+    unread: row.unread,
+  }
+}
+
 export function OrderRow({ order }: { order: MyOrderSummary }) {
   const { t } = useTranslation()
   const locale = useLocale()
-  const when = useWhen(order.createdAt)
+  const when = useDayOf(order.createdAt)
+  const row = useStoreRow(order)
   const again = useOrderAgain()
   return (
-    <Row row={order} badge={<Badge variant={LOOKS[order.status]}>{t(`orders.state.${order.status}`)}</Badge>}>
+    <Row {...row} badge={<Badge variant={LOOKS[order.status]}>{t(`orders.state.${order.status}`)}</Badge>}>
       <Items items={order.items} />
       <p className="text-small text-muted-foreground">
         {when} · <span className="font-extrabold text-foreground">{formatPrice(order.payment.cashCents, locale)}</span>
@@ -132,12 +144,13 @@ export function OrderRow({ order }: { order: MyOrderSummary }) {
 /** A prescription that is no order yet, or never became one. */
 export function PrescriptionRow({ prescription }: { prescription: MyPrescription }) {
   const { t } = useTranslation()
-  const when = useWhen(prescription.createdAt)
+  const when = useDayOf(prescription.createdAt)
+  const row = useStoreRow(prescription)
   const { status, quotedAt } = prescription
   const isWaiting = status === 'pending' || status === 'quoted'
   return (
     <Row
-      row={prescription}
+      {...row}
       badge={
         <Badge variant={status === 'quoted' ? 'paused' : isWaiting ? 'open' : 'closed'}>
           {t(status === 'rejected' || status === 'cancelled' || status === 'accepted' ? `orders.state.${status}` : `orders.rx.${status === 'expired' && quotedAt === null ? 'abandoned' : status}`)}

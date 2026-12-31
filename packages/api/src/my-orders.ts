@@ -6,6 +6,7 @@ import { toNames } from './names'
 import { noteOf } from './orders'
 import { atMostEvery, CALM, newest } from './pages'
 import { isPrescriptionOpen, type MyPrescription, readMyPrescription, readMyPrescriptions } from './prescriptions'
+import { isServiceOpen, type MyService, type MyServiceSummary, readMyService, readMyServices } from './services'
 
 // The orders of a customer.
 
@@ -98,8 +99,8 @@ export type MyOrderSummary = {
   unread: number
 }
 
-/** What a customer asked for: an order, or a prescription that is none yet. */
-export type MyOrderRow = MyOrderSummary | MyPrescription
+/** What a customer asked for: an order, a prescription that is none yet, or a craftsman. */
+export type MyOrderRow = MyOrderSummary | MyPrescription | MyServiceSummary
 
 export type MyComplaint = {
   id: string
@@ -141,8 +142,10 @@ const OVER = ['delivered', 'rejected', 'cancelled', 'failed'] as const satisfies
 export const isOnItsWay = (status: OrderStatus) => (OPEN as readonly OrderStatus[]).includes(status)
 
 /** The same for whatever is under the id of an order. */
-export const isGoingOn = (row: Pick<MyOrderRow, 'kind' | 'status'>) =>
-  row.kind === 'prescription' ? isPrescriptionOpen(row.status as MyPrescription['status']) : isOnItsWay(row.status as OrderStatus)
+export function isGoingOn({ kind, status }: Pick<MyOrderRow, 'kind' | 'status'>) {
+  if (kind === 'service') return isServiceOpen(status as MyServiceSummary['status'])
+  return kind === 'prescription' ? isPrescriptionOpen(status as MyPrescription['status']) : isOnItsWay(status as OrderStatus)
+}
 
 /** Realtime may lose its connection without noticing. */
 const ASK_AGAIN = 30_000
@@ -220,11 +223,12 @@ export function myOrdersQuery(client: LaffaClient, userId: string) {
   return queryOptions({
     queryKey: [...MY_ORDERS_KEY, 'open', userId],
     async queryFn(): Promise<MyOrderRow[]> {
-      const [{ data }, prescriptions] = await Promise.all([
+      const [{ data }, prescriptions, services] = await Promise.all([
         send(client.from('orders').select(SUMMARY).eq('customer_id', userId).in('status', OPEN).order('created_at', { ascending: false })),
         readMyPrescriptions(client, userId),
+        readMyServices(client, userId),
       ])
-      return newest<MyOrderRow>([(data ?? []).map(toMyOrder), prescriptions])
+      return newest<MyOrderRow>([(data ?? []).map(toMyOrder), prescriptions, services])
     },
     refetchInterval: ({ state }) => (state.data?.length ? ASK_AGAIN : false),
   })
@@ -239,12 +243,13 @@ export function myPastOrdersQuery(client: LaffaClient, userId: string) {
     async queryFn({ pageParam }): Promise<MyOrderRow[]> {
       let request = client.from('orders').select(SUMMARY).eq('customer_id', userId).in('status', OVER)
       if (pageParam) request = request.lt('created_at', pageParam)
-      const [{ data }, prescriptions] = await Promise.all([
+      const [{ data }, prescriptions, services] = await Promise.all([
         send(request.order('created_at', { ascending: false }).limit(PAGE_SIZE)),
         readMyPrescriptions(client, userId, { before: pageParam, limit: PAGE_SIZE }),
+        readMyServices(client, userId, { before: pageParam, limit: PAGE_SIZE }),
       ])
       // What does not fit comes with the next page.
-      return newest<MyOrderRow>([(data ?? []).map(toMyOrder), prescriptions], PAGE_SIZE)
+      return newest<MyOrderRow>([(data ?? []).map(toMyOrder), prescriptions, services], PAGE_SIZE)
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => (last.length < PAGE_SIZE ? null : (last.at(-1)?.createdAt ?? null)),
@@ -253,12 +258,12 @@ export function myPastOrdersQuery(client: LaffaClient, userId: string) {
 
 /**
  * One order with all that its customer may know. Until there is one, the prescription under the same id: a page that is
- * open when the quote is accepted goes on with the order.
+ * open when the quote is accepted goes on with the order. Or the request for a craftsman that has this id.
  */
 export function myOrderQuery(client: LaffaClient, id: string) {
   return queryOptions({
     queryKey: [...MY_ORDERS_KEY, 'one', id],
-    async queryFn(): Promise<MyOrder | MyPrescription> {
+    async queryFn(): Promise<MyOrder | MyPrescription | MyService> {
       // The database would call a link that was cut short an error.
       if (!isUuid(id)) throw new AppError('order_not_found')
       const readOrder = () => send(
@@ -276,7 +281,8 @@ export function myOrderQuery(client: LaffaClient, id: string) {
       )
       let { data: row } = await readOrder()
       if (!row) {
-        const prescription = await readMyPrescription(client, id)
+        const [prescription, service] = await Promise.all([readMyPrescription(client, id), readMyService(client, id)])
+        if (service) return service
         if (prescription && prescription.status !== 'accepted') return prescription
         // It was accepted between the two answers.
         if (prescription) ({ data: row } = await readOrder())
@@ -321,7 +327,7 @@ export async function cancelOrder(client: LaffaClient, id: string): Promise<void
 let watchers = 0
 
 /**
- * Calls back when an order or a prescription of the customer changes, and each time the connection is there again, for what
+ * Calls back when an order, a prescription or a request for a craftsman of the customer changes, and each time the connection is there again, for what
  * happened in the meantime. `onChat` comes at once for every message, and the lists follow. It only says that there is something to read. Returns what ends it.
  */
 export function watchMyOrders(client: LaffaClient, userId: string, onChange: () => void, onChat: () => void): () => void {
@@ -331,6 +337,7 @@ export function watchMyOrders(client: LaffaClient, userId: string, onChange: () 
   const channel = client
     .channel(`orders-of-${userId}-${watchers}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${userId}` }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'service_requests', filter: `customer_id=eq.${userId}` }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'prescription_requests', filter: `customer_id=eq.${userId}` }, () => {
       onChat()
       calm()

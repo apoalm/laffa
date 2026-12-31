@@ -28,6 +28,7 @@ import { useComplaint } from '../feedback/use-complaint'
 import { useReview } from '../feedback/use-review'
 import { ChatPage, type ChatView } from '../prescription/chat-page'
 import { FollowPage } from '../prescription/follow-page'
+import { ServicePage } from '../services/follow-page'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { LiveBadge } from './live-badge'
 import { OrderActions } from './order-actions'
@@ -271,7 +272,7 @@ export function OrderPage({ id, userId, view: chosen, onView, ...reporting }: { 
   const { t } = useTranslation()
   const isWide = useIsWide()
   const { data: order, error, isFetching, refetch } = useQuery(myOrderQuery(useSupabase(), id))
-  const hasChat = order !== undefined && (order.kind === 'prescription' || order.isFromPrescription)
+  const talk = order === undefined || order.kind === 'service' || (order.kind === 'order' && !order.isFromPrescription) ? null : order
   // An order that is over is looked at for its rating. Before that, and without an order, the talk comes first.
   // It is decided once: nobody loses the field under their fingers because the order arrived.
   const [firstView, setFirstView] = useState<ChatView | null>(null)
@@ -279,8 +280,8 @@ export function OrderPage({ id, userId, view: chosen, onView, ...reporting }: { 
   const view = chosen ?? firstView ?? 'chat'
   // Here, so that it goes on when the prescription becomes an order.
   const chat = useChat({
-    requestId: id, me: 'customer', isOn: hasChat, isVisible: isWide || view === 'chat', unread: hasChat ? order.unread : 0,
-    version: order ? chatVersion(order) : null, keys: [MY_ORDERS_KEY],
+    requestId: id, me: 'customer', isOn: talk !== null, isVisible: isWide || view === 'chat', unread: talk?.unread ?? 0,
+    version: talk && chatVersion(talk), keys: [MY_ORDERS_KEY],
   })
   if (!order) {
     const isMissing = error instanceof AppError && error.code === 'order_not_found'
@@ -304,6 +305,7 @@ export function OrderPage({ id, userId, view: chosen, onView, ...reporting }: { 
       </ShopShell>
     )
   }
+  if (order.kind === 'service') return <ServicePage service={order} userId={userId} />
   // It becomes an order under the same link once its quote is accepted.
   if (order.kind === 'prescription') return <FollowPage prescription={order} userId={userId} chat={chat} view={view} onView={onView} />
   return <OrderView order={order} userId={userId} chat={chat} view={view} onView={onView} {...reporting} />

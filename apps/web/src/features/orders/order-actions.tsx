@@ -1,32 +1,22 @@
 import type { MyOrder } from '@laffa/api'
 import { Button } from '@laffa/ui/components/button'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { Headset, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { BottomBar } from '../../components/bottom-bar'
 import { SendAgainLink } from '../prescription/send-again'
 import { canOrderAgain, canSendAgain } from './order-row'
+import { SupportLink, useSupportPhone } from './support-link'
 import { useOrderAgain } from './use-order-again'
 
-const root = getRouteApi('__root__')
-
-/** Nothing until the admin has set a number. */
-function SupportLink() {
-  const { t } = useTranslation()
-  const phone = root.useRouteContext({ select: (context) => context.bootstrap.supportPhone })
-  if (!phone) return null
-  return (
+/** Alone at the bottom. Without a number there is no bar either. */
+const SupportBar = () =>
+  useSupportPhone() && (
     <BottomBar>
-      <Button asChild variant="outline" block>
-        <a href={`tel:${phone}`}>
-          <Headset aria-hidden />
-          {t('order.support')}
-        </a>
-      </Button>
+      <SupportLink />
     </BottomBar>
   )
-}
 
 type OrderActionsProps = {
   order: MyOrder
@@ -62,7 +52,7 @@ export function OrderActions({ order, onCancel, canComplain, isWide }: OrderActi
   }
   if (order.status === 'delivered') {
     if (canComplain === undefined) return null
-    if (!canComplain) return <SupportLink />
+    if (!canComplain) return <SupportBar />
     return (
       <BottomBar>
         <Button asChild variant="outline" block>
@@ -80,7 +70,7 @@ export function OrderActions({ order, onCancel, canComplain, isWide }: OrderActi
       </BottomBar>
     )
   }
-  if (order.status === 'failed' || (order.status === 'cancelled' && !order.isCancelledByMe)) return <SupportLink />
+  if (order.status === 'failed' || (order.status === 'cancelled' && !order.isCancelledByMe)) return <SupportBar />
   if (order.status !== 'cancelled') return null
   return (
     <BottomBar className="gap-1">

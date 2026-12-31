@@ -60,6 +60,15 @@ describe('the list', () => {
     expect([[], [{}], undefined].map((data) => interval({ state: { data } }))).toEqual([false, 30_000, false])
   })
 
+  it('has the requests for a craftsman among them, the newest first', async () => {
+    const service = (id: string, created_at: string) => ({ id, number: 7, status: 'pending', timing: 'now', scheduled_on: null, scheduled_period: null, quote_cents: null, created_at, trade_name_ar: 'سباك', trade_name_en: 'Plumber', zone_name_ar: 'أ', zone_name_en: 'A', trade: null })
+    const { client } = createStubClient(({ path }) => ({ body: path === 'orders' ? [summary()] : path === 'service_requests' ? [service('new', '2026-12-24T12:20:00Z'), service('old', '2026-12-24T12:00:00Z')] : [] }))
+    const ids = [['service', 'new'], ['order', ID], ['service', 'old']]
+    await expect(read(myOrdersQuery(client, 'user-1'))).resolves.toMatchObject(ids.map(([kind, id]) => ({ kind, id })))
+    const past = await new QueryClient().fetchInfiniteQuery(myPastOrdersQuery(client, 'user-1'))
+    expect(past.pages[0]).toMatchObject(ids.map(([kind, id]) => ({ kind, id })))
+  })
+
   it('has no logo of a store that customers may not see', async () => {
     const { client } = ordersOnly([summary({ store: null })])
     await expect(read(myOrdersQuery(client, 'user-1'))).resolves.toMatchObject([{ store: null, storeName: 'مشويات' }])
@@ -120,13 +129,15 @@ describe('one order', () => {
     const { client, calls } = createStubClient({ body: [] })
     await expect(read(myOrderQuery(client, ID))).rejects.toMatchObject({ code: 'order_not_found' })
     await expect(read(myOrderQuery(client, '12'))).rejects.toMatchObject({ code: 'order_not_found' })
-    expect(calls.map(({ path }) => path)).toEqual(['orders', 'prescription_requests'])
+    expect(calls.map(({ path }) => path)).toEqual(['orders', 'prescription_requests', 'service_requests'])
   })
 
   it('asks again only until it is over', () => {
     const { client } = createStubClient()
     const interval = myOrderQuery(client, ID).refetchInterval as unknown as (query: unknown) => unknown
     expect(['pending', 'picked_up', 'delivered', 'failed'].map((status) => interval({ state: { data: { status } } }))).toEqual([30_000, 30_000, false, false])
+    const service = (status: string) => interval({ state: { data: { kind: 'service', status } } })
+    expect(['pending', 'approved', 'completed', 'rejected_after_quote'].map(service)).toEqual([30_000, 30_000, false, false])
   })
 
   it('is cancelled', async () => {
