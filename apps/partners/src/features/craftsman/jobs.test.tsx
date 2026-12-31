@@ -305,6 +305,15 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(within(sheet).getByRole('link').getAttribute('href')).toBe('tel:19000')
   })
 
+  it('says on which day a job that was for now was over', async () => {
+    craftsman.db.jobs.push(job(1, 'completed', { timing: 'now', scheduled_on: null, scheduled_period: null, closed_at: '2026-12-04T10:00:00Z' }))
+    await open(1)
+    await title(1)
+    const main = screen.getByRole('main').textContent
+    expect(main).toContain('4 Dec')
+    expect(main).not.toMatch(/Now/)
+  })
+
   it('reports a customer once, and shows the answer', async () => {
     craftsman.db.jobs.push(job(1, 'completed'))
     await open(1)

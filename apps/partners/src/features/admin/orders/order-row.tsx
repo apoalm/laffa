@@ -1,5 +1,5 @@
 import type { AdminWork } from '@laffa/api'
-import { nameIn } from '@laffa/shared'
+import { formatShortDay, nameIn } from '@laffa/shared'
 import { SectionTile } from '@laffa/ui/components/section-tile'
 import { useWhen } from '@laffa/web-core/lib/use-when'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
@@ -44,7 +44,7 @@ export function OrderRow({ order, alert, search }: OrderRowProps) {
           <OrderBadge work={order} alert={alert} />
         </span>{' '}
         <span className="mt-1 block text-hint text-muted-foreground wrap-anywhere">
-          {isService ? `${nameIn(locale, order.zone)} · ${short(order, now)}` : routeText(t, locale, order)}
+          {isService ? `${nameIn(locale, order.zone)} · ${order.closedAt ? formatShortDay(order.closedAt, now, locale) : short(order, now)}` : routeText(t, locale, order)}
         </span>{' '}
         <span className="block text-hint text-muted-foreground wrap-anywhere">
           <bdi>{order.customerName}</bdi> · {nameIn(locale, order.center)}

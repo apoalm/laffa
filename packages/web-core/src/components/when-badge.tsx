@@ -4,12 +4,15 @@ import { Calendar, Zap } from 'lucide-react'
 
 import { useWhen } from '../lib/use-when'
 
+type WhenBadgeProps = { when: { timing: ServiceTiming; on: string | null; period: DayPeriod | null; closedAt?: string | null }; now: number }
+
 /** Whether somebody needs a craftsman now, or on which day. */
-export function WhenBadge({ when, now }: { when: { timing: ServiceTiming; on: string | null; period: DayPeriod | null }; now: number }) {
+export function WhenBadge({ when, now }: WhenBadgeProps) {
   const { short } = useWhen()
-  const Icon = when.timing === 'now' ? Zap : Calendar
+  const isUrgent = when.timing === 'now' && !when.closedAt
+  const Icon = isUrgent ? Zap : Calendar
   return (
-    <Badge variant={when.timing === 'now' ? 'urgent' : 'new'}>
+    <Badge variant={isUrgent ? 'urgent' : 'new'}>
       <Icon aria-hidden />
       {short(when, now)}
     </Badge>

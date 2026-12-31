@@ -77,6 +77,30 @@ const open = async (n: number) => {
 const extended = () => calls.filter(({ path }) => path === 'rpc/extend_subscription').map(({ body }) => body)
 const notes = () => screen.queryAllByRole('note').map(plain)
 
+describe('more time', () => {
+  const field = async () => {
+    await press('Extend')
+    return (await screen.findByLabelText<HTMLInputElement>('Last day'))
+  }
+
+  it('starts from today for a free period that ended long ago without a price', async () => {
+    db.price = null
+    db.lists.follow = [one(1, 'محمد', { status: 'trial', ends_at: '2027-02-10T22:00:00Z' })]
+    await open(1)
+    const input = await field()
+    expect([input.value, input.min, input.max]).toEqual(['2027-04-23', '2027-03-23', '2028-03-22'])
+    await press('Extend to 23 Apr')
+    await waitFor(() => expect(extended()).toEqual([{ p_craftsman_id: uuid(1), p_until: '2027-04-23T22:00:00.000Z' }]))
+  })
+
+  it('never gets shorter, nor longer than a year', async () => {
+    db.lists.follow = [one(1, 'محمد', { ends_at: '2028-03-10T22:00:00Z' })]
+    await open(1)
+    const input = await field()
+    expect([input.value, input.min, input.max]).toEqual(['2028-03-22', '2028-03-10', '2028-03-22'])
+  })
+})
+
 describe('the way there', () => {
   it('stands right under the trades in the navigation, with how many need somebody', async () => {
     await openPage('/admin/subscriptions')

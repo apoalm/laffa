@@ -23,7 +23,7 @@ import type { z } from 'zod'
 import { useNow } from '../../../lib/use-now'
 import { usePastDay } from '../../../lib/use-past-day'
 import { DetailPart, Facts } from '../../dashboard/detail'
-import { lastDayOf } from '../subscriptions/subscription-look'
+import { lastDayOf, useSubscriptionPrice } from '../subscriptions/subscription-look'
 import { PartnerDetail, PartnerFacts, PartnerPhotos } from './partner-detail'
 import { type PartnerViews, PartnerTabs, shownOf } from './partner-tabs'
 import { StatusActions } from './status-actions'
@@ -108,6 +108,7 @@ function CraftsmanFacts({ partner: { id, craftsman } }: { partner: Partner }) {
   const locale = useLocale()
   const now = useNow()
   const pastDay = usePastDay()
+  const price = useSubscriptionPrice()
   const { data: complaints } = useQuery(complaintsAboutQuery(useSupabase(), id))
   if (!craftsman) return null
   const { subscription, jobs } = craftsman
@@ -115,7 +116,9 @@ function CraftsmanFacts({ partner: { id, craftsman } }: { partner: Partner }) {
     subscription &&
     (subscription.status === 'expired'
       ? t('admin.subscriptions.stoppedOn', { day: pastDay(subscription.endsAt) })
-      : `${t('admin.subscriptions.until')} ${formatShortDay(lastDayOf(subscription), now, locale)}`)
+      : price === null
+        ? t('admin.subscriptions.noPriceYet')
+        : `${t('admin.subscriptions.until')} ${formatShortDay(lastDayOf(subscription), now, locale)}`)
   return (
     <Facts
       facts={[

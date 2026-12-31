@@ -165,7 +165,7 @@ function TermsForm({ id, partner, places, defaultCommissionBps, onSave }: TermsF
       ) : (
         <Field
           label={t('admin.partners.terms.freeUntil')}
-          hint={role === 'driver' ? t('admin.partners.terms.freeUntilHint') : undefined}
+          hint={t('admin.partners.terms.freeUntilHint')}
           error={fieldError(errors.freeUntil)}
         >
           <Input type="date" dir="ltr" {...form.register('freeUntil')} />

@@ -1,11 +1,11 @@
-import { balanceQuery } from '@laffa/api'
+import { balanceQuery, MY_STORE_KEY } from '@laffa/api'
 import { formatPrice, storeStatus } from '@laffa/shared'
 import { Card } from '@laffa/ui/components/card'
 import { ChoiceRow } from '@laffa/ui/components/choice-row'
 import { cn } from '@laffa/ui/lib/utils'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { ChevronRight, Clock, Pencil, Star, User, Wallet } from 'lucide-react'
 import { useEffect } from 'react'
@@ -44,6 +44,20 @@ function Debt({ profileId }: { profileId: string }) {
   const { data = 0 } = useQuery(balanceQuery(useSupabase(), profileId))
   if (data >= 0) return null
   return <span className="ms-auto text-end text-hint font-normal text-danger">{t('merchant.store.owes', { amount: formatPrice(-data, locale) })}</span>
+}
+
+/** The store is read once, and reviews come while its page stays open, so the average is read again with them. */
+function StoreReviews() {
+  const { t } = useTranslation()
+  const { id, rating, ratingCount } = useMyStore()
+  const queryClient = useQueryClient()
+  useEffect(() => void queryClient.invalidateQueries({ queryKey: MY_STORE_KEY }), [queryClient])
+  return (
+    <>
+      {rating !== null && <Score rating={rating}>{t('craft.reviews', { count: ratingCount })}</Score>}
+      <OwnReviews kind="store" id={id} />
+    </>
+  )
 }
 
 /** On a phone each part is a page of its own, and this leads to them. */
@@ -88,8 +102,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
   const navigate = useNavigate()
   const { profile, supportPhone } = app.useRouteContext({ select: (context) => context.bootstrap })
   const setup = useSetup()
-  const store = useMyStore()
-  const hasHours = store.hours.length > 0
+  const hasHours = useMyStore().hours.length > 0
   const isHome = part === 'home'
 
   // The tabs always have one that is open, and its address stays if the window gets smaller.
@@ -119,12 +132,7 @@ export function StorePage({ part }: { part: Part | 'home' }) {
         <div key={part} className="flex flex-1 flex-col gap-3 lg:flex-none">
           {part === 'details' && <StoreDetails />}
           {part === 'hours' && <StoreHours />}
-          {part === 'reviews' && (
-            <>
-              {store.rating !== null && <Score rating={store.rating}>{t('craft.reviews', { count: store.ratingCount })}</Score>}
-              <OwnReviews kind="store" id={store.id} />
-            </>
-          )}
+          {part === 'reviews' && <StoreReviews />}
           {part === 'wallet' && profile && (
             <WalletParts
               profileId={profile.id}

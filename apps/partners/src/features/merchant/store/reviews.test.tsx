@@ -54,6 +54,18 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('the reviews of
     expect(db.reads('store_reviews')[0]?.query).toMatchObject({ store_id: 'eq.s' })
   })
 
+  it('have an average that is as new as they are', async () => {
+    Object.assign(db.store, { rating_avg: null, rating_count: 0 })
+    const page = await openPage('/merchant/store')
+    if (isWide) await waitFor(() => expect(page.path()).toBe('/merchant/store/details'))
+    // The first review comes while the tablet lies on the counter.
+    Object.assign(db.store, { rating_avg: 4, rating_count: 3 })
+    await userEvent.click(isWide ? await screen.findByRole('radio', { name: 'Reviews' }) : await screen.findByRole('link', { name: /^Reviews/ }))
+    // Written as customers see it.
+    expect(await screen.findByText('4.0')).toBeTruthy()
+    expect(screen.getByText('3 reviews')).toBeTruthy()
+  })
+
   it('get one answer each, and none that Laffa hid', async () => {
     await openPage('/merchant/store/reviews')
     expect((await one('سارة')).getByText('بالهنا')).toBeTruthy()

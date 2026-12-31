@@ -148,6 +148,34 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(await screen.findByText('The request is back with the craftsmen.')).toBeTruthy()
   })
 
+  it('does not give one back whose time is over, as no craftsman would see it', async () => {
+    office.db.services.push(service(2, 'accepted', { scheduled_on: day(0), scheduled_period: 'morning' }))
+    await open(2)
+    expect(button('Give it back to the craftsmen')).toBeNull()
+    await press('Move it to another craftsman')
+    const sheet = await dialog('Assign to whom?')
+    await waitFor(() => expect(within(sheet).getAllByRole('radio')).toHaveLength(2))
+    await inside(sheet, 'Assign request')
+    await waitFor(() => expect(office.writes()).toEqual([{ path: 'rpc/assign_service', body: { p_id: uuid(2), p_craftsman_id: 'm-2', p_from_craftsman_id: 'm-1' } }]))
+  })
+
+  it('has the day when one was over, and not "now" for ever', async () => {
+    const past = { closed_at: '2026-12-04T10:00:00Z', created_at: '2026-12-04T08:00:00Z' }
+    office.db.services.push(service(2, 'completed', { ...now, ...past }), service(3, 'completed', { ...past, scheduled_on: '2026-12-03' }))
+    await openPage('/admin/orders?tab=done')
+    expect(plain(await findRow(request(1002)))).toContain('El Hamra · 4 Dec')
+    expect(plain(row(request(1003)))).toContain('El Hamra · 4 Dec')
+    cleanup()
+    await open(2)
+    const main = plain(screen.getByRole('main'))
+    expect(main).toMatch(/حنفية المطبخ بتنقط.*4 Dec/)
+    expect(main).not.toMatch(/Now/)
+    cleanup()
+    // The day that it was for is still worth something in its own page.
+    await open(3)
+    expect(plain(screen.getByRole('main'))).toContain('Thu 3 Dec · Afternoon 12–5')
+  })
+
   it('can only call it off once there is a price', async () => {
     office.db.services.push(service(2, 'quoted', { quotes: [{ id: 1, quote_cents: 350_000, created_at: ago(7) }, { id: 2, quote_cents: 35_000, created_at: ago(6) }] }))
     await open(2)

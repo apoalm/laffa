@@ -1,7 +1,7 @@
 import {
   ADMIN_ORDERS_KEY, adminCancelService, type AdminService, assignService, type CenterCraftsman, completeService, releaseService,
 } from '@laffa/api'
-import { AppError, cairoDaysAgo, formatClock, formatDateTime, formatPrice, joinList, type ServiceStatus } from '@laffa/shared'
+import { AppError, cairoDaysAgo, formatClock, formatDateTime, formatPrice, joinList, periodEnd, type ServiceStatus } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
@@ -43,22 +43,24 @@ const ACTIONS: Partial<Record<ServiceStatus, readonly Action[]>> = {
   quoted: ['cancel'],
   approved: ['finish', 'cancel'],
 }
+/** Whether its hours are over. Nobody is offered it any more then, so it can only go to somebody whom an admin called. */
+const isPast = ({ on, period }: AdminService, now: number) => on !== null && period !== null && Date.parse(periodEnd(on, period)) <= now
 const LOOKS = {
   assign: { icon: Wrench },
   release: { icon: Undo2, iconClass: 'rtl:-scale-x-100' },
-  move: { icon: Wrench, variant: 'secondary' },
+  move: { icon: Wrench },
   finish: { icon: Check },
   cancel: { variant: 'outline', className: 'text-danger' },
 } as const satisfies Record<Action, object>
 const HINTS = { noCraftsman: 'admin.craft.noCraftsmanHint', timePassed: 'admin.craft.timePassedHint', stillOpen: 'admin.craft.stillOpenHint' } as const
 const REASONS = ['admin.craft.reasons.noCraftsman', 'admin.craft.reasons.noAnswer', 'admin.orders.reasons.customer'] as const
 
-function ActionButton({ action, onPress }: { action: Action; onPress(): void }) {
+function ActionButton({ action, isFirst, onPress }: { action: Action; isFirst: boolean; onPress(): void }) {
   const { t } = useTranslation()
-  const look: { icon?: typeof Wrench; iconClass?: string; variant?: 'secondary' | 'outline'; className?: string } = LOOKS[action]
+  const look: { icon?: typeof Wrench; iconClass?: string; variant?: 'outline'; className?: string } = LOOKS[action]
   const Icon = look.icon
   return (
-    <Button type="button" variant={look.variant} onClick={onPress} className={`lg:flex-1 ${look.className ?? ''}`}>
+    <Button type="button" variant={look.variant ?? (isFirst ? undefined : 'secondary')} onClick={onPress} className={`lg:flex-1 ${look.className ?? ''}`}>
       {Icon && <Icon aria-hidden className={look.iconClass} />}
       {t(`admin.craft.${action}`)}
     </Button>
@@ -209,7 +211,7 @@ export function ServicePanel({ service, isOffline, onClose }: { service: AdminSe
   const alertText = useAlertText()
   const [asked, setAsked] = useState<Asked | null>(null)
   const { id, status, craftsman, quote } = service
-  const actions = ACTIONS[status] ?? []
+  const actions = (ACTIONS[status] ?? []).filter((action) => action !== 'release' || !isPast(service, now))
   const isOver = actions.length === 0
   // A craftsman may have taken it, or written a price, while the admin was on the phone.
   const asking = asked && asked.status === status && asked.craftsmanId === (craftsman?.id ?? null) ? asked : null
@@ -272,8 +274,8 @@ export function ServicePanel({ service, isOffline, onClose }: { service: AdminSe
       footer={
         !isOver && (
           <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
-            {actions.map((action) => (
-              <ActionButton key={action} action={action} onPress={() => setAsked({ action, status, craftsmanId: craftsman?.id ?? null })} />
+            {actions.map((action, index) => (
+              <ActionButton key={action} action={action} isFirst={index === 0} onPress={() => setAsked({ action, status, craftsmanId: craftsman?.id ?? null })} />
             ))}
           </div>
         )

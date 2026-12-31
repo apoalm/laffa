@@ -73,6 +73,7 @@ const withCraftsman = (id: string): Row => ({
 export function service(n: number, status: string, more: Row = {}): Row {
   const hasPrice = ['quoted', 'approved', 'completed', 'rejected_after_quote'].includes(status)
   const isTaken = hasPrice || status === 'accepted'
+  const hasEnded = ['completed', 'rejected_after_quote', 'cancelled'].includes(status)
   const history = [move(null, 'pending', { actor_id: 'c-1', created_at: ago(9) })]
   if (isTaken) history.push(move('pending', 'accepted', { craftsman_id: 'm-1', actor_id: 'm-1', created_at: ago(8) }))
   if (hasPrice) history.push(move('accepted', 'quoted', { craftsman_id: 'm-1', actor_id: 'm-1', created_at: ago(7) }))
@@ -81,7 +82,7 @@ export function service(n: number, status: string, more: Row = {}): Row {
   if (status === 'rejected_after_quote') history.push(move('quoted', status, { craftsman_id: 'm-1', actor_id: 'c-1', created_at: ago(4) }))
   return {
     id: uuid(n), number: 1000 + n, status, timing: 'scheduled', scheduled_on: day(1), scheduled_period: 'afternoon', quote_cents: hasPrice ? 35_000 : null, created_at: ago(9),
-    trade_name_ar: 'سباك', trade_name_en: 'Plumber', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', trade: { icon: 'droplet' }, accepted_at: null,
+    trade_name_ar: 'سباك', trade_name_en: 'Plumber', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', trade: { icon: 'droplet' }, accepted_at: null, closed_at: hasEnded ? ago(4) : null,
     center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, offer: status === 'pending' ? { created_at: ago(9) } : null, trade_id: 3, customer_id: 'c-1',
     description: 'حنفية المطبخ بتنقط', quote_note: hasPrice ? 'تغيير الخلاط كله' : null, quoted_at: hasPrice ? ago(6) : null,
     craftsman_id: null, craftsman_name: null, craftsman_phone: null, craftsman: null, ...(isTaken && withCraftsman('m-1')),
@@ -121,7 +122,10 @@ export function createOffice() {
     if (path === 'platform_settings') return { body: db.settings }
     if (path === 'rpc/subscription_counts') return { body: [] }
     if (path === 'drivers') return { body: db.drivers }
-    if (path === 'craftsmen') return { body: db.craftsmen }
+    if (path === 'craftsmen') {
+      const jobsOf = (id: string) => db.services.filter((row) => row.craftsman_id === id && ['accepted', 'quoted', 'approved'].includes(String(row.status)))
+      return { body: db.craftsmen.map((one) => ({ ...one, jobs: jobsOf(one.profile.id) })) }
+    }
     if (path === 'centers') return { body: { max_open_orders_per_driver: 2 } }
     const tables: Record<string, Row[]> = { orders: db.orders, prescription_requests: db.prescriptions, service_requests: db.services }
     const rows = tables[path]

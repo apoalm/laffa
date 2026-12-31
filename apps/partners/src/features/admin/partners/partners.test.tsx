@@ -70,6 +70,7 @@ const server = {
   places: (): Reply => ({ body: PLACES }),
   terms: (): Reply => ({ status: 204 }),
   reviews: [] as Record<string, unknown>[],
+  price: 10_000 as number | null,
   status: null as null | (() => Reply),
 }
 let calls: ReturnType<typeof createStubClient>['calls']
@@ -87,7 +88,7 @@ beforeAll(stubBrowser)
 beforeEach(() => {
   screenSize.isWide = true
   Object.assign(server, {
-    people: [MOHAMED, MONA, ALI].map((one) => ({ ...one })), freeMonths: 2, takesPrescriptions: false, chats: [], stats: { chats: 50, orders: 38, reply_seconds: 240, attempts: 3 }, review: null, list: null, status: null, places: () => ({ body: PLACES }), terms: () => ({ status: 204 }), signed: () => ({ body: { url: 'https://cdn.test/signed' } }),
+    people: [MOHAMED, MONA, ALI].map((one) => ({ ...one })), freeMonths: 2, price: 10_000, takesPrescriptions: false, chats: [], stats: { chats: 50, orders: 38, reply_seconds: 240, attempts: 3 }, review: null, list: null, status: null, places: () => ({ body: PLACES }), terms: () => ({ status: 204 }), signed: () => ({ body: { url: 'https://cdn.test/signed' } }),
   })
   const json = { 'content-type': 'application/json' }
   const stub = createStubClient(({ method, path, query, body }) => {
@@ -105,7 +106,7 @@ beforeEach(() => {
       if (!one) return { status: 406, body: { code: 'PGRST116', message: 'no rows' } }
       return { body: { ...profile(one), application: { submitted_at: one.sentAt, rejection_reason: one.reason, ...photos(one) } } }
     }
-    if (path === 'platform_settings') return { body: { free_months: server.freeMonths, default_commission_bps: 1000 } }
+    if (path === 'platform_settings') return { body: { free_months: server.freeMonths, default_commission_bps: 1000, subscription_cents: server.price } }
     if (path === 'governorates') return server.places()
     if (path === 'store_reviews' || path === 'craftsman_reviews') return { body: server.reviews }
     if (path === 'rpc/set_review_hidden') {
@@ -623,6 +624,13 @@ describe('the terms of a partner', () => {
     expect(sent('set_partner_terms')).toEqual([{ p_profile_id: 'p-1', p_center_id: 1 }])
   })
 
+  it('of a craftsman say that nothing ends while there is no price', async () => {
+    server.price = null
+    server.people = [{ ...ALI, status: 'active', freeUntil: '2026-02-24T22:00:00+00:00' }]
+    await open('/admin/partners/p-3?tab=active')
+    expect((await screen.findByRole('link', { name: 'Free, no price yet' })).getAttribute('href')).toBe('/admin/subscriptions/p-3')
+  })
+
   it('of a craftsman are the center and the trades, and the subscription is somewhere else', async () => {
     await openOne({ role: 'craftsman', freeUntil: '2027-02-24T22:00:00+00:00' }, 'Ali')
     // A hidden trade is there only for whoever has it already.
@@ -736,6 +744,15 @@ describe('suspending', () => {
     await screen.findByRole('button', { name: 'Suspend account' })
     expect(sent('set_account_status')).toEqual([{ p_profile_id: 'p-3', p_status: 'active' }])
     expect(page.href()).toBe('/admin/partners/p-3?tab=active')
+  })
+
+  it('of a craftsman counts their subscription again, as only active ones count', async () => {
+    await open('/admin/partners/p-3?tab=suspended')
+    await heading('Ali', 2)
+    const counts = () => calls.filter(({ path }) => path === 'rpc/subscription_counts').length
+    const before = counts()
+    await press('Bring back account')
+    await waitFor(() => expect(counts()).toBeGreaterThan(before))
   })
 
   it('says so when it fails, and the account stays as it was', async () => {

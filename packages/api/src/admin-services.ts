@@ -18,6 +18,8 @@ export type AdminServiceSummary = ServiceBase & {
   /** When craftsmen were offered it, which is again when an admin gives it back. Null while nobody is. */
   offeredAt: string | null
   acceptedAt: string | null
+  /** When it was over. */
+  closedAt: string | null
 }
 
 export type ServiceEvent = {
@@ -52,10 +54,11 @@ export type AdminService = AdminServiceSummary & {
   events: ServiceEvent[]
 }
 
-const SUMMARY = `${SERVICE_BASE}, accepted_at, center:centers(${CHOICE}), offer:service_request_offers(created_at), contact:service_request_contacts(customer_name)` as const
+const SUMMARY = `${SERVICE_BASE}, accepted_at, closed_at, center:centers(${CHOICE}), offer:service_request_offers(created_at), contact:service_request_contacts(customer_name)` as const
 
 type SummaryRow = ServiceBaseRow & {
   accepted_at: string | null
+  closed_at: string | null
   center: { id: number; name_ar: string; name_en: string }
   offer: { created_at: string } | null
   contact: { customer_name: string } | null
@@ -68,6 +71,7 @@ const toSummary = (row: SummaryRow): AdminServiceSummary => ({
   center: toChoice(row.center),
   offeredAt: row.offer?.created_at ?? null,
   acceptedAt: row.accepted_at,
+  closedAt: row.closed_at,
 })
 
 /** Everything that is not over. */
@@ -148,7 +152,7 @@ export async function readAdminService(client: LaffaClient, id: string): Promise
     client
       .from('service_requests')
       .select(
-        `${SERVICE_BASE}, accepted_at, center:centers(${CHOICE}), offer:service_request_offers(created_at), trade_id, customer_id, description, quote_note, quoted_at,
+        `${SERVICE_BASE}, accepted_at, closed_at, center:centers(${CHOICE}), offer:service_request_offers(created_at), trade_id, customer_id, description, quote_note, quoted_at,
          craftsman_id, craftsman_name, craftsman_phone, craftsman:craftsmen!service_requests_craftsman_id_fkey(rating_avg, rating_count, completed_jobs),
          contact:service_request_contacts(customer_name, phone, street, landmark, floor), photos:service_request_photos(photo_path),
          history:service_request_status_history(id, from_status, to_status, craftsman_id, actor_id, created_at,
@@ -203,38 +207,30 @@ export function centerCraftsmenQuery(client: LaffaClient, { id, center, tradeId,
   return queryOptions({
     queryKey: ['admin-orders', 'craftsmen', id],
     async queryFn(): Promise<CenterCraftsman[]> {
-      const [craftsmen, jobs, settings] = await Promise.all([
+      const [craftsmen, settings] = await Promise.all([
+        // With what they still have to do, wherever it is: they may have moved here from another town.
         sendAll((from, to) =>
           client
             .from('craftsmen')
             .select(
-              'is_available, profile:profiles!inner(id, full_name, phone), trades:craftsman_trades!inner(trade_id), subscription:craftsman_subscriptions(status, ends_at)',
+              'is_available, profile:profiles!inner(id, full_name, phone), trades:craftsman_trades!inner(trade_id), subscription:craftsman_subscriptions(status, ends_at), jobs:service_requests!service_requests_craftsman_id_fkey(timing, scheduled_on, scheduled_period)',
             )
             .eq('center_id', center.id)
             .eq('trades.trade_id', tradeId)
             .eq('profile.status', 'active')
             .is('profile.deleted_at', null)
+            .in('jobs.status', ['accepted', 'quoted', 'approved'])
             .order('profile_id')
-            .range(from, to),
-        ),
-        sendAll((from, to) =>
-          client
-            .from('service_requests')
-            .select('id, craftsman_id, timing, scheduled_on, scheduled_period')
-            .eq('center_id', center.id)
-            .in('status', ['accepted', 'quoted', 'approved'])
-            .order('id')
             .range(from, to),
         ),
         send(client.from('platform_settings').select('subscription_cents').single()),
       ])
       const isFree = settings.data.subscription_cents === null
-      return craftsmen.flatMap(({ is_available, profile, subscription }) => {
-        const own = jobs.filter((job) => job.craftsman_id === profile.id)
+      return craftsmen.flatMap(({ is_available, profile, subscription, jobs }) => {
         const isRunning = subscription !== null && subscription.status !== 'expired' && (isFree || Date.parse(subscription.ends_at) > Date.now())
-        const isElsewhere = on !== null && own.some((job) => job.scheduled_on === on && job.scheduled_period === period)
+        const isElsewhere = on !== null && jobs.some((job) => job.scheduled_on === on && job.scheduled_period === period)
         if (!isRunning || isElsewhere) return []
-        return [{ id: profile.id, name: profile.full_name ?? '', phone: profile.phone, isAvailable: is_available, hasNow: own.some(({ timing }) => timing === 'now') }]
+        return [{ id: profile.id, name: profile.full_name ?? '', phone: profile.phone, isAvailable: is_available, hasNow: jobs.some(({ timing }) => timing === 'now') }]
       }).toSorted((a, b) => Number(b.isAvailable) - Number(a.isAvailable) || Number(a.hasNow) - Number(b.hasNow))
     },
   })

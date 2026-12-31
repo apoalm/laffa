@@ -155,7 +155,6 @@
       "restore": "Bring back account",
       "restored": "You brought back {{name}}.",
       "chats": {
-        "details": "Details",
         "tab": "Prescription chats",
         "total": "Chats",
         "orders": "Became orders",

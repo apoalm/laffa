@@ -1,5 +1,5 @@
 import { extendSubscription, type Subscription, SUBSCRIPTIONS_KEY } from '@laffa/api'
-import { AppError, cairoDayStart, cairoLastDayOf, extendSchema, formatShortDay, monthsAfter } from '@laffa/shared'
+import { AppError, cairoDayOf, cairoDayStart, cairoLastDayOf, daysAfter, extendSchema, formatShortDay, monthsAfter } from '@laffa/shared'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
 import { Field } from '@laffa/ui/components/field'
 import { Input } from '@laffa/ui/components/input'
@@ -18,8 +18,17 @@ export function ExtendSheet({ subscription: { id, status, endsAt }, onClose }: {
   const locale = useLocale()
   const now = useNow()
   const client = useSupabase()
-  // A month more than they have, or from today for one that has stopped.
-  const [lastDay, setLastDay] = useState(() => cairoLastDayOf(monthsAfter(status === 'expired' ? new Date(now).toISOString() : endsAt, 1)))
+  const today = new Date(now).toISOString()
+  // Without a price a free period goes on after its end, and that end is no use then.
+  const isRunning = status !== 'expired' && Date.parse(endsAt) > now
+  // As in the database: it never gets shorter, nor longer than a year from now.
+  const first = isRunning ? cairoLastDayOf(endsAt) : cairoDayOf(today)
+  const last = daysAfter(cairoDayOf(monthsAfter(today, 12)), -1)
+  // A month more than they have, or from today.
+  const [lastDay, setLastDay] = useState(() => {
+    const next = cairoLastDayOf(monthsAfter(isRunning ? endsAt : today, 1))
+    return next < last ? next : last
+  })
   const [error, setError] = useState<string | null>(null)
   const parsed = extendSchema.safeParse({ lastDay })
   const dayText = (day: string) => formatShortDay(cairoDayStart(day), now, locale)
@@ -50,6 +59,8 @@ export function ExtendSheet({ subscription: { id, status, endsAt }, onClose }: {
         <Input
           type="date"
           dir="ltr"
+          min={first}
+          max={last}
           value={lastDay}
           onChange={(event) => {
             setLastDay(event.target.value)

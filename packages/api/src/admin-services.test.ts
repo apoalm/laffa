@@ -10,7 +10,7 @@ const read = <T>(query: { queryKey: readonly unknown[] }) => new QueryClient({ d
 const at = (minute: number) => `2026-12-30T10:${String(minute).padStart(2, '0')}:00Z`
 const summary = (more: object = {}) => ({
   id: ID, number: 1042, status: 'pending', timing: 'scheduled', scheduled_on: '2026-12-31', scheduled_period: 'afternoon', quote_cents: null, created_at: at(1),
-  trade_name_ar: 'سباك', trade_name_en: 'Plumber', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', trade: { icon: 'droplet' }, accepted_at: null,
+  trade_name_ar: 'سباك', trade_name_en: 'Plumber', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', trade: { icon: 'droplet' }, accepted_at: null, closed_at: null,
   center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, offer: { created_at: at(2) }, contact: { customer_name: 'منى أحمد' }, ...more,
 })
 const change = (id: number, from_status: string | null, to_status: string, actor_id: string, minute: number, craftsman_id: string | null = null) => ({
@@ -30,7 +30,7 @@ describe('the lists', () => {
     const found = [{
       kind: 'service', id: ID, number: 1042, status: 'pending', trade: { nameAr: 'سباك', nameEn: 'Plumber', icon: 'droplet' }, zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
       timing: 'scheduled', on: '2026-12-31', period: 'afternoon', quoteCents: null, createdAt: at(1), customerName: 'منى أحمد', center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' },
-      offeredAt: at(2), acceptedAt: null,
+      offeredAt: at(2), acceptedAt: null, closedAt: null,
     }]
     await expect(read(adminOpenOrdersQuery(client))).resolves.toEqual(found)
     await expect(read(adminOrderByNumberQuery(client, 1042))).resolves.toEqual(found)
@@ -103,20 +103,20 @@ describe('one request', () => {
 
 describe('stepping in', () => {
   const wanted = { id: ID, center: { id: 7, nameAr: 'أ', nameEn: 'A' }, tradeId: 3, on: '2026-12-31', period: 'afternoon' as const }
+  const JOBS: Record<string, object[]> = {
+    busyNow: [{ timing: 'now', scheduled_on: null, scheduled_period: null }], elsewhere: [{ timing: 'scheduled', scheduled_on: '2026-12-31', scheduled_period: 'afternoon' }],
+    free: [{ timing: 'scheduled', scheduled_on: '2026-12-31', scheduled_period: 'evening' }],
+  }
   const craftsman = (id: string, is_available: boolean, subscription: object | null = { status: 'active', ends_at: '2099-01-01T00:00:00Z' }) => ({
-    is_available, profile: { id, full_name: id, phone: '+2010' }, trades: [{ trade_id: 3 }], subscription,
+    is_available, profile: { id, full_name: id, phone: '+2010' }, trades: [{ trade_id: 3 }], subscription, jobs: JOBS[id] ?? [],
   })
   const answer = (subscription_cents: number | null) => createStubClient(({ path }) => {
     if (path === 'platform_settings') return { body: { subscription_cents } }
-    if (path === 'craftsmen') {
-      return { body: [
-        craftsman('off', false), craftsman('busyNow', true), craftsman('free', true), craftsman('elsewhere', true), craftsman('expired', true, { status: 'expired', ends_at: '2026-01-01T00:00:00Z' }),
-        craftsman('over', true, { status: 'trial', ends_at: '2026-01-01T00:00:00Z' }), craftsman('none', true, null),
-      ] }
-    }
+    // What they have to do goes with them to another town, so it is read with them.
+    if (path !== 'craftsmen') return { status: 500, body: {} }
     return { body: [
-      { id: 1, craftsman_id: 'busyNow', timing: 'now', scheduled_on: null, scheduled_period: null }, { id: 2, craftsman_id: 'elsewhere', timing: 'scheduled', scheduled_on: '2026-12-31', scheduled_period: 'afternoon' },
-      { id: 3, craftsman_id: 'free', timing: 'scheduled', scheduled_on: '2026-12-31', scheduled_period: 'evening' },
+      craftsman('off', false), craftsman('busyNow', true), craftsman('free', true), craftsman('elsewhere', true), craftsman('expired', true, { status: 'expired', ends_at: '2026-01-01T00:00:00Z' }),
+      craftsman('over', true, { status: 'trial', ends_at: '2026-01-01T00:00:00Z' }), craftsman('none', true, null),
     ] }
   })
 
@@ -124,7 +124,7 @@ describe('stepping in', () => {
     const { client, calls } = answer(10_000)
     const found = await read<{ id: string; hasNow: boolean }[]>(centerCraftsmenQuery(client, wanted))
     expect(found.map(({ id, hasNow }) => [id, hasNow])).toEqual([['free', false], ['busyNow', true], ['off', false]])
-    expect(calls.find(({ path }) => path === 'craftsmen')?.query).toMatchObject({ center_id: 'eq.7', 'trades.trade_id': 'eq.3', 'profile.status': 'eq.active', 'profile.deleted_at': 'is.null' })
+    expect(calls.find(({ path }) => path === 'craftsmen')?.query).toMatchObject({ center_id: 'eq.7', 'trades.trade_id': 'eq.3', 'profile.status': 'eq.active', 'profile.deleted_at': 'is.null', 'jobs.status': 'in.(accepted,quoted,approved)' })
   })
 
   it('as long as there is no price, a free period that is over still counts', async () => {
