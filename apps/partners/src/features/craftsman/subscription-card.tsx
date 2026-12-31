@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next'
 import { useNow } from '../../lib/use-now'
 import { useChange } from '../dashboard/use-change'
 import { useCraftShift } from './shift/shift'
-import { lastDayOf, useSubscriptionText } from './subscription-text'
+import { isRenewing, lastDayOf, useSubscriptionText } from './subscription-text'
 
 /** How long the craftsman receives requests, and whether the next month is taken from the wallet. */
 export function SubscriptionCard() {
@@ -27,7 +27,9 @@ export function SubscriptionCard() {
   const { subscription } = crafting
   const { priceCents, renews } = subscription
   const { data: balance = 0 } = useQuery(balanceQuery(client, userId))
-  const { name, look, text } = textOf(subscription, now)
+  const { name, look, text } = isRenewing(subscription, balance, now)
+    ? ({ name: 'running', look: 'open', text: `${t('craftsman.subscription.renewing')}. ${t('craftsman.subscription.renewingHint')}` } as const)
+    : textOf(subscription, now)
   const isStopped = name === 'stopped'
   const [asking, setAsking] = useState<'off' | 'pay' | null>(null)
 

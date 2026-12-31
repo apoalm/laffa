@@ -9,6 +9,12 @@ export const daysLeft = ({ endsAt }: Subscription, now: number) => -cairoDaysAgo
 /** The last day that is paid for, or free. */
 export const lastDayOf = ({ endsAt }: Subscription) => cairoDayStart(cairoLastDayOf(endsAt))
 
+/** A period ends at midnight, and the daily job takes the next month some minutes later. */
+const RENEWING_MS = 15 * 60_000
+/** It is over, but only until the job has run: the money is there. */
+export const isRenewing = ({ status, renews, priceCents, endsAt }: Subscription, balanceCents: number | undefined, now: number) =>
+  status === 'expired' && renews && priceCents !== null && balanceCents !== undefined && balanceCents >= priceCents && now - Date.parse(endsAt) < RENEWING_MS
+
 /** How a subscription stands, in one word and in one sentence. */
 export function useSubscriptionText() {
   const { t } = useTranslation()

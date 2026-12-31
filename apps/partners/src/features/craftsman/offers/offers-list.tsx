@@ -1,4 +1,4 @@
-import { claimService, craftingQuery, craftJobQuery, craftJobsQuery, type CraftOffer, CRAFTING_KEY } from '@laffa/api'
+import { balanceQuery, claimService, craftingQuery, craftJobQuery, craftJobsQuery, type CraftOffer, CRAFTING_KEY } from '@laffa/api'
 import { AppError, formatPrice, joinOr, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
@@ -9,7 +9,7 @@ import { Loading } from '@laffa/web-core/components/loading'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useWhen } from '@laffa/web-core/lib/use-when'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Plus, RefreshCw, Wrench } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -19,7 +19,7 @@ import { useNow } from '../../../lib/use-now'
 import { readNow } from '../../dashboard/read-now'
 import { useChange } from '../../dashboard/use-change'
 import { useCraftShift } from '../shift/shift'
-import { useSubscriptionText } from '../subscription-text'
+import { isRenewing, useSubscriptionText } from '../subscription-text'
 import { OfferCard } from './offer-card'
 
 /** The requests that the craftsman may take, or why there are none. */
@@ -33,6 +33,7 @@ export function OffersList() {
   const { words } = useWhen()
   const textOf = useSubscriptionText()
   const { userId, crafting, offers } = useCraftShift()
+  const { data: balance } = useQuery({ ...balanceQuery(client, userId), enabled: crafting.state === 'expired' })
   /** The offer that the question is about, as it was when they pressed. */
   const [asked, setAsked] = useState<CraftOffer | null>(null)
   const claim = useChange(CRAFTING_KEY, (id: string) => claimService(client, id), { quiet: true })
@@ -83,6 +84,13 @@ export function OffersList() {
   }, [isGone, asked])
 
   if (crafting.state === 'off') return null
+  if (isRenewing(crafting.subscription, balance, now)) {
+    return (
+      <div className="py-8 lg:col-span-full">
+        <EmptyState icon={RefreshCw} title={t('craftsman.subscription.renewing')} description={t('craftsman.subscription.renewingHint')} />
+      </div>
+    )
+  }
   if (crafting.state === 'expired') {
     const { priceCents, renews } = crafting.subscription
     // Money alone does not start it again once they turned the renewal off.

@@ -123,7 +123,10 @@ function ZoneField({ form, zones }: { form: AddressForm; zones: readonly Zone[] 
   )
 }
 
-function LocationField({ form }: { form: AddressForm }) {
+/** Who has to find the address. */
+export type Visitor = 'courier' | 'craftsman'
+
+function LocationField({ form, visitor }: { form: AddressForm; visitor: Visitor }) {
   const { t } = useTranslation()
   const errorId = useId()
   const { field } = useController({ control: form.control, name: 'location' })
@@ -146,7 +149,7 @@ function LocationField({ form }: { form: AddressForm }) {
             {t(isSharing ? 'address.sharing' : 'address.share')}
             <Badge variant="closed">{t('common.optional')}</Badge>
           </Button>
-          <p className="text-hint text-muted-foreground">{t('address.shareHint')}</p>
+          <p className="text-hint text-muted-foreground">{t(visitor === 'craftsman' ? 'address.shareHintCraft' : 'address.shareHint')}</p>
         </>
       )}
       {(state === 'denied' || state === 'failed') && (
@@ -157,7 +160,7 @@ function LocationField({ form }: { form: AddressForm }) {
 }
 
 /** The same in the cart and in the account. */
-export function AddressFields({ form, zones }: { form: AddressForm; zones: readonly Zone[] }) {
+export function AddressFields({ form, zones, visitor = 'courier' }: { form: AddressForm; zones: readonly Zone[]; visitor?: Visitor }) {
   const { t } = useTranslation()
   const fieldError = useFieldError()
   const { register } = form
@@ -180,7 +183,7 @@ export function AddressFields({ form, zones }: { form: AddressForm; zones: reado
       <Field label={t('address.phone')} error={fieldError(errors.phone)}>
         <PhoneInput {...register('phone')} />
       </Field>
-      <LocationField form={form} />
+      <LocationField form={form} visitor={visitor} />
     </div>
   )
 }

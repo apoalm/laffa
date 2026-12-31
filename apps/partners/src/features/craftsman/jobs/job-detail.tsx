@@ -40,6 +40,7 @@ const STEPS = ['visit', 'price', 'work'] as const
 function UnderWay({ job, onChangePrice }: { job: CraftJob; onChangePrice(): void }) {
   const { t } = useTranslation()
   const locale = useLocale()
+  const { isHearing } = useCraftShift()
   const { quote, contact } = job
   const at = job.status === 'accepted' ? 0 : job.status === 'quoted' ? 1 : 2
   return (
@@ -47,7 +48,7 @@ function UnderWay({ job, onChangePrice }: { job: CraftJob; onChangePrice(): void
       <StepBar steps={STEPS.map((step) => t(`craftsman.job.step.${step}`))} at={at} />
       {job.status === 'quoted' && (
         <Notice tone="info" icon={Clock} title={t('craftsman.job.waitingTitle')}>
-          {t('craftsman.job.waitingBody')}
+          {t(isHearing ? 'craftsman.job.waitingBody' : 'craftsman.job.waitingBodySilent')}
         </Notice>
       )}
       {job.status === 'approved' && quote && (

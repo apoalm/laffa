@@ -210,6 +210,28 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await waitFor(() => expect(again.path()).toBe('/craftsman/wallet'))
   })
 
+  it('does not ask for money that is there, in the minutes until the month is taken', async () => {
+    // It ended at midnight, and the daily job runs seven minutes later.
+    vi.setSystemTime(Date.parse('2027-03-23T22:03:00Z'))
+    Object.assign(craftsman.db.subscription, { status: 'expired', ends_at: until('2027-03-24') })
+    craftsman.wallet.balance = 10_000
+    await openPage('/craftsman/requests')
+    await heading('Your subscription is renewing')
+    expect(page()).toContain('Wait a few minutes.')
+    expect(screen.queryByRole('link', { name: 'Add money' })).toBeNull()
+    cleanup()
+    await openPage('/craftsman/wallet')
+    const text = await subscription()
+    expect(text).toContain('RunningYour subscription is renewing. Wait a few minutes.')
+    expect(text).not.toMatch(/Stopped|once your money is approved/)
+    cleanup()
+    // Without the money it stopped, and says what helps.
+    craftsman.wallet.balance = 9999
+    await openPage('/craftsman/requests')
+    await heading('Your subscription has stopped')
+    expect(screen.getByRole('link', { name: 'Add money' })).toBeTruthy()
+  })
+
   it('shows who they are for customers, and what only an admin changes', async () => {
     craftsman.db.subscription.ends_at = until('2027-04-26')
     await openPage('/craftsman/account')

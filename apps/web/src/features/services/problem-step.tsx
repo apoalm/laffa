@@ -56,7 +56,7 @@ function PlaceField({ form: { center, checkout } }: Pick<StepProps, 'form'>) {
     }
     return (
       <div ref={box}>
-        <AddressChoice checkout={{ ...checkout, choose }} title={t('order.address')} isInColumns />
+        <AddressChoice checkout={{ ...checkout, choose }} title={t('order.address')} isInColumns visitor="craftsman" />
       </div>
     )
   }

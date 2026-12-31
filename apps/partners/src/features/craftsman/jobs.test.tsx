@@ -118,7 +118,11 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await open(1)
     await title(1)
     expect(step()).toBe('2. Price')
-    expect(page()).toContain('Don’t start before they agree on their phone.')
+    // The sound is off, so nobody may count on it.
+    expect(page()).toContain('Don’t start before they agree on their phone. Their answer shows up here.')
+    expect(page()).not.toContain('hear a sound when they answer')
+    await press('Turn on the sound')
+    await waitFor(() => expect(page()).toContain('Don’t start before they agree on their phone. You’ll hear a sound when they answer.'))
     expect(page()).toContain('The price you wroteEGP 350تغيير الخلاط')
     expect(button('I can’t go')).toBeNull()
     await press('Change price')

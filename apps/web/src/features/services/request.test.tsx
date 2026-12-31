@@ -276,6 +276,8 @@ describe('asking', () => {
     await userEvent.type(await problem(), PROBLEM)
     await press('Change Address')
     await press('New address')
+    // No courier comes for this.
+    expect(screen.getByText('Helps the craftsman find you faster.')).toBeTruthy()
     await userEvent.type(screen.getByRole('textbox', { name: 'Street and building no.' }), 'River street 9')
     await next()
     await screen.findByText(/Something went wrong/)

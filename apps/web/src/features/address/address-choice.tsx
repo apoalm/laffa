@@ -8,12 +8,12 @@ import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Checkout } from '../cart/use-checkout'
-import { AddressFields } from './address-form'
+import { AddressFields, type Visitor } from './address-form'
 import { AddressLines } from './address-list'
 import { useAddressText } from './address-text'
 
 /** Where the order goes: an address they have, or a new one. On a wide screen they may stand in two columns. */
-export function AddressChoice({ checkout, title, isInColumns }: { checkout: Checkout; title?: string; isInColumns?: boolean }) {
+export function AddressChoice({ checkout, title, isInColumns, visitor }: { checkout: Checkout; title?: string; isInColumns?: boolean; visitor?: Visitor }) {
   const { t } = useTranslation()
   const { labelOf } = useAddressText()
   const titleId = useId()
@@ -51,7 +51,7 @@ export function AddressChoice({ checkout, title, isInColumns }: { checkout: Chec
             {t('address.new')}
           </button>
         ) : (
-          center && <AddressFields form={form} zones={center.zones} />
+          center && <AddressFields form={form} zones={center.zones} visitor={visitor} />
         )}
       </>
     )
