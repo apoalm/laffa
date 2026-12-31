@@ -344,6 +344,52 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(plain(await screen.findByRole('note'))).toBe('No answer from the store for 11 min. Call the store. If it won’t answer, cancel the order.')
   })
 
+  it('needs somebody when its driver was suspended, as they cannot see it any more', async () => {
+    const suspended = { driver: { status: 'suspended' } }
+    office.db.orders.push(order(1, 'driver_assigned', suspended), order(2, 'picked_up', suspended), order(3, 'driver_assigned'), order(4, 'delivered', suspended))
+    await openPage('/admin/orders')
+    expect(plain(await findRow('Order #1001'))).toContain('Driver suspended')
+    expect(rows()).toEqual(['#1001', '#1002'])
+    cleanup()
+    const notes = () => screen.getAllByRole('note').map(plain)
+    const header = (number: string) => plain(screen.getByRole('heading', { name: (name) => name.includes(number), level: isWide ? 2 : 1 }).closest('header'))
+    await open(1)
+    await screen.findByText('What happened')
+    expect(notes()).toEqual(['Driver suspended. They can’t see the order any more. Call them first, then move it to another driver or give it back to the drivers.'])
+    expect(header('#1001')).toContain('Driver suspended')
+    expect(button('Move it to another driver') && button('Give it back to the drivers')).toBeTruthy()
+    cleanup()
+    // The store is paid, so all that is left is to close it, as the second note says.
+    await open(2)
+    await screen.findByText('What happened')
+    expect(notes()).toEqual(['Driver suspended. They can’t see the order any more.', expect.stringMatching(/^The driver paid the store.*close it yourself\.$/)])
+    expect(button('Delivered to the customer') && button('Customer didn’t receive it')).toBeTruthy()
+    cleanup()
+    // Nothing is left to do about one that is over.
+    await open(4)
+    await screen.findByText('What happened')
+    expect(screen.queryAllByRole('note')).toEqual([])
+    expect(header('#1004')).not.toContain('Driver suspended')
+  })
+
+  it.each(['back with the drivers', 'with another driver'])('is fine again %s', async (where) => {
+    office.db.orders.push(order(1, 'driver_assigned', { driver: { status: 'suspended' } }))
+    await open(1)
+    await screen.findByText(/^Driver suspended\. /)
+    if (where === 'with another driver') {
+      await press('Move it to another driver')
+      const sheet = await dialog('Assign to whom?')
+      await userEvent.click(await within(sheet).findByRole('radio', { name: 'حسن علي' }))
+      await inside(sheet, 'Assign order')
+      await screen.findByText(/حسن علي.? has the order now\./)
+    } else {
+      await press('Give it back to the drivers')
+      await inside(await screen.findByRole('dialog'), 'Give it back to the drivers')
+      await screen.findByText('The order is back with the drivers.')
+    }
+    await waitFor(() => expect(screen.queryByText(/Driver suspended/)).toBeNull())
+  })
+
   it.each([[3, true], [2, false]])('marks a customer who did not take %i orders: %s', async (failed, isMarked) => {
     office.db.failedBefore = failed
     office.db.orders.push(order(1, 'accepted'))

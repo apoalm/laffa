@@ -8,6 +8,8 @@ type Waiting = {
   createdAt: string
   /** When drivers were offered it, which is again when an admin gives it back. Null if it is not offered. */
   offeredAt: string | null
+  /** They cannot read it any more, and the customer waits for them. */
+  isDriverSuspended: boolean
 }
 
 type WaitingChat = {
@@ -21,10 +23,11 @@ type WaitingChat = {
 /** From platform_settings. */
 type Limits = { merchantMinutes: number; driverMinutes: number }
 
-export type OrderAlert = { kind: 'noAnswer' | 'noDriver'; minutes: number }
+export type OrderAlert = { kind: 'driverSuspended' } | { kind: 'noAnswer' | 'noDriver'; minutes: number }
 
-/** Whether an admin has to step in: a store that does not answer, or an order that no driver takes. */
-export function orderAlert({ status, createdAt, offeredAt }: Waiting, limits: Limits, now: number): OrderAlert | null {
+/** Whether an admin has to step in: a store that does not answer, an order that no driver takes, or one whose driver was suspended. */
+export function orderAlert({ status, createdAt, offeredAt, isDriverSuspended }: Waiting, limits: Limits, now: number): OrderAlert | null {
+  if (status === 'driver_assigned' || status === 'picked_up') return isDriverSuspended ? { kind: 'driverSuspended' } : null
   const since = status === 'pending' ? createdAt : status === 'accepted' ? offeredAt : null
   if (!since) return null
   const [kind, limit] = status === 'pending' ? (['noAnswer', limits.merchantMinutes] as const) : (['noDriver', limits.driverMinutes] as const)

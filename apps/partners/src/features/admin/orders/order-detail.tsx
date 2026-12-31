@@ -2,7 +2,7 @@ import {
   ADMIN_ORDERS_KEY, adminCancelOrder, type AdminOrder, adminOrderQuery, assignOrder, type CenterDriver, CHAT_KEY, chatVersion, markDelivered, markFailed, releaseOrder,
   watchPrescription,
 } from '@laffa/api'
-import { AppError, formatPrice } from '@laffa/shared'
+import { AppError, formatPrice, type OrderStatus } from '@laffa/shared'
 import { Badge } from '@laffa/ui/components/badge'
 import { Button } from '@laffa/ui/components/button'
 import { ConfirmSheet } from '@laffa/ui/components/confirm-sheet'
@@ -39,7 +39,7 @@ import { CustomerLink } from '../customers/customer-link'
 import { AdminChat, ReadOnly } from './admin-chat'
 import { AssignSheet } from './assign-sheet'
 import { CancelSheet } from './cancel-sheet'
-import { OrderBadge, useAlertText } from './order-badge'
+import { OrderBadge, useAlertText, type WorkAlert } from './order-badge'
 import { OrderHistory } from './order-history'
 import { type Action, ACTIONS, type Asked, isStillAsked } from './order-state'
 import { PrescriptionPanel } from './prescription-detail'
@@ -118,6 +118,12 @@ type Step =
   | { action: 'cancel'; reason: string; from: Asked }
   | { action: 'deliver' }
   | { action: 'fail'; failure: Failure }
+
+/** What an admin can do about it. Once the store is paid, the note about closing the order says that. */
+function hintOf(kind: WorkAlert['kind'], status: OrderStatus) {
+  if (kind === 'driverSuspended') return status === 'picked_up' ? 'admin.orders.driverSuspendedOutHint' : 'admin.orders.driverSuspendedHint'
+  return kind === 'noDriver' ? 'admin.orders.noDriverHint' : 'admin.orders.noAnswerHint'
+}
 
 type Talk = { chat: ChatState; view: ChatView; onView(view: ChatView): void }
 
@@ -234,8 +240,8 @@ function OrderPanel({ order, talk, isOffline, onClose }: { order: AdminOrder; ta
         {t('merchant.orders.order')} <bdi>#{order.number}</bdi>
       </>
     ),
-    // The header of a phone has no room for more than the state.
-    badge: <OrderBadge work={order} alert={isWide ? alert : null} />,
+    // The header of a phone has no room for how long somebody waits.
+    badge: <OrderBadge work={order} alert={alert && (isWide || !('minutes' in alert)) ? alert : null} />,
   }
   const footer = actions.length > 0 && (
           <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
@@ -250,7 +256,7 @@ function OrderPanel({ order, talk, isOffline, onClose }: { order: AdminOrder; ta
       {isOffline && !isWide && <OfflineNotice />}
       {alert && (
         <Notice tone="warning">
-          {alertText(alert)}. {t(alert.kind === 'noDriver' ? 'admin.orders.noDriverHint' : 'admin.orders.noAnswerHint')}
+          {alertText(alert)}. {t(hintOf(alert.kind, order.status))}
         </Notice>
       )}
       {order.status === 'picked_up' && <Notice tone="info">{t('admin.orders.pickedUpNotice')}</Notice>}

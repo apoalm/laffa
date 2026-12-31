@@ -19,7 +19,7 @@ const row = (more: object = {}) => ({
 })
 const SUMMARY = {
   kind: 'order', id: ID, number: 1042, status: 'accepted', storeName: 'مشويات', storeNameEn: 'Grills', customerName: 'منى أحمد', zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
-  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:00:00Z', offeredAt: '2026-12-24T10:02:00Z',
+  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:00:00Z', offeredAt: '2026-12-24T10:02:00Z', isDriverSuspended: false,
 }
 const step = (id: number, from_status: string | null, to_status: string, more: object = {}) => ({
   id, from_status, to_status, driver_id: null, actor_id: 'someone', reason: null, created_at: `2026-12-24T10:0${id}:00Z`, driver: null, ...more,
@@ -64,6 +64,16 @@ describe('the orders of every store', () => {
     expect(calls.find(({ path }) => path === 'prescription_requests')?.query).toMatchObject({ status: 'in.(pending,quoted)', order: 'created_at.asc,id.asc' })
     expect(calls.find(({ path }) => path === 'orders')).toMatchObject({
       path: 'orders', query: { status: 'in.(pending,accepted,driver_assigned,picked_up)', order: 'created_at.asc,id.asc' },
+    })
+  })
+
+  it.each([['suspended', true], ['active', false]])('says whether the driver of an order can still see it: %s', async (status, isDriverSuspended) => {
+    const { client, calls } = stubBoth([row({ status: 'picked_up', offer: null, driver: { status } })], [])
+    await expect(read(adminOpenOrdersQuery(client))).resolves.toMatchObject([{ status: 'picked_up', isDriverSuspended }])
+    // An order has two people in the same table: its customer and its driver.
+    expect(calls.find(({ path }) => path === 'orders')?.query.select).toContain('driver:profiles!orders_driver_id_fkey(status)')
+    await expect(read(adminOrderQuery(stubOrder(full({ status: 'picked_up', driver_id: 'd-1', driver_name: 'محمود', driver_phone: null, driver: { status } })).client, ID))).resolves.toMatchObject({
+      isDriverSuspended, driver: { id: 'd-1', name: 'محمود' },
     })
   })
 
