@@ -179,6 +179,24 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await waitFor(() => expect(events()?.at(-1)).toBe('Job doneRecorded by an admin'))
   })
 
+  it('says what is wrong next to its number, and once under it', async () => {
+    const past = { scheduled_on: day(-1), scheduled_period: 'evening', offer: null }
+    office.db.services.push(service(2, 'pending', past), service(3, 'approved', past), service(4, 'pending', { offer: { created_at: ago(34) } }))
+    // A phone has the header of the page around the number, and a laptop the one of the panel.
+    const beside = async (n: number) => {
+      await open(n)
+      return plain(screen.getByRole('heading', { name: (name) => name.includes(request(1000 + n)), level: isWide ? 2 : 1 }).closest('header'))
+    }
+    expect(await beside(2)).toContain('Time passed')
+    expect(screen.getAllByRole('note').map(plain)).toContain('The time passed, so craftsmen no longer see it. Call the customer, then assign or cancel it.')
+    cleanup()
+    expect(await beside(3)).toContain('Open since yesterday')
+    cleanup()
+    // This one is longer than the header of a phone, and the note has it anyway.
+    expect(await beside(4)).toContain(isWide ? 'No craftsman for 34 min' : 'Waiting for a craftsman')
+    expect(screen.getAllByRole('note').map(plain)).toContain('No craftsman for 34 min. Call a craftsman and assign it.')
+  })
+
   it('has all of one that is over', async () => {
     office.db.services.push(service(2, 'completed', {
       quotes: [{ id: 1, quote_cents: 350_000, created_at: ago(7) }, { id: 2, quote_cents: 35_000, created_at: ago(6) }],

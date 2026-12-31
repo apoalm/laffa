@@ -706,6 +706,7 @@
       "answerCraftsman": "Answer. The craftsman reads it",
       "noMoney": "It was paid in cash outside Laffa, so the answer has no money.",
       "openRequest": "Open request",
+      "reporter": "Wrote the complaint",
       "before_one": "{{count}} complaint before",
       "before_other": "{{count}} complaints before"
     },

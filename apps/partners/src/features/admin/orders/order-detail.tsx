@@ -130,6 +130,7 @@ function Feedback({ order: { ratings, complaintId } }: { order: AdminOrder }) {
     <Box>
       <h3 className="pb-2 text-option font-extrabold">{t('admin.orders.feedback.title')}</h3>
       <Facts
+        isInBox
         facts={[
           [t('admin.orders.store'), stars(ratings.store)],
           [t('admin.orders.driver'), stars(ratings.driver)],

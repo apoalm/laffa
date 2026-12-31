@@ -141,6 +141,7 @@ function MoneyBox({ quote, isDone }: { quote: NonNullable<AdminService['quote']>
     <Box>
       <Title>{t('admin.craft.money')}</Title>
       <Facts
+        isInBox
         facts={[
           [t(isDone ? 'admin.craft.agreed' : 'craftsman.job.price'), formatPrice(quote.cents, locale)],
           [t('admin.craft.before'), quote.before && formatPrice(quote.before.cents, locale)],
@@ -159,6 +160,7 @@ function Feedback({ service: { review, complaints } }: { service: AdminService }
     <Box>
       <Title>{t('admin.orders.feedback.title')}</Title>
       <Facts
+        isInBox
         facts={[
           [t('admin.craft.craftsman'), review && <Stars value={review.stars} label={t('admin.orders.feedback.stars', { count: review.stars })} />],
           [t('admin.craft.comment'), review?.comment && <bdi key="comment">{review.comment}</bdi>],
@@ -265,8 +267,8 @@ export function ServicePanel({ service, isOffline, onClose }: { service: AdminSe
     <Detail
       title={nameOf(service)}
       pageSubtitle={short(service, now)}
-      // The header of a phone has no room for more than the state.
-      badge={<OrderBadge work={service} alert={isWide ? alert : null} />}
+      // The header of a phone has no room for how long nobody took it.
+      badge={<OrderBadge work={service} alert={alert && (isWide || 'day' in alert) ? alert : null} />}
       footer={
         !isOver && (
           <div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
@@ -282,7 +284,9 @@ export function ServicePanel({ service, isOffline, onClose }: { service: AdminSe
       {isOffline && !isWide && <OfflineNotice />}
       {alert && 'kind' in alert && alert.kind in HINTS && (
         <Notice tone="warning">
-          {alertText(alert)}. {t(HINTS[alert.kind as keyof typeof HINTS])}
+          {/* This one begins with the same words. */}
+          {alert.kind !== 'timePassed' && `${alertText(alert)}. `}
+          {t(HINTS[alert.kind as keyof typeof HINTS])}
         </Notice>
       )}
       {status === 'quoted' && <Notice tone="info">{t('admin.craft.quotedHint')}</Notice>}

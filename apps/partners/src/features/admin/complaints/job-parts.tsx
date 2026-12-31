@@ -32,7 +32,11 @@ export function JobPeople({ complaint: { request, role } }: { complaint: Service
     </PersonBox>,
     craftsman && (
       <PersonBox key="craftsman" role={t('admin.craft.craftsman')} name={craftsman.name} call={craftsman.phone ? { phone: craftsman.phone, label: t('admin.orders.callFor', { name: craftsman.name }) } : null}>
-        {craftsman.complaintsBefore > 0 && <p className="text-small text-muted-foreground">{t('admin.complaints.before', { count: craftsman.complaintsBefore })}</p>}
+        {role === 'craftsman' ? (
+          <p className="text-small text-muted-foreground">{t('admin.complaints.reporter')}</p>
+        ) : (
+          craftsman.complaintsBefore > 0 && <p className="text-small text-muted-foreground">{t('admin.complaints.before', { count: craftsman.complaintsBefore })}</p>
+        )}
       </PersonBox>
     ),
   ]
@@ -61,6 +65,7 @@ export function JobBox({ complaint }: { complaint: ServiceComplaint }) {
       </div>
       {quote && (
         <Facts
+          isInBox
           facts={[
             [t(status === 'completed' ? 'admin.craft.agreed' : 'craftsman.job.price'), formatPrice(quote.cents, locale)],
             [t('admin.craft.work'), <bdi key="work" className="whitespace-pre-line">{quote.work}</bdi>],

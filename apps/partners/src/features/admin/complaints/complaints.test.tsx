@@ -88,6 +88,9 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     desk.db.complaints = [jobComplaint(4, { kind: 'not_paid' })]
     await open(4)
     expect(screen.getByRole('textbox', { name: 'Answer. The craftsman reads it' })).toBeTruthy()
+    // What customers said about them is no answer to this.
+    expect(plain(document.body)).toMatch(/محمد عبد الرحيم ?Wrote the complaint/)
+    expect(plain(document.body)).not.toContain('complaints before')
     await userEvent.type(screen.getByRole('textbox'), 'العميل دفع')
     await press('Reject complaint')
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reject complaint' }))
