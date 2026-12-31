@@ -28,7 +28,7 @@ export function order(n: number, status: string, more: Row = {}): Row {
     id: uuid(n), number: 1000 + n, status, store_name: `مشويات ${n}`, store_name_en: `Grills ${n}`, customer_name: 'منى أحمد', customer_id: 'c-1',
     zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', created_at: ago(1), center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' },
     offer: status === 'accepted' ? { created_at: ago(1) } : null, driver_id: null, driver_name: null, driver_phone: null, driver: null, ...(hasDriver && withDriver('d-1')),
-    store_phone: '0880000001', store_address: 'شارع الجيش', note: null, failure: status === 'failed' ? 'absent' : null, is_returnable: false, prep_minutes: 20,
+    store_phone: '0880000001', store_address: 'شارع الجيش', store: { merchant: { status: 'active' } }, note: null, failure: status === 'failed' ? 'absent' : null, is_returnable: false, prep_minutes: 20,
     cancel_reason: null, items_total_cents: 25_200, delivery_fee_cents: 1500, payment: { cash_due_cents: 26_700 },
     contact: { phone: '+201000000001', street: 'شارع المدارس', landmark: 'قدام الصيدلية', floor: '3' },
     items: [{ id: 1, name: 'كفتة', pieces: 2, grams: null, options: [], line_total_cents: 25_200, position: 1 }], history,

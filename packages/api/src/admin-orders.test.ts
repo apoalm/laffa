@@ -15,11 +15,11 @@ const read = <T>(query: { queryKey: readonly unknown[] }) =>
 
 const row = (more: object = {}) => ({
   id: ID, number: 1042, status: 'accepted', store_name: 'مشويات', store_name_en: 'Grills', customer_name: 'منى أحمد', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra',
-  created_at: '2026-12-24T10:00:00Z', center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, offer: { created_at: '2026-12-24T10:02:00Z' }, ...more,
+  created_at: '2026-12-24T10:00:00Z', center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' }, offer: { created_at: '2026-12-24T10:02:00Z' }, store: { merchant: { status: 'active' } }, ...more,
 })
 const SUMMARY = {
   kind: 'order', id: ID, number: 1042, status: 'accepted', storeName: 'مشويات', storeNameEn: 'Grills', customerName: 'منى أحمد', zone: { nameAr: 'الحمراء', nameEn: 'El Hamra' },
-  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:00:00Z', offeredAt: '2026-12-24T10:02:00Z', isDriverSuspended: false,
+  center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' }, createdAt: '2026-12-24T10:00:00Z', offeredAt: '2026-12-24T10:02:00Z', isDriverSuspended: false, isStoreSuspended: false,
 }
 const step = (id: number, from_status: string | null, to_status: string, more: object = {}) => ({
   id, from_status, to_status, driver_id: null, actor_id: 'someone', reason: null, created_at: `2026-12-24T10:0${id}:00Z`, driver: null, ...more,
@@ -75,6 +75,14 @@ describe('the orders of every store', () => {
     await expect(read(adminOrderQuery(stubOrder(full({ status: 'picked_up', driver_id: 'd-1', driver_name: 'محمود', driver_phone: null, driver: { status } })).client, ID))).resolves.toMatchObject({
       isDriverSuspended, driver: { id: 'd-1', name: 'محمود' },
     })
+  })
+
+  it('says when the store of an order cannot see it any more', async () => {
+    const suspended = { store: { merchant: { status: 'suspended' } } }
+    const { client, calls } = stubBoth([row(suspended)], [])
+    await expect(read(adminOpenOrdersQuery(client))).resolves.toEqual([{ ...SUMMARY, isStoreSuspended: true }])
+    expect(calls.find(({ path }) => path === 'orders')?.query.select).toContain('store:stores!orders_store_id_fkey(merchant:profiles!stores_merchant_id_fkey(status))')
+    await expect(read(adminOrderQuery(stubOrder(full(suspended)).client, ID))).resolves.toMatchObject({ isStoreSuspended: true, store: { phone: '0880000001', address: 'شارع الجيش' } })
   })
 
   it('has one row for a prescription that became an order between the two answers', async () => {

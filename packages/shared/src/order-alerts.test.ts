@@ -19,7 +19,7 @@ test.each<[string, OrderStatus, number, number | null, object | null]>([
   ['nor on its way', 'picked_up', 60, null, null],
   ['nor when it is over', 'cancelled', 60, null, null],
 ])('%s: %s', (_, status, created, offered, expected) => {
-  expect(orderAlert({ status, createdAt: ago(created), offeredAt: offered === null ? null : ago(offered), isDriverSuspended: false }, limits, NOW)).toEqual(expected)
+  expect(orderAlert({ status, createdAt: ago(created), offeredAt: offered === null ? null : ago(offered), isDriverSuspended: false, isStoreSuspended: false }, limits, NOW)).toEqual(expected)
 })
 
 test.each<[string, OrderStatus, object | null]>([
@@ -28,11 +28,24 @@ test.each<[string, OrderStatus, object | null]>([
   ['but not once it arrived', 'delivered', null],
   ['nor when it came back', 'failed', null],
 ])('a suspended driver cannot see it any more, %s: %s', (_, status, expected) => {
-  expect(orderAlert({ status, createdAt: ago(5), offeredAt: null, isDriverSuspended: true }, limits, NOW)).toEqual(expected)
+  expect(orderAlert({ status, createdAt: ago(5), offeredAt: null, isDriverSuspended: true, isStoreSuspended: false }, limits, NOW)).toEqual(expected)
+})
+
+test.each<[string, OrderStatus, number | null, boolean, object | null]>([
+  ['it cannot answer, so nobody waits for that', 'pending', null, false, { kind: 'storeSuspended' }],
+  ['nobody can say whether it prepares the order', 'accepted', 3, false, { kind: 'storeSuspended' }],
+  ['also with a driver on the way', 'driver_assigned', null, false, { kind: 'storeSuspended' }],
+  ['a driver is missing first, and the store is next', 'accepted', 14, false, { kind: 'noDriver', minutes: 14 }],
+  ['so is one who cannot see it either', 'driver_assigned', null, true, { kind: 'driverSuspended' }],
+  ['its part is done', 'picked_up', null, false, null],
+  ['and it is over', 'cancelled', null, false, null],
+])('a suspended store: %s: %s', (_, status, offered, isDriverSuspended, expected) => {
+  const order = { status, createdAt: ago(60), offeredAt: offered === null ? null : ago(offered), isDriverSuspended, isStoreSuspended: true }
+  expect(orderAlert(order, limits, NOW)).toEqual(expected)
 })
 
 test('each side has its own limit', () => {
-  const order = { status: 'pending' as const, createdAt: ago(12), offeredAt: null, isDriverSuspended: false }
+  const order = { status: 'pending' as const, createdAt: ago(12), offeredAt: null, isDriverSuspended: false, isStoreSuspended: false }
   expect(orderAlert(order, { merchantMinutes: 15, driverMinutes: 5 }, NOW)).toBeNull()
   expect(orderAlert({ ...order, status: 'accepted', offeredAt: ago(6) }, { merchantMinutes: 15, driverMinutes: 5 }, NOW)).toEqual({ kind: 'noDriver', minutes: 6 })
 })

@@ -29,7 +29,7 @@ export function useAlertText() {
   const pastDay = usePastDay()
   return (alert: WorkAlert): string => {
     if (alert.kind === 'suspended') return t('admin.craft.suspended')
-    if (alert.kind === 'driverSuspended') return t('admin.orders.driverSuspended')
+    if (alert.kind === 'driverSuspended' || alert.kind === 'storeSuspended') return t(`admin.orders.${alert.kind}`)
     if ('day' in alert) return t(`admin.craft.${alert.kind}`, { day: pastDay(cairoDayStart(alert.day)) })
     const { kind, minutes } = alert
     if (kind === 'noCraftsman') return t('admin.craft.noCraftsman', { count: minutes })

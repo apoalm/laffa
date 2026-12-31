@@ -122,6 +122,7 @@ type Step =
 /** What an admin can do about it. Once the store is paid, the note about closing the order says that. */
 function hintOf(kind: WorkAlert['kind'], status: OrderStatus) {
   if (kind === 'driverSuspended') return status === 'picked_up' ? 'admin.orders.driverSuspendedOutHint' : 'admin.orders.driverSuspendedHint'
+  if (kind === 'storeSuspended') return status === 'pending' ? 'admin.orders.storeSuspendedNewHint' : 'admin.orders.storeSuspendedHint'
   return kind === 'noDriver' ? 'admin.orders.noDriverHint' : 'admin.orders.noAnswerHint'
 }
 

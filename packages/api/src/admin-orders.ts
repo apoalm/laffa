@@ -35,6 +35,8 @@ export type AdminOrderSummary = {
   offeredAt: string | null
   /** The one who has it. They cannot see it any more. */
   isDriverSuspended: boolean
+  /** The same for the store. */
+  isStoreSuspended: boolean
 }
 
 /** What an admin finds in the list of orders. */
@@ -89,7 +91,8 @@ export type AdminOrder = AdminOrderSummary & {
 export const ADMIN_ORDERS_KEY = ['admin-orders']
 
 const SUMMARY = `id, number, status, store_name, store_name_en, customer_name, zone_name_ar, zone_name_en, created_at, center:centers(${CHOICE}),
-  offer:order_offers(created_at), driver:profiles!orders_driver_id_fkey(status)` as const
+  offer:order_offers(created_at), driver:profiles!orders_driver_id_fkey(status),
+  store:stores!orders_store_id_fkey(merchant:profiles!stores_merchant_id_fkey(status))` as const
 
 const OPEN: OrderStatus[] = ['pending', 'accepted', 'driver_assigned', 'picked_up']
 /** Realtime may lose its connection without noticing. */
@@ -98,7 +101,12 @@ const OFTEN = 15_000
 type SummaryRow = Pick<
   Tables['orders']['Row'],
   'id' | 'number' | 'status' | 'store_name' | 'store_name_en' | 'customer_name' | 'zone_name_ar' | 'zone_name_en' | 'created_at'
-> & { center: { id: number; name_ar: string; name_en: string }; offer: { created_at: string } | null; driver: { status: AccountStatus } | null }
+> & {
+  center: { id: number; name_ar: string; name_en: string }
+  offer: { created_at: string } | null
+  driver: { status: AccountStatus } | null
+  store: { merchant: { status: AccountStatus } }
+}
 
 const toSummary = (row: SummaryRow): AdminOrderSummary => ({
   kind: 'order',
@@ -113,6 +121,7 @@ const toSummary = (row: SummaryRow): AdminOrderSummary => ({
   createdAt: row.created_at,
   offeredAt: row.offer?.created_at ?? null,
   isDriverSuspended: row.driver?.status === 'suspended',
+  isStoreSuspended: row.store.merchant.status === 'suspended',
 })
 
 /** Everything that is not over, the oldest first. */
