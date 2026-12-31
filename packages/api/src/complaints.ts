@@ -1,6 +1,7 @@
 import { AppError, type Database, type OrderStatus } from '@laffa/shared'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
+import { countLateCancels } from './admin-services'
 import { isUuid, type LaffaClient, send } from './client'
 import { CHOICE, type Choice, toChoice } from './names'
 import { type OrderItem, toOrderItems } from './orders'
@@ -191,11 +192,14 @@ export type Customer = {
   phone: string | null
   isSuspended: boolean
   since: string
-  /** Of their last order. */
+  /** Of their last order, or of their last request for a craftsman if they never ordered. */
   center: Choice | null
   delivered: number
   /** Orders that they did not take. */
   failed: number
+  /** Requests for craftsmen that were done, and those that they called off after somebody had accepted. */
+  jobs: number
+  cancelledJobs: number
   complaints: number
 }
 
@@ -209,13 +213,16 @@ export function customerQuery(client: LaffaClient, id: string) {
       if (!row) throw new AppError('customer_not_found')
       const countOf = async (status: 'delivered' | 'failed') =>
         (await send(client.from('orders').select('id', { count: 'exact', head: true }).eq('customer_id', id).eq('status', status))).count ?? 0
-      const [delivered, failed, complaints, last] = await Promise.all([
+      const [delivered, failed, jobs, cancelledJobs, complaints, last, lastJob] = await Promise.all([
         countOf('delivered'),
         countOf('failed'),
+        send(client.from('service_requests').select('id', { count: 'exact', head: true }).eq('customer_id', id).eq('status', 'completed')),
+        countLateCancels(client, id),
         send(client.from('complaints').select('id', { count: 'exact', head: true }).eq('reporter_id', id)),
         send(client.from('orders').select(`center:centers(${CHOICE})`).eq('customer_id', id).order('created_at', { ascending: false }).limit(1)),
+        send(client.from('service_requests').select(`center:centers(${CHOICE})`).eq('customer_id', id).order('created_at', { ascending: false }).limit(1)),
       ])
-      const center = last.data?.[0]?.center
+      const center = (last.data?.[0] ?? lastJob.data?.[0])?.center
       return {
         id: row.id,
         name: row.full_name ?? '',
@@ -225,6 +232,8 @@ export function customerQuery(client: LaffaClient, id: string) {
         center: center ? toChoice(center) : null,
         delivered,
         failed,
+        jobs: jobs.count ?? 0,
+        cancelledJobs,
         complaints: complaints.count ?? 0,
       }
     },

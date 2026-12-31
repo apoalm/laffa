@@ -39,7 +39,7 @@ export function createDesk() {
   const db = {
     complaints: [] as Row[],
     customer: { ...people.customer, status: 'active', created_at: '2026-11-03T10:00:00Z' } as Row,
-    counts: { delivered: 14, failed: 3, complaints: 2 },
+    counts: { delivered: 14, failed: 3, complaints: 2, jobs: 5, cancelledJobs: 1 },
     balance: 2500,
     /** What the database answers to a write in the place of doing it. */
     answer: null as (() => Reply) | null,
@@ -60,6 +60,7 @@ export function createDesk() {
       if (query.id) return { body: db.complaints.find(({ id }) => query.id === `eq.${String(id)}`) ?? null }
       return { body: db.complaints.filter(({ status }) => (query.status === 'eq.open') === (status === 'open')) }
     }
+    if (path === 'service_requests' && method === 'HEAD') return count(query.status === 'eq.completed' ? db.counts.jobs : db.counts.cancelledJobs)
     if (path === 'orders' && method === 'HEAD') return count(query.status === 'eq.failed' ? db.counts.failed : db.counts.delivered)
     if (path === 'orders' && query.customer_id) return { body: [{ center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } }] }
     return { body: [] }

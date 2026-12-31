@@ -282,7 +282,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     office.db.orders.push(untaken(1, 14), order(2, 'delivered'))
     const page = await openPage('/admin/orders')
     await findRow('Order #1001')
-    const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search by order number' })
+    const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search by order or request number' })
     // Letters are not taken, and Arabic digits are.
     await userEvent.type(box, '#١0a02')
     expect(box.value).toBe('1002')
@@ -619,7 +619,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     office.db.orders.push(untaken(1, 14), order(2, 'delivered'))
     const page = await openPage('/admin/orders')
     await findRow('Order #1001')
-    const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search by order number' })
+    const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search by order or request number' })
     fireEvent.change(box, { target: { value: '1001' } })
     await userEvent.click(tab('Finished'))
     await findRow('Order #1002')

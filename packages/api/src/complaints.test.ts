@@ -108,14 +108,21 @@ describe('a customer', () => {
 
   it('has what they did so far', async () => {
     const { client, calls } = createStubClient(({ method, path, query }) => {
-      if (method === 'HEAD') return { headers: { 'content-range': `*/${path === 'complaints' ? 2 : query.status === 'eq.failed' ? 3 : 14}` } }
+      if (method === 'HEAD') return { headers: { 'content-range': `*/${path === 'complaints' ? 2 : path === 'service_requests' ? (query.status === 'eq.cancelled' ? 1 : 5) : query.status === 'eq.failed' ? 3 : 14}` } }
       return path === 'profiles' ? { body: customer } : { body: [{ center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' } }] }
     })
     await expect(read(customerQuery(client, CUSTOMER))).resolves.toEqual({
       id: CUSTOMER, name: 'منى أحمد', phone: '+201000000001', isSuspended: false, since: '2026-11-03T10:00:00Z', center: { id: 7, nameAr: 'القوصية', nameEn: 'El Qusiya' },
-      delivered: 14, failed: 3, complaints: 2,
+      delivered: 14, failed: 3, jobs: 5, cancelledJobs: 1, complaints: 2,
     })
     expect(calls.find(({ path }) => path === 'profiles')?.query).toMatchObject({ id: `eq.${CUSTOMER}`, role: 'eq.customer' })
+  })
+
+  it('belongs to the town of their last request for a craftsman if they never ordered', async () => {
+    const { client } = createStubClient(({ method, path }) =>
+      method === 'HEAD' ? { headers: { 'content-range': '*/0' } } : path === 'profiles' ? { body: customer } : { body: path === 'service_requests' ? [{ center: { id: 7, name_ar: 'أ', name_en: 'A' } }] : [] },
+    )
+    await expect(read(customerQuery(client, CUSTOMER))).resolves.toMatchObject({ center: { id: 7 }, jobs: 0 })
   })
 
   it('may have ordered nothing yet, or not be there', async () => {

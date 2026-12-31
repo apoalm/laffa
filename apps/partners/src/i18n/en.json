@@ -90,7 +90,8 @@
       "money": "Money",
       "complaints": "Complaints",
       "coupons": "Coupons",
-      "rewards": "Rewards"
+      "rewards": "Rewards",
+      "subscriptions": "Subscriptions"
     },
     "partners": {
       "tabs": {
@@ -143,7 +144,9 @@
         "commissionOwn": "A rate for this store",
         "commissionValue": "Rate",
         "freeUntil": "Free until",
-        "freeUntilHint": "If empty, the driver pays the fee from the first order."
+        "freeUntilHint": "If empty, the driver pays the fee from the first order.",
+        "trades": "Trades",
+        "tradesHint": "A request they already have goes on."
       },
       "suspend": "Suspend account",
       "suspendTitle": "Suspend {{name}}?",
@@ -172,7 +175,11 @@
           "pharmacy": "Pharmacy tried a number",
           "customer": "Customer tried a number"
         }
-      }
+      },
+      "details": "Details",
+      "subscription": "Subscription",
+      "complaints": "Complaints about them",
+      "jobs": "Finished jobs"
     },
     "places": {
       "addGovernorate": "Add governorate",
@@ -346,7 +353,8 @@
         "subscription": "Monthly craftsman subscription",
         "subscriptionEmpty": "Not set yet",
         "freeMonths": "Free period for drivers and craftsmen",
-        "freeMonthsHint": "For new approvals only."
+        "freeMonthsHint": "For new approvals only.",
+        "subscriptionHint": "Once you set it, those whose free period is over have a week before the first payment. A change counts from the next renewal."
       },
       "limits": {
         "title": "Time limits",
@@ -405,7 +413,7 @@
         "active": "In progress",
         "done": "Finished"
       },
-      "search": "Search by order number",
+      "search": "Search by order or request number",
       "noResults": "No order has this number",
       "noAnswer_one": "No answer from the store for {{count}} min",
       "noAnswer_other": "No answer from the store for {{count}} min",
@@ -694,7 +702,12 @@
       "storeConfirmed": "The store confirmed the return, so nothing is repaid here. If the driver still has no money, record it by hand in the wallet.",
       "driverWallet": "Driver’s wallet",
       "refundLeft": "Up to {{amount}}. They got {{before}} back before.",
-      "coupon": "Coupon"
+      "coupon": "Coupon",
+      "answerCraftsman": "Answer. The craftsman reads it",
+      "noMoney": "It was paid in cash outside Laffa, so the answer has no money.",
+      "openRequest": "Open request",
+      "before_one": "{{count}} complaint before",
+      "before_other": "{{count}} complaints before"
     },
     "customer": {
       "open": "Customer page",
@@ -710,7 +723,120 @@
       "suspendBody": "They can’t order. Their open orders go on.",
       "suspendDone": "Account suspended.",
       "restore": "Bring back account",
-      "restored": "Account is back."
+      "restored": "Account is back.",
+      "jobs": "Finished craft requests",
+      "cancelledJobs": "Cancelled after accepting"
+    },
+    "craft": {
+      "noCraftsman_one": "No craftsman for {{count}} min",
+      "noCraftsman_other": "No craftsman for {{count}} min",
+      "timePassed": "Time passed",
+      "stillOpen": "Open since {{day}}",
+      "noCraftsmanHint": "Call a craftsman and assign it.",
+      "timePassedHint": "The time passed, so craftsmen no longer see it. Call the customer, then assign or cancel it.",
+      "stillOpenHint": "The day is over and the request is still open. Call both, and close it yourself if the job is done.",
+      "quotedHint": "After a price, it can’t go to another craftsman. The customer answers, or you cancel it.",
+      "state": {
+        "pending": "Waiting for a craftsman",
+        "accepted": "With a craftsman",
+        "quoted": "Price quote",
+        "approved": "In progress",
+        "completed": "Done",
+        "rejected_after_quote": "Declined",
+        "cancelled": "Cancelled"
+      },
+      "craftsman": "Craftsman",
+      "cancelledBefore_one": "Cancelled {{count}} time after accepting",
+      "cancelledBefore_other": "Cancelled {{count}} times after accepting",
+      "priceWas": "Was {{price}}, changed {{time}}",
+      "money": "Money",
+      "before": "Before the change",
+      "work": "The work",
+      "event": {
+        "pending": "The customer asked",
+        "claimed": "{{craftsman}} accepted",
+        "assigned": "Laffa assigned it to {{craftsman}}",
+        "released": "Laffa took it back from {{craftsman}}",
+        "quoted": "Price {{price}}",
+        "requoted": "Changed to {{price}}",
+        "approved": "The customer agreed",
+        "declined": "The customer declined",
+        "completed": "Job done"
+      },
+      "assign": "Assign a craftsman",
+      "assignBody": "Call them first. They see the request at once, with the customer’s name and phone.",
+      "assignConfirm": "Assign request",
+      "assigned": "{{craftsman}} has the request now.",
+      "free": "Available, no requests",
+      "hasNow": "Available, has a “now” request",
+      "off": "Not available",
+      "assignHint": "Those whose subscription stopped, or who have a visit at that time, aren’t listed.",
+      "noCraftsmen": "No craftsman can take this request.",
+      "release": "Give it back to the craftsmen",
+      "releaseTitle": "Take the request from {{craftsman}}?",
+      "releaseBody": "It disappears for them and shows up for every available craftsman.",
+      "released": "The request is back with the craftsmen.",
+      "move": "Move it to another craftsman",
+      "finish": "The job is done",
+      "finishTitle": "Is the job really done?",
+      "finishBody": "The customer is told to pay {{price}} in cash and can rate. It’s recorded that Laffa closed it.",
+      "finishConfirm": "Yes, done",
+      "cancelBody": "Both sides are told that Laffa cancelled. Only admins see the reason.",
+      "reasons": {
+        "noCraftsman": "No craftsman is available",
+        "noAnswer": "The craftsman doesn’t answer"
+      },
+      "cancel": "Cancel request",
+      "cancelTitle": "Why cancel this request?",
+      "cancelled": "Request cancelled.",
+      "closed": "Request closed.",
+      "agreed": "Agreed price",
+      "payment": "Payment",
+      "cash": "Cash to the craftsman",
+      "comment": "Comment"
+    },
+    "subscriptions": {
+      "title": "Subscriptions",
+      "waiting_one": "{{count}} subscription to follow up",
+      "waiting_other": "{{count}} subscriptions to follow up",
+      "tabs": {
+        "follow": "Follow up",
+        "running": "Running",
+        "free": "Free",
+        "stopped": "Stopped"
+      },
+      "endsIn_one": "Ends in {{count}} day",
+      "endsIn_other": "Ends in {{count}} days",
+      "stoppedOn": "Stopped {{day}}",
+      "noPriceYet": "Free, no price yet",
+      "has": "{{trades}} · has {{amount}}",
+      "short": "{{amount}} short, so it stops on {{date}} without more money.",
+      "off": "They turned renewal off, so nothing is taken until they turn it on.",
+      "until": "Running until",
+      "since": "Stopped since",
+      "pays": "Pays each month",
+      "balance": "Balance",
+      "renewal": "Automatic renewal",
+      "periods": "Periods",
+      "period": {
+        "free": "Free",
+        "extended": "Extended by {{name}}"
+      },
+      "registration": "Their registration",
+      "extend": "Extend",
+      "extendTitle": "Extend until when?",
+      "extendBody": "Nothing is taken from them, and renewal starts after this date.",
+      "lastDay": "Last day",
+      "extendConfirm": "Extend to {{date}}",
+      "extended": "Extended to {{date}}.",
+      "setPrice": "Set the subscription price",
+      "setPriceBody_one": "The free period of {{count}} craftsman is over or about to end. They go on for free until you set a price, and then have a week.",
+      "setPriceBody_other": "The free period of {{count}} craftsmen is over or about to end. They go on for free until you set a price, and then have a week.",
+      "openSettings": "Open settings",
+      "empty": "Nobody is here",
+      "pick": "Choose a subscription from the list.",
+      "on": "On",
+      "isOff": "Off"
     }
   },
   "dashboard": {
@@ -1024,7 +1150,9 @@
         "item": "First item"
       },
       "wallet": "Wallet",
-      "owes": "You owe {{amount}}"
+      "owes": "You owe {{amount}}",
+      "reviews": "Reviews",
+      "rating": "{{rating}} from {{count}}"
     },
     "statements": {
       "title": "Statements",

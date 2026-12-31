@@ -1,6 +1,9 @@
 export * from './addresses'
 export * from './admin-money'
 export * from './admin-orders'
+export {
+  adminCancelService, type AdminService, type AdminServiceSummary, assignService, type CenterCraftsman, centerCraftsmenQuery, releaseService, type ServiceEvent,
+} from './admin-services'
 export * from './application'
 export * from './auth'
 export * from './banners'

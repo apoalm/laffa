@@ -36,7 +36,7 @@ const full = (more: object = {}) => row({
 const stubOrder = (order: object | null, failed = 0) =>
   createStubClient(({ method, path }) => method === 'HEAD' ? { headers: { 'content-range': `*/${failed}` } } : { body: order && path === 'orders' ? [order] : [] })
 /** Answers orders and prescriptions, each from their own table. */
-const stubBoth = (orders: object[], prescriptions: object[]) => createStubClient(({ path }) => ({ body: path === 'orders' ? orders : prescriptions }))
+const stubBoth = (orders: object[], prescriptions: object[]) => createStubClient(({ path }) => ({ body: path === 'orders' ? orders : path === 'service_requests' ? [] : prescriptions }))
 
 const rx = (more: object = {}) => ({
   id: ID, number: 1050, status: 'pending', store_name: 'صيدلية منى', store_name_en: null, customer_name: 'منى أحمد', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra',
@@ -111,7 +111,8 @@ describe('the orders of every store', () => {
     const { pages } = await new QueryClient().fetchInfiniteQuery({ ...adminDoneOrdersQuery(client), pages: 2 })
     expect(pages[0]).toHaveLength(30)
     expect(pages[0]?.at(-1)?.createdAt).toBe(at(71))
-    expect(calls.slice(2).map(({ query }) => query.created_at)).toEqual([`lt.${at(71)}`, `lt.${at(71)}`])
+    // One read of each table for a page.
+    expect(calls.slice(3).map(({ query }) => query.created_at)).toEqual([`lt.${at(71)}`, `lt.${at(71)}`, `lt.${at(71)}`])
   })
 
   it('finds one by its number, whatever became of it', async () => {
@@ -253,6 +254,7 @@ describe('one prescription', () => {
     const { client } = createStubClient(({ method, path }) => {
       if (method === 'HEAD') return { headers: { 'content-range': '*/0' } }
       if (path === 'prescription_requests') return { body: [fullRx({ ...QUOTED, status: 'accepted' })] }
+      if (path !== 'orders') return { body: [] }
       return { body: (reads += 1) === 1 ? [] : [full()] }
     })
     await expect(read(adminOrderQuery(client, ID))).resolves.toMatchObject({ kind: 'order', number: 1042 })
