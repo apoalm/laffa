@@ -69,6 +69,7 @@ const server = {
   list: null as null | (() => Reply),
   places: (): Reply => ({ body: PLACES }),
   terms: (): Reply => ({ status: 204 }),
+  reviews: [] as Record<string, unknown>[],
   status: null as null | (() => Reply),
 }
 let calls: ReturnType<typeof createStubClient>['calls']
@@ -106,6 +107,12 @@ beforeEach(() => {
     }
     if (path === 'platform_settings') return { body: { free_months: server.freeMonths, default_commission_bps: 1000 } }
     if (path === 'governorates') return server.places()
+    if (path === 'store_reviews' || path === 'craftsman_reviews') return { body: server.reviews }
+    if (path === 'rpc/set_review_hidden') {
+      const { p_id, p_hidden } = body as { p_id: string; p_hidden: boolean }
+      Object.assign(server.reviews.find(({ order_id, request_id }) => (order_id ?? request_id) === p_id)!, { is_hidden: p_hidden })
+      return { status: 204 }
+    }
     if (path === 'rpc/set_partner_terms' || path === 'rpc/set_craftsman_terms') return server.terms()
     if (path === 'trades') return { body: [trade(3, 'Carpenter'), trade(4, 'Plumber'), trade(5, 'AC repair', false), trade(6, 'Old trade', false)] }
     if (path === 'complaints' && query['request.craftsman_id']) return { headers: { 'content-range': '*/2' } }
@@ -651,6 +658,52 @@ describe('the terms of a partner', () => {
   })
 })
 
+describe.each([['a laptop', true], ['a phone', false]] as const)('the reviews of a partner on %s', (_, isWide) => {
+  const review = (id: string, name: string, more: object = {}) => ({
+    order_id: id, request_id: id, reviewer_name: name, stars: 1, comment: `Words of ${name}`, reply: null, is_hidden: false, created_at: '2026-12-24T10:00:00Z', ...more,
+  })
+  const one = async (name: string) => within(await screen.findByRole('article', { name }))
+  beforeEach(() => {
+    screenSize.isWide = isWide
+    server.reviews = [review('a', 'Mahmoud'), review('b', 'Sara', { stars: 5, reply: 'Welcome' }), review('c', 'Ali K', { is_hidden: true })]
+  })
+
+  it.each([['a craftsman', 'craftsman', 'p-3', 'Ali'], ['a store', 'store', 'p-2', 'Grill House']] as const)('of %s can be hidden and brought back', async (_, kind, id, name) => {
+    server.people = [{ ...(kind === 'store' ? MONA : ALI), status: 'active' }]
+    const page = await open(`/admin/partners/${id}?tab=active`)
+    await heading(name, isWide ? 2 : 1)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Reviews' }))
+    expect(page.href()).toContain('reviews=true')
+    expect((await one('Sara')).getByText('Reply')).toBeTruthy()
+    expect((await one('Ali K')).getByText('Hidden')).toBeTruthy()
+    // An admin does not speak for them.
+    expect(screen.queryByText('Your reply')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    await userEvent.click((await one('Mahmoud')).getByRole('button', { name: 'Hide comment' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Hide this comment?' })
+    expect(within(sheet).getByText('No customer sees it. Its stars still count in the average. You can bring it back.')).toBeTruthy()
+    expect(sent('set_review_hidden')).toEqual([])
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Yes, hide it' }))
+    await waitFor(async () => expect((await one('Mahmoud')).getByText('Hidden')).toBeTruthy())
+    await userEvent.click((await one('Ali K')).getByRole('button', { name: 'Show again' }))
+    await waitFor(async () => expect((await one('Ali K')).queryByText('Hidden')).toBeNull())
+    expect(sent('set_review_hidden')).toEqual([{ p_kind: kind, p_id: 'a', p_hidden: true }, { p_kind: kind, p_id: 'c', p_hidden: false }])
+    await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeTruthy()
+  })
+
+  it('are not there for a driver, or before somebody is approved', async () => {
+    server.people = [{ ...MOHAMED, status: 'active' }, { ...ALI }]
+    await open('/admin/partners/p-1?tab=active')
+    await screen.findByRole('button', { name: 'Save' })
+    expect(screen.queryByRole('tab')).toBeNull()
+    cleanup()
+    await open('/admin/partners/p-3')
+    await screen.findByRole('button', { name: 'Approve' })
+    expect(screen.queryByRole('tab')).toBeNull()
+  })
+})
+
 describe('suspending', () => {
   beforeEach(() => {
     server.people = [{ ...MOHAMED, status: 'active' }, { ...ALI, status: 'suspended', freeUntil: '2027-02-24T22:00:00+00:00' }]
@@ -763,6 +816,6 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('the prescripti
     server.takesPrescriptions = false
     await open('/admin/partners/p-2?tab=active&chats=all')
     await screen.findByRole('button', { name: 'Save' })
-    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent?.trim())).toEqual(['Details', 'Reviews'])
   })
 })

@@ -25,6 +25,7 @@ import { usePastDay } from '../../../lib/use-past-day'
 import { DetailPart, Facts } from '../../dashboard/detail'
 import { lastDayOf } from '../subscriptions/subscription-look'
 import { PartnerDetail, PartnerFacts, PartnerPhotos } from './partner-detail'
+import { type PartnerViews, PartnerTabs, shownOf } from './partner-tabs'
 import { StatusActions } from './status-actions'
 import { isOutdated } from './use-review'
 
@@ -139,7 +140,7 @@ function CraftsmanFacts({ partner: { id, craftsman } }: { partner: Partner }) {
 }
 
 /** An approved craftsman: where they work and at what, and whether they may work at all. */
-export function CraftsmanTermsPanel({ partner, seenAt, onClose }: { partner: Partner; seenAt: number; onClose(): void }) {
+export function CraftsmanTermsPanel({ partner, seenAt, views, onClose }: { partner: Partner; seenAt: number; views: PartnerViews; onClose(): void }) {
   const { t } = useTranslation()
   const client = useSupabase()
   const queryClient = useQueryClient()
@@ -169,7 +170,7 @@ export function CraftsmanTermsPanel({ partner, seenAt, onClose }: { partner: Par
       partner={partner}
       onClose={onClose}
       footer={
-        isWide ? (
+        shownOf(partner, views) !== 'details' ? undefined : isWide ? (
           <div className="flex gap-3">
             {saveButton}
             {status}
@@ -179,23 +180,25 @@ export function CraftsmanTermsPanel({ partner, seenAt, onClose }: { partner: Par
         )
       }
     >
-      <PartnerFacts partner={partner} seenAt={seenAt} />
-      <DetailPart>
-        {isReady ? (
-          <TermsForm id={formId} partner={partner} places={places.data} trades={trades.data} onSave={save.mutateAsync} />
-        ) : failed ? (
-          <LoadFailed
-            error={failed.error}
-            isRetrying={queries.some((query) => query.isFetching)}
-            onRetry={() => void Promise.all(queries.filter((query) => query.isError).map((query) => query.refetch()))}
-          />
-        ) : (
-          <Loading rows={1} />
-        )}
-      </DetailPart>
-      <CraftsmanFacts partner={partner} />
-      <PartnerPhotos partner={partner} />
-      {!isWide && <div className="flex flex-col">{status}</div>}
+      <PartnerTabs partner={partner} views={views}>
+        <PartnerFacts partner={partner} seenAt={seenAt} />
+        <DetailPart>
+          {isReady ? (
+            <TermsForm id={formId} partner={partner} places={places.data} trades={trades.data} onSave={save.mutateAsync} />
+          ) : failed ? (
+            <LoadFailed
+              error={failed.error}
+              isRetrying={queries.some((query) => query.isFetching)}
+              onRetry={() => void Promise.all(queries.filter((query) => query.isError).map((query) => query.refetch()))}
+            />
+          ) : (
+            <Loading rows={1} />
+          )}
+        </DetailPart>
+        <CraftsmanFacts partner={partner} />
+        <PartnerPhotos partner={partner} />
+        {!isWide && <div className="flex flex-col">{status}</div>}
+      </PartnerTabs>
     </PartnerDetail>
   )
 }

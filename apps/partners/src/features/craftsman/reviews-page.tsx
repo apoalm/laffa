@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardPage } from '../dashboard/page'
-import { ReviewList } from '../reviews/review-list'
+import { OwnReviews } from '../reviews/review-list'
 import { Score } from '../reviews/score'
 import { useCraftShift } from './shift/shift'
 
@@ -18,7 +18,7 @@ export function CraftsmanReviewsPage() {
         {data?.rating != null && (
           <Score rating={data.rating}>{`${t('craft.reviews', { count: data.ratingCount })} · ${t('craft.jobs', { count: data.jobs })}`}</Score>
         )}
-        <ReviewList kind="craftsman" id={userId} />
+        <OwnReviews kind="craftsman" id={userId} />
       </div>
     </DashboardPage>
   )

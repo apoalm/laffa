@@ -9,6 +9,7 @@ export const uuid = (n: number) => `00000000-0000-4000-a000-${String(n).padStart
 export const CUSTOMER = uuid(900)
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 const people = {
+  craftsman: { id: uuid(902), full_name: 'محمد عبد الرحيم', phone: '+201000000007' },
   customer: { id: CUSTOMER, full_name: 'منى أحمد', phone: '+201000000001' },
   driver: { id: uuid(901), full_name: 'محمود سيد', phone: '+201000000002' },
 }
@@ -29,6 +30,22 @@ export function complaint(n: number, more: Row = {}, order: Row = {}): Row {
         { id: 1, name: 'كفتة مشوية', pieces: 2, grams: null, options: [], line_total_cents: 22_700, position: 1 },
         { id: 2, name: 'ليمون بالنعناع', pieces: 1, grams: null, options: [], line_total_cents: 2500, position: 2 },
       ],
+    },
+    ...more,
+  }
+}
+
+/** About the job of a plumber who agreed on 350 pounds. The number of its request is 1000 and its n. */
+export function jobComplaint(n: number, more: Row = {}, request: Row = {}): Row {
+  const isByCraftsman = more.kind === 'not_paid' || more.kind === 'no_show'
+  return {
+    id: uuid(n), kind: 'overcharged', status: 'open', created_at: ago(40), resolved_at: null, resolution: null, by: null, order: null,
+    description: isByCraftsman ? 'خلصت الشغل ودفع 200 بس' : 'طلب 100 زيادة', reporter: isByCraftsman ? people.craftsman : people.customer,
+    photos: isByCraftsman ? [] : [{ photo_path: 'complaint_photo/1.webp' }],
+    request: {
+      id: uuid(200 + n), number: 1000 + n, trade_name_ar: 'سباك', trade_name_en: 'Plumber', trade: { icon: 'droplet' }, customer_id: CUSTOMER, craftsman_id: people.craftsman.id, status: 'completed',
+      quote_cents: 35_000, quote_note: 'تغيير الخلاط كله', created_at: '2026-12-26T09:00:00Z', zone_name_ar: 'الحمراء', zone_name_en: 'El Hamra', center: { id: 7, name_ar: 'القوصية', name_en: 'El Qusiya' },
+      contact: { customer_name: 'منى أحمد', phone: '+201000000001', street: 'شارع المدارس', landmark: null, floor: null }, craftsman: { profile: people.craftsman }, ...request,
     },
     ...more,
   }

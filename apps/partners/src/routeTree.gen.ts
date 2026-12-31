@@ -74,6 +74,7 @@ import { Route as AppMerchantStoreIndexRouteImport } from './routes/_app/merchan
 import { Route as AppMerchantStoreAccountRouteImport } from './routes/_app/merchant/store.account'
 import { Route as AppMerchantStoreDetailsRouteImport } from './routes/_app/merchant/store.details'
 import { Route as AppMerchantStoreHoursRouteImport } from './routes/_app/merchant/store.hours'
+import { Route as AppMerchantStoreReviewsRouteImport } from './routes/_app/merchant/store.reviews'
 import { Route as AppAdminMoneyTopupsTopupIdRouteImport } from './routes/_app/admin/money.topups.$topupId'
 import { Route as AppAdminMoneyWalletsProfileIdRouteImport } from './routes/_app/admin/money.wallets.$profileId'
 import { Route as AppMerchantStoreStatementsMonthRouteImport } from './routes/_app/merchant/store.statements.$month'
@@ -413,6 +414,11 @@ const AppMerchantStoreHoursRoute = AppMerchantStoreHoursRouteImport.update({
   path: '/store/hours',
   getParentRoute: () => AppMerchantRouteRoute,
 } as any)
+const AppMerchantStoreReviewsRoute = AppMerchantStoreReviewsRouteImport.update({
+  id: '/store/reviews',
+  path: '/store/reviews',
+  getParentRoute: () => AppMerchantRouteRoute,
+} as any)
 const AppAdminMoneyTopupsTopupIdRoute =
   AppAdminMoneyTopupsTopupIdRouteImport.update({
     id: '/$topupId',
@@ -505,6 +511,7 @@ export interface FileRoutesByFullPath {
   '/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/merchant/store/reviews': typeof AppMerchantStoreReviewsRoute
   '/admin/money/': typeof AppAdminMoneyIndexRoute
   '/craftsman/wallet/': typeof AppCraftsmanWalletIndexRoute
   '/driver/wallet/': typeof AppDriverWalletIndexRoute
@@ -572,6 +579,7 @@ export interface FileRoutesByTo {
   '/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/merchant/store/reviews': typeof AppMerchantStoreReviewsRoute
   '/admin/money': typeof AppAdminMoneyIndexRoute
   '/craftsman/wallet': typeof AppCraftsmanWalletIndexRoute
   '/driver/wallet': typeof AppDriverWalletIndexRoute
@@ -645,6 +653,7 @@ export interface FileRoutesById {
   '/_app/merchant/store/account': typeof AppMerchantStoreAccountRoute
   '/_app/merchant/store/details': typeof AppMerchantStoreDetailsRoute
   '/_app/merchant/store/hours': typeof AppMerchantStoreHoursRoute
+  '/_app/merchant/store/reviews': typeof AppMerchantStoreReviewsRoute
   '/_app/admin/money/': typeof AppAdminMoneyIndexRoute
   '/_app/craftsman/wallet/': typeof AppCraftsmanWalletIndexRoute
   '/_app/driver/wallet/': typeof AppDriverWalletIndexRoute
@@ -718,6 +727,7 @@ export interface FileRouteTypes {
     | '/merchant/store/account'
     | '/merchant/store/details'
     | '/merchant/store/hours'
+    | '/merchant/store/reviews'
     | '/admin/money/'
     | '/craftsman/wallet/'
     | '/driver/wallet/'
@@ -785,6 +795,7 @@ export interface FileRouteTypes {
     | '/merchant/store/account'
     | '/merchant/store/details'
     | '/merchant/store/hours'
+    | '/merchant/store/reviews'
     | '/admin/money'
     | '/craftsman/wallet'
     | '/driver/wallet'
@@ -857,6 +868,7 @@ export interface FileRouteTypes {
     | '/_app/merchant/store/account'
     | '/_app/merchant/store/details'
     | '/_app/merchant/store/hours'
+    | '/_app/merchant/store/reviews'
     | '/_app/admin/money/'
     | '/_app/craftsman/wallet/'
     | '/_app/driver/wallet/'
@@ -1335,6 +1347,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMerchantStoreHoursRouteImport
       parentRoute: typeof AppMerchantRouteRoute
     }
+    '/_app/merchant/store/reviews': {
+      id: '/_app/merchant/store/reviews'
+      path: '/store/reviews'
+      fullPath: '/merchant/store/reviews'
+      preLoaderRoute: typeof AppMerchantStoreReviewsRouteImport
+      parentRoute: typeof AppMerchantRouteRoute
+    }
     '/_app/admin/money/topups/$topupId': {
       id: '/_app/admin/money/topups/$topupId'
       path: '/$topupId'
@@ -1667,6 +1686,7 @@ interface AppMerchantRouteRouteChildren {
   AppMerchantStoreAccountRoute: typeof AppMerchantStoreAccountRoute
   AppMerchantStoreDetailsRoute: typeof AppMerchantStoreDetailsRoute
   AppMerchantStoreHoursRoute: typeof AppMerchantStoreHoursRoute
+  AppMerchantStoreReviewsRoute: typeof AppMerchantStoreReviewsRoute
   AppMerchantStoreIndexRoute: typeof AppMerchantStoreIndexRoute
   AppMerchantStoreStatementsMonthRoute: typeof AppMerchantStoreStatementsMonthRoute
   AppMerchantStoreWalletAddRoute: typeof AppMerchantStoreWalletAddRoute
@@ -1682,6 +1702,7 @@ const AppMerchantRouteRouteChildren: AppMerchantRouteRouteChildren = {
   AppMerchantStoreAccountRoute: AppMerchantStoreAccountRoute,
   AppMerchantStoreDetailsRoute: AppMerchantStoreDetailsRoute,
   AppMerchantStoreHoursRoute: AppMerchantStoreHoursRoute,
+  AppMerchantStoreReviewsRoute: AppMerchantStoreReviewsRoute,
   AppMerchantStoreIndexRoute: AppMerchantStoreIndexRoute,
   AppMerchantStoreStatementsMonthRoute: AppMerchantStoreStatementsMonthRoute,
   AppMerchantStoreWalletAddRoute: AppMerchantStoreWalletAddRoute,

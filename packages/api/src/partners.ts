@@ -2,6 +2,7 @@ import { AppError, type Named, type PartnerRole, type PartnerTerms } from '@laff
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { type LaffaClient, send, supabaseCodeOf } from './client'
+import { countComplaintsAbout } from './complaints'
 import { CHOICE, type Choice, toChoice, toNames } from './names'
 import type { SubscriptionStatus } from './subscriptions'
 
@@ -155,17 +156,7 @@ export function partnerQuery(client: LaffaClient, id: string) {
 export function complaintsAboutQuery(client: LaffaClient, craftsmanId: string) {
   return queryOptions({
     queryKey: [...PARTNERS_KEY, 'complaints-about', craftsmanId],
-    async queryFn(): Promise<number> {
-      const { count } = await send(
-        client
-          .from('complaints')
-          .select('id, request:service_requests!inner(craftsman_id)', { count: 'exact', head: true })
-          .eq('request.craftsman_id', craftsmanId)
-          // Their own reports are about customers.
-          .neq('reporter_id', craftsmanId),
-      )
-      return count ?? 0
-    },
+    queryFn: () => countComplaintsAbout(client, craftsmanId),
   })
 }
 
