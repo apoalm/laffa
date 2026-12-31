@@ -10,6 +10,8 @@ type Waiting = {
   offeredAt: string | null
   /** They cannot read it any more, and the customer waits for them. */
   isDriverSuspended: boolean
+  /** It cannot read it any more either. */
+  isStoreSuspended: boolean
 }
 
 type WaitingChat = {
@@ -23,16 +25,27 @@ type WaitingChat = {
 /** From platform_settings. */
 type Limits = { merchantMinutes: number; driverMinutes: number }
 
-export type OrderAlert = { kind: 'driverSuspended' } | { kind: 'noAnswer' | 'noDriver'; minutes: number }
+export type OrderAlert = { kind: 'driverSuspended' } | { kind: 'storeSuspended' } | { kind: 'noAnswer' | 'noDriver'; minutes: number }
 
-/** Whether an admin has to step in: a store that does not answer, an order that no driver takes, or one whose driver was suspended. */
-export function orderAlert({ status, createdAt, offeredAt, isDriverSuspended }: Waiting, limits: Limits, now: number): OrderAlert | null {
-  if (status === 'driver_assigned' || status === 'picked_up') return isDriverSuspended ? { kind: 'driverSuspended' } : null
-  const since = status === 'pending' ? createdAt : status === 'accepted' ? offeredAt : null
-  if (!since) return null
-  const [kind, limit] = status === 'pending' ? (['noAnswer', limits.merchantMinutes] as const) : (['noDriver', limits.driverMinutes] as const)
-  const minutes = minutesSince(since, now)
-  return minutes >= limit ? { kind, minutes } : null
+/** Whether an admin has to step in: a store that does not answer, an order that no driver takes, or one whose driver or store was suspended. */
+export function orderAlert({ status, createdAt, offeredAt, isDriverSuspended, isStoreSuspended }: Waiting, limits: Limits, now: number): OrderAlert | null {
+  if (status === 'driver_assigned' || status === 'picked_up') {
+    if (isDriverSuspended) return { kind: 'driverSuspended' }
+    // Once it is picked up, the store has done its part.
+    return isStoreSuspended && status === 'driver_assigned' ? { kind: 'storeSuspended' } : null
+  }
+  if (status === 'pending') {
+    if (isStoreSuspended) return { kind: 'storeSuspended' }
+    const minutes = minutesSince(createdAt, now)
+    return minutes >= limits.merchantMinutes ? { kind: 'noAnswer', minutes } : null
+  }
+  if (status !== 'accepted') return null
+  if (offeredAt !== null) {
+    const minutes = minutesSince(offeredAt, now)
+    // The order needs a driver now. The store is what is left to say once it has one.
+    if (minutes >= limits.driverMinutes) return { kind: 'noDriver', minutes }
+  }
+  return isStoreSuspended ? { kind: 'storeSuspended' } : null
 }
 
 const minutesSince = (at: string, now: number) => Math.floor((now - Date.parse(at)) / 60_000)

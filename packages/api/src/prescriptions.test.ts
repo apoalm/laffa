@@ -138,7 +138,7 @@ describe('the pharmacy', () => {
     const prescription = { customer_note: 'علبة واحدة', pharmacy_unread: 3, past: [], images: [{ image_path: 'prescription/2.webp', position: 2 }, { image_path: 'prescription/1.webp', position: 1 }] }
     const { client } = createStubClient({ body: { ...theirs('o', 'now'), note: null, private_note: null, prescription, items: [] } })
     await expect(read(orderQuery(client, ID))).resolves.toMatchObject({ kind: 'order', isFromPrescription: true, unread: 3, note: 'علبة واحدة', prescriptionPaths: ['prescription/1.webp', 'prescription/2.webp'] })
-    const row = { ...theirs('o', 'now'), store_name: 'S', center: { id: 1, name_ar: 'ق', name_en: 'Q' }, note: null, private_note: null, prescription, items: [], history: [], contact: null, payment: null, offer: null, store_review: null, driver_review: null, complaints: [] }
+    const row = { ...theirs('o', 'now'), store_name: 'S', store: { merchant: { status: 'active' } }, center: { id: 1, name_ar: 'ق', name_en: 'Q' }, note: null, private_note: null, prescription, items: [], history: [], contact: null, payment: null, offer: null, store_review: null, driver_review: null, complaints: [] }
     await expect(read(adminOrderQuery(createStubClient({ body: [row] }).client, ID))).resolves.toMatchObject({ note: 'علبة واحدة', prescriptionPaths: ['prescription/1.webp', 'prescription/2.webp'] })
   })
 

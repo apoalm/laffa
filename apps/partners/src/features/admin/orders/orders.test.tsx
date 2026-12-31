@@ -390,6 +390,54 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     await waitFor(() => expect(screen.queryByText(/Driver suspended/)).toBeNull())
   })
 
+  it('needs somebody when its store was suspended, until the order has left it', async () => {
+    const suspended = { store: { merchant: { status: 'suspended' } } }
+    office.db.orders.push(
+      order(1, 'pending', suspended), order(2, 'accepted', suspended), order(3, 'driver_assigned', suspended), order(4, 'picked_up', suspended), order(5, 'accepted'),
+    )
+    await openPage('/admin/orders')
+    expect(plain(await findRow('Order #1001'))).toContain('Store suspended')
+    expect(rows()).toEqual(['#1001', '#1002', '#1003'])
+    const NEW = 'Store suspended. It can’t see the order any more, so it can’t accept it. Call the customer, then cancel the order.'
+    const TAKEN = 'Store suspended. It can’t see the order any more. Call the store and make sure it’s preparing the order. If it isn’t, cancel it.'
+    for (const [n, note] of [[1, NEW], [2, TAKEN], [3, TAKEN]] as const) {
+      cleanup()
+      await open(n)
+      await screen.findByText('What happened')
+      expect(screen.getAllByRole('note').map(plain)).toEqual([note])
+      const heading = screen.getByRole('heading', { name: (name) => name.includes(`#${1000 + n}`), level: isWide ? 2 : 1 })
+      expect(plain(heading.closest('header'))).toContain('Store suspended')
+      expect(screen.getByRole('link', { name: /^Call the store, / }).getAttribute('href')).toBe('tel:0880000001')
+      expect(button('Cancel order')).toBeTruthy()
+    }
+  })
+
+  it('has the store to call before a driver goes there, whatever else is wrong', async () => {
+    const store = { merchant: { status: 'suspended' } }
+    office.db.orders.push({ ...untaken(1, 14), store }, order(2, 'driver_assigned', { store, driver: { status: 'suspended' } }), order(3, 'picked_up', { store, driver: { status: 'suspended' } }))
+    const notes = async (n: number) => {
+      cleanup()
+      await open(n)
+      await screen.findByText('What happened')
+      return screen.getAllByRole('note').map((note) => plain(note)?.split('. ')[0])
+    }
+    expect(await notes(1)).toEqual(['Store suspended', 'No driver for 14 min'])
+    expect(await notes(2)).toEqual(['Store suspended', 'Driver suspended'])
+    // It is paid, and has nothing left to do.
+    expect(await notes(3)).toEqual(['Driver suspended', 'The driver paid the store, so it can’t be cancelled'])
+  })
+
+  it.each(['pending', 'accepted', 'driver_assigned'])('proposes the suspension as the reason to cancel an order that is %s', async (status) => {
+    office.db.orders.push(order(1, status, { store: { merchant: { status: 'suspended' } } }))
+    await open(1)
+    await screen.findByText('What happened')
+    await press('Cancel order')
+    const sheet = await dialog('Why cancel this order?')
+    expect(within(sheet).getByRole('radio', { name: 'Store suspended' }).getAttribute('aria-checked')).toBe('true')
+    await inside(sheet, 'Cancel order')
+    await waitFor(() => expect(office.writes()[0]?.body).toMatchObject({ p_reason: 'Store suspended', p_from_status: status }))
+  })
+
   it.each([[3, true], [2, false]])('marks a customer who did not take %i orders: %s', async (failed, isMarked) => {
     office.db.failedBefore = failed
     office.db.orders.push(order(1, 'accepted'))
@@ -490,6 +538,7 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
       await press('Cancel order')
       const sheet = await dialog('Why cancel this order?')
       expect(within(sheet).getByRole('radio', { name: reason }).getAttribute('aria-checked')).toBe('true')
+      expect(within(sheet).queryByRole('radio', { name: 'Store suspended' })).toBeNull()
       await inside(sheet, 'Cancel order')
       await screen.findByText('Order cancelled.')
       expect(office.writes()).toEqual([{ path: 'rpc/admin_cancel_order', body: { p_order_id: uuid(1), p_reason: reason, p_from_status: status } }])
