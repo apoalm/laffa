@@ -109,6 +109,16 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(button('Assign a craftsman')).toBeNull()
   })
 
+  it('does not say that somebody has no requests when they have visits on other days', async () => {
+    office.db.services.push(service(2, 'pending'), service(9, 'approved', { scheduled_on: day(3) }))
+    await open(2)
+    await press('Assign a craftsman')
+    const sheet = await dialog('Assign to whom?')
+    // One of each: the third one is not available.
+    expect(await within(sheet).findAllByText('Available, has other visits')).toHaveLength(1)
+    expect(within(sheet).getAllByText('Available, no requests')).toHaveLength(1)
+  })
+
   it('says that a craftsman was faster, and assigns nobody', async () => {
     office.db.services.push(service(2, 'pending'))
     await open(2)

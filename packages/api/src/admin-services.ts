@@ -195,7 +195,16 @@ export async function readAdminService(client: LaffaClient, id: string): Promise
   }
 }
 
-export type CenterCraftsman = { id: string; name: string; phone: string | null; isAvailable: boolean; /** One that is for now. */ hasNow: boolean }
+export type CenterCraftsman = {
+  id: string
+  name: string
+  phone: string | null
+  isAvailable: boolean
+  /** An open request that is for now. */
+  hasNow: boolean
+  /** Open ones at some other time. */
+  hasVisits: boolean
+}
 
 type Wanted = Pick<AdminService, 'id' | 'center' | 'tradeId' | 'on' | 'period'>
 
@@ -230,7 +239,10 @@ export function centerCraftsmenQuery(client: LaffaClient, { id, center, tradeId,
         const isRunning = subscription !== null && subscription.status !== 'expired' && (isFree || Date.parse(subscription.ends_at) > Date.now())
         const isElsewhere = on !== null && jobs.some((job) => job.scheduled_on === on && job.scheduled_period === period)
         if (!isRunning || isElsewhere) return []
-        return [{ id: profile.id, name: profile.full_name ?? '', phone: profile.phone, isAvailable: is_available, hasNow: jobs.some(({ timing }) => timing === 'now') }]
+        return [{
+          id: profile.id, name: profile.full_name ?? '', phone: profile.phone, isAvailable: is_available,
+          hasNow: jobs.some(({ timing }) => timing === 'now'), hasVisits: jobs.some(({ timing }) => timing === 'scheduled'),
+        }]
       }).toSorted((a, b) => Number(b.isAvailable) - Number(a.isAvailable) || Number(a.hasNow) - Number(b.hasNow))
     },
   })

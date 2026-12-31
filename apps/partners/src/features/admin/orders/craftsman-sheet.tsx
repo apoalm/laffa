@@ -18,7 +18,7 @@ export function CraftsmanSheet({ service, ...props }: CraftsmanSheetProps) {
       confirmLabel={t('admin.craft.assignConfirm')}
       query={query}
       people={query.data?.filter(({ id }) => id !== service.craftsman?.id) ?? []}
-      stateOf={({ isAvailable, hasNow }) => t(!isAvailable ? 'admin.craft.off' : hasNow ? 'admin.craft.hasNow' : 'admin.craft.free')}
+      stateOf={({ isAvailable, hasNow, hasVisits }) => t(!isAvailable ? 'admin.craft.off' : hasNow ? 'admin.craft.hasNow' : hasVisits ? 'admin.craft.hasVisits' : 'admin.craft.free')}
       emptyText={t('admin.craft.noCraftsmen')}
       goneText={t('errors.craftsman_not_available')}
       note={t('admin.craft.assignHint')}

@@ -769,6 +769,7 @@
       "assigned": "{{craftsman}} has the request now.",
       "free": "Available, no requests",
       "hasNow": "Available, has a “now” request",
+      "hasVisits": "Available, has other visits",
       "off": "Not available",
       "assignHint": "Those whose subscription stopped, or who have a visit at that time, aren’t listed.",
       "noCraftsmen": "No craftsman can take this request.",

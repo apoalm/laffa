@@ -122,8 +122,9 @@ describe('stepping in', () => {
 
   it('knows who can take a request, the free ones first', async () => {
     const { client, calls } = answer(10_000)
-    const found = await read<{ id: string; hasNow: boolean }[]>(centerCraftsmenQuery(client, wanted))
-    expect(found.map(({ id, hasNow }) => [id, hasNow])).toEqual([['free', false], ['busyNow', true], ['off', false]])
+    const found = await read<{ id: string; hasNow: boolean; hasVisits: boolean }[]>(centerCraftsmenQuery(client, wanted))
+    // The first one has a visit in the evening of that day, and is free in the afternoon.
+    expect(found.map(({ id, hasNow, hasVisits }) => [id, hasNow, hasVisits])).toEqual([['free', false, true], ['busyNow', true, false], ['off', false, false]])
     expect(calls.find(({ path }) => path === 'craftsmen')?.query).toMatchObject({ center_id: 'eq.7', 'trades.trade_id': 'eq.3', 'profile.status': 'eq.active', 'profile.deleted_at': 'is.null', 'jobs.status': 'in.(accepted,quoted,approved)' })
   })
 
