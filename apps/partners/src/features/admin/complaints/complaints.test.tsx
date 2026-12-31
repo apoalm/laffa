@@ -14,6 +14,7 @@ vi.mock('@laffa/web-core/lib/supabase.browser', () => ({ getBrowserClient: () =>
 let desk: ReturnType<typeof createDesk>
 beforeAll(stubBrowser)
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-26T14:00:00Z') })
   screenSize.isWide = true
   desk = createDesk()
   desk.db.complaints = [complaint(1), complaint(2, { kind: 'refund_refused', created_at: new Date(Date.now() - 2 * 3_600_000).toISOString() })]
@@ -23,6 +24,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   toast.dismiss()
+  vi.useRealTimers()
 })
 
 /** Without what keeps a price on one line, and a name apart from the text around it. */
