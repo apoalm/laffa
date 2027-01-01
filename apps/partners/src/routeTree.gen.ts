@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as PendingRouteImport } from './routes/pending'
 import { Route as RejectedRouteImport } from './routes/rejected'
 import { Route as SuspendedRouteImport } from './routes/suspended'
+import { Route as SwDotjsRouteImport } from './routes/sw[.]js'
 import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
 import { Route as AppCraftsmanRouteRouteImport } from './routes/_app/craftsman/route'
@@ -95,6 +97,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
+  id: '/manifest.webmanifest',
+  path: '/manifest.webmanifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PendingRoute = PendingRouteImport.update({
   id: '/pending',
   path: '/pending',
@@ -108,6 +115,11 @@ const RejectedRoute = RejectedRouteImport.update({
 const SuspendedRoute = SuspendedRouteImport.update({
   id: '/suspended',
   path: '/suspended',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SwDotjsRoute = SwDotjsRouteImport.update({
+  id: '/sw.js',
+  path: '/sw.js',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WrongAppRoute = WrongAppRouteImport.update({
@@ -453,9 +465,11 @@ const AppMerchantStoreWalletAddRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/pending': typeof PendingRoute
   '/rejected': typeof RejectedRoute
   '/suspended': typeof SuspendedRoute
+  '/sw.js': typeof SwDotjsRoute
   '/wrong-app': typeof WrongAppRoute
   '/admin': typeof AppAdminRouteRouteWithChildren
   '/craftsman': typeof AppCraftsmanRouteRouteWithChildren
@@ -525,9 +539,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/pending': typeof PendingRoute
   '/rejected': typeof RejectedRoute
   '/suspended': typeof SuspendedRoute
+  '/sw.js': typeof SwDotjsRoute
   '/wrong-app': typeof WrongAppRoute
   '/admin/banners': typeof AppAdminBannersRouteWithChildren
   '/admin/complaints': typeof AppAdminComplaintsRouteWithChildren
@@ -595,9 +611,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/pending': typeof PendingRoute
   '/rejected': typeof RejectedRoute
   '/suspended': typeof SuspendedRoute
+  '/sw.js': typeof SwDotjsRoute
   '/wrong-app': typeof WrongAppRoute
   '/_app/admin': typeof AppAdminRouteRouteWithChildren
   '/_app/craftsman': typeof AppCraftsmanRouteRouteWithChildren
@@ -669,9 +687,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/manifest.webmanifest'
     | '/pending'
     | '/rejected'
     | '/suspended'
+    | '/sw.js'
     | '/wrong-app'
     | '/admin'
     | '/craftsman'
@@ -741,9 +761,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/manifest.webmanifest'
     | '/pending'
     | '/rejected'
     | '/suspended'
+    | '/sw.js'
     | '/wrong-app'
     | '/admin/banners'
     | '/admin/complaints'
@@ -810,9 +832,11 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/login'
+    | '/manifest.webmanifest'
     | '/pending'
     | '/rejected'
     | '/suspended'
+    | '/sw.js'
     | '/wrong-app'
     | '/_app/admin'
     | '/_app/craftsman'
@@ -884,9 +908,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRouteRoute: typeof AppRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
+  ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   PendingRoute: typeof PendingRoute
   RejectedRoute: typeof RejectedRoute
   SuspendedRoute: typeof SuspendedRoute
+  SwDotjsRoute: typeof SwDotjsRoute
   WrongAppRoute: typeof WrongAppRoute
 }
 
@@ -913,6 +939,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manifest.webmanifest': {
+      id: '/manifest.webmanifest'
+      path: '/manifest.webmanifest'
+      fullPath: '/manifest.webmanifest'
+      preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pending': {
       id: '/pending'
       path: '/pending'
@@ -932,6 +965,13 @@ declare module '@tanstack/react-router' {
       path: '/suspended'
       fullPath: '/suspended'
       preLoaderRoute: typeof SuspendedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sw.js': {
+      id: '/sw.js'
+      path: '/sw.js'
+      fullPath: '/sw.js'
+      preLoaderRoute: typeof SwDotjsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wrong-app': {
@@ -1734,9 +1774,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRouteRoute: AppRouteRouteWithChildren,
   LoginRoute: LoginRoute,
+  ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   PendingRoute: PendingRoute,
   RejectedRoute: RejectedRoute,
   SuspendedRoute: SuspendedRoute,
+  SwDotjsRoute: SwDotjsRoute,
   WrongAppRoute: WrongAppRoute,
 }
 export const routeTree = rootRouteImport

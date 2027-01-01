@@ -24,7 +24,8 @@ export function rootHead(createI18n: CreateI18n, locale: Locale = 'ar') {
     links: [
       { rel: 'stylesheet', href: globalsCss },
       { rel: 'icon', type: 'image/png', href: '/favicon.png' },
-      { rel: 'apple-touch-icon', href: '/favicon.png' },
+      { rel: 'apple-touch-icon', href: '/icon-192.png' },
+      { rel: 'manifest', href: `/manifest.webmanifest?lang=${locale}` },
     ],
   }
 }

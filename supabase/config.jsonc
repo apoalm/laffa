@@ -15,8 +15,9 @@
   },
 
   "functions": {
-    // The database calls it, without a user. It checks a secret of its own.
-    "delete-unused-media": { "verify_jwt": false }
+    // The database calls these, without a user. Each checks a secret of its own.
+    "delete-unused-media": { "verify_jwt": false },
+    "send-push": { "verify_jwt": false }
   },
 
   "auth": {

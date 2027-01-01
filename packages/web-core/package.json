@@ -10,7 +10,8 @@
     "./lib/*": "./src/lib/*.ts",
     "./auth/*": "./src/auth/*.ts",
     "./locale/*": "./src/locale/*.ts",
-    "./components/*": "./src/components/*.tsx"
+    "./components/*": "./src/components/*.tsx",
+    "./push/files": "./src/push/files.ts"
   },
   "scripts": {
     "test": "vitest run",

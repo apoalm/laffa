@@ -1,4 +1,5 @@
 import { answer, CodeError } from '../_shared/http.ts'
+import { isSame } from '../_shared/secret.ts'
 
 type UnusedFile = { path: string; isPrivate: boolean }
 
@@ -9,13 +10,6 @@ export type CleanupDeps = {
   take: () => Promise<UnusedFile[]>
   remove: (file: UnusedFile) => Promise<void>
   finish: (paths: string[]) => Promise<void>
-}
-
-/** Takes the same time wherever the two differ, so the answer says nothing about the secret. */
-async function isSame(given: string, secret: string) {
-  const digest = async (text: string) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
-  const [a, b] = await Promise.all([digest(given), digest(secret)])
-  return a.reduce((difference, byte, index) => difference | (byte ^ b[index]!), 0) === 0
 }
 
 export function handleCleanup(request: Request, deps: CleanupDeps): Promise<Response> {
