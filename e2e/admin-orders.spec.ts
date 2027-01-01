@@ -16,6 +16,12 @@ const row = (page: Page, number: number) => page.getByRole('main').getByRole('li
 const idOf = async (call: Call, number: number) => ((await call('GET', `orders?select=id&number=eq.${number}`)) as { id: string }[])[0]!.id
 const available = (call: Call) => call('PATCH', 'drivers?is_available=eq.false', { is_available: true })
 
+const helpTab = (page: Page) => page.getByRole('radio', { name: new RegExp(`^${texts.tabs.help}`) })
+async function suspend(asAdmin: Call, phone: string) {
+  const [account] = (await asAdmin('GET', `profiles?select=id&phone=eq.${encodeURIComponent(phone)}`)) as { id: string }[]
+  await asAdmin('POST', 'rpc/set_account_status', { p_profile_id: account!.id, p_status: 'suspended' })
+}
+
 /** An admin with the order on the screen, found the way somebody on the phone would ask for it. */
 async function findOrder(browser: Browser, phone: string, number: number, viewport = LAPTOP) {
   const page = await signInPartner(browser, phone, viewport)
@@ -206,3 +212,55 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
     expect(said).toEqual([])
   })
 }
+
+test('an order whose driver was suspended needs help, and goes to another one', async ({ browser }) => {
+  test.slow()
+  const [merchantPhone, customer, lost, next, boss] = ['+201100000670', '+201100000671', '+201100000672', '+201100000673', '+201100000674']
+  const family = `عماد${' تاني'.repeat(test.info().retry)}`
+  const { call } = await openStore(merchantPhone, 'مشويات المندوب الموقوف')
+  await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const asAdmin = await seedAdmin(boss)
+  const asLost = await seedDriver({ phone: lost, name: `${family} الموقوف`, admin: asAdmin })
+  const asNext = await seedDriver({ phone: next, name: `${family} البديل`, admin: asAdmin })
+  for (const one of [asLost, asNext]) await available(one)
+  const number = await createTestOrder(merchantPhone, customer)
+  const id = await idOf(call, number)
+  await call('POST', 'rpc/accept_order', { p_order_id: id, p_prep_minutes: 20 })
+  await asLost('POST', 'rpc/claim_order', { p_order_id: id })
+  await suspend(asAdmin, lost)
+
+  const page = await signInPartner(browser, boss, LAPTOP)
+  await helpTab(page).click()
+  await expect(row(page, number)).toContainText(texts.driverSuspended)
+  await row(page, number).click()
+  await expect(page.getByText(texts.driverSuspendedHint, { exact: true })).toBeVisible()
+  await press(page, texts.move)
+  await assignTo(page, `${family} البديل`)
+  await expect(page.getByText(texts.driverSuspendedHint, { exact: true })).toHaveCount(0)
+  await expect(row(page, number)).toHaveCount(0)
+  expect(await asNext('GET', `orders?select=status&id=eq.${id}`)).toEqual([{ status: 'driver_assigned' }])
+  expect(await asLost('GET', `orders?select=status&id=eq.${id}`)).toEqual([])
+})
+
+test('a new order of a store that was suspended needs help, and is cancelled', async ({ browser }) => {
+  test.slow()
+  const [merchantPhone, customer, boss] = ['+201100000675', '+201100000676', '+201100000677']
+  await openStore(merchantPhone, 'مشويات المحل الموقوف')
+  const mine = await seedCustomer({ phone: customer, name: 'كريم عادل' })
+  const asAdmin = await seedAdmin(boss)
+  const number = await createTestOrder(merchantPhone, customer)
+  await suspend(asAdmin, merchantPhone)
+
+  const page = await signInPartner(browser, boss, LAPTOP)
+  await helpTab(page).click()
+  await expect(row(page, number)).toContainText(texts.storeSuspended)
+  await row(page, number).click()
+  await expect(page.getByText(texts.storeSuspendedNewHint, { exact: true })).toBeVisible()
+  await press(page, texts.cancel)
+  const sheet = page.getByRole('dialog')
+  // The reason that fits is chosen already.
+  await expect(sheet.getByRole('radio', { checked: true })).toHaveAccessibleName(texts.storeSuspended)
+  await sheet.getByRole('button', { name: texts.cancel, exact: true }).click()
+  await expect(page.getByText(texts.cancelled, { exact: true })).toBeVisible()
+  expect(await mine('GET', `orders?select=status&number=eq.${number}`)).toEqual([{ status: 'cancelled' }])
+})
