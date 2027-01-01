@@ -8,7 +8,8 @@ Deno.serve((request) =>
     secret: env('PUSH_SECRET'),
     keys: { publicKey: env('PUSH_PUBLIC_KEY'), privateKey: env('PUSH_PRIVATE_KEY'), contact: env('PUSH_CONTACT') },
     async take() {
-      const { data, error } = await adminClient().rpc('take_push_messages')
+      // The data API cuts an answer after 1000 rows, and one message may be for many devices.
+      const { data, error } = await adminClient().rpc('take_push_messages', { p_limit: 20 })
       if (error) throw toCodeError(error)
       return data as PushRow[]
     },

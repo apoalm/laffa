@@ -279,8 +279,8 @@ begin
         on conflict do nothing
         returning w.device_id
       )
-      select array_agg(written.device_id) into devices from written;
-      said := case when devices is not null then private.push_values(message) end;
+      -- in one statement, so that both see the same moment: an offer taken in between would have no price to tell.
+      select array_agg(written.device_id), private.push_values(message) into devices, said from written;
     exception when others then
       -- one message that cannot be read must not stop those behind it.
       raise warning 'notification % was left out (%)', message.id, sqlstate;

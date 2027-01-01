@@ -33,12 +33,27 @@ export type PushDeps = {
 
 const MAX_ROUNDS = 10
 const AT_ONCE = 20
-const TIMEOUT_MS = 10_000
+const TIMEOUT_MS = 5000
 const PAUSE_MS = 2000
+/** Half of what a token lasts. Apple refuses a server that signs a new one for each message. */
+const TOKEN_MS = 6 * 60 * 60 * 1000
 /** Nobody has to be woken for these. */
 const CAN_WAIT = /^(reward|topup_|subscription_|complaint_|account_)/
 
 type Outcome = 'sent' | 'gone' | 'failed'
+
+const tokens = new Map<string, { header: Promise<string>; until: number }>()
+/** One token for each service, kept as long as this instance of the function lives. */
+function tokenFor(endpoint: string, keys: VapidKeys, now: number): Promise<string> {
+  const { origin } = new URL(endpoint)
+  const known = tokens.get(origin)
+  if (known && now < known.until) return known.header
+  const header = vapidHeader(endpoint, keys, now)
+  tokens.set(origin, { header, until: now + TOKEN_MS })
+  // A key that does not work is not remembered as an answer.
+  header.catch(() => tokens.delete(origin))
+  return header
+}
 
 export function handlePush(request: Request, deps: PushDeps): Promise<Response> {
   return answer(request, async () => {
@@ -79,7 +94,7 @@ async function send(row: PushRow, { keys, fetcher, now, wait }: PushDeps): Promi
     request = {
       method: 'POST',
       headers: {
-        Authorization: await vapidHeader(row.endpoint, keys, now()),
+        Authorization: await tokenFor(row.endpoint, keys, now()),
         'Content-Encoding': 'aes128gcm',
         'Content-Type': 'application/octet-stream',
         TTL: String(row.seconds_left),

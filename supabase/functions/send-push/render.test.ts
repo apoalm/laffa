@@ -97,6 +97,12 @@ describe('render', () => {
     expect(say('job_offer', 'en', { timing: 'scheduled', on, period })).toContain(english)
   })
 
+  it('counts the days as Cairo does, where a day starts while it is still yesterday in UTC', () => {
+    const text = (on: string) => render({ kind: 'job_offer', locale: 'en', details: { ...all, timing: 'scheduled', on, period: 'morning' } }, Date.parse('2027-01-01T23:00:00Z')).body
+    expect(text('2027-01-02')).toContain('today')
+    expect(text('2027-01-03')).toContain('tomorrow')
+  })
+
   it('takes the words for days and hours from the sites', () => {
     for (const [own, shared] of [[ar, sharedAr], [en, sharedEn]] as const) {
       expect(own.when.day).toEqual(shared.craft.day)

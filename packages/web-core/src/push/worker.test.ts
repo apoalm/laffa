@@ -21,7 +21,8 @@ function start(userAgent = CHROME) {
   const scope = {
     addEventListener: (name: string, listener: (event: object) => void) => listeners.set(name, listener),
     skipWaiting: vi.fn(), location: { origin: 'https://partners.laffa.test' }, navigator: { userAgent }, registration: { showNotification: shown },
-    clients: { claim: vi.fn(async () => {}), matchAll: vi.fn(async () => pages), openWindow },
+    clients: { claim: vi.fn(async () => {}), // A page that was open before the worker came is not controlled by it.
+      matchAll: vi.fn(async (options?: ClientQueryOptions) => (options?.includeUncontrolled && options.type === 'window' ? pages : [])), openWindow },
   }
   new Function('self', source)(scope)
   return scope

@@ -89,7 +89,36 @@ describe('handlePush', () => {
     const { deps, attempts } = setup([[row('busy'), row('broken')]], (name, attempt) => new Response(null, { status: name === 'busy' && attempt === 2 ? 201 : name === 'busy' ? 429 : 500 }))
     expect(await answer(await handlePush(call(SECRET), deps))).toEqual({ status: 200, body: { sent: 1, gone: 0, failed: 1 } })
     expect(attempts).toEqual(new Map([['busy', 2], ['broken', 2]]))
+    expect(deps.wait).toHaveBeenCalledWith(2000)
     expect(deps.forget).not.toHaveBeenCalled()
+  })
+
+  it.each([400, 401, 403, 413])('does not try again after %s: it would be refused again', async (status) => {
+    const { deps, attempts } = setup([[row('refused')]], () => new Response(null, { status }))
+    expect(await answer(await handlePush(call(SECRET), deps))).toMatchObject({ body: { failed: 1 } })
+    expect(attempts.get('refused')).toBe(1)
+  })
+
+  it('waits five seconds for a service, so that one that hangs does not hold up the others for long', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    await handlePush(call(SECRET), setup([[row('mona')]]).deps)
+    expect(timeout).toHaveBeenCalledWith(5000)
+    timeout.mockRestore()
+  })
+
+  it('signs once for each service, and again after hours: Apple refuses a new token for each message', async () => {
+    const rows = ['a', 'b', 'c'].flatMap((name) => [row(name), row(name, { endpoint: `https://web.push.apple.com/${name}` })])
+    const tokens = async (now: number) => {
+      const { deps, fetcher } = setup([rows])
+      await handlePush(call(SECRET), { ...deps, now: () => now })
+      return new Set(fetcher.mock.calls.map(([, init]) => (init as { headers: Record<string, string> }).headers.Authorization))
+    }
+    const first = await tokens(NOW)
+    expect(first.size).toBe(2)
+    expect(await tokens(NOW + 5 * 60 * 60 * 1000)).toEqual(first)
+    const later = await tokens(NOW + 7 * 60 * 60 * 1000)
+    expect(later.size).toBe(2)
+    expect([...later].filter((token) => first.has(token))).toEqual([])
   })
 
   it('does not try again without an answer: it may have arrived', async () => {

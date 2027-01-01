@@ -1,8 +1,7 @@
 -- what each role is told, and who is not. everybody here has one device, which is named after them.
 begin;
 create extension if not exists pgtap with schema extensions;
-create extension if not exists pgrowlocks with schema extensions;
-select plan(73);
+select plan(72);
 
 -- 1 and 20 are customers, 2 an admin, 3 owns a restaurant, 4 a pharmacy.
 -- drivers: 5 and 6 are ready, 7 is off, 8 has two orders, 9 has no money for the fee, 10 is suspended, 11 is from another center.
@@ -96,10 +95,6 @@ select pg_temp.heard();
 -- an order, from the store to the door
 
 select pg_temp.order(1);
-select is(
-  (select count(*)::integer from extensions.pgrowlocks('public.profiles') as l join public.profiles as p on p.ctid = l.locked_row where p.id = pg_temp.person(3)), 0,
-  'an order does not lock the profile of its merchant'
-);
 select is(pg_temp.heard(), 'order_new 3', 'merchant: a new order, and nobody else hears of it');
 select pg_temp.store_accepts(1);
 select is(

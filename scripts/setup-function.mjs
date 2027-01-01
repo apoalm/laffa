@@ -21,6 +21,11 @@ try {
   const secret = process.env[wanted.secret] ?? ''
   if (!/^[\w-]{32,}$/.test(secret)) throw new Error(`${wanted.secret} in supabase/functions/.env must have 32 letters or digits, or more.`)
 
+  // Apple refuses every message of a server that it could not write to, and nobody would notice before an iPhone stays silent.
+  if (process.argv[2] === 'push' && !/^(https:\/\/[^\s/]+\.[^\s]+|mailto:[^\s@]+@[^\s@]+\.[^\s@]+)$/.test(process.env.PUSH_CONTACT ?? '')) {
+    throw new Error('PUSH_CONTACT in supabase/functions/.env must be the https address of the site, or mailto: and an email.')
+  }
+
   const response = await fetch(new URL(`/rest/v1/rpc/${wanted.call}`, url), {
     method: 'POST',
     headers: { apikey: key, 'Content-Type': 'application/json' },
