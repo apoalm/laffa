@@ -32,6 +32,9 @@ function setup(batches: PushRow[][], services: (name: string, attempt: number, i
   return { deps, attempts, fetcher }
 }
 
+/** What was sent to each address. They go out side by side, so their order says nothing. */
+const sentTo = (fetcher: ReturnType<typeof setup>['fetcher']) => new Map(fetcher.mock.calls.map(([url, init]) => [String(url), init!]))
+
 /** Reads a body as the browser of the device does. */
 async function open(body: Uint8Array<ArrayBuffer>) {
   const encoder = new TextEncoder()
@@ -60,8 +63,8 @@ describe('handlePush', () => {
   it('sends what waits to each device, in its language, and only it can read it', async () => {
     const { deps, fetcher } = setup([[row('mona')], [row('john', { locale: 'en' })]])
     expect(await answer(await handlePush(call(SECRET), deps))).toEqual({ status: 200, body: { sent: 2, gone: 0, failed: 0 } })
-    const [[url, init], [, english]] = fetcher.mock.calls as [[string, RequestInit], [string, RequestInit]]
-    expect(url).toBe('https://fcm.googleapis.com/fcm/send/mona')
+    const init = sentTo(fetcher).get('https://fcm.googleapis.com/fcm/send/mona')!
+    const english = sentTo(fetcher).get('https://fcm.googleapis.com/fcm/send/john')!
     expect(init).toMatchObject({ method: 'POST', redirect: 'error' })
     expect(init.headers).toMatchObject({ 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '600', Urgency: 'high' })
     expect((init.headers as Record<string, string>).Authorization).toMatch(/^vapid t=.+, k=.+$/)
@@ -175,9 +178,9 @@ describe('handlePush', () => {
   )
 
   it('lets a service keep only the last word about an order', async () => {
-    const { deps, fetcher } = setup([[row('a'), row('a', { kind: 'order_delivered' }), row('a', { subject_id: 'another' })]])
+    const { deps, fetcher } = setup([[row('a'), row('b', { kind: 'order_delivered' }), row('c', { subject_id: 'another' })]])
     await handlePush(call(SECRET), deps)
-    const topics = fetcher.mock.calls.map(([, init]) => (init as { headers: Record<string, string> }).headers.Topic!)
+    const topics = ['a', 'b', 'c'].map((name) => (sentTo(fetcher).get(`https://fcm.googleapis.com/fcm/send/${name}`)!.headers as Record<string, string>).Topic!)
     expect(topics[0]).toBe(topics[1])
     expect(topics[2]).not.toBe(topics[0])
     // RFC 8030, section 5.4.
