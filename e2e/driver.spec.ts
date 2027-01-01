@@ -180,3 +180,22 @@ for (const [locale, merchantPhone, customer, busy, free, boss] of [
     })
   })
 }
+
+test('a driver whose connection was gone sees what came meanwhile', async ({ browser }) => {
+  test.slow()
+  const [merchantPhone, customer, phone, boss] = ['+201100000696', '+201100000697', '+201100000698', '+201100000699']
+  const name = 'مشويات الشبكة'
+  const { call } = await openStore(merchantPhone, name)
+  await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  await seedDriver({ phone, name: 'محمود سيد', admin: await seedAdmin(boss) })
+  const page = await onShift(browser, phone)
+  await page.context().setOffline(true)
+  const warning = page.getByRole('alert').filter({ hasText: merchant.reception.offlineTitle })
+  await expect(warning).toBeVisible({ timeout: 40_000 })
+  const number = await createTestOrder(merchantPhone, customer)
+  await call('POST', 'rpc/accept_order', { p_order_id: await idOf(call, number), p_prep_minutes: 20 })
+  await expect(card(page, name)).toHaveCount(0)
+  await page.context().setOffline(false)
+  await expect(card(page, name)).toBeVisible({ timeout: 40_000 })
+  await expect(warning).toHaveCount(0)
+})

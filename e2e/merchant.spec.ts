@@ -255,3 +255,23 @@ for (const locale of ['ar', 'en'] as const) {
     }
   })
 }
+
+test('an order that came while the connection was gone is there once it is back', async ({ browser }) => {
+  test.slow()
+  const [phone, customer] = ['+201100000694', '+201100000695']
+  await openStore(phone, 'مشويات النت المقطوع')
+  await seedAccount({ phone: customer, name: 'منى أحمد' })
+  const page = await signIn(browser, phone)
+  await press(page, merchant.reception.start)
+  await expect(page.getByText(merchant.reception.live, { exact: true }).filter({ visible: true })).toHaveCount(1)
+  await page.context().setOffline(true)
+  const warning = page.getByRole('alert').filter({ hasText: merchant.reception.offlineTitle })
+  await expect(warning).toBeVisible({ timeout: 40_000 })
+  // It no longer says that it hears everything.
+  await expect(page.getByText(merchant.reception.live, { exact: true }).filter({ visible: true })).toHaveCount(0)
+  const number = await createTestOrder(phone, customer)
+  await expect(row(page, `#${number}`)).toHaveCount(0)
+  await page.context().setOffline(false)
+  await expect(row(page, `#${number}`)).toBeVisible({ timeout: 40_000 })
+  await expect(warning).toHaveCount(0)
+})
