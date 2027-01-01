@@ -4,7 +4,7 @@ import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
   ar, callAs, type Call, changeAccount, createTestOrder, discount, en, enterCode, enterPassword, enterPhone, enterProfile, fakeUploads, field, fill, follow, freePhone,
-  LAPTOP, listen, makePhoto, moveTestOrder, open, openStore, PHONE, placeOf, press, seedAccount, seedAdmin, seedCustomer, seedDriver, signInPartner, title, WEB,
+  LAPTOP, listen, makePhoto, moveTestOrder, open, openStore, PARTNERS, PHONE, placeOf, press, seedAccount, seedAdmin, seedCustomer, seedDriver, signInPartner, title, WEB,
 } from './helpers'
 
 // A whole order: a customer sends it, the store accepts it, a driver brings it, and the customer says how it was.
@@ -330,3 +330,75 @@ for (const [locale, phone, customer, driver] of [
     expect(said).toEqual([])
   })
 }
+
+test('a store that closes while the cart is full takes no order, and takes it once it is open again', async ({ browser }) => {
+  test.slow()
+  const [phone, customer] = ['+201100000662', '+201100000663']
+  const { call, storeId } = await openStore(phone, 'مشويات بتقفل')
+  const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const store = await signInPartner(browser, phone, LAPTOP)
+  await open(store, `${PARTNERS}/merchant/store/hours`)
+  const accepting = store.getByRole('switch', { name: merchant.store.accepting, exact: true })
+  const { page, said } = await visitor(browser, call)
+  await signIn(page, customer)
+  await addKofta(page, storeId)
+  await open(page, `${WEB}/cart`)
+  await expect(placeButton(page)).toContainText('135')
+
+  await accepting.click()
+  await expect(store.getByText(merchant.store.paused, { exact: true })).toBeVisible()
+  // The cart was read while the store was open.
+  await placeButton(page).click()
+  await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toContainText(web.cart.closedTitle)
+  await press(page, web.cart.ok)
+  expect(await ordersOf(mine)).toEqual([])
+
+  await accepting.click()
+  await expect(store.getByText(merchant.store.open, { exact: true })).toBeVisible()
+  await open(page, `${WEB}/cart`)
+  await expect(placeButton(page)).toContainText('135')
+  await placeButton(page).click()
+  await followOrder(page)
+  expect(await ordersOf(mine)).toHaveLength(1)
+  expect(said).toEqual([])
+})
+
+test('a customer adds, changes and deletes an address, and the cart knows', async ({ browser }) => {
+  test.slow()
+  const [phone, customer] = ['+201100000664', '+201100000665']
+  const { call, storeId } = await openStore(phone, 'مشويات العناوين')
+  await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const { page, said } = await visitor(browser, call)
+  const { address } = web
+  const edit = (label: string) => page.getByRole('link', { name: `${shared.common.edit} ${label}`, exact: true })
+  await signIn(page, customer)
+  await open(page, `${WEB}/account/addresses`)
+  await expect(edit(address.home)).toBeVisible()
+
+  await open(page, `${WEB}/account/addresses/new`)
+  await page.getByRole('radio', { name: address.work, exact: true }).click()
+  await field(page, address.street).fill('شارع المصنع 7')
+  await press(page, shared.common.save)
+  await expect(page.getByText('شارع المصنع 7')).toBeVisible()
+  await edit(address.work).click()
+  await expect(field(page, address.street)).toHaveValue('شارع المصنع 7')
+  await field(page, address.street).fill('شارع المصنع 9')
+  await press(page, shared.common.save)
+  await expect(page.getByText('شارع المصنع 9')).toBeVisible()
+  await expect(page.getByText('شارع المصنع 7')).toHaveCount(0)
+
+  await addKofta(page, storeId)
+  await open(page, `${WEB}/cart`)
+  await expect(page.getByRole('radio', { name: new RegExp(address.work) })).toBeVisible()
+  await expect(page.getByText('شارع المصنع 9')).toBeVisible()
+
+  await open(page, `${WEB}/account/addresses`)
+  await page.getByRole('button', { name: `${address.delete} ${address.work}`, exact: true }).click()
+  await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: address.delete, exact: true }).click()
+  await expect(page.getByText(address.deleted, { exact: true })).toBeVisible()
+  await expect(edit(address.work)).toHaveCount(0)
+  await open(page, `${WEB}/cart`)
+  await expect(page.getByText('شارع الجيش بيت 14')).toBeVisible()
+  await expect(page.getByText('شارع المصنع 9')).toHaveCount(0)
+  expect(said).toEqual([])
+})
