@@ -12,6 +12,8 @@ export type Site = {
   home: string
   /** Called when a value is first needed, so the build and the tests run without any. */
   supabase(): SupabaseConfig
+  /** Who the devices subscribe to, or undefined if this site offers no notifications. */
+  pushKey(): string | undefined
   // Server functions, which are compiled in the app.
   getBootstrap(options: { signal: AbortSignal }): Promise<Bootstrap>
   setLocale(options: { data: Locale; signal: AbortSignal }): Promise<void>

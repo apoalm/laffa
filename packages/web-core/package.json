@@ -11,7 +11,9 @@
     "./auth/*": "./src/auth/*.ts",
     "./locale/*": "./src/locale/*.ts",
     "./components/*": "./src/components/*.tsx",
-    "./push/files": "./src/push/files.ts"
+    "./push/files": "./src/push/files.ts",
+    "./push/use-push": "./src/push/use-push.tsx",
+    "./push/fake-browser": "./src/push/fake-browser.ts"
   },
   "scripts": {
     "test": "vitest run",

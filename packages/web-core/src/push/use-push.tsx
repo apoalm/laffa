@@ -1,0 +1,146 @@
+import { getRouteApi, useRouter } from '@tanstack/react-router'
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
+
+import { isAccountUnknown } from '../lib/bootstrap'
+import { useSite } from '../site'
+import { attemptStorage, currentEndpoint, dropPushDevice, isComputer, type PushState, readState, setOwner } from './device'
+
+export type Push = {
+  state: PushState
+  /** The last try to turn it on did not work, and trying again may. */
+  hasFailed: boolean
+  /** It hears nothing once its browser is closed. */
+  isComputer: boolean
+  /** Call it from a press: browsers ask nobody otherwise. Never rejects. */
+  turnOn(): Promise<void>
+  turnOff(): Promise<void>
+  /** False if this account has just said "not now", or nothing here can turn it on. */
+  mayAsk: boolean
+  later(): void
+}
+
+const nothing = async () => {}
+// A page without the provider, such as in its own tests, shows nothing about notifications.
+const PushContext = createContext<Push>({ state: 'loading', hasFailed: false, isComputer: false, turnOn: nothing, turnOff: nothing, mayAsk: false, later() {} })
+export const usePush = () => useContext(PushContext)
+
+const LATER_KEY = 'laffa-push-later'
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+/** When this account said "not now" on this device, if that was less than a week ago. */
+function isLater(userId: string): boolean {
+  const later = attemptStorage(() => JSON.parse(localStorage.getItem(LATER_KEY) ?? 'null') as { userId?: unknown; at?: unknown } | null)
+  return later?.userId === userId && typeof later.at === 'number' && Date.now() - later.at < WEEK_MS
+}
+
+/** Supabase is large, and no page waits for it. */
+const account = () => import('./account')
+
+const root = getRouteApi('__root__')
+
+/** Knows whether this device gets notifications. Once around the pages of a site. */
+export function PushProvider({ children }: { children?: ReactNode }) {
+  const site = useSite()
+  const router = useRouter()
+  const userId = root.useRouteContext({ select: ({ bootstrap }) => bootstrap?.profile?.id ?? null })
+  const isUnknown = root.useRouteContext({ select: ({ bootstrap }) => !bootstrap || isAccountUnknown(bootstrap) })
+  const [state, setState] = useState<PushState>('loading')
+  const [hasFailed, setHasFailed] = useState(false)
+  const [isPostponed, setIsPostponed] = useState(true)
+  /** While a button does its work, nothing else says what the state is. */
+  const isBusy = useRef(false)
+
+  useEffect(() => {
+    setHasFailed(false)
+    if (isUnknown) return setState('loading')
+    let left = false
+    setIsPostponed(!userId || isLater(userId))
+    void (async () => {
+      // Whatever the last account left here ends before anything is said to this one.
+      await dropPushDevice(userId ?? undefined)
+      if (!userId) return left || setState('off')
+      const now = await readState(site.pushKey, userId)
+      if (left) return
+      if (!isBusy.current) setState(now)
+      // Without an answer it is still saved, from the last time.
+      if (now === 'on') await account().then(({ saveDevice }) => saveDevice(site, userId)).catch(() => {})
+    })()
+
+    // The person may come back from the settings of the browser.
+    const look = async () => {
+      if (!userId || isBusy.current || document.visibilityState !== 'visible') return
+      const now = await readState(site.pushKey, userId)
+      if (!left && !isBusy.current) setState(now)
+    }
+    window.addEventListener('focus', look)
+    document.addEventListener('visibilitychange', look)
+    return () => {
+      left = true
+      window.removeEventListener('focus', look)
+      document.removeEventListener('visibilitychange', look)
+    }
+  }, [site, userId, isUnknown])
+
+  useEffect(() => {
+    const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
+    const open = ({ data }: MessageEvent<{ type?: unknown; path?: unknown } | null>) => {
+      if (data?.type === 'laffa-open' && typeof data.path === 'string') void router.navigate({ href: data.path })
+    }
+    worker?.addEventListener('message', open)
+    return () => worker?.removeEventListener('message', open)
+  }, [router])
+
+  const push = useMemo<Push>(() => {
+    /** One button at a time. */
+    async function busy(work: (user: string) => Promise<void>) {
+      if (!userId || isBusy.current) return
+      isBusy.current = true
+      setHasFailed(false)
+      try {
+        await work(userId)
+      } finally {
+        isBusy.current = false
+      }
+    }
+    function later() {
+      if (!userId) return
+      attemptStorage(() => localStorage.setItem(LATER_KEY, JSON.stringify({ userId, at: Date.now() })))
+      setIsPostponed(true)
+    }
+    return {
+      state, hasFailed, later,
+      // The server does not know, and shows nothing of this either.
+      isComputer: state !== 'loading' && state !== 'unsupported' && isComputer(),
+      mayAsk: (state === 'off' || state === 'homeScreen') && userId !== null && !isPostponed,
+      turnOn: () =>
+        busy(async (user) => {
+          setState('asking')
+          const answer = await Notification.requestPermission().catch(() => 'default' as const)
+          if (answer !== 'granted') return setState(answer === 'denied' ? 'blocked' : 'off')
+          setState('saving')
+          try {
+            await (await account()).saveDevice(site, user)
+            setOwner(user)
+            setState('on')
+          } catch {
+            // Otherwise the next visit would say that it is on.
+            await dropPushDevice()
+            setState('off')
+            setHasFailed(true)
+          }
+        }),
+      turnOff: () =>
+        busy(async () => {
+          const endpoint = await currentEndpoint().catch(() => undefined)
+          await dropPushDevice()
+          setState('off')
+          // They have just answered the question.
+          later()
+          // If it does not arrive, the next message to this address finds it dead and deletes it.
+          if (endpoint) void account().then(({ forgetDevice }) => forgetDevice(site, endpoint)).catch(() => {})
+        }),
+    }
+  }, [site, userId, state, hasFailed, isPostponed])
+
+  return <PushContext value={push}>{children}</PushContext>
+}

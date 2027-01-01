@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { limitedFetch } from '../lib/limited-fetch'
 import { createQueryClient } from '../lib/query-client'
+import { setOwner } from '../push/device'
+import { fakeBrowser, resetBrowser } from '../push/fake-browser'
 import { createSessionActions, followSession, signOutThisDevice } from './session'
 
 // The real Supabase client on a fake network: what it stores, and when, is what matters here.
@@ -96,6 +98,7 @@ afterEach(() => {
   stop()
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  resetBrowser()
 })
 
 describe('with the real Supabase client', () => {
@@ -135,6 +138,24 @@ describe('with the real Supabase client', () => {
     expect(storedUser()).toBe('user-2')
   })
 
+  it('stops the notifications of this device on the way out, also without a connection', async () => {
+    await signInAs('user-1')
+    const browser = fakeBrowser().subscribed()
+    setOwner('user-1')
+    await signOutThisDevice(queryClient, site)
+    expect(storedUser()).toBeNull()
+    expect(browser.subscription).toBeNull()
+  })
+
+  it('is signed out even if the browser does not let go of the notifications', async () => {
+    await signInAs('user-1')
+    fakeBrowser().subscribed().unsubscribe.mockReturnValue(new Promise(() => {}))
+    const leaving = signOutThisDevice(queryClient, site)
+    await vi.advanceTimersByTimeAsync(2100)
+    await leaving
+    expect(storedUser()).toBeNull()
+  })
+
   it('gives up a sign-in after 20 seconds, so it cannot replace a newer session', async () => {
     const stalled = actions.signIn({ phone: '+201012345678', password: 'secret123' }).catch((error: unknown) => error)
     const request = await requestTo('/token')
@@ -144,6 +165,17 @@ describe('with the real Supabase client', () => {
     request.answer(session('user-1'))
     await vi.advanceTimersByTimeAsync(50)
     expect(storedUser()).toBe('user-2')
+  })
+
+  it.each([['user-1', null], ['user-2', 'still theirs']])('ends the notifications that %s turned on, once user-2 signs in in another tab', async (owner, left) => {
+    await signInAs('user-1')
+    const browser = fakeBrowser().subscribed()
+    setOwner(owner)
+    const other = newTab().auth.signInWithPassword({ phone: '+201112345678', password: 'secret123' })
+    ;(await requestTo('/token', 2)).answer(session('user-2'))
+    await other
+    await vi.advanceTimersByTimeAsync(50)
+    expect(browser.subscription && 'still theirs').toBe(left)
   })
 
   it('stops a password save when somebody else signs in in another tab, and starts none after', async () => {

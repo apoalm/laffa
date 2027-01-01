@@ -53,6 +53,7 @@ const site: Site = {
   surface: 'customer',
   home: '/',
   supabase: () => ({ url: '', publishableKey: '', cookieName: '' }),
+  pushKey: () => undefined,
   getBootstrap: mocks.getBootstrap,
   setLocale: vi.fn(),
   leaveLogin: (_, href) => redirect({ href }),

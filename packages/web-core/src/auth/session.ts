@@ -11,6 +11,7 @@ import {
 } from '../lib/bootstrap-client'
 import { stopPasswordSaves } from '../lib/limited-fetch'
 import { getBrowserClient } from '../lib/supabase.browser'
+import { dropPushDevice } from '../push/device'
 import type { Site } from '../site'
 import { isLoginPage } from './login-page'
 import { resetLogin, useLoginStore } from './login-store'
@@ -55,11 +56,15 @@ export async function signOutThisDevice(queryClient: QueryClient, site: Account)
   // Forgotten first, so that nothing loads the profile again while the server is being told.
   forgetProfile(queryClient)
   await dropBootstrapRequests(queryClient)
+  // Done by the browser itself, so that it also works without a connection.
+  const quiet = dropPushDevice()
   const removed = new Promise<void>((resolve) => (onSessionRemoved = resolve))
   // The session is removed first, and then the server is told. That can take long, and nobody needs to
   // wait for it. If it fails, the device is signed out even so.
   await asOwnChange(() => Promise.race([removed, actionsOf(site).signOut().catch(() => {})]))
   forgetProfile(queryClient)
+  // The next one to sign in here starts without it.
+  await quiet
 }
 
 /** The actions for the sign-in form. The client is created on the first use, never on the server. */
@@ -98,6 +103,8 @@ export function followSession(
     resetLogin()
     useLoginStore.setState({ takenOver: userId !== null, loadingAccount: userId !== null })
     forgetProfile(queryClient, userId !== null)
+    // Unless it is theirs: a tab that was asleep hears of them late.
+    void dropPushDevice(userId ?? undefined)
     await router.invalidate()
     if (!userId) return
     await refreshSession(queryClient)

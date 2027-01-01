@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { toast } from '@laffa/ui/components/toaster'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { fakeBrowser, resetBrowser } from '@laffa/web-core/push/fake-browser'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -20,6 +21,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  resetBrowser()
   toast.dismiss()
 })
 
@@ -178,6 +180,22 @@ describe.each(both)('on %s', (_, isWide) => {
       expect(saved().p_groups).toEqual([
         { name: 'إضافات', name_en: null, min_select: 0, max_select: 1, options: [{ name: 'طحينة', name_en: null, price_cents: 0, is_available: true }] },
       ])
+    })
+
+    it('asks before a notification leads away from something typed, and keeps it', async () => {
+      const browser = fakeBrowser()
+      const { path } = await openPage('/merchant/items/p1')
+      await waitFor(() => expect(field('Price').value).toBe('120'))
+      await userEvent.type(field('Price'), '5')
+      act(() => void browser.say({ type: 'laffa-open', path: '/merchant/orders' }))
+      await screen.findByRole('dialog', { name: 'Leave without saving?' })
+      await press('Keep editing')
+      expect(path()).toBe('/merchant/items/p1')
+      expect(field('Price').value).toBe('1205')
+      act(() => void browser.say({ type: 'laffa-open', path: '/merchant/orders' }))
+      await screen.findByRole('dialog', { name: 'Leave without saving?' })
+      await press('Leave without saving')
+      await waitFor(() => expect(path()).toBe('/merchant/orders'))
     })
 
     it('asks before a group is closed with something typed', async () => {
