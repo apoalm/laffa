@@ -27,6 +27,12 @@ afterEach(() => {
 })
 
 const toggle = () => screen.findByRole('switch', { name: 'Notifications on this device' })
+/** It shows the answer at once, and takes the next press only when that is saved. */
+const isSettled = (isOn: boolean) =>
+  waitFor(async () => {
+    const button = await toggle()
+    expect([button.getAttribute('aria-checked'), button.getAttribute('aria-busy')]).toEqual([String(isOn), null])
+  })
 const open = async () => {
   await openPage('/account')
   await heading('Account', 1)
@@ -37,10 +43,10 @@ it('turns the notifications of this device on and off', async () => {
   await open()
   await screen.findByText('On this device')
   await userEvent.click(await toggle())
-  await waitFor(async () => expect((await toggle()).getAttribute('aria-checked')).toBe('true'))
+  await isSettled(true)
   expect(written('rpc/save_push_device')).toHaveLength(1)
   await userEvent.click(await toggle())
-  await waitFor(async () => expect((await toggle()).getAttribute('aria-checked')).toBe('false'))
+  await isSettled(false)
   expect(browser.subscription).toBeNull()
 })
 

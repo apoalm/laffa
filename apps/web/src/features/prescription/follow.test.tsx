@@ -124,8 +124,9 @@ describe('while the pharmacy looks at it', () => {
     await open()
     await screen.findByText('Get a notification for a reply or a price. It never names a medicine.')
     expect(card()).toHaveLength(1)
-    // The field to write in stays below it.
-    expect(card()[0]!.compareDocumentPosition(screen.getByRole('textbox')) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(isWide ? 0 : Node.DOCUMENT_POSITION_FOLLOWING)
+    // The field to write in comes with the chat, and stays below it.
+    const writing = await screen.findByRole('textbox')
+    expect(card()[0]!.compareDocumentPosition(writing) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(isWide ? 0 : Node.DOCUMENT_POSITION_FOLLOWING)
     cleanup()
     db.request = quoted()
     await open()

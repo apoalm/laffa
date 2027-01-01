@@ -45,6 +45,12 @@ const both = [['a laptop', true], ['a phone', false]] as const
 const TITLE = { merchant: 'Don’t miss an order', driver: 'Don’t miss an order', craftsman: 'Don’t miss a request' }
 const card = (name: string) => screen.queryByRole('group', { name })
 const toggle = () => screen.findByRole('switch', { name: 'Notifications on this device' })
+/** It shows the answer at once, and takes the next press only when that is saved. */
+const isSettled = (isOn: boolean) =>
+  waitFor(async () => {
+    const button = await toggle()
+    expect([button.getAttribute('aria-checked'), button.getAttribute('aria-busy')]).toEqual([String(isOn), null])
+  })
 const START = 'Start receiving orders'
 
 /** Signs in as a partner who is not receiving yet. */
@@ -147,10 +153,10 @@ describe.each(both)('the switch, on %s', (_, isWide) => {
     signIn(role)
     await openPage(href)
     await userEvent.click(await toggle())
-    await waitFor(async () => expect((await toggle()).getAttribute('aria-checked')).toBe('true'))
+    await isSettled(true)
     expect(screen.getByText(gets)).toBeTruthy()
     await userEvent.click(await toggle())
-    await waitFor(async () => expect((await toggle()).getAttribute('aria-checked')).toBe('false'))
+    await isSettled(false)
   })
 
   it('tells a pharmacy about its prescriptions too', async () => {
