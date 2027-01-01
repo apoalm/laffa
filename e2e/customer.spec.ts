@@ -54,16 +54,19 @@ async function followOrder(page: Page) {
 
 const ordersOf = async (call: Call) => (await call('GET', 'orders?select=id,number,items_total_cents&order=number')) as { id: string; number: number; items_total_cents: number }[]
 
-test('a guest orders, follows the order to the door, and says how it was', async ({ browser }) => {
+test('a guest orders, follows the order to the door, and says how it was', { tag: '@iphone' }, async ({ browser }) => {
   test.slow()
+  // Both may run at the same time, so each has people of its own.
+  const isIphone = test.info().project.name === 'iphone'
   // One number for each try: a second code is refused for 45 seconds.
-  const customer = test.info().retry === 0 ? '+201000000008' : '+201000000009'
-  const [phone, driver, boss] = ['+201100000060', '+201100000061', '+201100000059']
+  const customer = (isIphone ? ['+201000000011', '+201000000012'] : ['+201000000008', '+201000000009'])[test.info().retry]!
+  const [phone, driver, boss] = isIphone ? ['+201100000700', '+201100000701', '+201100000702'] : ['+201100000060', '+201100000061', '+201100000059']
+  const name = isIphone ? 'مشويات الآيفون' : 'مشويات الرحلة'
   await freePhone(customer)
-  const { call, storeId } = await openStore(phone, 'مشويات الرحلة')
-  await seedDriver({ phone: driver, name: 'محمود سيد', admin: await seedAdmin(boss) })
-  const store = await signInPartner(browser, phone, LAPTOP)
-  const bike = await signInPartner(browser, driver)
+  const { call, storeId } = await openStore(phone!, name)
+  await seedDriver({ phone: driver!, name: 'محمود سيد', admin: await seedAdmin(boss!) })
+  const store = await signInPartner(browser, phone!, LAPTOP)
+  const bike = await signInPartner(browser, driver!)
   await press(bike, driving.shift.start)
   await press(store, merchant.reception.start)
   const { page, said, uploads } = await visitor(browser, call)
@@ -87,6 +90,8 @@ test('a guest orders, follows the order to the door, and says how it was', async
   const number = await followOrder(page)
   await expect(status(page, texts.head.pending)).toBeVisible()
   await expect(page.getByRole('button', { name: texts.cancel, exact: true })).toBeVisible()
+  // Safari allows notifications only for a site on the home screen.
+  if (isIphone) await expect(page.getByText(shared.push.state.homeScreen, { exact: true })).toBeVisible()
 
   const row = store.getByRole('main').getByRole('link').filter({ hasText: `#${number}` })
   await expect(row).toContainText('سارة محمود')
@@ -99,7 +104,7 @@ test('a guest orders, follows the order to the door, and says how it was', async
   await press(store, merchant.orders.acceptConfirm)
 
   // Every driver of the town sees the offer, so it says nothing about who ordered.
-  const offer = bike.getByRole('article', { name: 'مشويات الرحلة', exact: true })
+  const offer = bike.getByRole('article', { name, exact: true })
   await expect(offer).toContainText('135')
   await expect(offer).not.toContainText('سارة')
   await expect(offer).not.toContainText('شارع المدارس')
@@ -124,7 +129,7 @@ test('a guest orders, follows the order to the door, and says how it was', async
 
   const card = page.getByRole('region', { name: review.title, exact: true })
   await expect(card.getByRole('button', { name: review.send, exact: true })).toBeDisabled()
-  await card.getByRole('radiogroup', { name: 'مشويات الرحلة' }).getByRole('radio').nth(3).click()
+  await card.getByRole('radiogroup', { name }).getByRole('radio').nth(3).click()
   await card.getByRole('textbox').fill('الكفتة وصلت سخنة')
   await card.getByRole('button', { name: review.send, exact: true }).click()
   await expect(page.getByText(review.thanks, { exact: true })).toBeVisible()

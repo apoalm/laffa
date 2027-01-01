@@ -110,7 +110,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --only-shell chromium
+      # WebKit is the engine of Safari, and needs libraries that the runner does not have.
+      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       # It ends by printing the local keys, so its output is shown only if it fails.
       - name: Start the local stack
         shell: bash

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
 import { PARTNERS, PUSH_KEY, stack, WEB } from './helpers'
 
@@ -35,6 +35,11 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   // The trace holds what the browser sent: accounts and tokens of a stack that is gone after the run.
   // The secret key never reaches the browser.
-  use: { viewport: { width: 390, height: 844 }, trace: 'on-first-retry' },
+  use: { trace: 'on-first-retry' },
+  projects: [
+    { name: 'chromium', use: { viewport: { width: 390, height: 844 } } },
+    // Everything on an iPhone runs on the engine of Safari. The tests with this tag do the whole journey there as well.
+    { name: 'iphone', grep: /@iphone/, use: devices['iPhone 16'] },
+  ],
   reporter: isCi ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
 })
