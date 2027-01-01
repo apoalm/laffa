@@ -16,6 +16,7 @@
     "./push/ask-card": "./src/push/ask-card.tsx",
     "./push/device-card": "./src/push/device-card.tsx",
     "./push/help-sheet": "./src/push/help-sheet.tsx",
+    "./push/focus": "./src/push/focus.ts",
     "./push/fake-browser": "./src/push/fake-browser.ts"
   },
   "scripts": {

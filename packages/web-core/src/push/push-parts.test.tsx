@@ -12,10 +12,10 @@ import { ANDROID, fakeBrowser, iphone, LAPTOP, resetBrowser } from './fake-brows
 import type { Push } from './use-push'
 
 const push = vi.hoisted(() => ({ current: {} as unknown }))
-vi.mock('./use-push', () => ({ usePush: () => push.current }))
+vi.mock('./use-push', async (original) => ({ ...(await original<object>()), usePush: () => push.current }))
 
 const actions = { turnOn: vi.fn<Push['turnOn']>(), turnOff: vi.fn<Push['turnOff']>(), later: vi.fn() }
-const now = (state: PushState, more: Partial<Push> = {}) => (push.current = { state, hasFailed: false, isComputer: false, mayAsk: true, ...actions, ...more })
+const now = (state: PushState, more: Partial<Push> = {}) => (push.current = { state, problem: null, isComputer: false, mayAsk: true, ...actions, ...more })
 
 beforeEach(() => {
   for (const action of Object.values(actions)) action.mockReset()
@@ -54,12 +54,24 @@ describe('the card that asks', () => {
 
   it.each([
     ['blocked', 'Your browser blocked notifications. See how to fix it in “Account”.'], ['failed', 'We couldn’t turn them on. Check your connection and try again.'],
+    ['invalid', 'This browser sent something we can’t use. Update it and try again.'],
   ] as const)('says what went wrong: %s', async (outcome, text) => {
     now('off')
     actions.turnOn.mockResolvedValue(outcome)
     ask()
     await press('Turn on notifications')
     expect(await screen.findByText(text)).toBeTruthy()
+  })
+
+  it.each(['Turn on notifications', 'Not now'])('leaves the focus on the page when it goes away with its buttons: %s', async (name) => {
+    now('off')
+    const page = (card: React.ReactNode) => <I18nextProvider i18n={createI18n('en', { ar: {}, en: {} })}><main>{card}</main></I18nextProvider>
+    const { rerender } = render(page(<PushAskCard title="Don’t miss an order" hint="Every new order reaches you." />))
+    screen.getByRole('button', { name }).focus()
+    await press(name)
+    now('on', { mayAsk: false })
+    rerender(page(<PushAskCard title="Don’t miss an order" hint="Every new order reaches you." />))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
   })
 
   it('goes away for now, and says where it can be turned on', async () => {
@@ -128,9 +140,15 @@ describe('the card of this device', () => {
   })
 
   it('says that it did not work', () => {
-    now('off', { hasFailed: true })
+    now('off', { problem: 'failed' })
     device()
     expect(screen.getByRole('alert').textContent).toBe('We couldn’t turn them on. Check your connection and try again.')
+  })
+
+  it('does not blame the connection for what the browser sent', () => {
+    now('off', { problem: 'invalid' })
+    device()
+    expect(screen.getByRole('alert').textContent).toBe('This browser sent something we can’t use. Update it and try again.')
   })
 
   it('tells the truth on a computer, which hears nothing once its browser is closed', () => {

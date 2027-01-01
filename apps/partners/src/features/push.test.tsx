@@ -208,6 +208,15 @@ describe('somebody who waits for an answer', () => {
     expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy()
   })
 
+  it('is not sent to an account page that they do not have yet', async () => {
+    fakeBrowser({ answer: 'denied' })
+    await wait()
+    await press('Notify me when you reply')
+    await screen.findByText('Your browser blocks notifications from Laffa.')
+    expect(screen.queryByText(/“Account”/)).toBeNull()
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+  })
+
   it('learns how to allow it in a browser that refuses', async () => {
     fakeBrowser({ permission: 'denied' })
     await wait()

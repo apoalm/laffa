@@ -44,6 +44,13 @@ it('turns the notifications of this device on and off', async () => {
   expect(browser.subscription).toBeNull()
 })
 
+it('says out loud that the browser is asking', async () => {
+  fakeBrowser().requestPermission.mockReturnValue(new Promise(() => {}))
+  await open()
+  await userEvent.click(await toggle())
+  expect((await screen.findByText('Your browser is asking now. Press “Allow”.')).closest('[role=status]')).not.toBeNull()
+})
+
 it('says so if that did not work', async () => {
   fakeBrowser()
   resetBrowser({ 'rpc/save_push_device': refuse() })
@@ -51,6 +58,14 @@ it('says so if that did not work', async () => {
   await userEvent.click(await toggle())
   await screen.findByText('We couldn’t turn them on. Check your connection and try again.')
   expect((await toggle()).getAttribute('aria-checked')).toBe('false')
+})
+
+it('does not blame the connection for what the browser sent', async () => {
+  fakeBrowser()
+  resetBrowser({ 'rpc/save_push_device': refuse('push_device_invalid') })
+  await open()
+  await userEvent.click(await toggle())
+  await screen.findByText('This browser sent something we can’t use. Update it and try again.')
 })
 
 it('leads to the steps in a browser that refuses, and on an iPhone', async () => {

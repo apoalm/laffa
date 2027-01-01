@@ -23,7 +23,7 @@ export function ReviewPage() {
   const router = useRouter()
   const signOut = useSignOut({ goHome: true })
   const { state, isComputer } = usePush()
-  const turnOn = useTurnOn()
+  const turnOn = useTurnOn({ hasAccount: false })
   const [isHelpOpen, setIsHelpOpen] = useState(false)
   const isBlocked = state === 'blocked'
   const mayAsk = ['off', 'homeScreen', 'asking', 'saving'].includes(state)

@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PushHelpSheet } from './help-sheet'
-import { usePush } from './use-push'
+import { PROBLEMS, usePush } from './use-push'
 
 /** What the state of this device means for its owner. `offText` is for somebody whom it concerns in another way. */
 export function usePushText(offText?: string): string {
@@ -31,7 +31,7 @@ type PushDeviceCardProps = {
 /** Turns the notifications of this device on and off. */
 export function PushDeviceCard({ gets, offText, hasPhoneHint = true, className }: PushDeviceCardProps) {
   const { t } = useTranslation()
-  const { state, hasFailed, isComputer, turnOn, turnOff } = usePush()
+  const { state, problem, isComputer, turnOn, turnOff } = usePush()
   const text = usePushText(offText)
   const [isHelpOpen, setIsHelpOpen] = useState(false)
   const isOn = state === 'on'
@@ -53,10 +53,10 @@ export function PushDeviceCard({ gets, offText, hasPhoneHint = true, className }
           <Switch checked={isOn || state === 'asking' || state === 'saving'} pending={isChanging} onCheckedChange={(next) => void (next ? turnOn() : turnOff())} label={t('push.device')} />
         )}
       </div>
-      {hasFailed && (
+      {problem && (
         <p role="alert" className="mt-3 flex items-start gap-1 text-hint font-semibold text-danger">
           <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {t('push.failed')}
+          {t(PROBLEMS[problem])}
         </p>
       )}
       {help && (

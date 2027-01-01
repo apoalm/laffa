@@ -2,7 +2,7 @@ import { Switch } from '@laffa/ui/components/switch'
 import { toast } from '@laffa/ui/components/toaster'
 import { usePushText } from '@laffa/web-core/push/device-card'
 import { PushHelpSheet } from '@laffa/web-core/push/help-sheet'
-import { usePush } from '@laffa/web-core/push/use-push'
+import { PROBLEMS, usePush } from '@laffa/web-core/push/use-push'
 import { Bell, BellOff, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +21,8 @@ export function PushRow() {
   const isChanging = state === 'loading' || state === 'asking' || state === 'saving'
   const change = async (next: boolean) => {
     if (!next) return turnOff()
-    if ((await turnOn()) === 'failed') toast.error(t('push.failed'))
+    const outcome = await turnOn()
+    if (outcome === 'failed' || outcome === 'invalid') toast.error(t(PROBLEMS[outcome]))
   }
   return (
     <>
@@ -37,7 +38,7 @@ export function PushRow() {
           </SettingsRow>
         </button>
       ) : (
-        <SettingsRow icon={Bell} label={label} hint={state === 'asking' ? text : t('push.row.here')}>
+        <SettingsRow icon={Bell} label={label} hint={<span role="status">{state === 'asking' ? text : t('push.row.here')}</span>}>
           <Switch checked={state === 'on' || state === 'asking' || state === 'saving'} pending={isChanging} onCheckedChange={(next) => void change(next)} label={t('push.device')} />
         </SettingsRow>
       )}

@@ -178,6 +178,33 @@ describe('with the real Supabase client', () => {
     expect(browser.subscription && 'still theirs').toBe(left)
   })
 
+  it('leaves the notifications of the next account alone when it hears late that the last one left', async () => {
+    await signInAs('user-1')
+    const browser = fakeBrowser().subscribed()
+    setOwner('user-2')
+    // What a tab that was asleep meets: the sign-out is the first news, and the next account is there already.
+    stored.set('auth', JSON.stringify(session('user-2')))
+    const news = new BroadcastChannel('auth')
+    news.postMessage({ event: 'SIGNED_OUT', session: null })
+    await vi.advanceTimersByTimeAsync(50)
+    news.close()
+    expect(browser.subscription).not.toBeNull()
+  })
+
+  it('waits for the browser to let go, so that the next one to sign in does not get the old address', async () => {
+    await signInAs('user-1')
+    const browser = fakeBrowser().subscribed()
+    let letGo!: (done: boolean) => void
+    browser.unsubscribe.mockReturnValue(new Promise((resolve) => (letGo = resolve)))
+    const left = vi.fn()
+    const leaving = signOutThisDevice(queryClient, site).then(left)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(left).not.toHaveBeenCalled()
+    letGo(true)
+    await leaving
+    expect(left).toHaveBeenCalled()
+  })
+
   it('stops a password save when somebody else signs in in another tab, and starts none after', async () => {
     await signInAs('user-1')
     const saving = actions.setPassword({ userId: 'user-1', password: 'secret123' }).catch((error: unknown) => error)

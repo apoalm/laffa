@@ -2,10 +2,11 @@ import { Button } from '@laffa/ui/components/button'
 import { FieldError } from '@laffa/ui/components/field-error'
 import { Sheet } from '@laffa/ui/components/sheet'
 import { Bell, Ellipsis, type LucideIcon, Settings, Share, SlidersHorizontal, SquarePlus } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 import { isApple, isComputer } from './device'
+import { pageToFocus } from './focus'
 import { usePush } from './use-push'
 
 /** A button of the phone or the browser, as it looks there. */
@@ -39,6 +40,8 @@ export function PushHelpSheet({ kind, open, onOpenChange, hasAccount = true }: P
   const { t } = useTranslation()
   const { state, turnOn } = usePush()
   const [isStill, setIsStill] = useState(false)
+  /** The button that opened it goes away once it is on. */
+  const isDone = useRef(false)
   const isHome = kind === 'homeScreen'
   const change = (next: boolean) => {
     setIsStill(false)
@@ -47,7 +50,7 @@ export function PushHelpSheet({ kind, open, onOpenChange, hasAccount = true }: P
   // Only once it is open, because the server does not know the device.
   const steps = !open ? [] : isHome ? [...HOME, ...(hasAccount ? (['push.home.steps.4'] as const) : [])] : isApple() ? IPHONE : isComputer() ? DESKTOP : ANDROID
   return (
-    <Sheet open={open} onOpenChange={change} title={t(isHome ? 'push.home.title' : 'push.help.title')} hint={t(isHome ? 'push.home.why' : open && isApple() ? 'push.help.whyIphone' : 'push.help.why')}>
+    <Sheet open={open} onOpenChange={change} nextFocus={() => (isDone.current ? pageToFocus() : null)} title={t(isHome ? 'push.home.title' : 'push.help.title')} hint={t(isHome ? 'push.home.why' : open && isApple() ? 'push.help.whyIphone' : 'push.help.why')}>
       <ol className="flex flex-col gap-3 py-1">
         {steps.map((step, index) => (
           <li key={step} className="flex gap-3">
@@ -68,7 +71,11 @@ export function PushHelpSheet({ kind, open, onOpenChange, hasAccount = true }: P
             onClick={() => {
               setIsStill(false)
               // The card behind the sheet says how it went, unless the browser still refuses.
-              void turnOn().then((outcome) => (outcome === 'blocked' ? setIsStill(true) : change(false)))
+              void turnOn().then((outcome) => {
+                isDone.current = outcome !== 'blocked'
+                if (isDone.current) change(false)
+                else setIsStill(true)
+              })
             }}
           >
             {t('push.help.done')}

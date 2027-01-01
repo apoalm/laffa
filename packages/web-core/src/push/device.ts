@@ -45,14 +45,21 @@ export const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/M
 /** A computer hears nothing once its browser is closed. A phone does. */
 export const isComputer = () => !isApple() && !/Android|Mobile/.test(navigator.userAgent)
 
+/** True before iOS 16.4. A browser that asks for the page of a computer gives a version that means nothing. */
+function isOldApple(): boolean {
+  const ua = navigator.userAgent
+  const [, major, minor] = /OS (\d+)_(\d+)/.exec(ua) ?? (/CriOS|FxiOS|EdgiOS/.test(ua) ? null : /Version\/(\d+)\.(\d+)/.exec(ua)) ?? []
+  return Number(major) + Number(minor) / 100 < 16.04
+}
+
 /** Why this device cannot have notifications, if it cannot. */
 function lack(key: () => string | undefined): 'homeScreen' | 'oldIphone' | 'unsupported' | undefined {
-  if (isApple() && (navigator as { standalone?: boolean }).standalone !== true) {
-    const [, major, minor] = /(?:OS |Version\/)(\d+)[._](\d+)/.exec(navigator.userAgent) ?? []
-    return Number(major) + Number(minor) / 100 < 16.04 ? 'oldIphone' : 'homeScreen'
+  if (!key()) return 'unsupported'
+  if (isApple()) {
+    if (isOldApple()) return 'oldIphone'
+    if ((navigator as { standalone?: boolean }).standalone !== true) return 'homeScreen'
   }
-  const hasAll = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-  return hasAll && key() ? undefined : 'unsupported'
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window ? undefined : 'unsupported'
 }
 
 const registration = () => navigator.serviceWorker.getRegistration()
@@ -76,18 +83,18 @@ export async function readState(key: () => string | undefined, userId: string): 
 const lettersOf = (bytes: ArrayBuffer) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
-/** Gives the address of this browser, and asks for one if it has none. The permission has to be there. */
-export async function subscribe(key: string): Promise<PushDevice> {
+/** The address of this browser. Asks for one if there is none, unless `mayAsk` says no by then. */
+async function addressOf(key: string, mayAsk: () => boolean): Promise<PushDevice | undefined> {
   const work = async () => {
     await navigator.serviceWorker.register('/sw.js')
     const { pushManager } = await navigator.serviceWorker.ready
     let current = await pushManager.getSubscription()
     const keyOfIt = current?.options.applicationServerKey
-    if (current && keyOfIt && lettersOf(keyOfIt) !== key) {
-      // Our key has changed since, and a browser takes one at a time.
-      await current.unsubscribe()
-      current = null
-    }
+    const isOld = keyOfIt && lettersOf(keyOfIt) !== key
+    if (!mayAsk() || (current && isOld && !(await current.unsubscribe()))) return undefined
+    // Our key has changed since, and a browser takes one at a time.
+    if (isOld) current = null
+    if (!current && !mayAsk()) return undefined
     current ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
     const { endpoint, keys } = current.toJSON()
     return { endpoint: endpoint!, p256dh: keys!.p256dh!, auth: keys!.auth! }
@@ -95,17 +102,31 @@ export async function subscribe(key: string): Promise<PushDevice> {
   return within(work(), SUBSCRIBE_MS)
 }
 
+/** For somebody who pressed the button. The permission has to be there. */
+export async function subscribe(key: string): Promise<PushDevice> {
+  const device = await addressOf(key, () => true)
+  if (!device) throw new Error('no address')
+  return device
+}
+
+/** The address from an earlier visit of this account. Undefined if it was turned off, perhaps a moment ago. */
+export async function renew(key: string, userId: string): Promise<PushDevice | undefined> {
+  return (await subscription()) ? addressOf(key, () => ownerOf() === userId) : undefined
+}
+
 /** The address of this browser, if it has one. */
 export const currentEndpoint = async () => (await subscription())?.endpoint
 
 /**
- * Nothing arrives on this device any more, unless `nextUser` is the one who turned it on. It works without
- * a connection, never rejects, and holds nobody up for long.
+ * Nothing arrives on this device any more, unless `keepFor` is the one who turned it on. It is called only if
+ * there is something to end. It works without a connection, never rejects, and holds nobody up for long.
  */
-export async function dropPushDevice(nextUser?: string): Promise<void> {
+export async function dropPushDevice(keepFor?: string | (() => Promise<string | null>)): Promise<void> {
   const drop = async () => {
     const current = await subscription()
-    if (!current || (nextUser && ownerOf() === nextUser)) return
+    if (!current) return
+    const user = typeof keepFor === 'function' ? await keepFor() : keepFor
+    if (user && ownerOf() === user) return
     attemptStorage(() => localStorage.removeItem(OWNER_KEY))
     await current.unsubscribe()
   }

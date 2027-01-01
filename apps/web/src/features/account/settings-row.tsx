@@ -6,7 +6,7 @@ type SettingsRowProps = {
   icon: LucideIcon
   label: string
   /** Under the name. */
-  hint?: string
+  hint?: ReactNode
   children?: ReactNode
 }
 

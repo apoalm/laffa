@@ -76,6 +76,8 @@ test('a driver hears of an order while looking elsewhere, and of nothing once si
 
   await open(page, `${PARTNERS}/driver/account`)
   await expect(page.getByRole('switch', { name: push.device, exact: true })).toBeChecked()
+  // The circle around the person of this icon once covered the person.
+  await expect(page.locator('nav a[aria-current=page] svg circle').last()).toHaveCSS('fill', 'none')
   await press(page, account.signOut)
   await expect(page).toHaveURL(/login/)
   expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).pushManager.getSubscription())).toBeNull()

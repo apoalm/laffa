@@ -11,6 +11,7 @@ import {
 } from '../lib/bootstrap-client'
 import { stopPasswordSaves } from '../lib/limited-fetch'
 import { getBrowserClient } from '../lib/supabase.browser'
+import { storedUser } from '../push/account'
 import { dropPushDevice } from '../push/device'
 import type { Site } from '../site'
 import { isLoginPage } from './login-page'
@@ -103,8 +104,8 @@ export function followSession(
     resetLogin()
     useLoginStore.setState({ takenOver: userId !== null, loadingAccount: userId !== null })
     forgetProfile(queryClient, userId !== null)
-    // Unless it is theirs: a tab that was asleep hears of them late.
-    void dropPushDevice(userId ?? undefined)
+    // Unless it is theirs: a tab that was asleep hears of them late, and first of all that the last one left.
+    void dropPushDevice(userId ?? (() => storedUser(clientOf(site))))
     await router.invalidate()
     if (!userId) return
     await refreshSession(queryClient)

@@ -6,17 +6,20 @@ import { Bell } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { keepFocus } from './focus'
 import { PushHelpSheet } from './help-sheet'
-import { usePush } from './use-push'
+import { PROBLEMS, usePush } from './use-push'
 
-/** Turns it on, and says how it went. For a button whose place changes with the answer. */
-export function useTurnOn() {
+/** Turns it on, and says how it went. For a button that goes away with the answer. `hasAccount` is false for somebody without an account page to fix it in. */
+export function useTurnOn({ hasAccount = true } = {}) {
   const { t } = useTranslation()
   const { turnOn } = usePush()
   return async () => {
     const outcome = await turnOn()
     if (outcome === 'on') toast.success(t('push.isOn'))
-    else if (outcome !== 'off') toast.error(t(outcome === 'blocked' ? 'push.refused' : 'push.failed'))
+    else if (outcome === 'blocked' && hasAccount) toast.error(t('push.refused'))
+    else if (outcome === 'failed' || outcome === 'invalid') toast.error(t(PROBLEMS[outcome]))
+    keepFocus()
   }
 }
 
@@ -57,6 +60,7 @@ export function PushAskCard({ title, hint, isNarrow }: { title: string; hint: st
           onClick={() => {
             later()
             toast.success(t('push.laterHint'))
+            keepFocus()
           }}
           className="min-h-12 px-4 py-2"
         >

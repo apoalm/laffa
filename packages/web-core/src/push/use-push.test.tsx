@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { AppError } from '@laffa/shared'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -10,20 +11,28 @@ const mocks = vi.hoisted(() => {
   const site = { supabase: () => ({}), pushKey: vi.fn<() => string | undefined>() }
   return {
     save: vi.fn<(client: unknown, userId: string, device: object) => Promise<void>>(),
+    /** Who the browser says is signed in, which a tab may not have heard yet. */
+    stored: { userId: null as string | null },
     forget: vi.fn<(client: unknown, endpoint: string) => Promise<void>>(),
     site, router: { navigate: vi.fn(), options: { context: { site } } },
     page: { profile: null as { id: string } | null, profileKnown: true },
   }
 })
 vi.mock('@laffa/api', () => ({ savePushDevice: mocks.save, forgetPushDevice: mocks.forget }))
-vi.mock('../lib/supabase.browser', () => ({ getBrowserClient: () => ({}) }))
+vi.mock('../lib/supabase.browser', () => ({
+  getBrowserClient: () => ({ auth: { getSession: async () => ({ data: { session: mocks.stored.userId && { user: { id: mocks.stored.userId } } } }) } }),
+}))
 vi.mock('@tanstack/react-router', () => ({
   useRouter: () => mocks.router,
   getRouteApi: () => ({ useRouteContext: ({ select }: { select: (context: object) => unknown }) => select({ bootstrap: mocks.page }) }),
 }))
 
 const DAY = 24 * 60 * 60 * 1000
-const signIn = (id: string | null, profileKnown = true) => (mocks.page = { profile: id ? { id } : null, profileKnown })
+const signIn = (id: string | null, profileKnown = true) => {
+  mocks.page = { profile: id ? { id } : null, profileKnown }
+  mocks.stored.userId = id
+}
+const aClient = expect.objectContaining({ auth: expect.anything() as unknown }) as unknown
 async function open() {
   const hook = renderHook(() => usePush(), { wrapper: PushProvider })
   await act(() => vi.advanceTimersByTimeAsync(0))
@@ -57,8 +66,8 @@ describe('turning it on', () => {
     expect(push().state).toBe('off')
     expect(await act(() => push().turnOn())).toBe('on')
     expect(browser.requestPermission).toHaveBeenCalledOnce()
-    expect(mocks.save).toHaveBeenCalledExactlyOnceWith({}, 'user-1', { endpoint: browser.subscription!.endpoint, p256dh: 'p256dh', auth: 'auth' })
-    expect(push()).toMatchObject({ state: 'on', hasFailed: false })
+    expect(mocks.save).toHaveBeenCalledExactlyOnceWith(aClient, 'user-1', { endpoint: browser.subscription!.endpoint, p256dh: 'p256dh', auth: 'auth' })
+    expect(push()).toMatchObject({ state: 'on', problem: null })
   })
 
   it('says what it waits for: first the person, then the connection', async () => {
@@ -77,7 +86,7 @@ describe('turning it on', () => {
     fakeBrowser({ answer })
     const { push } = await open()
     expect(await act(() => push().turnOn())).toBe(state)
-    expect(push()).toMatchObject({ state, hasFailed: false })
+    expect(push()).toMatchObject({ state, problem: null })
     expect(mocks.save).not.toHaveBeenCalled()
   })
 
@@ -86,10 +95,10 @@ describe('turning it on', () => {
     mocks.save.mockRejectedValueOnce(new Error('network'))
     const { push } = await open()
     expect(await act(() => push().turnOn())).toBe('failed')
-    expect(push()).toMatchObject({ state: 'off', hasFailed: true })
+    expect(push()).toMatchObject({ state: 'off', problem: 'failed' })
     expect(browser.subscription).toBeNull()
     await act(() => push().turnOn())
-    expect(push()).toMatchObject({ state: 'on', hasFailed: false })
+    expect(push()).toMatchObject({ state: 'on', problem: null })
   })
 
   it('asks once, however often the button is pressed', async () => {
@@ -101,7 +110,55 @@ describe('turning it on', () => {
   })
 })
 
+describe('turning it on while something else happens', () => {
+  it('says that the browser sent something else than a problem with the connection', async () => {
+    fakeBrowser()
+    mocks.save.mockRejectedValueOnce(new AppError('push_device_invalid'))
+    const { push } = await open()
+    expect(await act(() => push().turnOn())).toBe('invalid')
+    expect(push()).toMatchObject({ state: 'off', problem: 'invalid' })
+  })
+
+  it.each([['worked', true], ['failed', false]])('is nothing to the next account, whether it %s', async (_, works) => {
+    const browser = fakeBrowser()
+    let settle!: () => void
+    mocks.save.mockReturnValueOnce(new Promise((resolve, reject) => (settle = works ? resolve : () => reject(new Error('network')))))
+    const { push, change } = await open()
+    await act(async () => void push().turnOn())
+    await change('user-2')
+    await act(async () => settle())
+    await act(() => vi.advanceTimersByTimeAsync(10))
+    expect(push()).toMatchObject({ state: 'off', problem: null })
+    expect(browser.subscription).toBeNull()
+  })
+
+  it('goes on asking when the window gets the focus back', async () => {
+    const browser = fakeBrowser()
+    browser.requestPermission.mockReturnValue(new Promise(() => {}))
+    const { push } = await open()
+    await act(async () => void push().turnOn())
+    await act(async () => void window.dispatchEvent(new Event('focus')))
+    expect(push().state).toBe('asking')
+  })
+})
+
 describe('turning it off', () => {
+  it('stays off if the page had just opened, and was still saving the device', async () => {
+    const browser = fakeBrowser().subscribed()
+    setOwner('user-1')
+    let ready!: (registration: unknown) => void
+    const real = await navigator.serviceWorker.ready
+    Object.defineProperty(navigator.serviceWorker, 'ready', { configurable: true, value: new Promise((resolve) => (ready = resolve)) })
+    const { push } = await open()
+    expect(push().state).toBe('on')
+    await act(() => push().turnOff())
+    await act(async () => ready(real))
+    await act(() => vi.advanceTimersByTimeAsync(10))
+    expect(push().state).toBe('off')
+    expect(browser.subscription).toBeNull()
+    expect(mocks.save).not.toHaveBeenCalled()
+  })
+
   it('ends it here, and tells the database', async () => {
     const browser = fakeBrowser()
     const { push } = await open()
@@ -109,8 +166,8 @@ describe('turning it off', () => {
     const { endpoint } = browser.subscription!
     await act(() => push().turnOff())
     expect(browser.subscription).toBeNull()
-    expect(mocks.forget).toHaveBeenCalledExactlyOnceWith({}, endpoint)
-    expect(push()).toMatchObject({ state: 'off', hasFailed: false })
+    expect(mocks.forget).toHaveBeenCalledExactlyOnceWith(aClient, endpoint)
+    expect(push()).toMatchObject({ state: 'off', problem: null })
     // Somebody who has just turned it off is not asked to turn it on.
     expect(push().mayAsk).toBe(false)
   })
@@ -121,7 +178,7 @@ describe('turning it off', () => {
     const { push } = await open()
     await act(() => push().turnOn())
     await act(() => push().turnOff())
-    expect(push()).toMatchObject({ state: 'off', hasFailed: false })
+    expect(push()).toMatchObject({ state: 'off', problem: null })
   })
 })
 
@@ -138,7 +195,7 @@ describe('opening the site', () => {
     fakeBrowser().subscribed()
     setOwner('user-1')
     mocks.save.mockRejectedValue(new Error('network'))
-    expect((await open()).push()).toMatchObject({ state: 'on', hasFailed: false })
+    expect((await open()).push()).toMatchObject({ state: 'on', problem: null })
   })
 
   it('drops what the last account left behind, and does not give it to the next one', async () => {
@@ -162,6 +219,25 @@ describe('opening the site', () => {
     expect(push().state).toBe('on')
     await change(null)
     expect(browser.subscription).toBeNull()
+  })
+
+  it('leaves those of the next account alone in a tab that hears late of the sign-out before it', async () => {
+    const browser = fakeBrowser().subscribed()
+    setOwner('user-2')
+    signIn(null)
+    mocks.stored.userId = 'user-2'
+    await open()
+    expect(browser.subscription).not.toBeNull()
+  })
+
+  it('does not save the device for an account that has gone while the page opened', async () => {
+    fakeBrowser().subscribed()
+    setOwner('user-1')
+    const hook = renderHook(() => usePush(), { wrapper: PushProvider })
+    signIn('user-2')
+    hook.rerender()
+    await act(() => vi.advanceTimersByTimeAsync(10))
+    expect(mocks.save).not.toHaveBeenCalled()
   })
 
   it('sees that the person allowed it in the settings, once they are back', async () => {

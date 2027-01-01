@@ -103,6 +103,18 @@ describe('the search', () => {
     expect(line.isConnected).toBe(true)
   })
 
+  it('does not offer to tell them about an answer that can no longer come', async () => {
+    vi.stubEnv('VITE_PUSH_PUBLIC_KEY', KEY)
+    fakeBrowser()
+    rows = [service('pending', { scheduled_on: '2026-12-24', scheduled_period: 'morning', created_at: at('08:00'), history: history(['pending', '08:00']) })]
+    await open()
+    await heading('The time has passed', 2)
+    await act(async () => {})
+    expect(screen.queryByRole('group', { name: 'Want to know when somebody accepts?' })).toBeNull()
+    resetPush()
+    vi.stubEnv('VITE_PUSH_PUBLIC_KEY', '')
+  })
+
   it('ends with the hours that were chosen, as nobody is offered it after them', async () => {
     rows = [service('pending', { scheduled_on: '2026-12-24', scheduled_period: 'morning', created_at: at('08:00'), history: history(['pending', '08:00'], ['accepted', '08:05'], ['pending', '08:30']) })]
     await open()
