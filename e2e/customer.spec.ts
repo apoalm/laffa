@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
-  ar, callAs, type Call, changeAccount, createTestOrder, discount, en, enterCode, enterPassword, enterPhone, enterProfile, fakeUploads, field, fill, follow, freePhone,
+  ar, callAs, type Call, changeAccount, createTestOrder, discount, en, enterCode, enterPassword, enterPhone, enterProfile, fakeUploads, field, fill, follow, freePhone, keepCookies,
   LAPTOP, listen, makePhoto, moveTestOrder, open, openStore, PARTNERS, PHONE, placeOf, press, seedAccount, seedAdmin, seedCustomer, seedDriver, signInPartner, title, WEB,
 } from './helpers'
 
@@ -23,6 +23,7 @@ async function visitor(browser: Browser, call: Call, viewport = PHONE) {
   const context = await browser.newContext({ viewport })
   await context.addCookies([{ name: 'laffa_place', value: await placeOf(call), url: WEB }])
   const page = await context.newPage()
+  await keepCookies(page)
   return { page, said: listen(page), uploads: await fakeUploads(page) }
 }
 

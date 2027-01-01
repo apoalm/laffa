@@ -445,10 +445,23 @@ export async function enterProfile(page: Page, name: string) {
   await press(page, auth.profile.submit)
 }
 
+/**
+ * The sites are built as for production, where their cookies are only for https. Chromium makes an exception for
+ * localhost and WebKit does not, so there the cookies lose that word. Call it before the page is opened.
+ */
+export async function keepCookies(page: Page) {
+  if (page.context().browser()?.browserType().name() !== 'webkit') return
+  await page.addInitScript(() => {
+    const { get, set } = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!
+    Object.defineProperty(Document.prototype, 'cookie', { configurable: true, get, set(text: string) { set!.call(this, text.replace(/;\s*secure/i, '')) } })
+  })
+}
+
 /** A partner at their own device. */
 export async function signInPartner(browser: Browser, phone: string, viewport = PHONE) {
   const context = await browser.newContext({ viewport })
   const page = await context.newPage()
+  await keepCookies(page)
   await fakeUploads(page)
   // CI has no bunny.net.
   await page.route('https://media.laffa.test/**', (route) =>

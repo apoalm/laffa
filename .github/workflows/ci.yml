@@ -140,6 +140,7 @@ jobs:
         if: failure()
         with:
           name: playwright-report-${{ matrix.part }}
-          path: e2e/playwright-report/
+          # Beside the package.json, and not beside the config.
+          path: playwright-report/
           if-no-files-found: ignore
           retention-days: 7
