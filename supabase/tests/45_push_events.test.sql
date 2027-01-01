@@ -1,7 +1,8 @@
 -- what each role is told, and who is not. everybody here has one device, which is named after them.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(60);
+create extension if not exists pgrowlocks with schema extensions;
+select plan(73);
 
 -- 1 and 20 are customers, 2 an admin, 3 owns a restaurant, 4 a pharmacy.
 -- drivers: 5 and 6 are ready, 7 is off, 8 has two orders, 9 has no money for the fee, 10 is suspended, 11 is from another center.
@@ -95,6 +96,10 @@ select pg_temp.heard();
 -- an order, from the store to the door
 
 select pg_temp.order(1);
+select is(
+  (select count(*)::integer from extensions.pgrowlocks('public.profiles') as l join public.profiles as p on p.ctid = l.locked_row where p.id = pg_temp.person(3)), 0,
+  'an order does not lock the profile of its merchant'
+);
 select is(pg_temp.heard(), 'order_new 3', 'merchant: a new order, and nobody else hears of it');
 select pg_temp.store_accepts(1);
 select is(
@@ -151,6 +156,11 @@ select is(pg_temp.heard(), 'order_accepted 1', 'an order that somebody took is o
 select pg_temp.assign(7, 5, 6);
 select pg_temp.assign(7, 6, 5);
 select is(pg_temp.heard(), 'order_given 6, order_gone 5', 'moved away and back: nobody is told that they lost what they have');
+
+select pg_temp.order(12), pg_temp.store_accepts(12);
+update public.order_offers set created_at = now() + interval '1 minute' where order_id = pg_temp.id(12);
+select is(pg_temp.heard(), 'order_accepted 1', 'an offer that was taken back and made again has a message of its own, and the old one is silent');
+select pg_temp.act(2, format($$select public.admin_cancel_order(%L, 'تجربة', 'accepted', null)$$, pg_temp.id(12))), pg_temp.heard();
 
 -- suspended
 
@@ -213,6 +223,13 @@ select is(
 select pg_temp.rx(102), pg_temp.heard();
 select pg_temp.act(4, format($$select public.reject_prescription(%L, 'مش متوفر')$$, (pg_temp.r(102)).id));
 select is(pg_temp.heard(), 'rx_rejected 1', 'customer: the pharmacy could not take it');
+select pg_temp.rx(105);
+select pg_temp.act(4, format($$select public.reject_prescription(%L, 'مش متوفر')$$, (pg_temp.r(105)).id));
+select is(pg_temp.heard(), 'rx_rejected 1', 'pharmacy: a prescription that it has turned down already is not new');
+select pg_temp.rx(106), pg_temp.price(106, 18500);
+select pg_temp.act(1, format('select public.accept_prescription_quote(%L, %L, %L, 20000)', (pg_temp.r(106)).id, (pg_temp.r(106)).quoted_at, pg_temp.id(1)));
+select pg_temp.act(2, format($$select public.admin_cancel_order(%L, 'تجربة', 'accepted', null)$$, (pg_temp.r(106)).id));
+select is(pg_temp.heard(), 'order_called_off 4, order_cancelled 1', 'pharmacy: not "prepare it" and "do not prepare it" at the same time');
 select pg_temp.rx(103);
 select is(
   pg_temp.details('rx_new'), jsonb_build_object('number', (pg_temp.r(103)).number, 'about_id', (pg_temp.r(103)).id), 'pharmacy: the number of a prescription and nothing else'
@@ -280,6 +297,27 @@ select is(
 select pg_temp.craft(1, 'cancel_service', 305);
 select is(pg_temp.heard(), 'nobody', 'a request that is gone is offered to nobody');
 
+update public.profiles set status = 'suspended' where id = pg_temp.person(13);
+select pg_temp.ask(306, 20, 4, 'morning');
+select is(pg_temp.heard(), 'job_offer 12', 'a suspended craftsman is offered nothing');
+update public.profiles set status = 'active', deleted_at = now() where id = pg_temp.person(13);
+select pg_temp.ask(307, 20, 4, 'morning');
+select is(pg_temp.heard(), 'job_offer 12', 'nor is a deleted one');
+update public.profiles set deleted_at = null where id = pg_temp.person(13);
+select pg_temp.craft(20, 'cancel_service', 306), pg_temp.craft(20, 'cancel_service', 307);
+select pg_temp.ask(308, 20, 4, 'morning');
+update public.service_request_offers set expires_at = now() - interval '1 second' where request_id = (pg_temp.s(308)).id;
+select is(pg_temp.heard(), 'nobody', 'nor is anybody offered a request whose time has passed');
+select pg_temp.craft(20, 'cancel_service', 308);
+select pg_temp.ask(309, 20, 5, 'morning');
+update public.service_request_offers set created_at = now() + interval '1 minute' where request_id = (pg_temp.s(309)).id;
+select is(pg_temp.heard(), 'nobody', 'nor one that was taken back and offered again by an old message');
+select pg_temp.craft(12, 'claim_service', 309), pg_temp.craft(12, 'quote_service', 309, $$, 20000, 'تغيير الجلدة'$$);
+select pg_temp.craft(12, 'quote_service', 309, format($$, 30000, 'تغيير الجلدة', %L$$, (pg_temp.s(309)).quoted_at));
+select is((select count(*)::integer from public.take_push_messages() where kind = 'job_price'), 1, 'customer: of two prices only the last one is told');
+select pg_temp.craft(20, 'approve_service_quote', 309, format(', %L', (pg_temp.s(309)).quoted_at)), pg_temp.craft(12, 'complete_service', 309);
+select is(pg_temp.heard(), 'nobody', 'craftsman: "you can start" is no news once it is done');
+
 -- money and answers
 
 insert into public.media (path, kind, owner_id, content_type, size_bytes, uploaded_at)
@@ -338,6 +376,29 @@ select pg_temp.rx(104), pg_temp.price(104, 18500);
 select is(
   (select m.expires_at from private.push_messages as m where m.kind = 'rx_quote' order by m.id desc limit 1), (pg_temp.r(104)).expires_at, 'nor for a price that is over'
 );
+
+-- whatever breaks, the work goes on: first the line of messages, and then whatever writes into it
+
+create function pg_temp.whole_day(n integer) returns text language plpgsql as $$
+begin
+  perform pg_temp.order(n), pg_temp.store_accepts(n), pg_temp.driver(6, 'claim_order', n), pg_temp.driver(6, 'mark_picked_up', n), pg_temp.driver(6, 'mark_delivered', n);
+  perform pg_temp.rx(n + 100), pg_temp.say(1, n + 100, n + 200), pg_temp.price(n + 100, 18500);
+  perform pg_temp.ask(n + 300, 20, n - 498, 'morning');
+  perform pg_temp.craft(12, 'claim_service', n + 300), pg_temp.craft(12, 'quote_service', n + 300, $q$, 20000, 'تغيير الجلدة'$q$);
+  return concat_ws(' ', (select o.status from public.orders as o where o.id = pg_temp.id(n)), (pg_temp.r(n + 100)).status, (pg_temp.s(n + 300)).status);
+end;
+$$;
+update public.prescription_requests set status = 'expired', closed_at = now() where status in ('pending', 'quoted');
+alter table private.push_messages add constraint broken check (false) not valid;
+select is(pg_temp.whole_day(501), 'delivered quoted quoted', 'without a line for the messages, orders, prescriptions and requests go on');
+alter table private.push_messages drop constraint broken;
+create or replace function private.tell(
+  p_kind private.push_kind, p_profile_id uuid, p_subject_id text, p_key text, p_valid interval, p_except_id uuid default null, p_send_after timestamptz default now()
+) returns void language plpgsql as $$ begin raise exception 'broken'; end $$;
+select is(pg_temp.whole_day(502), 'delivered quoted quoted', 'and so they do if nothing can be written at all');
+alter table public.prescription_requests rename to somewhere_else;
+select pg_temp.order(503), pg_temp.store_accepts(503);
+select is((select status::text from public.orders where id = pg_temp.id(503)), 'accepted', 'and if a trigger cannot even look up what it needs');
 
 select * from finish();
 rollback;

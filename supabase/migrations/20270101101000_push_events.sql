@@ -21,6 +21,8 @@ begin
     join public.drivers as d on d.center_id = o.center_id
     join public.profiles as p on p.id = d.profile_id and p.role = 'driver' and p.status = 'active' and p.deleted_at is null
     where o.order_id = about::uuid
+      -- written in the same transaction. an order that came back since then is another offer, with a message of its own.
+      and o.created_at = p_message.created_at
       and d.profile_id is distinct from p_message.except_id
       and private.driver_state(d.profile_id) = 'ready';
     return;
@@ -34,6 +36,7 @@ begin
     join public.craftsman_trades as t on t.craftsman_id = c.profile_id and t.trade_id = o.trade_id
     join public.profiles as p on p.id = c.profile_id and p.role = 'craftsman' and p.status = 'active' and p.deleted_at is null
     where o.request_id = about::uuid
+      and o.created_at = p_message.created_at
       and c.profile_id is distinct from p_message.except_id
       and private.craftsman_state(c.profile_id) = 'ready'
       and case
@@ -55,14 +58,16 @@ begin
   -- everything else is for one person, and only while it is still so. what came after it has a message of its own.
   is_true := case
     when p_message.kind in (
-      'order_new', 'order_given', 'order_gone', 'order_accepted', 'order_rejected', 'order_on_way', 'order_delivered', 'order_failed', 'order_cancelled', 'order_called_off'
+      'order_new', 'order_given', 'order_gone', 'order_accepted', 'rx_accepted', 'order_rejected', 'order_on_way', 'order_delivered', 'order_failed', 'order_cancelled',
+      'order_called_off'
     ) then (
       select case p_message.kind
         when 'order_new' then o.status = 'pending'
         when 'order_given' then o.status = 'driver_assigned' and o.driver_id = p_message.profile_id
         when 'order_gone' then o.status = 'cancelled' or o.driver_id is distinct from p_message.profile_id
-        -- a driver who takes it changes nothing for the customer.
+        -- a driver who takes it changes nothing for the customer, nor for the pharmacy.
         when 'order_accepted' then o.status in ('accepted', 'driver_assigned')
+        when 'rx_accepted' then o.status in ('accepted', 'driver_assigned')
         when 'order_rejected' then o.status = 'rejected'
         when 'order_on_way' then o.status = 'picked_up'
         when 'order_delivered' then o.status = 'delivered'
@@ -191,18 +196,24 @@ security definer
 set search_path = ''
 as $$
 declare
-  actor constant uuid := (select auth.uid());
-  merchant constant uuid := (select s.merchant_id from public.stores as s where s.id = new.store_id);
   about constant text := new.id::text;
-  -- each change of the status is an event of its own, also if the order has been there before.
-  turn constant text := concat_ws(':', new.id, (select count(*) from public.order_status_history as h where h.order_id = new.id));
-  -- an order of an accepted quote has the id of its prescription.
-  is_from_quote constant boolean := exists (select 1 from public.prescription_requests as r where r.id = new.id);
   former_driver constant uuid := case when tg_op = 'UPDATE' then old.driver_id end;
+  actor uuid;
+  merchant uuid;
+  turn text;
+  is_from_quote boolean;
 begin
   if tg_op = 'UPDATE' and new.status = old.status then
     return null;
   end if;
+
+  -- looked up here and not above: an error in a declaration is not caught, and the order would fail with it.
+  actor := (select auth.uid());
+  merchant := (select s.merchant_id from public.stores as s where s.id = new.store_id);
+  -- each change of the status is an event of its own, also if the order has been there before.
+  turn := concat_ws(':', new.id, (select count(*) from public.order_status_history as h where h.order_id = new.id));
+  -- an order of an accepted quote has the id of its prescription.
+  is_from_quote := exists (select 1 from public.prescription_requests as r where r.id = new.id);
 
   case new.status
     when 'pending' then
@@ -260,9 +271,10 @@ security definer
 set search_path = ''
 as $$
 declare
-  merchant constant uuid := (select s.merchant_id from public.stores as s where s.id = new.store_id);
   about constant text := new.id::text;
+  merchant uuid;
 begin
+  merchant := (select s.merchant_id from public.stores as s where s.id = new.store_id);
   if tg_op = 'INSERT' then
     perform private.tell('rx_new', merchant, about, about, interval '2 hours');
     return null;
@@ -298,10 +310,10 @@ security definer
 set search_path = ''
 as $$
 declare
-  actor constant uuid := (select auth.uid());
   about constant text := new.id::text;
-  turn constant text := concat_ws(':', new.id, (select count(*) from public.service_request_status_history as h where h.request_id = new.id));
   former_craftsman constant uuid := case when tg_op = 'UPDATE' then old.craftsman_id end;
+  actor uuid;
+  turn text;
 begin
   -- a price may change while the status stays, and each one is news.
   if new.status = 'quoted' then
@@ -314,6 +326,8 @@ begin
     return null;
   end if;
 
+  actor := (select auth.uid());
+  turn := concat_ws(':', new.id, (select count(*) from public.service_request_status_history as h where h.request_id = new.id));
   case new.status
     when 'pending' then
       if former_craftsman is not null then

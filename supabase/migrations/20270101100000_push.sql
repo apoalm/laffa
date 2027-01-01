@@ -34,7 +34,7 @@ comment on column private.push_devices.session_id is
 create table private.push_messages (
   id bigint generated always as identity primary key,
   kind private.push_kind not null,
-  profile_id uuid references public.profiles (id) on delete cascade,
+  profile_id uuid,
   subject_id text,
   except_id uuid,
   key text not null unique,
@@ -44,12 +44,12 @@ create table private.push_messages (
   created_at timestamptz not null default now()
 );
 
-create index push_messages_profile_id_idx on private.push_messages (profile_id);
 create index push_messages_waiting_idx on private.push_messages (send_after) where taken_at is null;
 
 comment on table private.push_messages is
   'what happened, and to whom it matters. never a name, a phone, an address or anything that somebody wrote: the text stands on a locked screen.';
-comment on column private.push_messages.profile_id is 'null for everybody who may take an offer, or for every admin. private.push_people knows who that is.';
+comment on column private.push_messages.profile_id is
+  'null for everybody who may take an offer, or for every admin. private.push_people knows who that is. no foreign key on purpose: it would lock the profile of a store inside the order of a customer, and everything else here locks a profile first.';
 comment on column private.push_messages.except_id is 'who does not have to hear of an offer, because they gave it back.';
 comment on column private.push_messages.key is 'names the event, so that it is told once.';
 
@@ -256,6 +256,8 @@ as $$
 #variable_conflict use_column
 declare
   message private.push_messages;
+  devices uuid[];
+  said jsonb;
 begin
   for message in
     select m.* from private.push_messages as m
@@ -264,23 +266,33 @@ begin
     for update skip locked
   loop
     update private.push_messages as m set taken_at = now() where m.id = message.id;
+    begin
+      with written as (
+        insert into private.push_deliveries as w (message_id, device_id)
+        select message.id, d.id
+        from private.push_people(message) as person
+        join private.push_devices as d on d.profile_id = person
+        join auth.sessions as s on s.id = d.session_id and s.user_id = d.profile_id
+        where s.not_after is null or s.not_after > now()
+        -- a device that signs out at this moment is left out, and does not take the others with it.
+        for key share of d
+        on conflict do nothing
+        returning w.device_id
+      )
+      select array_agg(written.device_id) into devices from written;
+      said := case when devices is not null then private.push_values(message) end;
+    exception when others then
+      -- one message that cannot be read must not stop those behind it.
+      raise warning 'notification % was left out (%)', message.id, sqlstate;
+      continue;
+    end;
     return query
-    with written as (
-      insert into private.push_deliveries as w (message_id, device_id)
-      select message.id, d.id
-      from private.push_people(message) as person
-      join private.push_devices as d on d.profile_id = person
-      join auth.sessions as s on s.id = d.session_id and s.user_id = d.profile_id
-      where s.not_after is null or s.not_after > now()
-      on conflict do nothing
-      returning w.device_id
-    )
     select d.id, d.endpoint, d.p256dh, d.auth, coalesce(p.locale, a.default_locale), p.role, message.kind::text, message.subject_id,
-      private.push_values(message), ceil(extract(epoch from message.expires_at - now()))::integer
-    from written
-    join private.push_devices as d on d.id = written.device_id
+      said, ceil(extract(epoch from message.expires_at - now()))::integer
+    from private.push_devices as d
     join public.profiles as p on p.id = d.profile_id
-    cross join public.app_settings as a;
+    cross join public.app_settings as a
+    where d.id = any (devices);
   end loop;
 end;
 $$;

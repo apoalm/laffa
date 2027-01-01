@@ -1,7 +1,8 @@
 -- the devices that want notifications, the line of messages, and what an edge function takes from it.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+create extension if not exists pgrowlocks with schema extensions;
+select plan(59);
 
 -- 1 is a customer, 2 a merchant, 3 an admin, 4 and 5 drivers who applied. 6 left before choosing a name.
 insert into auth.users (id, phone)
@@ -186,6 +187,15 @@ select is(pg_temp.take(), 'account_approved mona', 'until it is time');
 
 -- who is gone
 
+update private.push_devices set session_id = pg_temp.session(1) where endpoint like '%hassan';
+update public.profiles set status = 'active' where id = pg_temp.person(5);
+select private.tell('account_approved', pg_temp.person(5), 'about', 'another session', interval '1 hour');
+select is(pg_temp.take(), 'nothing', 'the sign-in of somebody else does not count');
+update public.profiles set deleted_at = now() where id = pg_temp.person(1);
+select private.tell('account_approved', pg_temp.person(1), 'about', 'deleted', interval '1 hour');
+select is(pg_temp.take(), 'nothing', 'a deleted account hears nothing');
+update public.profiles set deleted_at = null where id = pg_temp.person(1);
+
 select private.tell('account_approved', pg_temp.person(4), 'about', 'signed out', interval '1 hour');
 delete from auth.sessions where id = pg_temp.session(40);
 select is(pg_temp.take(), 'account_approved mahmoud-phone', 'a device that was signed out hears nothing, whatever it told us');
@@ -222,6 +232,19 @@ select results_eq(
   $$values ('https://push.test/functions/v1/send-push'::text, repeat('a', 32), '{}'::text)$$,
   'one call for a whole transaction, and it says nothing but that there is something'
 );
+
+-- nobody waits for a message, and no message for another one
+
+select is_empty(
+  $$select conname from pg_constraint where conrelid = 'private.push_messages'::regclass and contype = 'f'$$,
+  'a message points to nobody: a foreign key would lock the profile of a store inside the order of a customer'
+);
+delete from private.push_messages;
+insert into private.push_messages (kind, profile_id, subject_id, key, send_after, expires_at)
+values ('order_new', pg_temp.person(4), 'no order', 'broken', now(), now() + interval '1 hour');
+select private.tell('account_approved', pg_temp.person(4), 'about', 'after the broken one', interval '1 hour');
+select is(pg_temp.take(), 'account_approved mahmoud-phone', 'a message that cannot be read does not stop those behind it');
+select is(pg_temp.take(), 'nothing', 'and is not tried for ever');
 
 -- whatever breaks, the work goes on
 
