@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 create extension if not exists pgrowlocks with schema extensions;
-select plan(59);
+select plan(60);
 
 -- 1 is a customer, 2 a merchant, 3 an admin, 4 and 5 drivers who applied. 6 left before choosing a name.
 insert into auth.users (id, phone)
@@ -213,7 +213,10 @@ select public.forget_push_devices(array(select device_id from public.take_push_m
 reset role;
 select is(pg_temp.devices(), 'hassan, mahmoud-laptop, mahmoud-phone, mona', 'nothing is forgotten for nothing');
 select public.forget_push_devices(array(select id from private.push_devices where endpoint like '%mona'));
-select is(pg_temp.devices(), 'hassan, mahmoud-laptop, mahmoud-phone', 'a dead address is');
+select is(pg_temp.devices(), 'hassan, mahmoud-laptop, mahmoud-phone, mona', 'google may call a new address dead by mistake, so a new one stays');
+update private.push_devices set created_at = now() - interval '61 minutes' where endpoint like '%mona';
+select public.forget_push_devices(array(select id from private.push_devices where endpoint like '%mona'));
+select is(pg_temp.devices(), 'hassan, mahmoud-laptop, mahmoud-phone', 'a dead address is forgotten');
 
 -- the call
 
