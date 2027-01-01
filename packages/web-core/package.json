@@ -13,6 +13,9 @@
     "./components/*": "./src/components/*.tsx",
     "./push/files": "./src/push/files.ts",
     "./push/use-push": "./src/push/use-push.tsx",
+    "./push/ask-card": "./src/push/ask-card.tsx",
+    "./push/device-card": "./src/push/device-card.tsx",
+    "./push/help-sheet": "./src/push/help-sheet.tsx",
     "./push/fake-browser": "./src/push/fake-browser.ts"
   },
   "scripts": {

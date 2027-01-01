@@ -7,12 +7,14 @@ import { LanguageButton } from './language-button'
 import { Page } from './page'
 
 type StatusPageProps = Pick<ComponentProps<typeof EmptyState>, 'icon' | 'tone' | 'title' | 'description'> & {
+  /** Above the buttons. */
+  note?: ReactNode
   /** The buttons at the bottom of the screen. */
   children: ReactNode
 }
 
 /** A whole screen that says one thing, such as a suspended account. */
-export function StatusPage({ children, ...message }: StatusPageProps) {
+export function StatusPage({ note, children, ...message }: StatusPageProps) {
   const { t } = useTranslation()
   return (
     <Page>
@@ -20,6 +22,7 @@ export function StatusPage({ children, ...message }: StatusPageProps) {
       <div className="flex flex-1 flex-col justify-center">
         <EmptyState size="page" {...message} />
       </div>
+      {note}
       <div className="flex flex-col gap-3">{children}</div>
     </Page>
   )

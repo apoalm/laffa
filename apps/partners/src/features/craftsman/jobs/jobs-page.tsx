@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { Split } from '../../dashboard/split'
 import { OffersList } from '../offers/offers-list'
 import { useCraftShift } from '../shift/shift'
-import { CraftShiftCard } from '../shift/shift-parts'
+import { CraftPushCard, CraftShiftCard } from '../shift/shift-parts'
 import { JobRow } from './job-row'
 import { CRAFT_TABS, type CraftTab } from './job-state'
 
@@ -87,6 +87,7 @@ export function CraftJobsPage({ tab: asked, detail }: { tab: CraftTab | undefine
       toolbar={
         <>
           <CraftShiftCard />
+          <CraftPushCard />
           <ChoiceRow
             look="chips"
             label={t('craftsman.nav.requests')}

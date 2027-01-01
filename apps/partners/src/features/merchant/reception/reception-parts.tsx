@@ -3,6 +3,8 @@ import { formatPrice, nameIn } from '@laffa/shared'
 import { Button } from '@laffa/ui/components/button'
 import { cn } from '@laffa/ui/lib/utils'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { PushAskCard } from '@laffa/web-core/push/ask-card'
+import { usePush } from '@laffa/web-core/push/use-push'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { BellRing, Volume2 } from 'lucide-react'
 import { useState } from 'react'
@@ -61,6 +63,24 @@ export function StartCard() {
       action={<StartButton className="max-lg:w-full" />}
     />
   )
+}
+
+/** Once the work itself has started. */
+export function ReceptionPushCard() {
+  const { t } = useTranslation()
+  const { isReceiving } = useReception()
+  const { isComputer } = usePush()
+  if (!isReceiving) return null
+  return <PushAskCard title={t('push.ask.orders')} hint={t(isComputer ? 'push.ask.merchantWide' : 'push.ask.merchant')} />
+}
+
+/** What has to stay open for new orders to be heard. */
+export function KeepOpenHint() {
+  const { t } = useTranslation()
+  const { isReceiving } = useReception()
+  const { state, isComputer } = usePush()
+  if (!isReceiving) return null
+  return <p className="text-hint text-muted-foreground max-lg:text-center">{t(state === 'on' && isComputer ? 'merchant.reception.keepBrowser' : 'merchant.reception.keepOpen')}</p>
 }
 
 /**

@@ -11,17 +11,16 @@ export type Push = {
   hasFailed: boolean
   /** It hears nothing once its browser is closed. */
   isComputer: boolean
-  /** Call it from a press: browsers ask nobody otherwise. Never rejects. */
-  turnOn(): Promise<void>
+  /** Call it from a press: browsers ask nobody otherwise. Never rejects. "off" if the person closed the question. */
+  turnOn(): Promise<'on' | 'off' | 'blocked' | 'failed'>
   turnOff(): Promise<void>
-  /** False if this account has just said "not now", or nothing here can turn it on. */
+  /** False if this account has just said "not now", or nothing here can turn it on. True until the question is answered. */
   mayAsk: boolean
   later(): void
 }
 
-const nothing = async () => {}
 // A page without the provider, such as in its own tests, shows nothing about notifications.
-const PushContext = createContext<Push>({ state: 'loading', hasFailed: false, isComputer: false, turnOn: nothing, turnOff: nothing, mayAsk: false, later() {} })
+const PushContext = createContext<Push>({ state: 'loading', hasFailed: false, isComputer: false, turnOn: async () => 'off', turnOff: async () => {}, mayAsk: false, later() {} })
 export const usePush = () => useContext(PushContext)
 
 const LATER_KEY = 'laffa-push-later'
@@ -92,12 +91,12 @@ export function PushProvider({ children }: { children?: ReactNode }) {
 
   const push = useMemo<Push>(() => {
     /** One button at a time. */
-    async function busy(work: (user: string) => Promise<void>) {
-      if (!userId || isBusy.current) return
+    async function busy<T>(work: (user: string) => Promise<T>): Promise<T | undefined> {
+      if (!userId || isBusy.current) return undefined
       isBusy.current = true
       setHasFailed(false)
       try {
-        await work(userId)
+        return await work(userId)
       } finally {
         isBusy.current = false
       }
@@ -111,24 +110,30 @@ export function PushProvider({ children }: { children?: ReactNode }) {
       state, hasFailed, later,
       // The server does not know, and shows nothing of this either.
       isComputer: state !== 'loading' && state !== 'unsupported' && isComputer(),
-      mayAsk: (state === 'off' || state === 'homeScreen') && userId !== null && !isPostponed,
-      turnOn: () =>
-        busy(async (user) => {
+      mayAsk: ['off', 'homeScreen', 'asking', 'saving'].includes(state) && userId !== null && !isPostponed,
+      turnOn: async () =>
+        (await busy(async (user) => {
           setState('asking')
           const answer = await Notification.requestPermission().catch(() => 'default' as const)
-          if (answer !== 'granted') return setState(answer === 'denied' ? 'blocked' : 'off')
+          if (answer !== 'granted') {
+            const next = answer === 'denied' ? 'blocked' : 'off'
+            setState(next)
+            return next
+          }
           setState('saving')
           try {
             await (await account()).saveDevice(site, user)
             setOwner(user)
             setState('on')
+            return 'on'
           } catch {
             // Otherwise the next visit would say that it is on.
             await dropPushDevice()
             setState('off')
             setHasFailed(true)
+            return 'failed'
           }
-        }),
+        })) ?? 'off',
       turnOff: () =>
         busy(async () => {
           const endpoint = await currentEndpoint().catch(() => undefined)
