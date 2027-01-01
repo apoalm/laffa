@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from '@playwright/test'
 
-import { PARTNERS, stack, WEB } from './helpers'
+import { PARTNERS, PUSH_KEY, stack, WEB } from './helpers'
 
 const isCi = Boolean(process.env.CI)
 
@@ -21,6 +21,7 @@ const site = (name: 'web' | 'partners', url: string) => ({
     VITE_PARTNERS_URL: PARTNERS,
     // CI has no bunny.net, so public photos lead nowhere.
     VITE_MEDIA_HOST: 'media.laffa.test',
+    VITE_PUSH_PUBLIC_KEY: PUSH_KEY,
   },
 })
 

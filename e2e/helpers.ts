@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { createECDH, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -94,8 +95,10 @@ export async function callAs(phone: string) {
   }
 }
 
-/** A merchant who was approved, with a store in El Qusiya that is still empty. Returns how to call the data API as them. */
-export async function seedMerchant({ phone, name, section = 'restaurants' }: { phone: string; name: string; section?: string }) {
+type NewMerchant = { phone: string; name: string; section?: string }
+
+/** A merchant in El Qusiya whose application waits for an admin. Returns how to call the data API as them. */
+export async function seedApplicant({ phone, name, section = 'restaurants' }: NewMerchant) {
   await seedAccount({ phone, name, role: 'merchant', status: 'pending' })
   const call = await callAs(phone)
   const idOf = async (path: string) => ((await call('GET', `${path}&select=id&limit=1`)) as { id: number }[])[0]?.id
@@ -106,7 +109,13 @@ export async function seedMerchant({ phone, name, section = 'restaurants' }: { p
     p_zone_id: await idOf(`zones?center_id=eq.${center}&is_active=eq.true&order=position`),
     p_store_name: name, p_store_phone: '0882345678', p_store_address: 'شارع الجيش',
   })
-  await changeAccount(phone, { status: 'active' })
+  return call
+}
+
+/** A merchant who was approved, with a store that is still empty. */
+export async function seedMerchant(merchant: NewMerchant) {
+  const call = await seedApplicant(merchant)
+  await changeAccount(merchant.phone, { status: 'active' })
   return call
 }
 
@@ -238,6 +247,100 @@ function runScript(name: string, ...args: string[]) {
 export const grantAdmin = (phone: string) => runScript('grant-admin', phone)
 /** The subscription of a craftsman ends in some days, or is renewed or stopped now. Returns what the script says. */
 export const endSubscription = async (phone: string, days: number) => (await runScript('test-order', 'subscription', phone, String(days))).stdout.trim()
+
+// Notifications
+
+/** One message for one device, as the Edge Function gets it. */
+export type PushRow = { endpoint: string; locale: 'ar' | 'en'; role: string; kind: string; subject_id: string | null; details: object }
+
+/** Everything that waits, in the place of the Edge Function. Nobody gets it again. */
+export async function takePushes() {
+  return (await callAsAdmin('POST', '/rest/v1/rpc/take_push_messages', { p_limit: 1000 })) as PushRow[]
+}
+
+/** Who the sites under test ask the browser to subscribe to. Nobody has the other half of this key. */
+export const PUSH_KEY = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
+
+const AGENTS = {
+  android: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Mobile Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  computer: null,
+}
+type FakePush = {
+  device?: keyof typeof AGENTS
+  isBlocked?: boolean
+  /** The phone of the account that turned it on here during an earlier visit. */
+  isOnFor?: string
+}
+const prepared = new WeakSet<Page>()
+
+/**
+ * A browser under test cannot subscribe: that takes the service of its maker. This stands in for that one call, from
+ * the next page on. The rest is real: the worker, the permission and what the database keeps. The page has to be on
+ * the site already. Returns the address of the device.
+ */
+export async function fakePush(page: Page, { device = 'computer', isBlocked = false, isOnFor }: FakePush = {}) {
+  const endpoint = `https://fcm.googleapis.com/fcm/send/e2e-${randomUUID()}`
+  const keys = { p256dh: createECDH('prime256v1').generateKeys('base64url'), auth: randomBytes(16).toString('base64url') }
+  const owner = isOnFor && ((await callAsAdmin('GET', `${profileOf(isOnFor)}&select=id`)) as { id: string }[])[0]!.id
+  await page.context().grantPermissions(['notifications'], { origin: new URL(page.url()).origin })
+  if (!prepared.has(page)) {
+    prepared.add(page)
+    await page.addInitScript(() => {
+      const { agent, isBlocked, ...device } = JSON.parse(localStorage.getItem('e2e-device') ?? '{}') as { agent?: string; isBlocked?: boolean; endpoint?: string; keys?: object }
+      if (!device.endpoint) return
+      const own = (target: object, name: string, value: unknown) => Object.defineProperty(target, name, { configurable: true, value })
+      if (agent) own(navigator, 'userAgent', agent)
+      if (agent?.includes('iPhone')) own(navigator, 'standalone', false)
+      if (isBlocked) own(Notification, 'permission', 'denied')
+      const current = () => {
+        const key = localStorage.getItem('e2e-subscription')
+        const bytes = key && Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (letter) => letter.charCodeAt(0)).buffer
+        return bytes && { endpoint: device.endpoint, options: { applicationServerKey: bytes }, toJSON: () => device, unsubscribe: async () => (localStorage.removeItem('e2e-subscription'), true) }
+      }
+      Object.assign(PushManager.prototype, {
+        getSubscription: async () => current() || null,
+        subscribe: async ({ applicationServerKey }: { applicationServerKey: string }) => (localStorage.setItem('e2e-subscription', applicationServerKey), current()),
+      })
+    })
+  }
+  await page.evaluate(
+    ([device, owner, key]) => {
+      for (const name of ['e2e-subscription', 'laffa-push-owner', 'laffa-push-later']) localStorage.removeItem(name)
+      localStorage.setItem('e2e-device', device)
+      if (!owner) return
+      localStorage.setItem('laffa-push-owner', owner)
+      localStorage.setItem('e2e-subscription', key)
+    },
+    [JSON.stringify({ endpoint, keys, agent: AGENTS[device], isBlocked }), owner ?? '', PUSH_KEY] as const,
+  )
+  // A subscription belongs to a worker, and that is real.
+  if (owner) await page.evaluate(async () => void (await navigator.serviceWorker.register('/sw.js'), await navigator.serviceWorker.ready))
+  return endpoint
+}
+
+/** Opens another tab in front of this page. Playwright makes every page believe that somebody looks at it, unless told otherwise. */
+export async function lookAway(page: Page) {
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
+  const other = await page.context().newPage()
+  await other.bringToFront()
+}
+
+/** Hands a message to the worker of this page, as the service of the browser does after it was decrypted. */
+export async function deliverPush(page: Page, data: object) {
+  const { origin } = new URL(page.url())
+  const session = await page.context().newCDPSession(page)
+  const registration = new Promise<string>((resolve) =>
+    session.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+      const own = registrations.find((one) => one.scopeURL.startsWith(origin) && !one.isDeleted)
+      if (own) resolve(own.registrationId)
+    }),
+  )
+  await session.send('ServiceWorker.enable')
+  await session.send('ServiceWorker.deliverPushMessage', { origin, registrationId: await registration, data: JSON.stringify(data) })
+  await session.detach()
+}
 
 // Texts
 
