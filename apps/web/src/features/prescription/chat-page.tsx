@@ -28,6 +28,8 @@ type ChatPageProps = {
   head: ReactNode
   /** The same with less room, over the chat of a phone. */
   compactHead?: ReactNode
+  /** Something to answer, above the chat of a phone and beside the one of a wide screen. */
+  ask?: ReactNode
   quoteActions?(quote: QuoteEntry): ReactNode
   /** Right above the field. */
   notice?: ReactNode
@@ -38,7 +40,7 @@ type ChatPageProps = {
 }
 
 /** A prescription and its order in one page, from the first message to the door. */
-export function ChatPage({ order, isLive, chat, view, onView, head, compactHead, quoteActions, notice, after, details }: ChatPageProps) {
+export function ChatPage({ order, isLive, chat, view, onView, head, compactHead, ask, quoteActions, notice, after, details }: ChatPageProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const now = useNow()
@@ -99,6 +101,7 @@ export function ChatPage({ order, isLive, chat, view, onView, head, compactHead,
           </Card>
           <div className="flex min-w-0 flex-col gap-3">
             {head}
+            {ask}
             {details}
           </div>
         </>
@@ -117,6 +120,7 @@ export function ChatPage({ order, isLive, chat, view, onView, head, compactHead,
           {view === 'chat' ? (
             <>
               {compactHead}
+              {ask}
               <div className="flex-1 pb-3">{talk}</div>
               <BottomBar>{writer}</BottomBar>
             </>

@@ -637,5 +637,22 @@
     "cancelBodyAccepted": "We’ll tell the craftsman. You can cancel until they write a price.",
     "cancelled": "Request cancelled.",
     "another": "Request another craftsman"
+  },
+  "push": {
+    "ask": {
+      "order": "Want to know when the store replies?",
+      "orderHint": "Get a notification when your order is accepted, on the way, and delivered.",
+      "craft": "Want to know when somebody accepts?",
+      "craftHint": "Get a notification when a craftsman accepts, and when they send a price.",
+      "rx": "Want to know when the pharmacy replies?",
+      "rxHint": "Get a notification for a reply or a price. It never names a medicine.",
+      "wide": "Keep the browser open, even minimized."
+    },
+    "row": {
+      "here": "On this device",
+      "blocked": "Blocked by your browser",
+      "allow": "Allow",
+      "homeScreen": "Add Laffa to your Home Screen first"
+    }
   }
 }

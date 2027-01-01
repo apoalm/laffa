@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 
 import { BottomBar } from '../../components/bottom-bar'
 import { Problem } from '../../components/problem'
+import { PushAsk } from '../../components/push-ask'
 import { useTownShop } from '../browse/use-town-shop'
 import { StatusHead } from '../orders/order-head'
 import { useLiveOrders } from '../orders/use-live-orders'
@@ -67,6 +68,7 @@ function Reviewing({ prescription, chat, view, onView }: PartProps) {
         onView={onView}
         head={<StatusHead tone="teal" {...look} />}
         compactHead={<StatusHead tone="teal" {...look} isCompact />}
+        ask={<PushAsk about="rx" isNarrow />}
         notice={opens && t('rx.follow.closed', { time: opens })}
         details={
           <>

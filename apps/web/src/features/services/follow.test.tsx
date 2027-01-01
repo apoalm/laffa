@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { toast } from '@laffa/ui/components/toaster'
+import { fakeBrowser, KEY, resetBrowser as resetPush } from '@laffa/web-core/push/fake-browser'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -47,6 +48,19 @@ afterEach(() => {
 })
 
 describe('the search', () => {
+  it('offers to tell them, until a craftsman has accepted', async () => {
+    vi.stubEnv('VITE_PUSH_PUBLIC_KEY', KEY)
+    fakeBrowser()
+    rows = [service('pending')]
+    await open()
+    await screen.findByRole('group', { name: 'Want to know when somebody accepts?' })
+    expect(screen.getByText('Get a notification when a craftsman accepts, and when they send a price.')).toBeTruthy()
+    await change(service('accepted'))
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Want to know when somebody accepts?' })).toBeNull())
+    resetPush()
+    vi.stubEnv('VITE_PUSH_PUBLIC_KEY', '')
+  })
+
   it('says what was asked for, and that it goes on', async () => {
     rows = [service('pending')]
     await open()

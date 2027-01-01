@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import { toast } from '@laffa/ui/components/toaster'
+import { fakeBrowser, KEY, LAPTOP, resetBrowser as resetPush } from '@laffa/web-core/push/fake-browser'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   bootstrapOf, choosePlace, customer, deviceOf, heading, live, network, NOW, openPage, press, quote, refuse, type Reply,
@@ -68,6 +69,52 @@ afterEach(() => {
   act(() => void toast.dismiss())
   cleanup()
   vi.useRealTimers()
+})
+
+describe('the offer to be told', () => {
+  beforeAll(() => vi.stubEnv('VITE_PUSH_PUBLIC_KEY', KEY))
+  afterAll(() => vi.stubEnv('VITE_PUSH_PUBLIC_KEY', ''))
+  afterEach(resetPush)
+  const QUESTION = 'Want to know when the store replies?'
+  const card = () => screen.queryByRole('group', { name: QUESTION })
+
+  it('comes with an order that the store has not answered, and goes once it is on', async () => {
+    fakeBrowser()
+    rows = [order('pending')]
+    await open()
+    await screen.findByText('Get a notification when your order is accepted, on the way, and delivered.')
+    await press('Turn on notifications')
+    await screen.findByText('Notifications are on for this device.')
+    expect(card()).toBeNull()
+  })
+
+  it.each(['accepted', 'delivered', 'cancelled', 'rejected'] as const)('does not come with one that is %s: the store has replied', async (status) => {
+    fakeBrowser()
+    rows = [order(status)]
+    await open()
+    await heading('Order #1042', 1)
+    await act(async () => {})
+    expect(card()).toBeNull()
+  })
+
+  it('is not repeated on the next order after "not now"', async () => {
+    fakeBrowser()
+    rows = [order('pending'), order('pending', { id: uuid(2), number: 1043 })]
+    await open()
+    await press('Not now')
+    cleanup()
+    await open(uuid(2))
+    await heading('Waiting for the store to accept')
+    await act(async () => {})
+    expect(card()).toBeNull()
+  })
+
+  it('tells somebody at a laptop to leave the browser open', async () => {
+    fakeBrowser({ userAgent: LAPTOP })
+    rows = [order('pending')]
+    await open()
+    await screen.findByText('Get a notification when your order is accepted, on the way, and delivered. Keep the browser open, even minimized.')
+  })
 })
 
 describe('following an order', () => {

@@ -1,6 +1,7 @@
 import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
 import { toast } from '@laffa/ui/components/toaster'
+import { cn } from '@laffa/ui/lib/utils'
 import { Bell } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -23,7 +24,7 @@ export function useTurnOn() {
  * Asks in our own words before the browser does: somebody who refuses the browser is never asked again. It is
  * smaller than what the page is for.
  */
-export function PushAskCard({ title, hint }: { title: string; hint: string }) {
+export function PushAskCard({ title, hint, isNarrow }: { title: string; hint: string; /** A column has no room for the buttons beside the text. */ isNarrow?: boolean }) {
   const { t } = useTranslation()
   const { state, mayAsk, later } = usePush()
   const turnOn = useTurnOn()
@@ -31,7 +32,7 @@ export function PushAskCard({ title, hint }: { title: string; hint: string }) {
   if (!mayAsk) return null
   const needsHome = state === 'homeScreen'
   return (
-    <Card role="group" aria-label={title} className="flex shrink-0 flex-col gap-3 lg:max-w-6xl lg:flex-row lg:items-center">
+    <Card role="group" aria-label={title} className={cn('flex shrink-0 flex-col gap-3', !isNarrow && 'lg:max-w-6xl lg:flex-row lg:items-center')}>
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600">
           <Bell aria-hidden className="size-5" />
@@ -46,7 +47,7 @@ export function PushAskCard({ title, hint }: { title: string; hint: string }) {
           type="button"
           loading={state === 'asking' || state === 'saving'}
           onClick={() => (needsHome ? setIsHelpOpen(true) : void turnOn())}
-          className="min-h-12 px-5 py-2 max-lg:flex-1"
+          className={cn('min-h-12 px-5 py-2', isNarrow ? 'flex-1' : 'max-lg:flex-1')}
         >
           {t(needsHome ? 'push.how' : 'push.on')}
         </Button>

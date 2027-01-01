@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { forgetMessages } from '@laffa/web-core/lib/use-chat'
+import { fakeBrowser, KEY, resetBrowser as resetPush } from '@laffa/web-core/push/fake-browser'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -115,6 +116,26 @@ afterEach(() => {
 })
 
 describe('while the pharmacy looks at it', () => {
+  it.each([['a laptop', true], ['a phone', false]])('offers to tell them about the answer, on %s, and not any more once it is there', async (_, isWide) => {
+    vi.stubEnv('VITE_PUSH_PUBLIC_KEY', KEY)
+    fakeBrowser()
+    screenSize.isWide = isWide
+    const card = () => screen.queryAllByRole('group', { name: 'Want to know when the pharmacy replies?' })
+    await open()
+    await screen.findByText('Get a notification for a reply or a price. It never names a medicine.')
+    expect(card()).toHaveLength(1)
+    // The field to write in stays below it.
+    expect(card()[0]!.compareDocumentPosition(screen.getByRole('textbox')) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(isWide ? 0 : Node.DOCUMENT_POSITION_FOLLOWING)
+    cleanup()
+    db.request = quoted()
+    await open()
+    await chat()
+    await act(async () => {})
+    expect(card()).toHaveLength(0)
+    resetPush()
+    vi.stubEnv('VITE_PUSH_PUBLIC_KEY', '')
+  })
+
   it('shows what was sent, and what comes next', async () => {
     await open()
     await heading('The pharmacy is reviewing your prescription', 2)

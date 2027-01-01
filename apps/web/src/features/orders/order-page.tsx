@@ -18,6 +18,7 @@ import { Trans, useTranslation } from 'react-i18next'
 
 import { OwnText } from '../../components/own-text'
 import { Problem } from '../../components/problem'
+import { PushAsk } from '../../components/push-ask'
 import { cartStoreName } from '../../lib/names'
 import { settleSent } from '../cart/sent-request'
 import { ComplaintCard } from '../feedback/complaint-card'
@@ -164,6 +165,7 @@ function OrderView({ order, userId, chat, view, onView, part, onClosePart }: { o
     <>
         {cancel.isError && !cancel.isPending && foundStatus === order.status && <Problem error={cancel.error} text={hasChanged ? t('order.errors.changed') : undefined} />}
         {!order.isFromPrescription && <OrderHead order={order} />}
+        {order.status === 'pending' && <PushAsk about="order" />}
         {order.status === 'rejected' && order.reason && (
           <Card>
             <h3 className="text-small font-normal text-muted-foreground">{t('order.reason')}</h3>
