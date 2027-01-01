@@ -132,3 +132,33 @@ for (const [locale, phone] of [['ar', '+201100000053'], ['en', '+201100000054']]
     await context.close()
   })
 }
+
+test('an item of another store asks before it empties the cart', async ({ page }) => {
+  const [first, second] = [await openStore('+201100000660', 'مشويات الأولى'), await openStore('+201100000661', 'مشويات التانية')]
+  await page.context().addCookies([{ name: 'laffa_place', value: await placeOf(first.call), url: WEB }])
+  const add = async (storeId: string) => {
+    await open(page, `${WEB}/stores/${storeId}`)
+    await press(page, fill(web.item.addNamed, { name: 'كباب' }))
+  }
+  const cartIsOf = async (name: string, other: string) => {
+    await open(page, `${WEB}/cart`)
+    await expect(page.getByRole('main')).toContainText(name)
+    await expect(page.getByRole('main')).not.toContainText(other)
+  }
+  const question = page.getByRole('alertdialog').or(page.getByRole('dialog')).filter({ hasText: web.cart.otherTitle })
+  await add(first.storeId)
+  await expect(page.getByText(fill(web.item.added, { name: 'كباب' }), { exact: true })).toBeVisible()
+  await expect(question).toHaveCount(0)
+
+  await add(second.storeId)
+  await expect(question).toContainText('مشويات الأولى')
+  await press(page, web.cart.otherNo)
+  await expect(question).toHaveCount(0)
+  await cartIsOf('مشويات الأولى', 'مشويات التانية')
+
+  await add(second.storeId)
+  await press(page, web.cart.otherYes)
+  await expect(question).toHaveCount(0)
+  await cartIsOf('مشويات التانية', 'مشويات الأولى')
+  await expect(page.getByRole('button', { name: fill(web.item.more, { name: 'كباب' }), exact: true })).toHaveCount(1)
+})
