@@ -43,6 +43,15 @@ begin
     return;
   end if;
 
+  -- every admin, unless somebody moved in the last moment.
+  if p_message.kind in ('stuck_answer', 'stuck_driver', 'stuck_craftsman', 'stuck_time') then
+    return query
+    select p.id from public.profiles as p
+    where p.role = 'admin' and p.status = 'active' and p.deleted_at is null
+      and exists (select 1 from private.stuck_work() as w where w.kind = p_message.kind and w.subject_id = about);
+    return;
+  end if;
+
   -- everything else is for one person, and only while it is still so. what came after it has a message of its own.
   is_true := case
     when p_message.kind in (
@@ -88,6 +97,8 @@ begin
     )
     when p_message.kind = 'subscription_stopped' then
       exists (select 1 from public.craftsman_subscriptions as s where s.craftsman_id = p_message.profile_id and s.status = 'expired')
+    when p_message.kind in ('subscription_ending', 'subscription_short') then
+      exists (select 1 from public.craftsman_subscriptions as s where s.craftsman_id = p_message.profile_id and s.status <> 'expired')
     else true
   end;
   if not coalesce(is_true, false) then
@@ -152,6 +163,18 @@ begin
       select jsonb_build_object('price_cents', t.amount_cents) into found_values from public.topup_requests as t where t.id = about::uuid;
     when p_message.kind = 'reward' then
       select jsonb_build_object('price_cents', g.amount_cents) into found_values from public.reward_grants as g where g.id = about::bigint;
+    when p_message.kind in ('subscription_ending', 'subscription_short') then
+      select jsonb_build_object('count', private.cairo_day(s.ends_at) - private.cairo_day(now()))
+        || case when p_message.kind = 'subscription_ending' then jsonb_build_object('price_cents', p.subscription_cents) else '{}' end
+      into found_values
+      from public.craftsman_subscriptions as s cross join public.platform_settings as p where s.craftsman_id = p_message.profile_id;
+    when p_message.kind in ('stuck_answer', 'stuck_driver', 'stuck_craftsman', 'stuck_time') then
+      select jsonb_build_object('number', coalesce(
+          (select o.number from public.orders as o where o.id = about::uuid),
+          (select r.number from public.prescription_requests as r where r.id = about::uuid),
+          (select r.number from public.service_requests as r where r.id = about::uuid)
+        )) || case when w.kind = 'stuck_time' then '{}' else jsonb_build_object('count', floor(extract(epoch from now() - w.since) / 60)) end
+      into found_values from private.stuck_work() as w where w.kind = p_message.kind and w.subject_id = about;
     else
       null;
   end case;

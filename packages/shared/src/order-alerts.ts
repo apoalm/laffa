@@ -27,6 +27,8 @@ type Limits = { merchantMinutes: number; driverMinutes: number }
 
 export type OrderAlert = { kind: 'driverSuspended' } | { kind: 'storeSuspended' } | { kind: 'noAnswer' | 'noDriver'; minutes: number }
 
+// private.stuck_work() in the database sends admins a notification by the same limits. Change both.
+
 /** Whether an admin has to step in: a store that does not answer, an order that no driver takes, or one whose driver or store was suspended. */
 export function orderAlert({ status, createdAt, offeredAt, isDriverSuspended, isStoreSuspended }: Waiting, limits: Limits, now: number): OrderAlert | null {
   if (status === 'driver_assigned' || status === 'picked_up') {
