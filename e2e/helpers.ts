@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process'
 import { createECDH, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { createServer, type IncomingHttpHeaders } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
@@ -445,12 +447,15 @@ export async function enterProfile(page: Page, name: string) {
   await press(page, auth.profile.submit)
 }
 
+/** The engine of Safari. */
+const isWebKit = (page: Page) => page.context().browser()?.browserType().name() === 'webkit'
+
 /**
  * The sites are built as for production, where their cookies are only for https. Chromium makes an exception for
  * localhost and WebKit does not, so there the cookies lose that word. Call it before the page is opened.
  */
 export async function keepCookies(page: Page) {
-  if (page.context().browser()?.browserType().name() !== 'webkit') return
+  if (!isWebKit(page)) return
   await page.addInitScript(() => {
     const { get, set } = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!
     Object.defineProperty(Document.prototype, 'cookie', { configurable: true, get, set(text: string) { set!.call(this, text.replace(/;\s*secure/i, '')) } })
@@ -499,26 +504,50 @@ function readUpload(body: Buffer): Upload {
 }
 
 /**
+ * Playwright cannot see what is in an upload of WebKit. So there the browser sends it to a server of its own, for
+ * real. That also proves that Safari sends the photo at all. Returns the address of the server.
+ */
+async function receiveUploads(page: Page, store: (body: Buffer, head: IncomingHttpHeaders) => Promise<{ status: number; json: object }>, headers: Record<string, string>) {
+  const server = createServer((request, response) => {
+    const parts: Buffer[] = []
+    request.on('data', (part: Buffer) => parts.push(part))
+    request.on('end', () => {
+      // The browser asks first whether it may send the headers.
+      if (request.method === 'OPTIONS') return response.writeHead(204, headers).end()
+      void store(Buffer.concat(parts), request.headers).then(({ status, json }) => response.writeHead(status, { ...headers, 'Content-Type': 'application/json' }).end(JSON.stringify(json)))
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  page.context().on('close', () => server.close())
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}/`
+}
+
+/**
  * CI has no bunny.net and no Edge Functions. This stands in for upload-media: the database still decides
  * who may upload what, and only the storage is missing. Returns what the browser sent, as it arrives.
  */
 export async function fakeUploads(page: Page): Promise<Upload[]> {
   const uploads: Upload[] = []
-  const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }
-  await page.route('**/functions/v1/upload-media', async (route) => {
-    const request = route.request()
-    const upload = readUpload(request.postDataBuffer() ?? Buffer.alloc(0))
-    const { authorization = '', apikey = '' } = await request.allHeaders()
+  const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info' }
+  const store = async (body: Buffer, { authorization = '', apikey = '' }: IncomingHttpHeaders) => {
+    const upload = readUpload(body)
     const reserved = await fetch(new URL('/rest/v1/rpc/create_media', stack.apiUrl), {
       method: 'POST',
-      headers: { authorization, apikey, 'Content-Type': 'application/json' },
+      headers: { authorization, apikey: String(apikey), 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_kind: upload.kind, p_content_type: upload.type, p_size_bytes: upload.bytes.length }),
     })
     const media = (await reserved.json()) as { path: string; message?: string }
-    if (!reserved.ok) return route.fulfill({ status: 403, headers, json: { code: media.message } })
+    if (!reserved.ok) return { status: 403, json: { code: media.message } }
     await callAsAdmin('POST', '/rest/v1/rpc/confirm_media', { p_path: media.path })
     uploads.push(upload)
-    await route.fulfill({ headers, json: { path: media.path } })
+    return { status: 200, json: { path: media.path } }
+  }
+  const server = isWebKit(page) ? await receiveUploads(page, store, headers) : null
+  await page.route('**/functions/v1/upload-media', async (route) => {
+    if (server) return route.continue({ url: server })
+    const request = route.request()
+    const { status, json } = await store(request.postDataBuffer() ?? Buffer.alloc(0), await request.allHeaders())
+    await route.fulfill({ status, headers, json })
   })
   const picture = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 5"><path fill="teal" d="M0 0h8v5H0z"/></svg>'
   await page.route('**/functions/v1/signed-media-url', (route) =>

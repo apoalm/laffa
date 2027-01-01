@@ -147,7 +147,8 @@ test('a guest orders, follows the order to the door, and says how it was', { tag
   await expect(problem).toContainText('الطحينة مجاتش')
   await expect(problem).toContainText(complaint.open)
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/)
-  expect(uploads.map(({ kind }) => kind)).toEqual(['complaint_photo'])
+  expect(uploads.map(({ kind, type }) => [kind, type])).toEqual([['complaint_photo', isIphone ? 'image/jpeg' : 'image/webp']])
+  expect(uploads[0]!.bytes.length).toBeGreaterThan(100)
   // It is between the customer and Laffa.
   expect(await call('GET', 'complaints?select=id')).toEqual([])
   expect(await call('GET', 'driver_reviews?select=order_id')).toEqual([])
