@@ -73,6 +73,8 @@ select is(pg_temp.stuck(), 'stuck_answer 2, stuck_driver 4', 'and not more');
 select pg_temp.ask(5, interval '29 minutes'), pg_temp.ask(6, interval '30 minutes'), pg_temp.ask(7, interval '30 minutes', 2);
 select is(pg_temp.stuck(), 'stuck_answer 2, stuck_driver 4, stuck_craftsman 6, stuck_craftsman 7', 'a craftsman has thirty, also for another day');
 select pg_temp.ask(8, interval '2 days', -1);
+-- an hour ago, at whatever time of the day this runs. yesterday evening is more than a day ago from ten at night.
+update public.service_request_offers set expires_at = now() - interval '1 hour' where request_id = pg_temp.id(8);
 select is(pg_temp.stuck(), 'stuck_answer 2, stuck_driver 4, stuck_craftsman 6, stuck_craftsman 7, stuck_time 8', 'the time has passed, which says more than that nobody took it');
 insert into public.prescription_requests (id, customer_id, store_id, zone_id, customer_name, store_name, zone_name_ar, zone_name_en, delivery_fee_cents, waiting_since)
 select pg_temp.id(t.n), pg_temp.person(1), pg_temp.person(6), z.id, 'منى', 'صيدلية', 'الحمراء', 'El Hamra', 1500, now() - t.age
