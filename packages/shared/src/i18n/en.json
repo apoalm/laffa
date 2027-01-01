@@ -214,7 +214,8 @@
     "work_invalid": "Say what you’ll do, in 3 to 500 characters.",
     "review_not_found": "This review doesn’t exist.",
     "reply_invalid": "Write a reply of 3 to 1000 characters.",
-    "reply_exists": "You’ve already replied to this review."
+    "reply_exists": "You’ve already replied to this review.",
+    "push_device_invalid": "This browser sent something we can’t use. Update it and try again."
   },
   "account": {
     "title": "Account",

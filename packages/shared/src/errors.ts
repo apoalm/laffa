@@ -127,6 +127,7 @@ export const APP_ERROR_CODES = [
   'review_not_found',
   'reply_invalid',
   'reply_exists',
+  'push_device_invalid',
   'network',
   'unknown',
 ] as const
