@@ -111,6 +111,8 @@ type Screen = { name: string; path: string; device?: 'iphone'; isBlocked?: boole
 /** Every screen at every size, on a phone with Android and at a computer. */
 async function shoot(page: Page, site: string, phone: string, locale: 'ar' | 'en', screens: Screen[]) {
   const said = listen(page)
+  // A switch that is on its way looks like one that is off.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const viewport of SIZES) {
     await page.setViewportSize(viewport)
     for (const { name, path, device = viewport === LAPTOP ? 'computer' : 'android', isBlocked, isOn, prepare } of screens) {
@@ -180,7 +182,10 @@ for (const [locale, merchantPhone, customer, phone, boss, waiting] of [
     await visit(boss, [{ name: 'admin-settings', path: 'admin/settings', isOn: true, prepare: see(texts.youGet) }])
     await visit(waiting, [
       { name: 'pending', path: 'pending', prepare: see(words.partners.pending.notify) }, { name: 'pending-blocked', path: 'pending', isBlocked: true, prepare: see(texts.state.blocked) },
-      { name: 'pending-on', path: 'pending', isOn: true },
+      {
+        name: 'pending-on', path: 'pending', isOn: true,
+        prepare: async (page) => void (await expect(page.getByText(words.partners.pending.willNotify, { exact: true }).or(page.getByText(words.partners.pending.willNotifyWide, { exact: true }))).toBeVisible()),
+      },
     ])
     const page = await customerAt(browser, call, customer)
     await shoot(page, WEB, customer, locale, [
