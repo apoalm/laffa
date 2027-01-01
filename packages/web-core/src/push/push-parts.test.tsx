@@ -187,6 +187,17 @@ describe('how to allow them again', () => {
     expect(sheet.getAllByRole('listitem').map((step) => step.textContent)).toEqual(steps)
   })
 
+  it.each([
+    ['failed', 'We couldn’t turn them on. Check your connection and try again.'], ['invalid', 'This browser sent something we can’t use. Update it and try again.'],
+  ] as const)('stays, and says so, if it did not work: not every page behind it would (%s)', async (outcome, text) => {
+    const sheet = await help(ANDROID)
+    actions.turnOn.mockResolvedValueOnce(outcome)
+    await click(sheet.getByRole('button', { name: 'I allowed them, turn them on' }))
+    expect((await sheet.findByRole('alert')).textContent).toBe(text)
+    await click(sheet.getByRole('button', { name: 'I allowed them, turn them on' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('looks again when somebody says that they did it', async () => {
     const sheet = await help(ANDROID)
     actions.turnOn.mockResolvedValueOnce('blocked')

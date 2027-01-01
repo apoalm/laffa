@@ -7,7 +7,7 @@ import { Trans, useTranslation } from 'react-i18next'
 
 import { isApple, isComputer } from './device'
 import { pageToFocus } from './focus'
-import { usePush } from './use-push'
+import { PROBLEMS, type PushProblem, usePush } from './use-push'
 
 /** A button of the phone or the browser, as it looks there. */
 const Sign = ({ icon: Icon, children }: { icon?: LucideIcon; children?: ReactNode }) => (
@@ -39,12 +39,13 @@ type PushHelpSheetProps = {
 export function PushHelpSheet({ kind, open, onOpenChange, hasAccount = true }: PushHelpSheetProps) {
   const { t } = useTranslation()
   const { state, turnOn } = usePush()
-  const [isStill, setIsStill] = useState(false)
+  /** Why it is still not on, after they said that they allowed it. */
+  const [problem, setProblem] = useState<'blocked' | PushProblem | null>(null)
   /** The button that opened it goes away once it is on. */
   const isDone = useRef(false)
   const isHome = kind === 'homeScreen'
   const change = (next: boolean) => {
-    setIsStill(false)
+    setProblem(null)
     onOpenChange(next)
   }
   // Only once it is open, because the server does not know the device.
@@ -61,7 +62,7 @@ export function PushHelpSheet({ kind, open, onOpenChange, hasAccount = true }: P
           </li>
         ))}
       </ol>
-      {isStill && <FieldError id="push-help-error">{t('push.help.still')}</FieldError>}
+      {problem && <FieldError id="push-help-error">{t(problem === 'blocked' ? 'push.help.still' : PROBLEMS[problem])}</FieldError>}
       <div className="flex flex-col gap-2 pt-2">
         {!isHome && (
           <Button
@@ -69,12 +70,12 @@ export function PushHelpSheet({ kind, open, onOpenChange, hasAccount = true }: P
             block
             loading={state === 'asking' || state === 'saving'}
             onClick={() => {
-              setIsStill(false)
-              // The card behind the sheet says how it went, unless the browser still refuses.
+              setProblem(null)
+              // It is said here, because not every page behind the sheet has a place for it.
               void turnOn().then((outcome) => {
-                isDone.current = outcome !== 'blocked'
-                if (isDone.current) change(false)
-                else setIsStill(true)
+                isDone.current = outcome === 'on' || outcome === 'off'
+                if (outcome === 'on' || outcome === 'off') change(false)
+                else setProblem(outcome)
               })
             }}
           >

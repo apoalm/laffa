@@ -3,7 +3,7 @@ import { AppError } from '@laffa/shared'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { setOwner } from './device'
+import { dropPushDevice, setOwner } from './device'
 import { ANDROID, fakeBrowser, iphone, KEY, LAPTOP, resetBrowser } from './fake-browser'
 import { PushProvider, usePush } from './use-push'
 
@@ -130,6 +130,19 @@ describe('turning it on while something else happens', () => {
     await act(() => vi.advanceTimersByTimeAsync(10))
     expect(push()).toMatchObject({ state: 'off', problem: null })
     expect(browser.subscription).toBeNull()
+  })
+
+  it('is not ended by another tab of the same account that opens before it is saved', async () => {
+    const browser = fakeBrowser()
+    let saved!: () => void
+    mocks.save.mockReturnValueOnce(new Promise((resolve) => (saved = resolve)))
+    const { push } = await open()
+    await act(async () => void push().turnOn())
+    // What the other tab does first of all.
+    await act(() => dropPushDevice('user-1'))
+    await act(async () => saved())
+    expect(push().state).toBe('on')
+    expect(browser.subscription).not.toBeNull()
   })
 
   it('goes on asking when the window gets the focus back', async () => {

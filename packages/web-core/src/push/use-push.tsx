@@ -77,7 +77,7 @@ export function PushProvider({ children }: { children?: ReactNode }) {
         const device = await renew(site.pushKey()!, userId)
         if (device) await (await account()).saveDevice(site, userId, device)
       } catch {
-        // The next visit tries again.
+        // It has been saved before, and the next visit tries again. Only if our key changed in between is this device asked once more.
       }
     })()
 
@@ -141,10 +141,11 @@ export function PushProvider({ children }: { children?: ReactNode }) {
           }
           setState('saving')
           try {
+            // Before it is saved: another tab that opens now would end a subscription without an owner.
+            setOwner(user)
             const device = await subscribe(site.pushKey()!)
             await (await account()).saveDevice(site, user, device)
             if (current.current.userId !== user) throw new Error('somebody else')
-            setOwner(user)
             setState('on')
             return 'on'
           } catch (error) {

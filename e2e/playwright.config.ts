@@ -32,6 +32,8 @@ export default defineConfig({
   workers: 2,
   retries: isCi ? 1 : 0,
   timeout: 45_000,
+  // Before the limit of the job, which would leave no report.
+  globalTimeout: isCi ? 10 * 60_000 : 0,
   expect: { timeout: 10_000 },
   // The trace holds what the browser sent: accounts and tokens of a stack that is gone after the run.
   // The secret key never reaches the browser.

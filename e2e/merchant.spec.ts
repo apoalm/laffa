@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test'
 
 import {
   ar,
+  breakable,
   changeAccount,
   chooseFrom,
   createTestOrder,
@@ -262,16 +263,18 @@ test('an order that came while the connection was gone is there once it is back'
   await openStore(phone, 'مشويات النت المقطوع')
   await seedAccount({ phone: customer, name: 'منى أحمد' })
   const page = await signIn(browser, phone)
+  const connection = await breakable(page)
+  await open(page, `${PARTNERS}/merchant/orders`)
   await press(page, merchant.reception.start)
   await expect(page.getByText(merchant.reception.live, { exact: true }).filter({ visible: true })).toHaveCount(1)
-  await page.context().setOffline(true)
+  await connection.cut()
   const warning = page.getByRole('alert').filter({ hasText: merchant.reception.offlineTitle })
   await expect(warning).toBeVisible({ timeout: 40_000 })
   // It no longer says that it hears everything.
   await expect(page.getByText(merchant.reception.live, { exact: true }).filter({ visible: true })).toHaveCount(0)
   const number = await createTestOrder(phone, customer)
   await expect(row(page, `#${number}`)).toHaveCount(0)
-  await page.context().setOffline(false)
+  await connection.mend()
   await expect(row(page, `#${number}`)).toBeVisible({ timeout: 40_000 })
   await expect(warning).toHaveCount(0)
 })

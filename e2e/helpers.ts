@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-import { type Browser, expect, type Page } from '@playwright/test'
+import { type Browser, expect, type Page, type WebSocketRoute } from '@playwright/test'
 
 import type partnersTexts from '../apps/partners/src/i18n/ar.json'
 import type webTexts from '../apps/web/src/i18n/ar.json'
@@ -460,6 +460,27 @@ export async function keepCookies(page: Page) {
     const { get, set } = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!
     Object.defineProperty(Document.prototype, 'cookie', { configurable: true, get, set(text: string) { set!.call(this, text.replace(/;\s*secure/i, '')) } })
   })
+}
+
+/**
+ * Lets a test cut the connection of a page as a phone loses it. setOffline alone only pauses an open WebSocket, which
+ * brings what it missed as soon as the page is back. Call it on a page of the site, and open the page again after it.
+ */
+export async function breakable(page: Page) {
+  const sockets: WebSocketRoute[] = []
+  await page.routeWebSocket(/\/realtime\//, (socket) => {
+    socket.connectToServer()
+    sockets.push(socket)
+  })
+  return {
+    async cut() {
+      // Otherwise nothing was cut, and the test would prove nothing.
+      await expect.poll(() => sockets.length, 'open realtime connections').toBeGreaterThan(0)
+      await page.context().setOffline(true)
+      await Promise.all(sockets.splice(0).map((socket) => socket.close()))
+    },
+    mend: () => page.context().setOffline(false),
+  }
 }
 
 /** A partner at their own device. */

@@ -87,15 +87,14 @@ test('the last use of a coupon goes to one of five customers', async () => {
   const places = await inTurns(customers, async (phone) => wishOf(await seedCustomer({ phone, name: 'منى أحمد' }), storeId, kofta, { p_coupon_code: code }))
 
   const answers = await race(places)
-  expect(answers.filter((answer) => answer === 'done'), answers.join()).toHaveLength(1)
   // Nobody pays a price that they were not shown.
-  expect(new Set(answers.filter((answer) => answer !== 'done')).size, answers.join()).toBe(1)
+  expect(sorted(answers)).toEqual(onlyOne(5, 'price_changed'))
   expect(await admin('GET', `order_payments?select=order_id&coupon_id=eq.${coupon.id}`)).toHaveLength(1)
 })
 
 test('ten craftsmen accept one request at the same moment, and one gets it', async () => {
   test.setTimeout(120_000)
-  const [customer, boss, ...craftsmen] = phones(650, 12) as [string, string, ...string[]]
+  const [customer, boss, ...craftsmen] = phones(710, 12) as [string, string, ...string[]]
   const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
   const admin = await seedAdmin(boss)
   const calls = await inTurns(craftsmen, async (phone) => {
