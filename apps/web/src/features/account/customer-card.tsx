@@ -4,7 +4,7 @@ import { Card } from '@laffa/ui/components/card'
 import { Copy, Gift, Share2, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { SettingsRow } from './settings-row'
+import { SettingsRow } from '@laffa/web-core/components/settings-row'
 import { useShareInvite } from './use-share-invite'
 
 export function CustomerCard({ profile }: { profile: SessionProfile }) {

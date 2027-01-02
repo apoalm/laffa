@@ -6,6 +6,7 @@ import { Field } from '@laffa/ui/components/field'
 import { Input } from '@laffa/ui/components/input'
 import { toast } from '@laffa/ui/components/toaster'
 import { useFieldError } from '@laffa/ui/lib/use-field-error'
+import { LanguageRow } from '@laffa/web-core/components/language-row'
 import { refreshBootstrap } from '@laffa/web-core/lib/bootstrap-client'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { PushDeviceCard } from '@laffa/web-core/push/device-card'
@@ -54,6 +55,9 @@ export function Account({ profile }: { profile: SessionProfile }) {
       }}
     >
       <PushDeviceCard gets={t(section?.allowsPrescription ? 'push.gets.pharmacy' : 'push.gets.merchant')} />
+      <Card className="shrink-0 p-0">
+        <LanguageRow />
+      </Card>
       <Card className="flex flex-col gap-4">
         <Field label={t('merchant.items.name')} error={fieldError(formState.errors.name)}>
           <Input autoComplete="name" {...register('name')} readOnly={save.isPending} />

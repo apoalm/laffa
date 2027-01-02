@@ -1,4 +1,6 @@
 import { platformSettingsQuery, publicSettingsQuery } from '@laffa/api'
+import { Card } from '@laffa/ui/components/card'
+import { LanguageRow } from '@laffa/web-core/components/language-row'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { PushDeviceCard } from '@laffa/web-core/push/device-card'
 import { useQueries } from '@tanstack/react-query'
@@ -28,6 +30,10 @@ export function SettingsPage() {
         <div className="grid max-w-6xl items-start gap-3 lg:grid-cols-2 lg:gap-5">
           <div className="flex flex-col gap-3 lg:gap-5">
             <PushDeviceCard gets={t('push.gets.admin')} offText={t('push.offAdmin')} hasPhoneHint={false} />
+            {/* Theirs, and not the one that new visitors start with, which stands below. */}
+            <Card className="shrink-0 p-0">
+              <LanguageRow hint={t('admin.settings.ownLanguage')} />
+            </Card>
             <GeneralCard settings={general.data} />
             <LimitsCard settings={platform.data} />
           </div>

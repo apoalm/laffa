@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AddressList } from '../address/address-list'
 import { useAddresses } from '../address/use-addresses'
-import { SettingsRow } from './settings-row'
+import { SettingsRow } from '@laffa/web-core/components/settings-row'
 
 function Count({ userId }: { userId: string }) {
   const locale = useLocale()

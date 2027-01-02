@@ -1,4 +1,6 @@
 import { cairoDayStart, cairoLastDayOf, formatDate, formatPhone, formatPrice, nameIn, type SessionProfile } from '@laffa/shared'
+import { Card } from '@laffa/ui/components/card'
+import { LanguageRow } from '@laffa/web-core/components/language-row'
 import { SupportButton } from '@laffa/web-core/components/support-button'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
 import { PushDeviceCard } from '@laffa/web-core/push/device-card'
@@ -33,6 +35,9 @@ export function DriverAccount({ profile }: { profile: SessionProfile }) {
         />
         <p className="text-hint text-muted-foreground">{t('driver.account.fixed')}</p>
         <PushDeviceCard gets={t('push.gets.driver')} className="lg:border lg:shadow-none" />
+        <Card className="shrink-0 p-0 lg:border lg:shadow-none">
+          <LanguageRow />
+        </Card>
         <SupportButton phone={supportPhone} variant="secondary" />
         <div className="lg:hidden">
           <SignOutButton variant="secondary" />
