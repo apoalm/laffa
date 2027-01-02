@@ -72,8 +72,8 @@ describe.each(both)('the language, on %s', (_, isWide) => {
     async (role, href) => {
       signIn(role)
       await openPage(href)
-      // The first page of a role loads its code.
-      const row = await within(screen.getByRole('main')).findByRole('button', { name: /^Language/ }, { timeout: 5000 })
+      // The first page of a role loads its code, and while it does, another main stands in its place.
+      const row = await waitFor(() => inMain().getByRole('button', { name: /^Language/ }), { timeout: 5000 })
       if (role === 'admin') expect(row.textContent).toContain('Only for your own dashboard.')
       await userEvent.click(row)
       await waitFor(() => expect(document.documentElement.dir).toBe('rtl'))
