@@ -2,15 +2,15 @@ import { Button } from '@laffa/ui/components/button'
 import { Card } from '@laffa/ui/components/card'
 import { useSignOut } from '@laffa/web-core/auth/use-sign-out'
 import { ConnectionProblem } from '@laffa/web-core/components/connection-problem'
-import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { isAccountUnknown } from '@laffa/web-core/lib/bootstrap'
+import { NotificationBell } from '@laffa/web-core/notifications/bell'
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { accountRedirect } from '../features/account/account-access'
 import { CustomerCard } from '../features/account/customer-card'
 import { GuestCard } from '../features/account/guest-card'
-import { LanguageRow } from '../features/account/language-row'
+import { LanguageRow } from '@laffa/web-core/components/language-row'
 import { AddressesRow, AddressesSection } from '../features/account/my-addresses'
 import { PushRow } from '../features/account/push-row'
 import { TownRow } from '../features/account/town-row'
@@ -34,7 +34,7 @@ function AccountPage() {
   if (isAccountUnknown(bootstrap)) return <ConnectionProblem />
   const { profile } = bootstrap
   return (
-    <ShopShell header={<TitleBar title={t('account.title')} end={<span className="lg:hidden"><LanguageButton /></span>} />} className="grid grid-cols-1 content-start gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
+    <ShopShell header={<TitleBar title={t('account.title')} end={<span className="lg:hidden"><NotificationBell place="below" /></span>} />} className="grid grid-cols-1 content-start gap-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-3">
         {profile ? <CustomerCard profile={profile} /> : <GuestCard />}
         <Card className="divide-y divide-sand-200 p-0">

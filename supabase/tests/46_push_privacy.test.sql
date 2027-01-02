@@ -2,7 +2,7 @@
 -- and every event of every role happens once.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(16);
 
 -- 1 is a customer, 2 an admin, 3 owns a restaurant, 4 a pharmacy, 5 and 6 are drivers, 7 and 8 plumbers. 9 and 10 applied as drivers.
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
@@ -150,6 +150,20 @@ select is(
 );
 select is((select count(*) from heard where kind = 'order_offer' and 'number' = any (keys)), 0::bigint, 'driver: an offer has no number, because the order is not theirs');
 select is((select count(*) from private.push_messages as m where to_jsonb(m)::text like '%SECRET%'), 0::bigint, 'nor does any of it wait in the line');
+
+-- the bell keeps the same for a month
+
+select is(
+  (select string_agg(v.kind || ': ' || v.details, E'\n') from public.notifications as v where to_jsonb(v)::text like '%SECRET%' or v.details::text ~ '(20)?1[05][0-9]{8}'),
+  null, 'nor does any of it stand under the bell'
+);
+select is(
+  (select count(*) from public.notifications where profile_id = pg_temp.person(1) and details::text like '%PHARMACY%'), 0::bigint, 'customer: nor which pharmacy it is'
+);
+select is(
+  (select string_agg(distinct h.kind, ' ' order by h.kind) from heard as h where h.kind not in (select kind from public.notifications)),
+  'account_rejected job_offer order_offer', 'and everything else that was heard is there'
+);
 
 select * from finish();
 rollback;

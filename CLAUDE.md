@@ -105,7 +105,7 @@ supabase/         # migrations, seed, functions
 - أي كتابة مباشرة من الـ client على جدول لازم ترجّع الصف: `sendOne(client.from(…).update(…).select('id').single())`. الـ RLS مبيرفضش التعديل، بيرجّع 0 صفوف من غير خطأ، فالشاشة هتقول "اتحفظ" وهي متحفظتش.
 - أي عمود فيه صورة: FK على `media(path)` + trigger `private.check_media`.
 - حركات نهاية الأوردر بتتكتب في trigger واحد: `private.settle_order`. أي function بتقفل أوردر متكتبش حركات محفظة بنفسها. والمكافآت بتتصرف في `private.grant_rewards` بس، وفلوس الشكاوى في `resolve_complaint` بس، وخصم الاشتراك في `private.renew_subscription` بس.
-- أي إشعار بيتكتب بـ `private.tell` بس، من trigger وجوه `exception when others`. ونوع جديد محتاج: سطر في `push_people` و`push_values`، ونصه في `supabase/functions/send-push/{ar,en}.json`، وصفحته في `routes.ts`، وعلامته في `46_push_privacy.test.sql`.
+- أي إشعار بيتكتب بـ `private.tell` بس، من trigger وجوه `exception when others`. ونوع جديد محتاج: سطر في `push_people` و`push_values`، ونصه في `supabase/functions/send-push/{ar,en}.json`، وصفحته في `routes.ts`، وشكله في الجرس في `packages/shared/src/notifications.ts`، وعلامته في `46_push_privacy.test.sql`. ونفس اللي بيتكتب بيظهر تحت الجرس (`public.notifications`)، ومحدش بيكتب في الجدول ده بنفسه.
 - أي function بتخصم من محفظة تقفل صف `profiles` بتاع صاحبها (`for update`) قبل ما تقرا الرصيد.
 - **bunny.net:** الرفع **من خلال Edge Function بس** (`upload-media`)، والـ AccessKey ميتحطش في أي frontend أبدًا. منطقتين: عامة (صور المحلات والأصناف) وخاصة (البطايق، والروشتات، وصور التحويلات والشكاوى) بـ Token Authentication ولينكات موقّعة بتخلص. والداتابيز بتخزن الـ path بس، مش اللينك كامل.
 - `.env` وأي secrets ميتعملهمش commit. اعمل `.env.example` بس.
@@ -120,6 +120,7 @@ supabase/         # migrations, seed, functions
 
 ### اللغات والاتجاه
 - اللغة من cookie أو `profiles.locale`، والافتراضي من إعدادات الأدمن. والسيرفر بيرندر `<html lang dir>` صح من أول مرة.
+- تغيير اللغة من "حسابي" (والأدمن من "الإعدادات"). زرار اللغة في الصفحات اللي من غير حساب بس.
 - **كل component لازم يشتغل صح في RTL و LTR.** مفيش اتجاه مكتوب ثابت.
 - Tailwind logical properties بس: `ms-` `me-` `ps-` `pe-` `start-` `end-` `text-start`. **ممنوع** `ml-` `mr-` `pl-` `pr-` `left-` `right-` `text-left` `text-right`.
 - الأيقونات اللي ليها اتجاه: `rtl:-scale-x-100`.

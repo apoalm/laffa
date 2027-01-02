@@ -340,6 +340,7 @@
       "total": "Total"
     },
     "settings": {
+      "ownLanguage": "Only for your own dashboard.",
       "general": {
         "title": "General",
         "hint": "Affects both sites.",

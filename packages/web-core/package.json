@@ -11,6 +11,7 @@
     "./auth/*": "./src/auth/*.ts",
     "./locale/*": "./src/locale/*.ts",
     "./components/*": "./src/components/*.tsx",
+    "./notifications/*": "./src/notifications/*.tsx",
     "./push/files": "./src/push/files.ts",
     "./push/use-push": "./src/push/use-push.tsx",
     "./push/ask-card": "./src/push/ask-card.tsx",

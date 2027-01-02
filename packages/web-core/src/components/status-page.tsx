@@ -9,16 +9,18 @@ import { Page } from './page'
 type StatusPageProps = Pick<ComponentProps<typeof EmptyState>, 'icon' | 'tone' | 'title' | 'description'> & {
   /** Above the buttons. */
   note?: ReactNode
+  /** False where somebody may have an account page, which has the language. */
+  hasLanguage?: boolean
   /** The buttons at the bottom of the screen. */
   children: ReactNode
 }
 
 /** A whole screen that says one thing, such as a suspended account. */
-export function StatusPage({ note, children, ...message }: StatusPageProps) {
+export function StatusPage({ note, hasLanguage = true, children, ...message }: StatusPageProps) {
   const { t } = useTranslation()
   return (
     <Page>
-      <PageHeader backLabel={t('common.back')} end={<LanguageButton />} />
+      <PageHeader backLabel={t('common.back')} end={hasLanguage && <LanguageButton />} />
       <div className="flex flex-1 flex-col justify-center">
         <EmptyState size="page" {...message} />
       </div>

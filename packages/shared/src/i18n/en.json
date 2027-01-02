@@ -389,6 +389,12 @@
       "evening": "{{day}} in the evening, 5–10"
     }
   },
+  "notifications": {
+    "empty": "No notifications yet",
+    "emptyHint": "When something happens, you’ll find it here.",
+    "bell": "Notifications, {{number}} new",
+    "new": "New"
+  },
   "push": {
     "on": "Turn on notifications",
     "later": "Not now",
@@ -417,6 +423,7 @@
       "whyIphone": "They’re off in the settings of your iPhone.",
       "done": "I allowed them, turn them on",
       "still": "They’re still blocked. Check the steps again.",
+      "siteSettings": "Site settings",
       "android": {
         "1": "Tap <tune/> next to the address at the top.",
         "2": "Open <plain>Permissions</plain> and then <bell>Notifications</bell>",
@@ -436,6 +443,7 @@
     "home": {
       "title": "Add Laffa to your Home Screen",
       "why": "iPhone allows notifications only this way. You do it once.",
+      "more": "More",
       "steps": {
         "1": "In Safari, tap <share/> Share. If you don’t see it, tap this first: <more/>",
         "2": "Scroll to <add>Add to Home Screen</add>, and tap “Add”.",

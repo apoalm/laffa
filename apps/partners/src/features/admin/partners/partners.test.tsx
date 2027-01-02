@@ -163,15 +163,16 @@ describe('the dashboard', () => {
     }
   })
 
-  it('has the rest of the pages, the language and the way out under "More"', async () => {
+  it('has the rest of the pages and the way out under "More"', async () => {
     screenSize.isWide = false
     await open('/admin/more')
     await heading('More', 1)
     const main = within(screen.getByRole('main'))
     // The arrows stand at the end of their rows.
     expect(main.getByText('Places').className).toContain('flex-1')
-    expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/admin/complaints', '/admin/coupons', '/admin/rewards', '/admin/places', '/admin/sections', '/admin/subscriptions', '/admin/offers', '/admin/banners', '/admin/settings'])
-    expect(main.getByRole('button', { name: 'العربية' })).toBeTruthy()
+    const [bell, ...links] = main.getAllByRole('link').map((link) => link.getAttribute('href'))
+    expect(bell).toBe('/admin/notifications')
+    expect(links).toEqual(['/admin/complaints', '/admin/coupons', '/admin/rewards', '/admin/places', '/admin/sections', '/admin/subscriptions', '/admin/offers', '/admin/banners', '/admin/settings'])
     expect(main.getByRole('button', { name: 'Sign out' })).toBeTruthy()
   })
 })

@@ -34,7 +34,7 @@ export function ConnectionProblem() {
     )
   }
   return (
-    <StatusPage icon={WifiOff} tone="red" title={t('failure.title')} description={t('errors.network')}>
+    <StatusPage hasLanguage={false} icon={WifiOff} tone="red" title={t('failure.title')} description={t('errors.network')}>
       <Button block loading={retry.isPending} onClick={() => retry.mutate()}>
         {t('common.retry')}
       </Button>

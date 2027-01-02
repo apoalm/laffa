@@ -7,7 +7,7 @@ import { Bell, BellOff, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { SettingsRow } from './settings-row'
+import { SettingsRow } from '@laffa/web-core/components/settings-row'
 
 /** The notifications of this device, among the settings of the account. */
 export function PushRow() {

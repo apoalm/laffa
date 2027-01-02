@@ -16,7 +16,7 @@ export function useChangeLocale() {
   const queryClient = useQueryClient()
   const router = useRouter()
   const { setLocale } = useSite()
-  // Shared, because a page can offer the language in two places.
+  // Shared, so that whatever offers the language on a page waits for the same answer.
   const pending = useIsMutating({ mutationKey }) > 0
 
   const { mutate: changeLocale } = useMutation({

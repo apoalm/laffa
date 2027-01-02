@@ -48,7 +48,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const stores = () => within(screen.getByRole('main')).getAllByRole('link').map((link) => link.querySelector('bdi')?.textContent)
+/** The bell of a phone is a link too, and no offer. */
+const stores = () => within(screen.getByRole('main')).getAllByRole('link').filter((link) => link.querySelector('bdi')).map((link) => link.querySelector('bdi')?.textContent)
 
 describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, isWide) => {
   beforeEach(() => {

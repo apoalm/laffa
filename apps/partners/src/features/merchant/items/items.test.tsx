@@ -29,7 +29,8 @@ const both = [['a laptop', true], ['a phone', false]] as const
 const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name)
 const toggle = (name: string) => screen.getByRole<HTMLButtonElement>('switch', { name })
 const main = () => within(screen.getByRole('main'))
-const names = () => main().getAllByRole('link').map((link) => link.querySelector('bdi')?.textContent)
+/** The bell of a phone is a link too, and no item. */
+const names = () => main().getAllByRole('link').filter((link) => link.querySelector('bdi')).map((link) => link.querySelector('bdi')?.textContent)
 const lastWrite = () => db.writes().at(-1)
 const saved = () => lastWrite()?.body as { p_groups: { id?: string; options: { id?: string }[] }[]; [name: string]: unknown }
 const kofta = () => db.tables.products[0]!

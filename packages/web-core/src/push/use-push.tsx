@@ -3,6 +3,7 @@ import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { isAccountUnknown } from '../lib/bootstrap'
+import { openNews } from '../lib/open-news'
 import { useSite } from '../site'
 import { attemptStorage, currentEndpoint, dropPushDevice, isComputer, type PushState, readState, renew, setOwner, subscribe } from './device'
 
@@ -99,9 +100,9 @@ export function PushProvider({ children }: { children?: ReactNode }) {
 
   useEffect(() => {
     const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
-    const listen = ({ data, ports }: MessageEvent<{ type?: unknown; path?: unknown } | null>) => {
-      if (data?.type === 'laffa-open' && typeof data.path === 'string') void router.navigate({ href: data.path })
-      if (data?.type === 'laffa-heard') ports[0]?.postMessage(site.isHeard())
+    const listen = ({ data, ports }: MessageEvent<{ type?: unknown; path?: unknown; tag?: unknown } | null>) => {
+      if (data?.type === 'laffa-open' && typeof data.path === 'string') openNews(router, data.path)
+      if (data?.type === 'laffa-known') ports[0]?.postMessage(site.isKnown(data.tag))
     }
     worker?.addEventListener('message', listen)
     return () => worker?.removeEventListener('message', listen)

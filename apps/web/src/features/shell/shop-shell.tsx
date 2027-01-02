@@ -1,7 +1,7 @@
 import { nameIn } from '@laffa/shared'
 import { cn } from '@laffa/ui/lib/utils'
-import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { NotificationBell } from '@laffa/web-core/notifications/bell'
 import { Link, type LinkProps } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -39,7 +39,7 @@ function ShopHeader({ look, notice }: { look: HeaderLook; notice?: ReactNode }) 
         {isSearch ? <SearchField className="flex-1" /> : <SearchLink className="max-lg:order-3 max-lg:basis-full lg:flex-1" />}
         <TopNav />
         <span className={wide}>
-          <LanguageButton />
+          <NotificationBell place="below" />
         </span>
         <ZoneHint className={cn('order-2 basis-full lg:order-3', wide)} />
         {notice && <div className="order-4 basis-full">{notice}</div>}

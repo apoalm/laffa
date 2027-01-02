@@ -12,7 +12,8 @@ export const site: Site = {
   home: '/login',
   supabase: supabaseConfig,
   pushKey,
-  isHeard: isSoundOn,
+  // They hear it. Without the sound a notification has to do.
+  isKnown: isSoundOn,
   getBootstrap,
   setLocale,
   leaveLogin,

@@ -96,7 +96,7 @@ describe('the card that asks', () => {
     await press('Show me how')
     const sheet = within(await screen.findByRole('dialog', { name: 'Add Laffa to your Home Screen' }))
     expect(sheet.getAllByRole('listitem').map((step) => step.textContent)).toEqual([
-      '1In Safari, tap  Share. If you don’t see it, tap this first: ', '2Scroll to Add to Home Screen, and tap “Add”.', '3Open Laffa from the new icon, and sign in.', '4Turn on notifications in “Account”.',
+      '1In Safari, tap  Share. If you don’t see it, tap this first: More', '2Scroll to Add to Home Screen, and tap “Add”.', '3Open Laffa from the new icon, and sign in.', '4Turn on notifications in “Account”.',
     ])
     expect(actions.turnOn).not.toHaveBeenCalled()
   })
@@ -178,13 +178,19 @@ describe('how to allow them again', () => {
   }
 
   it.each([
-    ['a phone with Android', ANDROID, /won’t let us ask again/, ['1Tap  next to the address at the top.', '2Open Permissions and then Notifications', '3Choose “Allow”, and come back here.']],
-    ['a laptop', LAPTOP, /won’t let us ask again/, ['1Click  next to the address at the top.', '2Turn on Notifications', '3Come back here and press the button.']],
+    ['a phone with Android', ANDROID, /won’t let us ask again/, ['1Tap Site settings next to the address at the top.', '2Open Permissions and then Notifications', '3Choose “Allow”, and come back here.']],
+    ['a laptop', LAPTOP, /won’t let us ask again/, ['1Click Site settings next to the address at the top.', '2Turn on Notifications', '3Come back here and press the button.']],
     ['an iPhone', iphone('17.5'), /in the settings of your iPhone/, ['1Open Settings on your iPhone, then “Notifications”.', '2Choose “Laffa” in the list.', '3Turn on “Allow Notifications”, and come back here.']],
   ])('has the steps of %s', async (_, userAgent, why, steps) => {
     const sheet = await help(userAgent)
     expect(sheet.getByText(why)).toBeTruthy()
     expect(sheet.getAllByRole('listitem').map((step) => step.textContent)).toEqual(steps)
+  })
+
+  it('names a button that is only a drawing for somebody who hears the page, and shows no word for it', async () => {
+    const sheet = await help(ANDROID)
+    expect(sheet.getByText('Site settings').className).toBe('sr-only')
+    expect(sheet.getByText('Notifications').className).not.toContain('sr-only')
   })
 
   it.each([

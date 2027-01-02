@@ -16,6 +16,7 @@ import { OtpInput } from './otp-input'
 import { PageHeader } from './page-header'
 import { PasswordInput } from './password-input'
 import { PhoneInput } from './phone-input'
+import { Popover } from './popover'
 import { RadioGroup, RadioGroupItem } from './radio-group'
 import { toast, Toaster } from './toaster'
 
@@ -555,5 +556,35 @@ describe('Toaster', () => {
     expect(directionOf(message)).toBe('rtl')
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(undo).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Popover', () => {
+  function Menu({ place = 'below' }: { place?: 'below' | 'beside' }) {
+    const [isOpen, setIsOpen] = useState(false)
+    return (
+      <>
+        <Popover open={isOpen} onOpenChange={setIsOpen} trigger={<button type="button">Open</button>} title="A list" place={place}>
+          <button type="button">A line</button>
+        </Popover>
+        <input aria-label="Beside it" />
+      </>
+    )
+  }
+
+  test('has a name, and leaves the page behind it usable', async () => {
+    render(<Menu />)
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }))
+    expect(screen.getByRole('dialog', { name: 'A list' }).textContent).toBe('A listA line')
+    expect(document.activeElement?.textContent).toBe('A line')
+    // A dialog over the page would hide this from everybody who cannot see.
+    await userEvent.click(screen.getByLabelText('Beside it'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test.each([['rtl', 'left'], ['ltr', 'right']] as const)('stands after its button in %s', async (dir, side) => {
+    render(<DirectionProvider dir={dir}><Menu place="beside" /></DirectionProvider>)
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }))
+    await waitFor(() => expect(screen.getByRole('dialog').getAttribute('data-side')).toBe(side))
   })
 })

@@ -5,7 +5,7 @@ import { ChevronRight, MapPin } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { usePlace } from '../place/use-place'
-import { SettingsRow } from './settings-row'
+import { SettingsRow } from '@laffa/web-core/components/settings-row'
 
 export function TownRow() {
   const { t } = useTranslation()

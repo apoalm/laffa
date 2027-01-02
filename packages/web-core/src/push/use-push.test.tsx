@@ -8,17 +8,18 @@ import { ANDROID, fakeBrowser, iphone, KEY, LAPTOP, resetBrowser } from './fake-
 import { PushProvider, usePush } from './use-push'
 
 const mocks = vi.hoisted(() => {
-  const site = { supabase: () => ({}), pushKey: vi.fn<() => string | undefined>(), isHeard: vi.fn<() => boolean>() }
+  const site = { supabase: () => ({}), pushKey: vi.fn<() => string | undefined>(), isKnown: vi.fn<(tag: string) => boolean>() }
   return {
     save: vi.fn<(client: unknown, userId: string, device: object) => Promise<void>>(),
     /** Who the browser says is signed in, which a tab may not have heard yet. */
     stored: { userId: null as string | null },
     forget: vi.fn<(client: unknown, endpoint: string) => Promise<void>>(),
-    site, router: { navigate: vi.fn(), options: { context: { site } } },
+    site, invalidate: vi.fn<(filters: { predicate(query: object): boolean }) => void>(),
+    router: { navigate: vi.fn(), state: { location: { pathname: '/' } }, options: { context: { site, queryClient: null as unknown } } },
     page: { profile: null as { id: string } | null, profileKnown: true },
   }
 })
-vi.mock('@laffa/api', () => ({ savePushDevice: mocks.save, forgetPushDevice: mocks.forget }))
+vi.mock('@laffa/api', () => ({ savePushDevice: mocks.save, forgetPushDevice: mocks.forget, NOTIFICATIONS_KEY: ['notifications'] }))
 vi.mock('../lib/supabase.browser', () => ({
   getBrowserClient: () => ({ auth: { getSession: async () => ({ data: { session: mocks.stored.userId && { user: { id: mocks.stored.userId } } } }) } }),
 }))
@@ -321,14 +322,28 @@ it('goes where a notification leads, with the router: it asks first if a form ha
   expect(mocks.router.navigate).toHaveBeenCalledOnce()
 })
 
-it.each([true, false])('tells the worker whether whoever looks at the page hears it: %s', async (isHeard) => {
+it('reads the page again if the notification is about what is open: the answer to a complaint would not show', async () => {
+  const browser = fakeBrowser()
+  mocks.router.options.context.queryClient = { invalidateQueries: mocks.invalidate }
+  mocks.router.state.location.pathname = '/orders/1'
+  await open()
+  act(() => void browser.say({ type: 'laffa-open', path: '/orders/2' }))
+  expect(mocks.invalidate).not.toHaveBeenCalled()
+  act(() => void browser.say({ type: 'laffa-open', path: '/orders/1' }))
+  expect(mocks.router.navigate).toHaveBeenLastCalledWith({ href: '/orders/1' })
+  const [[{ predicate }]] = mocks.invalidate.mock.calls as [[{ predicate(query: object): boolean }]]
+  expect(['my-orders', 'bootstrap', 'notifications'].map((key) => predicate({ queryKey: [key] }))).toEqual([true, false, false])
+})
+
+it.each([true, false])('tells the worker whether whoever looks at the page knows already: %s', async (isKnown) => {
   const browser = fakeBrowser()
   await open()
-  mocks.site.isHeard.mockReturnValue(isHeard)
+  mocks.site.isKnown.mockReturnValue(isKnown)
   const { port1, port2 } = new MessageChannel()
   const answer = new Promise((resolve) => (port1.onmessage = ({ data }) => resolve(data)))
-  browser.say({ type: 'laffa-heard' }, [port2])
-  expect(await answer).toBe(isHeard)
+  browser.say({ type: 'laffa-known', tag: 'order-1' }, [port2])
+  expect(await answer).toBe(isKnown)
+  expect(mocks.site.isKnown).toHaveBeenCalledWith('order-1')
   port1.close()
 })
 

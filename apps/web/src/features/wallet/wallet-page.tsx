@@ -11,7 +11,7 @@ import { ClientOnly, Link } from '@tanstack/react-router'
 import { ChevronRight, Wallet } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { SettingsRow } from '../account/settings-row'
+import { SettingsRow } from '@laffa/web-core/components/settings-row'
 import { ShopShell, TitleBar } from '../shell/shop-shell'
 import { RewardsCard } from './rewards-card'
 

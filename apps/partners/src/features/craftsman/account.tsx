@@ -1,6 +1,8 @@
 import { craftProfileQuery } from '@laffa/api'
 import { formatPhone, joinList, nameIn, type SessionProfile } from '@laffa/shared'
 import { Avatar } from '@laffa/ui/components/avatar'
+import { Card } from '@laffa/ui/components/card'
+import { LanguageRow } from '@laffa/web-core/components/language-row'
 import { SupportButton } from '@laffa/web-core/components/support-button'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
@@ -49,6 +51,9 @@ export function CraftsmanAccount({ profile }: { profile: SessionProfile }) {
         />
         <p className="text-hint text-muted-foreground">{t('craftsman.account.fixed')}</p>
         <PushDeviceCard gets={t('push.gets.craftsman')} className="lg:border lg:shadow-none" />
+        <Card className="shrink-0 p-0 lg:border lg:shadow-none">
+          <LanguageRow />
+        </Card>
         <SupportButton phone={supportPhone} variant="secondary" />
         <div className="lg:hidden">
           <SignOutButton variant="secondary" />

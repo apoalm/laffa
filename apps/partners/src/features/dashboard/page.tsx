@@ -1,7 +1,7 @@
 import { PageHeader } from '@laffa/ui/components/page-header'
 import { cn } from '@laffa/ui/lib/utils'
-import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { Page } from '@laffa/web-core/components/page'
+import { NotificationBell } from '@laffa/web-core/notifications/bell'
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,6 +17,8 @@ type DashboardPageProps = {
   onBack?(): void
   /** Leaves out the title and the action, for content that brings its own. */
   bare?: boolean
+  /** False for the page that the bell leads to. */
+  hasBell?: boolean
   children: ReactNode
 }
 
@@ -26,7 +28,7 @@ type DashboardPageProps = {
  * Both widths render the children at the same place of the same elements. Otherwise React would build them
  * again when a window is resized or a tablet is turned, and what is typed in a form would be gone.
  */
-export function DashboardPage({ title, action, headerAction, onBack, bare, children }: DashboardPageProps) {
+export function DashboardPage({ title, action, headerAction, onBack, bare, hasBell = true, children }: DashboardPageProps) {
   const { t } = useTranslation()
   const isWide = useIsWide()
   return (
@@ -38,7 +40,7 @@ export function DashboardPage({ title, action, headerAction, onBack, bare, child
           {action}
         </div>
       ) : (
-        <PageHeader title={title} onBack={onBack} backLabel={t('common.back')} end={<>{headerAction}<LanguageButton /></>} />
+        <PageHeader title={title} onBack={onBack} backLabel={t('common.back')} end={<>{headerAction}{hasBell && <NotificationBell place="below" />}</>} />
       )}
       <Fragment key="content">{children}</Fragment>
       {!bare && !isWide && action}

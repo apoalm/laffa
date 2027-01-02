@@ -15,8 +15,8 @@ const openWindow = vi.fn<(path: string) => Promise<null>>(async () => null)
 let pages: Page[]
 
 const page = (focused = false, more: Partial<Page> = {}): Page => ({ focused, focus: vi.fn(async () => {}), postMessage: vi.fn(), ...more })
-/** A page that somebody looks at, and whether its sound is on. */
-const inFront = (isHeard: unknown) => page(true, { postMessage: vi.fn((_: unknown, ports?: MessagePort[]) => ports?.[0]?.postMessage(isHeard)) })
+/** A page that somebody looks at, and whether it tells them already. */
+const inFront = (isKnown: unknown) => page(true, { postMessage: vi.fn((_: unknown, ports?: MessagePort[]) => ports?.[0]?.postMessage(isKnown)) })
 
 function start(userAgent = CHROME) {
   listeners.clear()
@@ -57,7 +57,7 @@ describe('a push', () => {
   })
 
   it.each([
-    ['somebody looks at Laffa and hears its sound', CHROME, [inFront(true)], 0], ['somebody looks at Laffa, and its sound is off', CHROME, [inFront(false)], 1],
+    ['somebody looks at Laffa, which tells them already', CHROME, [inFront(true)], 0], ['somebody looks at Laffa, which does not', CHROME, [inFront(false)], 1],
     ['a page in front that does not answer: it was open before this worker', CHROME, [page(true)], 1], ['a page in front that answers something else', CHROME, [inFront('yes')], 1],
     ['Laffa is in another tab, or minimized', CHROME, [page(false)], 1], ['one of two tabs is looked at', CHROME, [page(false), inFront(true)], 0],
     ['Safari, which takes the permission away if nothing shows', SAFARI, [inFront(true)], 1], ['an iPhone, for the same reason', IPHONE, [inFront(true)], 1],
@@ -66,6 +66,32 @@ describe('a push', () => {
     start(userAgent)
     await push(DATA)
     expect(shown).toHaveBeenCalledTimes(times)
+  })
+
+  it('asks the page in front about this very event, and no other page', async () => {
+    const [front, other] = [inFront(true), page(false)]
+    pages = [front, other]
+    start()
+    await push(DATA)
+    const asked = (one: Page) => vi.mocked(one.postMessage).mock.calls.filter(([message]) => (message as { type: string }).type === 'laffa-known')
+    expect(asked(front)).toEqual([[{ type: 'laffa-known', tag: 'order-1' }, [expect.anything()]]])
+    expect(asked(other)).toEqual([])
+  })
+
+  it.each([['shown', false], ['not shown', true]])('tells every open page that something is new under the bell, also if it is %s', async (_, isKnown) => {
+    const [front, other] = [inFront(isKnown), page(false)]
+    pages = [front, other]
+    start()
+    await push(DATA)
+    for (const one of [front, other]) expect(one.postMessage).toHaveBeenCalledWith({ type: 'laffa-new' })
+    expect(shown).toHaveBeenCalledTimes(isKnown ? 0 : 1)
+  })
+
+  it('is shown although a page cannot be told', async () => {
+    pages = [page(false, { postMessage: vi.fn(() => { throw new Error('gone') }) })]
+    start()
+    await push(DATA)
+    expect(shown).toHaveBeenCalledOnce()
   })
 
   it.each([['no data', undefined], ['something else', 'not json'], ['a list', '[]'], ['nothing', 'null']])('shows something with %s: a browser would write a text of its own', async (_, data) => {

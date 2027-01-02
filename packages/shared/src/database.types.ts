@@ -917,6 +917,37 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          created_at: string
+          details: NonNullable<Json>
+          id: number
+          kind: string
+          profile_id: string
+          read_at: string | null
+          subject_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          kind: string
+          profile_id: string
+          read_at?: string | null
+          subject_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: never
+          kind?: string
+          profile_id?: string
+          read_at?: string | null
+          subject_id?: string | null
+        }
+        Relationships: []
+      }
       offers: {
         Row: {
           amount_cents: number | null
@@ -3714,6 +3745,10 @@ export type Database = {
           p_note: string
           p_quoted_at?: string
         }
+        Returns: undefined
+      }
+      read_notifications: {
+        Args: { p_ids?: number[]; p_until?: number }
         Returns: undefined
       }
       read_prescription_messages: {

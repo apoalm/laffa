@@ -1,12 +1,12 @@
 import { fileURLToPath } from 'node:url'
 
-import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
+import { type BrowserContext, expect, type Page, test } from '@playwright/test'
 
 import { render } from '../supabase/functions/send-push/render.ts'
 import { pathOf, tagOf } from '../supabase/functions/send-push/routes.ts'
 import {
-  ar, type Call, changeAccount, createTestOrder, deliverPush, en, enterPassword, enterPhone, fakePush, LAPTOP, layoutProblems, listen, lookAway, open, openStore, PARTNERS,
-  PHONE, placeOf, press, type PushRow, seedAdmin, seedApplicant, seedCustomer, seedDriver, signInPartner, takePushes, title, WEB,
+  ar, bell, type Call, changeAccount, createTestOrder, customerAt, deliverPush, en, fakePush, LAPTOP, layoutProblems, listen, lookAway, open, openCounted, openStore, PARTNERS,
+  PHONE, press, type PushRow, seedAdmin, seedApplicant, seedCustomer, seedDriver, signInPartner, takePushes, title, WEB,
 } from './helpers'
 
 // Notifications from the database to the screen of a browser. Only two parts are missing: the service of the browser
@@ -65,7 +65,6 @@ test('a driver hears of an order while looking elsewhere, and of nothing once si
   // Somebody who looks at Laffa hears the sound of the page, and that is enough.
   await page.bringToFront()
   await deliverPush(page, payloadOf(rows[0]!))
-  await page.waitForTimeout(500)
   expect(await shown(page)).toEqual([])
   // After a reload the browser wants a new press before it plays anything. Then the notification has to do.
   await open(page, `${PARTNERS}/driver/account`)
@@ -87,6 +86,41 @@ test('a driver hears of an order while looking elsewhere, and of nothing once si
   await expect(page).toHaveURL(/login/)
   expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).pushManager.getSubscription())).toBeNull()
   expect(await offer()).toEqual([])
+  expect(said).toEqual([])
+})
+
+test('a customer hears of their order on every page but its own, which changes by itself', async ({ browser }) => {
+  test.slow()
+  const [merchantPhone, phone] = ['+201100000516', '+201100000517']
+  const { call } = await openStore(merchantPhone, 'مشويات العميل')
+  const mine = await seedCustomer({ phone, name: 'منى أحمد' })
+  const id = await idOf(mine, await createTestOrder(merchantPhone, phone))
+  const page = await customerAt(browser, call, phone)
+  const said = listen(page)
+  const endpoint = await fakePush(page)
+  await open(page, `${WEB}/orders/${id}`)
+  await press(page, push.on)
+  await expect(page.getByText(push.isOn, { exact: true })).toBeVisible()
+  await call('POST', 'rpc/accept_order', { p_order_id: id, p_prep_minutes: 20 })
+  const rows = (await takePushes()).filter((row) => row.endpoint === endpoint)
+  expect(rows).toMatchObject([{ kind: 'order_accepted', role: 'customer' }])
+
+  await page.bringToFront()
+  await deliverPush(page, payloadOf(rows[0]!))
+  expect(await shown(page)).toEqual([])
+  await open(page, WEB)
+  await deliverPush(page, payloadOf(rows[0]!))
+  await expect.poll(async () => (await shown(page)).map((one) => one.title)).toEqual([expect.stringContaining('المحل قبل طلبك')])
+  await pressNotification(page.context())
+  await expect(page).toHaveURL(new RegExp(`/orders/${id}$`))
+
+  // They have seen that one. What comes to a page that stays open is counted under the bell as soon as the device is told.
+  await openCounted(page, WEB)
+  await expect(bell(page)).toBeVisible()
+  const next = await idOf(mine, await createTestOrder(merchantPhone, phone))
+  await call('POST', 'rpc/accept_order', { p_order_id: next, p_prep_minutes: 20 })
+  await deliverPush(page, payloadOf((await takePushes()).find((row) => row.endpoint === endpoint)!))
+  await expect(bell(page, 1)).toBeVisible()
   expect(said).toEqual([])
 })
 
@@ -134,17 +168,6 @@ async function shoot(page: Page, site: string, phone: string, locale: 'ar' | 'en
     }
   }
   expect(said).toEqual([])
-}
-
-async function customerAt(browser: Browser, call: Call, phone: string) {
-  const context = await browser.newContext({ viewport: LAPTOP })
-  await context.addCookies([{ name: 'laffa_place', value: await placeOf(call), url: WEB }])
-  const page = await context.newPage()
-  await open(page, `${WEB}/login`)
-  await enterPhone(page, phone)
-  await enterPassword(page)
-  await expect(page).not.toHaveURL(/login/)
-  return page
 }
 
 for (const [locale, merchantPhone, customer, phone, boss, waiting] of [
