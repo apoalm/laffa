@@ -43,7 +43,9 @@ export function fakeBrowser({ userAgent = ANDROID, standalone, touchPoints = 0, 
     requestPermission: vi.fn(async () => (browser.permission = browser.permission === 'default' ? browser.answer : browser.permission)),
     register: vi.fn(async () => registration),
     /** What the worker says when somebody presses a notification. */
-    say: (data: unknown) => worker.dispatchEvent(new MessageEvent('message', { data })),
+    say: (data: unknown, ports: MessagePort[] = []) => worker.dispatchEvent(new MessageEvent('message', { data, ports })),
+    /** The notifications on the screen of the device. */
+    shown: [] as { close: () => void }[],
     /** A subscription from an earlier visit. */
     subscribed(key = KEY) {
       browser.permission = 'granted'
@@ -58,7 +60,7 @@ export function fakeBrowser({ userAgent = ANDROID, standalone, touchPoints = 0, 
       toJSON: () => ({ endpoint, keys: { p256dh: 'p256dh', auth: 'auth' } }), unsubscribe: () => browser.unsubscribe(),
     }
   }
-  const registration = { pushManager: { getSubscription: async () => browser.subscription, subscribe: browser.subscribe } }
+  const registration = { getNotifications: async () => browser.shown, pushManager: { getSubscription: async () => browser.subscription, subscribe: browser.subscribe } }
   Object.assign(worker, {
     register: browser.register, ready: Promise.resolve(registration),
     getRegistration: async () => (browser.subscription || browser.register.mock.calls.length > 0 ? registration : undefined),

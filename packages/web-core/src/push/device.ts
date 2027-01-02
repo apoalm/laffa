@@ -123,12 +123,15 @@ export const currentEndpoint = async () => (await subscription())?.endpoint
  */
 export async function dropPushDevice(keepFor?: string | (() => Promise<string | null>)): Promise<void> {
   const drop = async () => {
-    const current = await subscription()
-    if (!current) return
+    const worker = await registration()
+    const current = await worker?.pushManager.getSubscription()
+    if (!worker || !current) return
     const user = typeof keepFor === 'function' ? await keepFor() : keepFor
     if (user && ownerOf() === user) return
     attemptStorage(() => localStorage.removeItem(OWNER_KEY))
     await current.unsubscribe()
+    // Those that are on the screen are theirs too.
+    for (const shown of await worker.getNotifications()) shown.close()
   }
   if ('serviceWorker' in navigator) await within(drop(), DROP_MS).catch(() => {})
 }

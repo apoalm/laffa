@@ -111,6 +111,18 @@ describe('forgetting this device', () => {
     expect(browser.unsubscribe).toHaveBeenCalledOnce()
   })
 
+  it('takes the notifications off the screen: whoever holds the phone next would read them', async () => {
+    const browser = fakeBrowser().subscribed()
+    const close = vi.fn()
+    browser.shown = [{ close }, { close }]
+    setOwner('user-1')
+    await dropPushDevice('user-1')
+    expect(close).not.toHaveBeenCalled()
+    await dropPushDevice()
+    expect(close).toHaveBeenCalledTimes(2)
+    expect(browser.subscription).toBeNull()
+  })
+
   it('asks who is signed in only if there is something to end', async () => {
     const who = vi.fn(async () => 'user-2')
     const browser = fakeBrowser()
