@@ -73,8 +73,25 @@ describe('a push', () => {
     pages = [front, other]
     start()
     await push(DATA)
-    expect(front.postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'laffa-known', tag: 'order-1' }, [expect.anything()])
-    expect(other.postMessage).not.toHaveBeenCalled()
+    const asked = (one: Page) => vi.mocked(one.postMessage).mock.calls.filter(([message]) => (message as { type: string }).type === 'laffa-known')
+    expect(asked(front)).toEqual([[{ type: 'laffa-known', tag: 'order-1' }, [expect.anything()]]])
+    expect(asked(other)).toEqual([])
+  })
+
+  it.each([['shown', false], ['not shown', true]])('tells every open page that something is new under the bell, also if it is %s', async (_, isKnown) => {
+    const [front, other] = [inFront(isKnown), page(false)]
+    pages = [front, other]
+    start()
+    await push(DATA)
+    for (const one of [front, other]) expect(one.postMessage).toHaveBeenCalledWith({ type: 'laffa-new' })
+    expect(shown).toHaveBeenCalledTimes(isKnown ? 0 : 1)
+  })
+
+  it('is shown although a page cannot be told', async () => {
+    pages = [page(false, { postMessage: vi.fn(() => { throw new Error('gone') }) })]
+    start()
+    await push(DATA)
+    expect(shown).toHaveBeenCalledOnce()
   })
 
   it.each([['no data', undefined], ['something else', 'not json'], ['a list', '[]'], ['nothing', 'null']])('shows something with %s: a browser would write a text of its own', async (_, data) => {

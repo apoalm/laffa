@@ -54,6 +54,11 @@ async function show({ title, body, tag, path, lang, dir }) {
   })
 }
 
+/** The bell of every open page counts again, also if nothing is shown here. */
+async function ring() {
+  for (const page of await windows()) page.postMessage({ type: 'laffa-new' })
+}
+
 async function open(path) {
   const [page] = await windows()
   if (page) {
@@ -71,7 +76,7 @@ async function open(path) {
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
-self.addEventListener('push', (event) => event.waitUntil(show(read(event))))
+self.addEventListener('push', (event) => event.waitUntil(Promise.all([show(read(event)), ring().catch(() => {})])))
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(open(pathOf(event.notification.data?.path)))

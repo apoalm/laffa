@@ -24,13 +24,14 @@ export type BellItem = UnreadItem & {
   isNew: boolean
 }
 
-/** What is new, the newest first. The client is asked for when it is needed: a server that renders the page has none. */
-export function unreadNotificationsQuery(getClient: () => LaffaClient, userId: string) {
+/** What is new, the newest first. The client is asked for when it is needed: every page has the bell, and Supabase is large. */
+export function unreadNotificationsQuery(getClient: () => LaffaClient | Promise<LaffaClient>, userId: string) {
   return queryOptions({
     queryKey: [...NOTIFICATIONS_KEY, 'unread', userId],
     async queryFn(): Promise<UnreadItem[]> {
+      const client = await getClient()
       const { data } = await send(
-        getClient().from('notifications').select('id, kind, subject_id').eq('profile_id', userId).is('read_at', null).order('id', { ascending: false }).limit(UNREAD_LIMIT),
+        client.from('notifications').select('id, kind, subject_id').eq('profile_id', userId).is('read_at', null).order('id', { ascending: false }).limit(UNREAD_LIMIT),
       )
       return (data ?? []).map((row) => ({ id: row.id, kind: row.kind, subjectId: row.subject_id }))
     },
