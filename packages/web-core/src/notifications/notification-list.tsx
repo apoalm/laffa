@@ -74,9 +74,13 @@ function Line({ item, isNew, now, onOpen }: { item: BellItem; isNew: boolean; no
   )
 }
 
-type LinesProps = { userId: string; role: AppRole; onLeave?(): void }
+type NotificationListProps = {
+  /** A page of its own, where the lines stand on a card. Otherwise it fills what is around it. */
+  isPage?: boolean
+  onLeave?(): void
+}
 
-function Lines({ userId, role, onLeave }: LinesProps) {
+function Lines({ userId, role, isPage, onLeave }: NotificationListProps & { userId: string; role: AppRole }) {
   const { t } = useTranslation()
   const router = useRouter()
   const now = useNow()
@@ -108,7 +112,7 @@ function Lines({ userId, role, onLeave }: LinesProps) {
   const failed = error && <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} />
   if (!data) {
     return failed || (
-      <div className="p-4">
+      <div className={cn(!isPage && 'p-4')}>
         <Loading />
       </div>
     )
@@ -116,13 +120,13 @@ function Lines({ userId, role, onLeave }: LinesProps) {
   const items = data.pages.flat()
   if (items.length === 0) {
     return (
-      <div className="flex justify-center px-4 py-10">
+      <div className={cn('flex justify-center px-4 py-10', isPage && 'flex-1 items-center')}>
         <EmptyState icon={Bell} tone="navy" title={t('notifications.empty')} description={t('notifications.emptyHint')} />
       </div>
     )
   }
   return (
-    <>
+    <div className={cn(isPage && 'shrink-0 overflow-hidden rounded-xl bg-card shadow-sm lg:max-w-3xl')}>
       {failed ||
         (hasNewer && isFetching && (
           <div role="status" aria-label={t('common.loading')} className="flex justify-center p-3">
@@ -150,13 +154,13 @@ function Lines({ userId, role, onLeave }: LinesProps) {
           </Button>
         </div>
       )}
-    </>
+    </div>
   )
 }
 
 /** What happened, the newest first. Whoever sees it has read it. */
-export function NotificationList({ onLeave }: { onLeave?(): void }) {
+export function NotificationList(props: NotificationListProps) {
   const { userId, role } = useNotifications()
   // The next account on this device starts with a list of its own.
-  return userId && role ? <Lines key={userId} userId={userId} role={role} onLeave={onLeave} /> : null
+  return userId && role ? <Lines key={userId} userId={userId} role={role} {...props} /> : null
 }

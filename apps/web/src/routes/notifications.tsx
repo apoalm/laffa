@@ -23,10 +23,8 @@ function MyNotifications() {
   const hasProfile = Route.useRouteContext({ select: (context) => context.bootstrap.profile !== null })
   if (!hasProfile) return <ConnectionProblem />
   return (
-    <ShopShell header={<TitleBar hasBack title={t('common.notifications')} />} hasNav={false} hasCart={false}>
-      <div className="overflow-hidden rounded-xl bg-card shadow-sm lg:max-w-3xl">
-        <NotificationList />
-      </div>
+    <ShopShell header={<TitleBar hasBack title={t('common.notifications')} />} hasNav={false} hasCart={false} className="flex flex-col">
+      <NotificationList isPage />
     </ShopShell>
   )
 }

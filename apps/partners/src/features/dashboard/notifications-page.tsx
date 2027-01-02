@@ -11,9 +11,7 @@ export function NotificationsPage({ home }: { home: LinkProps['to'] }) {
   const canGoBack = useCanGoBack()
   return (
     <DashboardPage title={t('common.notifications')} hasBell={false} onBack={() => (canGoBack ? router.history.back() : void router.navigate({ to: home }))}>
-      <div className="shrink-0 overflow-hidden rounded-xl bg-card shadow-sm lg:max-w-3xl">
-        <NotificationList />
-      </div>
+      <NotificationList isPage />
     </DashboardPage>
   )
 }
