@@ -1,6 +1,7 @@
 import type { Site } from '@laffa/web-core/site'
 
 import { pushKey, supabaseConfig } from './env'
+import { isSoundOn } from './features/dashboard/sound-on'
 import { getBootstrap } from './lib/bootstrap.functions'
 import { leaveLogin } from './lib/guard'
 import { setLocale } from './lib/locale.functions'
@@ -11,6 +12,7 @@ export const site: Site = {
   home: '/login',
   supabase: supabaseConfig,
   pushKey,
+  isHeard: isSoundOn,
   getBootstrap,
   setLocale,
   leaveLogin,

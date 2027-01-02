@@ -99,12 +99,13 @@ export function PushProvider({ children }: { children?: ReactNode }) {
 
   useEffect(() => {
     const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
-    const open = ({ data }: MessageEvent<{ type?: unknown; path?: unknown } | null>) => {
+    const listen = ({ data, ports }: MessageEvent<{ type?: unknown; path?: unknown } | null>) => {
       if (data?.type === 'laffa-open' && typeof data.path === 'string') void router.navigate({ href: data.path })
+      if (data?.type === 'laffa-heard') ports[0]?.postMessage(site.isHeard())
     }
-    worker?.addEventListener('message', open)
-    return () => worker?.removeEventListener('message', open)
-  }, [router])
+    worker?.addEventListener('message', listen)
+    return () => worker?.removeEventListener('message', listen)
+  }, [router, site])
 
   const push = useMemo<Push>(() => {
     /** One button at a time. */
@@ -165,7 +166,7 @@ export function PushProvider({ children }: { children?: ReactNode }) {
           setState('off')
           // They have just answered the question.
           later()
-          // If it does not arrive, the next message to this address finds it dead and deletes it.
+          // If it does not arrive, a message to this address finds it dead and deletes it, once it is an hour old.
           if (endpoint) void account().then(({ forgetDevice }) => forgetDevice(site, endpoint)).catch(() => {})
         }),
     }

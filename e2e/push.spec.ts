@@ -67,7 +67,12 @@ test('a driver hears of an order while looking elsewhere, and of nothing once si
   await deliverPush(page, payloadOf(rows[0]!))
   await page.waitForTimeout(500)
   expect(await shown(page)).toEqual([])
+  // After a reload the browser wants a new press before it plays anything. Then the notification has to do.
   await open(page, `${PARTNERS}/driver/account`)
+  await deliverPush(page, payloadOf(rows[0]!))
+  await expect.poll(() => shown(page)).toEqual([{ title: 'أوردر متاح', body: expect.stringContaining(name) }])
+  await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((one) => one.close()))
+  await expect.poll(() => shown(page)).toEqual([])
   await lookAway(page)
   await deliverPush(page, payloadOf(rows[0]!))
   await expect.poll(() => shown(page)).toEqual([{ title: 'أوردر متاح', body: expect.stringContaining(name) }])

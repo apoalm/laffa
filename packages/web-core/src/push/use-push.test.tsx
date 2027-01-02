@@ -8,7 +8,7 @@ import { ANDROID, fakeBrowser, iphone, KEY, LAPTOP, resetBrowser } from './fake-
 import { PushProvider, usePush } from './use-push'
 
 const mocks = vi.hoisted(() => {
-  const site = { supabase: () => ({}), pushKey: vi.fn<() => string | undefined>() }
+  const site = { supabase: () => ({}), pushKey: vi.fn<() => string | undefined>(), isHeard: vi.fn<() => boolean>() }
   return {
     save: vi.fn<(client: unknown, userId: string, device: object) => Promise<void>>(),
     /** Who the browser says is signed in, which a tab may not have heard yet. */
@@ -319,6 +319,17 @@ it('goes where a notification leads, with the router: it asks first if a form ha
   unmount()
   browser.say({ type: 'laffa-open', path: '/x' })
   expect(mocks.router.navigate).toHaveBeenCalledOnce()
+})
+
+it.each([true, false])('tells the worker whether whoever looks at the page hears it: %s', async (isHeard) => {
+  const browser = fakeBrowser()
+  await open()
+  mocks.site.isHeard.mockReturnValue(isHeard)
+  const { port1, port2 } = new MessageChannel()
+  const answer = new Promise((resolve) => (port1.onmessage = ({ data }) => resolve(data)))
+  browser.say({ type: 'laffa-heard' }, [port2])
+  expect(await answer).toBe(isHeard)
+  port1.close()
 })
 
 it('says nothing without a provider, as in the tests of a page', () => {

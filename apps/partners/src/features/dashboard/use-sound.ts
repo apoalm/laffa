@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type Alarm, createAlarm } from './alarm-sound'
+import { addSound } from './sound-on'
 import { useWakeLock } from './use-wake-lock'
 
 export type Sound = {
@@ -41,6 +42,7 @@ export function useSound(): Sound {
   }, [isOn, check])
 
   useWakeLock(isOn)
+  useEffect(() => (isOn ? addSound() : undefined), [isOn])
 
   useEffect(
     () => () => {

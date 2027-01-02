@@ -14,6 +14,8 @@ export type Site = {
   supabase(): SupabaseConfig
   /** Who the devices subscribe to, or undefined if this site offers no notifications. */
   pushKey(): string | undefined
+  /** Whether somebody who looks at a page of this site knows what happens without a notification. */
+  isHeard(): boolean
   // Server functions, which are compiled in the app.
   getBootstrap(options: { signal: AbortSignal }): Promise<Bootstrap>
   setLocale(options: { data: Locale; signal: AbortSignal }): Promise<void>

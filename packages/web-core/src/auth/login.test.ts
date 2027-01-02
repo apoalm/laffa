@@ -54,6 +54,7 @@ const site: Site = {
   home: '/',
   supabase: () => ({ url: '', publishableKey: '', cookieName: '' }),
   pushKey: () => undefined,
+  isHeard: () => false,
   getBootstrap: mocks.getBootstrap,
   setLocale: vi.fn(),
   leaveLogin: (_, href) => redirect({ href }),

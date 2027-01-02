@@ -8,13 +8,15 @@ const SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 const DATA = { title: 'أوردر جديد', body: '252 ج.م', tag: 'order-1', path: '/merchant/orders/1?tab=new', lang: 'ar', dir: 'rtl' }
 
-type Page = { focused: boolean; focus: () => Promise<unknown>; postMessage: (message: unknown) => void }
+type Page = { focused: boolean; focus: () => Promise<unknown>; postMessage: (message: unknown, ports?: MessagePort[]) => void }
 const listeners = new Map<string, (event: object) => void>()
 const shown = vi.fn<(title: string, options: NotificationOptions) => Promise<void>>(async () => {})
 const openWindow = vi.fn<(path: string) => Promise<null>>(async () => null)
 let pages: Page[]
 
 const page = (focused = false, more: Partial<Page> = {}): Page => ({ focused, focus: vi.fn(async () => {}), postMessage: vi.fn(), ...more })
+/** A page that somebody looks at, and whether its sound is on. */
+const inFront = (isHeard: unknown) => page(true, { postMessage: vi.fn((_: unknown, ports?: MessagePort[]) => ports?.[0]?.postMessage(isHeard)) })
 
 function start(userAgent = CHROME) {
   listeners.clear()
@@ -55,8 +57,10 @@ describe('a push', () => {
   })
 
   it.each([
-    ['somebody looks at Laffa', CHROME, [page(true)], 0], ['Laffa is in another tab, or minimized', CHROME, [page(false)], 1], ['one of two tabs is looked at', CHROME, [page(false), page(true)], 0],
-    ['Safari, which takes the permission away if nothing shows', SAFARI, [page(true)], 1], ['an iPhone, for the same reason', IPHONE, [page(true)], 1],
+    ['somebody looks at Laffa and hears its sound', CHROME, [inFront(true)], 0], ['somebody looks at Laffa, and its sound is off', CHROME, [inFront(false)], 1],
+    ['a page in front that does not answer: it was open before this worker', CHROME, [page(true)], 1], ['a page in front that answers something else', CHROME, [inFront('yes')], 1],
+    ['Laffa is in another tab, or minimized', CHROME, [page(false)], 1], ['one of two tabs is looked at', CHROME, [page(false), inFront(true)], 0],
+    ['Safari, which takes the permission away if nothing shows', SAFARI, [inFront(true)], 1], ['an iPhone, for the same reason', IPHONE, [inFront(true)], 1],
   ])('%s', async (_, userAgent, open, times) => {
     pages = open
     start(userAgent)

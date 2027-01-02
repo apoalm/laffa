@@ -8,6 +8,27 @@ const isWebKit = /AppleWebKit\/(?!537\.36)/.test(self.navigator.userAgent)
 
 const windows = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true })
 
+const ANSWER_MS = 500
+
+/** Whether somebody looks at Laffa and hears its sound. A page that does not answer makes none. */
+async function isHeard() {
+  const inFront = (await windows()).filter((page) => page.focused)
+  const answers = inFront.map(
+    (page) =>
+      new Promise((resolve) => {
+        const { port1, port2 } = new MessageChannel()
+        const answer = (isOn) => {
+          port1.close()
+          resolve(isOn)
+        }
+        port1.onmessage = ({ data }) => answer(data === true)
+        setTimeout(answer, ANSWER_MS, false)
+        page.postMessage({ type: 'laffa-heard' }, [port2])
+      }),
+  )
+  return (await Promise.all(answers)).includes(true)
+}
+
 /** A page of this site, whatever a message says. */
 function pathOf(value) {
   if (typeof value !== 'string' || !value.startsWith('/')) return HOME
@@ -26,8 +47,8 @@ function read(event) {
 }
 
 async function show({ title, body, tag, path, lang, dir }) {
-  // Whoever looks at Laffa hears the sound and sees the page change. Safari takes the permission away if nothing is shown.
-  if (!isWebKit && (await windows()).some((page) => page.focused)) return
+  // Whoever looks at Laffa with its sound on knows already. Safari takes the permission away if nothing is shown.
+  if (!isWebKit && (await isHeard())) return
   await self.registration.showNotification(title, {
     body, tag, renotify: Boolean(tag), lang, dir, icon: '/icon-192.png', badge: '/badge-96.png', data: { path: pathOf(path) },
   })

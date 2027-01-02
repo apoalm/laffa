@@ -10,6 +10,8 @@ export const site: Site = {
   home: '/',
   supabase: supabaseConfig,
   pushKey,
+  // It has no sound. Whoever looks at it sees the page change.
+  isHeard: () => true,
   getBootstrap,
   setLocale,
   leaveLogin,
