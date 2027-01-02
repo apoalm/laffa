@@ -259,9 +259,8 @@ test('the bar at the bottom of a phone is a column on a wide screen, in both dir
   await expect(navLink(page, admin.nav.more)).toBeHidden()
   // At the start of the line, which is the right in Arabic.
   expect((await boxOf()).x).toBeGreaterThan(1000)
-  // The style changes at once, and the header of the phone leaves a moment later, with its language button.
-  await expect(page.getByRole('main').getByRole('button', { name: 'English', exact: true })).toHaveCount(0)
-  await press(page, 'English')
+  await link(admin.nav.settings).click()
+  await page.getByRole('main').getByRole('button', { name: new RegExp(`^${ar.shared.common.language}`) }).click()
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
   expect((await boxOf()).x).toBeLessThan(100)
 

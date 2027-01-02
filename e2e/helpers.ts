@@ -500,6 +500,25 @@ export async function signInPartner(browser: Browser, phone: string, viewport = 
   return page
 }
 
+/** A customer at a laptop, who has chosen the town of a store. */
+export async function customerAt(browser: Browser, call: Call, phone: string) {
+  const context = await browser.newContext({ viewport: LAPTOP })
+  await context.addCookies([{ name: 'laffa_place', value: await placeOf(call), url: WEB }])
+  const page = await context.newPage()
+  await open(page, `${WEB}/login`)
+  await enterPhone(page, phone)
+  await enterPassword(page)
+  await expect(page).not.toHaveURL(/login/)
+  return page
+}
+
+/** The bell with so many new: a button on a wide screen, and a link on a phone. */
+export function bell(page: Page, count = 0, words = ar) {
+  const { common, notifications } = words.shared
+  const name = { name: count > 0 ? fill(notifications.bell, { number: count }) : common.notifications, exact: true }
+  return page.getByRole('button', name).or(page.getByRole('link', name))
+}
+
 // The partner application
 
 const { application } = ar.partners

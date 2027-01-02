@@ -65,6 +65,14 @@ for (const { site, url, hidden, arabic, english } of SITES) {
   })
 }
 
+/** With the button of a page that comes before the account. Every other page shows what was chosen in the account. */
+async function changeTo(page: Page, locale: 'ar' | 'en') {
+  const button = page.getByRole('button', { name: locale === 'en' ? TO_ENGLISH : TO_ARABIC, exact: true })
+  if ((await button.count()) > 0) return button.click()
+  await page.context().addCookies([{ name: 'laffa_locale', value: locale, url: page.url() }])
+  await page.reload()
+}
+
 /** Leaves the page in Arabic, as it was. */
 async function expectNoSidewaysScroll(page: Page) {
   const root = page.locator('html')
@@ -77,10 +85,10 @@ async function expectNoSidewaysScroll(page: Page) {
 
   await expect(root).toHaveAttribute('dir', 'rtl')
   expect(await hiddenWidth(), `${page.url()} in Arabic`).toBe(0)
-  await press(page, TO_ENGLISH)
+  await changeTo(page, 'en')
   await expect(root).toHaveAttribute('dir', 'ltr')
   expect(await hiddenWidth(), `${page.url()} in English`).toBe(0)
-  await press(page, TO_ARABIC)
+  await changeTo(page, 'ar')
   await expect(root).toHaveAttribute('dir', 'rtl')
 }
 
