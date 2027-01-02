@@ -94,14 +94,14 @@ function Lines({ userId, role, isPage, onLeave }: NotificationListProps & { user
   const top = data?.pages[0]?.[0]?.id
 
   useEffect(() => {
-    // The list of the last time comes first, and is no news.
-    if (!data || !top || !isFetchedAfterMount) return
+    // The list of the last time comes first, and is no news. It stays if the new one does not come.
+    if (!data || !top || !isFetchedAfterMount || error) return
     const news = data.pages.flat().filter(({ isNew }) => isNew)
     if (news.length > 0) setFresh((before) => new Set([...before, ...news.map(({ id }) => id)]))
     if (top <= readUntil.current) return
     readUntil.current = top
     void read({ until: top })
-  }, [data, top, isFetchedAfterMount, read])
+  }, [data, top, isFetchedAfterMount, error, read])
 
   const hasNewer = top !== undefined && unread.some(({ id }) => id > top)
   useEffect(() => {

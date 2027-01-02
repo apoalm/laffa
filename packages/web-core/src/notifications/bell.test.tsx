@@ -215,7 +215,9 @@ describe('the list', () => {
     await waitFor(() => expect(bell().textContent).toBe('1'))
     db.isDown = true
     await press(bell())
-    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy()
+    // It stays there, whatever else is asked and told meanwhile.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
     expect(lines()).toHaveLength(1)
     // The number is asked for again every minute, and brings the list with it.
     await hear()

@@ -88,9 +88,13 @@ export function NotificationsProvider({ children }: { children?: ReactNode }) {
       // What is known is as old as before: whoever waits for a newer answer still does.
       const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt
       queryClient.setQueryData<UnreadItem[]>(queryKey, (items) => items?.filter((item) => !isSeen(item)), { updatedAt })
-      // The list that is opened the next time begins with what is known now.
+      // The list that is opened the next time begins with what is known now. One that stays as it is must not be written:
+      // that would count as an answer, and take away that the last one failed.
+      const isNews = (item: BellItem) => item.isNew && isSeen(item)
       queryClient.setQueryData<InfiniteData<BellItem[]>>([...NOTIFICATIONS_KEY, 'list', userId], (list) =>
-        list && { ...list, pages: list.pages.map((items) => items.map((item) => (item.isNew && isSeen(item) ? { ...item, isNew: false } : item))) },
+        list?.pages.flat().some(isNews)
+          ? { ...list, pages: list.pages.map((items) => items.map((item) => (isNews(item) ? { ...item, isNew: false } : item))) }
+          : undefined,
       )
       try {
         await readNotifications(client, userId, what)
