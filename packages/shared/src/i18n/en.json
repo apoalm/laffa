@@ -389,6 +389,12 @@
       "evening": "{{day}} in the evening, 5–10"
     }
   },
+  "notifications": {
+    "empty": "No notifications yet",
+    "emptyHint": "When something happens, you’ll find it here.",
+    "bell": "Notifications, {{number}} new",
+    "new": "New"
+  },
   "push": {
     "on": "Turn on notifications",
     "later": "Not now",

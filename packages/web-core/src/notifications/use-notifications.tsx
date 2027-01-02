@@ -1,6 +1,6 @@
-import { NOTIFICATIONS_KEY, readNotifications, type UnreadItem, unreadNotificationsQuery } from '@laffa/api'
+import { type BellItem, NOTIFICATIONS_KEY, readNotifications, type UnreadItem, unreadNotificationsQuery } from '@laffa/api'
 import { type AppRole, getAccessDecision, isNewsOfOrder, roleHome, type SessionProfile, type Surface } from '@laffa/shared'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, useLocation } from '@tanstack/react-router'
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 
@@ -82,6 +82,10 @@ export function NotificationsProvider({ children }: { children?: ReactNode }) {
         // It is as old as before: whoever waits for a newer answer still does.
         const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt
         queryClient.setQueryData<UnreadItem[]>(queryKey, (items) => items?.filter((item) => !isSeen(item)), { updatedAt })
+        // The list that is opened the next time begins with what is known now.
+        queryClient.setQueryData<InfiniteData<BellItem[]>>([...NOTIFICATIONS_KEY, 'list', userId], (list) =>
+          list && { ...list, pages: list.pages.map((items) => items.map((item) => (item.isNew && isSeen(item) ? { ...item, isNew: false } : item))) },
+        )
         try {
           await readNotifications(await clientOf(site), userId, what)
         } catch {
