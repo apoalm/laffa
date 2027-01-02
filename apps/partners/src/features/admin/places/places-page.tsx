@@ -153,7 +153,7 @@ export function PlacesPage({ detail }: { detail: ReactNode }) {
             saveCenter(client, { ...names, governorateId: open.governorate.id, position: nextPosition(open.governorate.centers) })
           }
           // Its areas come next.
-          onSaved={(id) => void navigate({ to: '/admin/places/$centerId', params: { centerId: String(id) } })}
+          onSaved={(id) => void navigate({ to: '/admin/places/$centerId', params: { centerId: String(id) }, ignoreBlocker: true })}
           onClose={close}
         />
       )}

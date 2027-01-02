@@ -59,6 +59,7 @@ export function QuoteSheet({ job, onClose }: { job: CraftJob; onClose(): void })
       submitLabel={t('craftsman.job.send', { price: typed.success ? formatPrice(typed.data, locale) : '' }).trim()}
       pending={send.isPending}
       error={send.error}
+      isDirty={formState.isDirty}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >

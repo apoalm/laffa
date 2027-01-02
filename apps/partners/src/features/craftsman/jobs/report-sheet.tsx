@@ -50,6 +50,7 @@ export function ReportSheet({ id, onClose }: { id: string; onClose(): void }) {
       submitLabel={t('craftsman.report.send')}
       pending={send.isPending}
       error={send.error}
+      isDirty={formState.isDirty}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >

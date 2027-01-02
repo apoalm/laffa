@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { toast } from '@laffa/ui/components/toaster'
+import { fakeBrowser, resetBrowser } from '@laffa/web-core/push/fake-browser'
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -33,6 +34,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  resetBrowser()
   toast.dismiss()
   vi.useRealTimers()
 })
@@ -111,6 +113,22 @@ describe.each([['a laptop', true], ['a phone', false]] as const)('on %s', (_, is
     expect(craftsman.writes()).toEqual([{ path: 'rpc/quote_service', body: { p_id: uuid(1), p_cents: 35_000, p_note: 'تغيير الخلاط، والخامات عليا' } }])
     await waitFor(() => expect(step()).toBe('2. Price'))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('asks before a notification leads away from a price that is being written', async () => {
+    const browser = fakeBrowser()
+    craftsman.db.jobs.push(job(1, 'accepted'))
+    await open(1)
+    await title(1)
+    await press('Write the price')
+    const sheet = await dialog('What’s the price?')
+    const work = within(sheet).getByRole<HTMLTextAreaElement>('textbox', { name: 'What will you do, and who pays for parts?' })
+    await userEvent.type(work, 'تغيير الخلاط')
+    act(() => void browser.say({ type: 'laffa-open', path: '/craftsman/requests?tab=available' }))
+    await dialog('Leave without saving?')
+    await press('Keep editing')
+    expect(work.value).toBe('تغيير الخلاط')
+    expect(work.isConnected).toBe(true)
   })
 
   it('waits for the customer, and can still change the price', async () => {

@@ -78,6 +78,7 @@ function MoveSheet({ owner, onClose }: SheetProps) {
       submitLabel={cents ? t(`admin.money.${direction}Confirm`, { amount: formatPrice(cents, locale) }) : t(`admin.money.${direction}`)}
       pending={save.isPending}
       error={save.error}
+      isDirty={formState.isDirty}
       onSubmit={(event) => void handleSubmit((entry) => save.mutate(entry))(event)}
       onClose={onClose}
     >
@@ -126,6 +127,7 @@ function PayoutSheet({ owner, cents, onClose }: SheetProps & { cents: number }) 
       submitLabel={t('admin.money.payoutConfirm')}
       pending={save.isPending}
       error={save.error}
+      isDirty={formState.isDirty}
       onSubmit={(event) => void handleSubmit((payout) => save.mutate(payout))(event)}
       onClose={onClose}
     >

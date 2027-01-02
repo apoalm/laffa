@@ -198,6 +198,25 @@ describe.each(both)('on %s', (_, isWide) => {
       await waitFor(() => expect(path()).toBe('/merchant/orders'))
     })
 
+    it.each([['', false], [', once if the item has a change too', true]])('asks before a notification leads away from a group that is being written%s', async (_, hasMore) => {
+      const browser = fakeBrowser()
+      const { path } = await openPage('/merchant/items/p1')
+      await waitFor(() => expect(field('Price').value).toBe('120'))
+      if (hasMore) await userEvent.type(field('Price'), '5')
+      await press('Add a group')
+      const sheet = within(await screen.findByRole('dialog', { name: 'Group of choices' }))
+      await userEvent.type(sheet.getByLabelText('Name'), 'إضافات')
+      act(() => void browser.say({ type: 'laffa-open', path: '/merchant/orders' }))
+      await screen.findByRole('dialog', { name: 'Leave without saving?' })
+      await press('Keep editing')
+      expect(path()).toBe('/merchant/items/p1')
+      expect(sheet.getByLabelText<HTMLInputElement>('Name').value).toBe('إضافات')
+      act(() => void browser.say({ type: 'laffa-open', path: '/merchant/orders' }))
+      await screen.findByRole('dialog', { name: 'Leave without saving?' })
+      await press('Leave without saving')
+      await waitFor(() => expect(path()).toBe('/merchant/orders'))
+    })
+
     it('asks before a group is closed with something typed', async () => {
       await openPage('/merchant/items/p1')
       await waitFor(() => expect(field('Price').value).toBe('120'))
@@ -375,6 +394,27 @@ describe.each(both)('on %s', (_, isWide) => {
   })
 
   describe('the categories', () => {
+    it('ask before a notification leads away from a name that is being written', async () => {
+      const browser = fakeBrowser()
+      const { path } = await openPage('/merchant/categories')
+      await screen.findByText('مشويات')
+      const write = async () => {
+        await press('Add category')
+        return within(await screen.findByRole('dialog', { name: 'New category' }))
+      }
+      const sheet = await write()
+      await userEvent.type(sheet.getByLabelText('Name'), 'سندوتشات')
+      act(() => void browser.say({ type: 'laffa-open', path: '/merchant/orders' }))
+      await screen.findByRole('dialog', { name: 'Leave without saving?' })
+      await press('Keep editing')
+      expect(path()).toBe('/merchant/categories')
+      // Closed again, there is nothing left to ask about.
+      await userEvent.click(sheet.getByRole('button', { name: 'Back' }))
+      await write()
+      act(() => void browser.say({ type: 'laffa-open', path: '/merchant/orders' }))
+      await waitFor(() => expect(path()).toBe('/merchant/orders'))
+    })
+
     it('are added, named, hidden and ordered', async () => {
       await openPage('/merchant/categories')
       await heading('Categories', 1)
