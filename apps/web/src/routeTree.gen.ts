@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TownRouteRouteImport } from './routes/_town/route'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as SuspendedRouteImport } from './routes/suspended'
+import { Route as SwDotjsRouteImport } from './routes/sw[.]js'
 import { Route as TownRouteImport } from './routes/town'
 import { Route as WrongAppRouteImport } from './routes/wrong-app'
 import { Route as TownIndexRouteImport } from './routes/_town/index'
@@ -46,9 +48,19 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
+  id: '/manifest.webmanifest',
+  path: '/manifest.webmanifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuspendedRoute = SuspendedRouteImport.update({
   id: '/suspended',
   path: '/suspended',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SwDotjsRoute = SwDotjsRouteImport.update({
+  id: '/sw.js',
+  path: '/sw.js',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TownRoute = TownRouteImport.update({
@@ -147,7 +159,9 @@ export interface FileRoutesByFullPath {
   '/': typeof TownIndexRoute
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/suspended': typeof SuspendedRoute
+  '/sw.js': typeof SwDotjsRoute
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/prescription': typeof TownPrescriptionRoute
@@ -169,7 +183,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/suspended': typeof SuspendedRoute
+  '/sw.js': typeof SwDotjsRoute
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/prescription': typeof TownPrescriptionRoute
@@ -194,7 +210,9 @@ export interface FileRoutesById {
   '/_town': typeof TownRouteRouteWithChildren
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/suspended': typeof SuspendedRoute
+  '/sw.js': typeof SwDotjsRoute
   '/town': typeof TownRoute
   '/wrong-app': typeof WrongAppRoute
   '/_town/prescription': typeof TownPrescriptionRoute
@@ -220,7 +238,9 @@ export interface FileRouteTypes {
     | '/'
     | '/cart'
     | '/login'
+    | '/manifest.webmanifest'
     | '/suspended'
+    | '/sw.js'
     | '/town'
     | '/wrong-app'
     | '/prescription'
@@ -242,7 +262,9 @@ export interface FileRouteTypes {
   to:
     | '/cart'
     | '/login'
+    | '/manifest.webmanifest'
     | '/suspended'
+    | '/sw.js'
     | '/town'
     | '/wrong-app'
     | '/prescription'
@@ -266,7 +288,9 @@ export interface FileRouteTypes {
     | '/_town'
     | '/cart'
     | '/login'
+    | '/manifest.webmanifest'
     | '/suspended'
+    | '/sw.js'
     | '/town'
     | '/wrong-app'
     | '/_town/prescription'
@@ -291,7 +315,9 @@ export interface RootRouteChildren {
   TownRouteRoute: typeof TownRouteRouteWithChildren
   CartRoute: typeof CartRoute
   LoginRoute: typeof LoginRoute
+  ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   SuspendedRoute: typeof SuspendedRoute
+  SwDotjsRoute: typeof SwDotjsRoute
   TownRoute: typeof TownRoute
   WrongAppRoute: typeof WrongAppRoute
   AccountWalletRoute: typeof AccountWalletRoute
@@ -328,11 +354,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manifest.webmanifest': {
+      id: '/manifest.webmanifest'
+      path: '/manifest.webmanifest'
+      fullPath: '/manifest.webmanifest'
+      preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/suspended': {
       id: '/suspended'
       path: '/suspended'
       fullPath: '/suspended'
       preLoaderRoute: typeof SuspendedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sw.js': {
+      id: '/sw.js'
+      path: '/sw.js'
+      fullPath: '/sw.js'
+      preLoaderRoute: typeof SwDotjsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/town': {
@@ -502,7 +542,9 @@ const rootRouteChildren: RootRouteChildren = {
   TownRouteRoute: TownRouteRouteWithChildren,
   CartRoute: CartRoute,
   LoginRoute: LoginRoute,
+  ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   SuspendedRoute: SuspendedRoute,
+  SwDotjsRoute: SwDotjsRoute,
   TownRoute: TownRoute,
   WrongAppRoute: WrongAppRoute,
   AccountWalletRoute: AccountWalletRoute,

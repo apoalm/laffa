@@ -41,7 +41,7 @@ function NavLink({ to, also = [], label, icon: Icon, only, count = 0, countLabel
           aria-hidden
           className="absolute inset-y-3 start-0 hidden w-0.75 rounded-full bg-orange-500 lg:group-aria-[current=page]:block"
         />
-        <Icon aria-hidden className="size-6 shrink-0 group-aria-[current=page]:fill-navy-100 lg:size-5 lg:group-aria-[current=page]:fill-none" />
+        <Icon aria-hidden className="size-6 shrink-0 group-aria-[current=page]:fill-navy-100 lg:size-5 lg:group-aria-[current=page]:fill-none [&>circle:last-child]:fill-none" />
         {label}
         {count > 0 && (
           <span className="absolute start-1/2 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-white bg-primary px-1 text-caption text-white lg:static lg:ms-auto lg:h-6 lg:min-w-6">

@@ -214,7 +214,8 @@
     "work_invalid": "Say what you’ll do, in 3 to 500 characters.",
     "review_not_found": "This review doesn’t exist.",
     "reply_invalid": "Write a reply of 3 to 1000 characters.",
-    "reply_exists": "You’ve already replied to this review."
+    "reply_exists": "You’ve already replied to this review.",
+    "push_device_invalid": "This browser sent something we can’t use. Update it and try again."
   },
   "account": {
     "title": "Account",
@@ -386,6 +387,61 @@
       "morning": "{{day}} in the morning, 9–12",
       "afternoon": "{{day}} in the afternoon, 12–5",
       "evening": "{{day}} in the evening, 5–10"
+    }
+  },
+  "push": {
+    "on": "Turn on notifications",
+    "later": "Not now",
+    "how": "Show me how",
+    "unblock": "How do I allow them?",
+    "asking": "Your browser is asking now. Press “Allow”.",
+    "isOn": "Notifications are on for this device.",
+    "laterHint": "You can turn them on any time in “Account”.",
+    "refused": "Your browser blocked notifications. See how to fix it in “Account”.",
+    "failed": "We couldn’t turn them on. Check your connection and try again.",
+    "device": "Notifications on this device",
+    "youGet": "You get:",
+    "quit": "If you quit the browser, a notification may come late or not at all. Turn them on on your phone too.",
+    "state": {
+      "on": "On, even when this page is closed.",
+      "onWide": "On while the browser is open, even minimized.",
+      "off": "Off. Nothing reaches you while this page is closed.",
+      "blocked": "Your browser blocks notifications from Laffa.",
+      "homeScreen": "On iPhone, you need to add Laffa to your Home Screen first.",
+      "oldIphone": "This iPhone needs iOS 16.4 or later.",
+      "unsupported": "This browser can’t show notifications. Open Laffa in Chrome."
+    },
+    "help": {
+      "title": "Allow notifications from Laffa",
+      "why": "Your browser blocks them and won’t let us ask again. Only you can change that.",
+      "whyIphone": "They’re off in the settings of your iPhone.",
+      "done": "I allowed them, turn them on",
+      "still": "They’re still blocked. Check the steps again.",
+      "android": {
+        "1": "Tap <tune/> next to the address at the top.",
+        "2": "Open <plain>Permissions</plain> and then <bell>Notifications</bell>",
+        "3": "Choose “Allow”, and come back here."
+      },
+      "desktop": {
+        "1": "Click <tune/> next to the address at the top.",
+        "2": "Turn on <bell>Notifications</bell>",
+        "3": "Come back here and press the button."
+      },
+      "iphone": {
+        "1": "Open <settings>Settings</settings> on your iPhone, then “Notifications”.",
+        "2": "Choose “Laffa” in the list.",
+        "3": "Turn on “Allow Notifications”, and come back here."
+      }
+    },
+    "home": {
+      "title": "Add Laffa to your Home Screen",
+      "why": "iPhone allows notifications only this way. You do it once.",
+      "steps": {
+        "1": "In Safari, tap <share/> Share. If you don’t see it, tap this first: <more/>",
+        "2": "Scroll to <add>Add to Home Screen</add>, and tap “Add”.",
+        "3": "Open Laffa from the new icon, and sign in.",
+        "4": "Turn on notifications in “Account”."
+      }
     }
   }
 }

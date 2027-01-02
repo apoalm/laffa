@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 
 import { BottomBar } from '../../components/bottom-bar'
 import { Problem } from '../../components/problem'
+import { PushAsk } from '../../components/push-ask'
 import { useAddressText } from '../address/address-text'
 import { ComplaintCard } from '../feedback/complaint-card'
 import { ComplaintDialog, ComplaintPage } from '../feedback/complaint-page'
@@ -210,6 +211,7 @@ export function ServicePage({ service, userId, part, onClosePart }: { service: M
         <LiveLine service={service} isPassed={isPassed} />
         {answer.problem && <Problem error={null} text={t(`errors.${answer.problem}`)} />}
         {hasHead && <ServiceHead service={service} now={now} />}
+        {status === 'pending' && !isPassed && <PushAsk about="craft" />}
         {isDone && quote && <PayCash cents={quote.cents} />}
         {!isWide && who}
         {status === 'accepted' && <ComingBox service={service} now={now} />}

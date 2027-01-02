@@ -82,6 +82,7 @@ export function NewRuleSheet({ onClose }: { onClose(): void }) {
       submitLabel={t('common.save')}
       pending={save.isPending}
       error={save.error}
+      isDirty={form.formState.isDirty}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >

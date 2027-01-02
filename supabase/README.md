@@ -12,6 +12,17 @@ The database and the functions of Laffa. The rules are in [CLAUDE.md](../CLAUDE.
 | `tests/` | pgTAP. `00_guards.test.sql` checks every table and function: a new table that guests read, or that apps write to directly, has to be added to its lists. |
 | `functions/` | Edge Functions. |
 
+## Notifications
+
+A trigger writes what happened into `private.push_messages`, and `pg_net` calls `send-push` after the transaction. The function takes what waits with `take_push_messages`, which decides at that moment who may read it, writes the text in the language of the reader (`send-push/ar.json` and `en.json`), encrypts it for the device and sends it. `private.watch_pushes` looks every minute for what was left behind.
+
+To set it up in a project:
+
+1. Run `pnpm push:keys`. It adds the keys to `functions/.env`, and the public one to `.env.local` of both sites. Each project has keys of its own, and a key is never replaced: every device that subscribed with it would go silent.
+2. Write `PUSH_CONTACT` in `functions/.env`.
+3. Run `pnpm supabase secrets set --env-file supabase/functions/.env`, and `pnpm supabase functions deploy send-push --use-api`.
+4. Run `pnpm push:setup`, which tells the database where the function is. Until then nothing is sent, and nothing else changes.
+
 ## Images
 
 `upload-media` takes a form with `kind` and `file`, and answers `{ "path" }`. `signed-media-url` takes `{ "path" }` of a private file, and answers `{ "url", "expiresAt" }` for 10 minutes. Both need the token of a user, and answer an error as `{ "code" }`. Supabase itself refuses a missing or invalid token first, with its own 401 body, so an app treats every 401 as `not_authenticated`. The database decides who may do what: `create_media`, `confirm_media` and `can_read_media`.

@@ -17,7 +17,7 @@ import { useNow } from '../../../lib/use-now'
 import { OfflineNotice } from '../../dashboard/offline-notice'
 import { Split } from '../../dashboard/split'
 import { useReception } from '../reception/reception'
-import { LivePill, StartCard } from '../reception/reception-parts'
+import { KeepOpenHint, LivePill, ReceptionPushCard, StartCard } from '../reception/reception-parts'
 import { useMyStore } from '../shell/my-store'
 import { WorkCard } from './order-card'
 
@@ -78,7 +78,7 @@ export function OrdersPage({ tab, detail }: { tab: OrderTab; detail: ReactNode }
   const { t } = useTranslation()
   const locale = useLocale()
   const navigate = useNavigate()
-  const { isReceiving, isOffline } = useReception()
+  const { isOffline } = useReception()
   const { data: open = [] } = useQuery(openOrdersQuery(useSupabase(), useMyStore().id))
   const options = ORDER_TABS.map((value) => {
     const label = t(`merchant.orders.tabs.${value}`)
@@ -88,11 +88,12 @@ export function OrdersPage({ tab, detail }: { tab: OrderTab; detail: ReactNode }
   return (
     <Split
       title={t('merchant.nav.orders')}
-      action={isReceiving && <p className="text-hint text-muted-foreground max-lg:text-center">{t('merchant.reception.keepOpen')}</p>}
+      action={<KeepOpenHint />}
       toolbar={
         <>
           {isOffline && <OfflineNotice />}
           <StartCard />
+          <ReceptionPushCard />
           {/* A wide screen has it in the column at the side. */}
           <LivePill className="lg:hidden" />
           <ChoiceRow

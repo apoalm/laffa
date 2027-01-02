@@ -55,6 +55,7 @@ function CategorySheet({ category, position, onClose }: { category?: Category; p
       submitLabel={t(category ? 'common.save' : 'merchant.categories.add')}
       pending={save.isPending}
       error={save.error}
+      isDirty={formState.isDirty}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >

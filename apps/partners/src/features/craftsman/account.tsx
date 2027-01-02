@@ -4,6 +4,7 @@ import { Avatar } from '@laffa/ui/components/avatar'
 import { SupportButton } from '@laffa/web-core/components/support-button'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { PushDeviceCard } from '@laffa/web-core/push/device-card'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
@@ -47,6 +48,7 @@ export function CraftsmanAccount({ profile }: { profile: SessionProfile }) {
           ]}
         />
         <p className="text-hint text-muted-foreground">{t('craftsman.account.fixed')}</p>
+        <PushDeviceCard gets={t('push.gets.craftsman')} className="lg:border lg:shadow-none" />
         <SupportButton phone={supportPhone} variant="secondary" />
         <div className="lg:hidden">
           <SignOutButton variant="secondary" />

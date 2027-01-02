@@ -266,3 +266,43 @@ for (const [locale, merchantPhone, customer, driverPhone, boss] of [
     })) await shoot(adminPage, name, `${PARTNERS}/admin/${path}`)
   })
 }
+
+test('a store turns down an order that a coupon and a gift paid for, and the customer has both again', async ({ browser }) => {
+  test.slow()
+  const [merchantPhone, customer, boss] = ['+201100000666', '+201100000667', '+201100000668']
+  const code = `REFUSED${test.info().retry}`
+  const { call, storeId, kofta } = await openStore(merchantPhone, 'مشويات الاعتذار')
+  const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const asAdmin = await seedAdmin(boss)
+  await give(asAdmin, await profileId(mine, customer), 3000)
+  await asAdmin('POST', 'coupons', {
+    code, discount_type: 'percent', percent: 20, max_discount_cents: 4000, min_order_cents: 1000, starts_at: '2020-01-01T00:00:00Z', ends_at: '2099-12-31T22:00:00Z', max_uses: 1, max_uses_per_customer: 1,
+  })
+  const [address] = (await mine('GET', 'customer_addresses?select=id,zone_id')) as { id: string; zone_id: number }[]
+  const [small] = (await call('GET', `product_options?select=id&store_id=eq.${storeId}&name=eq.${encodeURIComponent('صغير')}`)) as { id: string }[]
+  const wish = { p_store_id: storeId, p_items: [{ product_id: kofta, option_ids: [small!.id], pieces: 1 }], p_coupon_code: code }
+  const quote = async () =>
+    (await mine('POST', 'rpc/quote_order', { ...wish, p_zone_id: address!.zone_id, p_use_wallet: true })) as { cash_due_cents: number; wallet_cents: number; coupon: { problem: string | null } }
+  const before = await quote()
+  expect(before).toMatchObject({ wallet_cents: 3000, coupon: { problem: null } })
+  const id = (await mine('POST', 'rpc/place_order', {
+    ...wish, p_request_id: crypto.randomUUID(), p_address_id: address!.id, p_note: null, p_total_cents: before.cash_due_cents, p_wallet_cents: before.wallet_cents,
+  })) as string
+  expect(await quote()).toMatchObject({ wallet_cents: 0 })
+
+  const { page, said } = await visitCustomer(browser, call, customer)
+  await open(page, `${WEB}/orders/${id}`)
+  await expect(page.getByRole('heading', { level: 2, name: web.order.head.pending, exact: true })).toBeVisible()
+  const store = await signInPartner(browser, merchantPhone, LAPTOP)
+  await open(store, `${PARTNERS}/merchant/orders/${id}?tab=new`)
+  await press(store, ar.partners.merchant.orders.reject)
+  await store.getByRole('radio', { name: ar.partners.merchant.orders.reasons.busy, exact: true }).click()
+  await press(store, ar.partners.merchant.orders.rejectConfirm)
+
+  await expect(page.getByRole('heading', { level: 2, name: web.order.head.rejected, exact: true })).toBeVisible()
+  await expect(page.getByText(ar.partners.merchant.orders.reasons.busy)).toBeVisible()
+  await expect(page.getByText(web.order.returned.both, { exact: true })).toBeVisible()
+  // The same as before the order, to the last piaster, and the coupon may be used once more.
+  expect(await quote()).toEqual(before)
+  expect(said).toEqual([])
+})

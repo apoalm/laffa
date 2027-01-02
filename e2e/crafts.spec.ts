@@ -515,3 +515,37 @@ for (const [locale, trade, phones] of [
     })
   })
 }
+
+test('a customer turns the price down, and the craftsman is free for the next one', async ({ browser }) => {
+  test.slow()
+  const [boss, phone, customer, nextCustomer] = ['+201100000690', '+201100000691', '+201100000692', '+201100000693']
+  // No other test asks for this trade by name, and the races only count their own requests.
+  const trade = 'satellite'
+  const one = await seedCraftsman({ phone, name: 'محمد عبد الرحيم', admin: await seedAdmin(boss), trades: [trade] })
+  await one.call('PATCH', `craftsmen?profile_id=eq.${one.id}`, { is_available: true })
+  const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const next = await seedCustomer({ phone: nextCustomer, name: 'كريم عادل' })
+  const id = await request(mine, trade, 'الدش مبيجيبش إشارة')
+  await one.call('POST', 'rpc/claim_service', { p_id: id })
+  await quote(one.call, id)
+
+  const craftsman = await signInPartner(browser, phone, LAPTOP)
+  await open(craftsman, `${PARTNERS}/craftsman/requests/${id}?tab=mine`)
+  await expect(craftsman.getByText(craft.job.waitingTitle, { exact: true }).first()).toBeVisible()
+  const { page, said } = await visitor(browser, mine)
+  await signIn(page, customer)
+  await open(page, `${WEB}/orders/${id}`)
+  await press(page, web.service.quote.no)
+  await expect(dialog(page)).toContainText(web.service.quote.noBody)
+  await answer(page, web.service.quote.noConfirm)
+  await expect(heading(page, web.service.head.declined)).toBeVisible()
+
+  await expect(craftsman.getByText(craft.job.declinedTitle, { exact: true }).first()).toBeVisible({ timeout: 20_000 })
+  await expect(craftsman.getByText('منى أحمد')).toHaveCount(0)
+  expect(await one.call('GET', 'service_request_contacts?select=*')).toEqual([])
+  // Two requests for now would be refused.
+  const after = await request(next, trade, 'الريموت مش شغال')
+  await one.call('POST', 'rpc/claim_service', { p_id: after })
+  expect(await next('GET', `service_requests?select=status&id=eq.${after}`)).toEqual([{ status: 'accepted' }])
+  expect(said).toEqual([])
+})

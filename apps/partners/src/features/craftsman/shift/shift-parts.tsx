@@ -2,6 +2,8 @@ import { joinList, nameIn } from '@laffa/shared'
 import { useIsWide } from '@laffa/web-core/lib/use-is-wide'
 import { useWhen } from '@laffa/web-core/lib/use-when'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { PushAskCard } from '@laffa/web-core/push/ask-card'
+import { usePush } from '@laffa/web-core/push/use-push'
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import { Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -14,8 +16,13 @@ import { useCraftShift } from './shift'
 export function CraftShiftCard() {
   const { t } = useTranslation()
   const { crafting, isHearing, isOffline, isChanging, start, stop, hear } = useCraftShift()
+  const isPushed = usePush().state === 'on'
   if (crafting.state === 'expired') return null
-  const hint = isOffline ? 'offlineHint' : isHearing ? 'onHint' : 'silent'
+  const hint = isOffline
+    ? 'craftsman.shift.offlineHint'
+    : isHearing
+      ? isPushed ? 'craftsman.shift.onPush' : 'craftsman.shift.onHint'
+      : isPushed ? 'driver.shift.silentPush' : 'craftsman.shift.silent'
   return (
     <ShiftCard
       icon={Wrench}
@@ -23,12 +30,20 @@ export function CraftShiftCard() {
       isHearing={isHearing}
       isChanging={isChanging}
       offline={isOffline ? t('craftsman.shift.offline') : undefined}
-      texts={{ offHint: t('craftsman.shift.offHint'), start: t('craftsman.shift.start'), hint: t(`craftsman.shift.${hint}`), switch: t('craftsman.shift.switch') }}
+      texts={{ offHint: t('craftsman.shift.offHint'), start: t('craftsman.shift.start'), hint: t(hint), switch: t('craftsman.shift.switch') }}
       start={start}
       stop={stop}
       hear={hear}
     />
   )
+}
+
+/** Once the work itself has started. */
+export function CraftPushCard() {
+  const { t } = useTranslation()
+  const { crafting } = useCraftShift()
+  if (crafting.state !== 'ready') return null
+  return <PushAskCard title={t('push.ask.requests')} hint={t('push.ask.craftsman')} />
 }
 
 export function CraftShiftPill() {

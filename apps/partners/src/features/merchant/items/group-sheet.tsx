@@ -13,6 +13,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { Labelled } from '../../dashboard/form-parts'
+import { useUnsaved } from '../../dashboard/use-unsaved'
 import type { GroupFields } from './item-values'
 
 type GroupSheetProps = {
@@ -36,6 +37,7 @@ export function GroupSheet({ group, onDone, onDelete, onClose }: GroupSheetProps
   })
   const isRequired = useWatch({ control, name: 'isRequired' })
   const isDirty = formState.isDirty || group.options.some((option, index) => option.nameEn !== english[index])
+  const unsaved = useUnsaved(isDirty)
   const close = () => (isDirty ? setIsAsking(true) : onClose())
   const submit = handleSubmit((values) =>
     onDone({
@@ -121,6 +123,7 @@ export function GroupSheet({ group, onDone, onDelete, onClose }: GroupSheetProps
         danger
         onConfirm={onClose}
       />
+      {unsaved.sheet}
     </Sheet>
   )
 }

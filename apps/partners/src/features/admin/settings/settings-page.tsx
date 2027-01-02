@@ -1,5 +1,6 @@
 import { platformSettingsQuery, publicSettingsQuery } from '@laffa/api'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
+import { PushDeviceCard } from '@laffa/web-core/push/device-card'
 import { useQueries } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -26,6 +27,7 @@ export function SettingsPage() {
       {general.data && platform.data ? (
         <div className="grid max-w-6xl items-start gap-3 lg:grid-cols-2 lg:gap-5">
           <div className="flex flex-col gap-3 lg:gap-5">
+            <PushDeviceCard gets={t('push.gets.admin')} offText={t('push.offAdmin')} hasPhoneHint={false} />
             <GeneralCard settings={general.data} />
             <LimitsCard settings={platform.data} />
           </div>

@@ -6,6 +6,8 @@ export const envUrl = z.url({ protocol: /^https?$/ })
 export const siteEnv = {
   VITE_SUPABASE_URL: envUrl,
   VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  /** Who the devices subscribe to. Without it the site does not offer notifications. */
+  VITE_PUSH_PUBLIC_KEY: z.string().regex(/^(B[A-Za-z0-9_-]{86})?$/).optional().transform((key) => key || undefined),
 }
 
 /** Returns the values of the schema. `example` is the file that lists them. */

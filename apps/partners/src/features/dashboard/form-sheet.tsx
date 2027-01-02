@@ -5,19 +5,24 @@ import { Sheet } from '@laffa/ui/components/sheet'
 import type { ReactNode, SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useUnsaved } from './use-unsaved'
+
 type FormSheetProps = {
   title: string
   submitLabel: string
   pending: boolean
   error: Error | null
+  /** Something in it is not saved yet. */
+  isDirty: boolean
   onSubmit(event: SubmitEvent<HTMLFormElement>): void
   onClose(): void
   children: ReactNode
 }
 
 /** A few fields in a sheet. Render it only while it is open, so that it starts from what is stored. */
-export function FormSheet({ title, submitLabel, pending, error, onSubmit, onClose, children }: FormSheetProps) {
+export function FormSheet({ title, submitLabel, pending, error, isDirty, onSubmit, onClose, children }: FormSheetProps) {
   const { t } = useTranslation()
+  const unsaved = useUnsaved(isDirty)
   const close = () => {
     if (!pending) onClose()
   }
@@ -43,6 +48,7 @@ export function FormSheet({ title, submitLabel, pending, error, onSubmit, onClos
           </Button>
         </div>
       </form>
+      {unsaved.sheet}
     </Sheet>
   )
 }

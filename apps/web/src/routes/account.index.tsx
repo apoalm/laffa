@@ -12,6 +12,7 @@ import { CustomerCard } from '../features/account/customer-card'
 import { GuestCard } from '../features/account/guest-card'
 import { LanguageRow } from '../features/account/language-row'
 import { AddressesRow, AddressesSection } from '../features/account/my-addresses'
+import { PushRow } from '../features/account/push-row'
 import { TownRow } from '../features/account/town-row'
 import { ShopShell, TitleBar } from '../features/shell/shop-shell'
 import { WalletRow } from '../features/wallet/wallet-page'
@@ -41,6 +42,7 @@ function AccountPage() {
           {profile && <AddressesRow userId={profile.id} className="lg:hidden" />}
           <TownRow />
           <LanguageRow />
+          {profile && <PushRow />}
         </Card>
         {profile && (
           <Button variant="secondary" block loading={signOut.isPending} onClick={() => signOut.mutate()}>

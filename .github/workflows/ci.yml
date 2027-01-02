@@ -93,11 +93,11 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Two halves at the same time, each with a stack of its own.
+    # Three parts at the same time, each with a stack of its own.
     strategy:
       fail-fast: false
       matrix:
-        half: [1, 2]
+        part: [1, 2, 3]
     env:
       SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: placeholder
     steps:
@@ -110,7 +110,8 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --only-shell chromium
+      # WebKit is the engine of Safari, and needs libraries that the runner does not have.
+      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
       # It ends by printing the local keys, so its output is shown only if it fails.
       - name: Start the local stack
         shell: bash
@@ -126,19 +127,20 @@ jobs:
           set -a
           source "$RUNNER_TEMP/stack.env"
           set +a
-          pnpm test:e2e --shard=${{ matrix.half }}/2
+          pnpm test:e2e --shard=${{ matrix.part }}/3
       # To compare the pages with their design.
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: screens-${{ matrix.half }}
+          name: screens-${{ matrix.part }}
           path: e2e/screens/
           if-no-files-found: ignore
           retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.half }}
-          path: e2e/playwright-report/
+          name: playwright-report-${{ matrix.part }}
+          # Beside the package.json, and not beside the config.
+          path: playwright-report/
           if-no-files-found: ignore
           retention-days: 7

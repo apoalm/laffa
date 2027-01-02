@@ -1,0 +1,199 @@
+{
+  "kinds": {
+    "order_new": {
+      "title": "أوردر جديد {{number}}",
+      "body": "{{price}}. افتحه ورد على العميل."
+    },
+    "rx_new": {
+      "title": "روشتة جديدة {{number}}",
+      "body": "افتحها وابعت عرض السعر."
+    },
+    "rx_message": {
+      "title": "رسالة جديدة في طلب {{number}}",
+      "body": "العميل مستني ردك."
+    },
+    "rx_accepted": {
+      "title": "العميل وافق على عرضك {{number}}",
+      "body": "ابدأ التجهيز."
+    },
+    "order_called_off": {
+      "title": "لفه لغت أوردر {{number}}",
+      "body": "متجهزهوش. السبب جوه الأوردر."
+    },
+    "order_offer": {
+      "title": "أوردر متاح",
+      "body": "{{store}}، لـ {{zone}}. هتكسب {{price}}."
+    },
+    "order_given": {
+      "title": "لفه سندتلك أوردر {{number}}",
+      "body": "{{store}}، لـ {{zone}}."
+    },
+    "order_gone": {
+      "title": "أوردر {{number}} مبقاش معاك",
+      "body": "متروحش للمحل."
+    },
+    "job_offer": {
+      "title": "طلب {{trade}} جديد",
+      "body": "{{zone}}، {{when}}."
+    },
+    "job_given": {
+      "title": "لفه سندتلك طلب {{number}}",
+      "body": "{{trade}}، {{zone}}، {{when}}."
+    },
+    "price_agreed": {
+      "title": "العميل وافق على السعر",
+      "body": "طلب {{number}}. ابدأ الشغل."
+    },
+    "price_declined": {
+      "title": "العميل رفض السعر",
+      "body": "طلب {{number}} اتقفل."
+    },
+    "job_gone": {
+      "title": "طلب {{number}} مبقاش معاك",
+      "body": "متروحش للعميل."
+    },
+    "subscription_ending": {
+      "title_one": "اشتراكك هيتجدد بعد يوم",
+      "title_two": "اشتراكك هيتجدد بعد يومين",
+      "title_few": "اشتراكك هيتجدد بعد {{count}} أيام",
+      "title_other": "اشتراكك هيتجدد بعد {{count}} يوم",
+      "body": "هيتخصم {{price}} من محفظتك."
+    },
+    "subscription_short": {
+      "title_one": "اشتراكك هيقف بعد يوم",
+      "title_two": "اشتراكك هيقف بعد يومين",
+      "title_few": "اشتراكك هيقف بعد {{count}} أيام",
+      "title_other": "اشتراكك هيقف بعد {{count}} يوم",
+      "body": "بعدها الطلبات مش هتوصلك. افتح محفظتك."
+    },
+    "subscription_stopped": {
+      "title": "اشتراكك وقف",
+      "body": "الطلبات مش بتوصلك. اشحن محفظتك عشان يرجع."
+    },
+    "order_accepted": {
+      "title": "المحل قبل طلبك {{number}}",
+      "body_one": "جاهز خلال دقيقة تقريبًا.",
+      "body_two": "جاهز خلال دقيقتين تقريبًا.",
+      "body_few": "جاهز خلال {{count}} دقايق تقريبًا.",
+      "body_other": "جاهز خلال {{count}} دقيقة تقريبًا."
+    },
+    "order_rejected": {
+      "title": "المحل اعتذر عن طلب {{number}}",
+      "body": "تقدر تطلب من محل تاني."
+    },
+    "order_on_way": {
+      "title": "طلبك {{number}} في الطريق",
+      "body": "المندوب استلمه وجايلك."
+    },
+    "order_delivered": {
+      "title": "طلبك {{number}} وصل",
+      "body": "قيّمه وقولنا كان عامل إيه."
+    },
+    "order_failed": {
+      "title": "طلبك {{number}} متسلمش",
+      "body": "افتحه وشوف اللي حصل."
+    },
+    "order_cancelled": {
+      "title": "لفه لغت طلبك {{number}}",
+      "body": "كلّم خدمة العملاء لو محتاج تعرف السبب."
+    },
+    "rx_quote": {
+      "title": "عرض السعر وصل",
+      "body": "الصيدلية ردت على طلب {{number}}. شوفه قبل ما مدته تخلص."
+    },
+    "rx_reply": {
+      "title": "رسالة من الصيدلية",
+      "body": "طلب {{number}}. افتحه وشوف الرد."
+    },
+    "rx_rejected": {
+      "title": "الصيدلية اعتذرت عن طلب {{number}}",
+      "body": "تقدر تبعته لصيدلية تانية."
+    },
+    "job_accepted": {
+      "title": "صنايعي قبل طلبك {{number}}",
+      "body": "هيتصل بيك قبل ما ييجي."
+    },
+    "job_price": {
+      "title": "الصنايعي كتب السعر",
+      "body": "طلب {{number}}. شوفه ووافق عشان يبدأ."
+    },
+    "job_again": {
+      "title": "بندوّر على صنايعي تاني",
+      "body": "اللي قبل طلب {{number}} مش هيقدر ييجي."
+    },
+    "job_cancelled": {
+      "title": "لفه لغت طلب {{number}}",
+      "body": "مش هتدفع حاجة."
+    },
+    "reward": {
+      "title": "نزلك {{price}} في محفظتك",
+      "body": "مكافأة من لفه. استخدمها في طلبك الجاي."
+    },
+    "complaint_answered": {
+      "title": "لفه ردت على شكوتك",
+      "body": "طلب {{number}}. افتح واقرا الرد."
+    },
+    "topup_approved": {
+      "title": "شحنتك اتقبلت",
+      "body": "{{price}} بقت في محفظتك."
+    },
+    "topup_rejected": {
+      "title": "شحنتك متقبلتش",
+      "body": "افتح المحفظة وشوف السبب."
+    },
+    "account_approved": {
+      "title": "حسابك اتوافق عليه",
+      "body": "افتح لفه وابدأ الشغل."
+    },
+    "account_rejected": {
+      "title": "طلب الانضمام محتاج تعديل",
+      "body": "افتحه وشوف السبب."
+    },
+    "stuck_answer": {
+      "title": "طلب {{number}} محتاج تدخل",
+      "body_one": "المحل مردش من دقيقة.",
+      "body_two": "المحل مردش من دقيقتين.",
+      "body_few": "المحل مردش من {{count}} دقايق.",
+      "body_other": "المحل مردش من {{count}} دقيقة."
+    },
+    "stuck_driver": {
+      "title": "أوردر {{number}} محتاج تدخل",
+      "body_one": "مفيش مندوب قبله من دقيقة.",
+      "body_two": "مفيش مندوب قبله من دقيقتين.",
+      "body_few": "مفيش مندوب قبله من {{count}} دقايق.",
+      "body_other": "مفيش مندوب قبله من {{count}} دقيقة."
+    },
+    "stuck_craftsman": {
+      "title": "طلب {{number}} محتاج تدخل",
+      "body_one": "مفيش صنايعي قبله من دقيقة.",
+      "body_two": "مفيش صنايعي قبله من دقيقتين.",
+      "body_few": "مفيش صنايعي قبله من {{count}} دقايق.",
+      "body_other": "مفيش صنايعي قبله من {{count}} دقيقة."
+    },
+    "stuck_time": {
+      "title": "طلب {{number}} محتاج تدخل",
+      "body": "الميعاد عدّى ومحدش قبله."
+    }
+  },
+  "when": {
+    "now": "دلوقتي",
+    "day": {
+      "today": "النهارده",
+      "tomorrow": "بكرة"
+    },
+    "weekdays": [
+      "الحد",
+      "الاتنين",
+      "التلات",
+      "الأربع",
+      "الخميس",
+      "الجمعة",
+      "السبت"
+    ],
+    "words": {
+      "morning": "{{day}} الصبح، من 9 لـ 12",
+      "afternoon": "{{day}} الضهر، من 12 لـ 5",
+      "evening": "{{day}} بالليل، من 5 لـ 10"
+    }
+  }
+}

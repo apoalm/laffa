@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url'
 
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 
-import { PARTNERS, stack, WEB } from './helpers'
+import { PARTNERS, PUSH_KEY, stack, WEB } from './helpers'
 
 const isCi = Boolean(process.env.CI)
 
@@ -21,6 +21,7 @@ const site = (name: 'web' | 'partners', url: string) => ({
     VITE_PARTNERS_URL: PARTNERS,
     // CI has no bunny.net, so public photos lead nowhere.
     VITE_MEDIA_HOST: 'media.laffa.test',
+    VITE_PUSH_PUBLIC_KEY: PUSH_KEY,
   },
 })
 
@@ -31,9 +32,16 @@ export default defineConfig({
   workers: 2,
   retries: isCi ? 1 : 0,
   timeout: 45_000,
+  // Before the limit of the job, which would leave no report.
+  globalTimeout: isCi ? 10 * 60_000 : 0,
   expect: { timeout: 10_000 },
   // The trace holds what the browser sent: accounts and tokens of a stack that is gone after the run.
   // The secret key never reaches the browser.
-  use: { viewport: { width: 390, height: 844 }, trace: 'on-first-retry' },
+  use: { trace: 'on-first-retry' },
+  projects: [
+    { name: 'chromium', use: { viewport: { width: 390, height: 844 } } },
+    // Everything on an iPhone runs on the engine of Safari. The tests with this tag do the whole journey there as well.
+    { name: 'iphone', grep: /@iphone/, use: devices['iPhone 16'] },
+  ],
   reporter: isCi ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
 })

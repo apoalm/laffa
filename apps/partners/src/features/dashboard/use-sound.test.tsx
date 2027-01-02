@@ -3,6 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest'
 
 import { chimes, lock, resetSound, show, sound, stubSound } from './sound-kit'
+import { isSoundOn } from './sound-on'
 import { useSound } from './use-sound'
 
 beforeAll(stubSound)
@@ -23,6 +24,18 @@ it('is silent until somebody presses', async () => {
   expect(page.result.current.isOn).toBe(false)
   await expect(start(page)).resolves.toBe(true)
   expect(page.result.current.isOn).toBe(true)
+})
+
+it('says outside the page too whether it can be heard, for as long as the page is there', async () => {
+  const page = open()
+  expect(isSoundOn()).toBe(false)
+  await start(page)
+  expect(isSoundOn()).toBe(true)
+  await act(async () => page.result.current.stop())
+  expect(isSoundOn()).toBe(false)
+  await start(page)
+  page.unmount()
+  expect(isSoundOn()).toBe(false)
 })
 
 it('plays one round for a chime, and never two at once', async () => {

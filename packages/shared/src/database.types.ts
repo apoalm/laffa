@@ -3490,6 +3490,10 @@ export type Database = {
         Args: { p_secret: string; p_url: string }
         Returns: undefined
       }
+      configure_push: {
+        Args: { p_secret: string; p_url: string }
+        Returns: undefined
+      }
       confirm_media: { Args: { p_path: string }; Returns: undefined }
       confirm_return: { Args: { p_order_id: string }; Returns: undefined }
       coupon_stats: {
@@ -3548,6 +3552,8 @@ export type Database = {
         Args: { p_paths: string[] }
         Returns: undefined
       }
+      forget_push_device: { Args: { p_endpoint: string }; Returns: undefined }
+      forget_push_devices: { Args: { p_ids: string[] }; Returns: undefined }
       grant_admin: { Args: { p_phone: string }; Returns: undefined }
       list_subscriptions: {
         Args: {
@@ -3846,6 +3852,10 @@ export type Database = {
         }
         Returns: string
       }
+      save_push_device: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
+      }
       save_store_hours: { Args: { p_hours: Json }; Returns: undefined }
       search_products: {
         Args: { p_center_id: number; p_query: string }
@@ -3955,6 +3965,21 @@ export type Database = {
           running: number
           stopped: number
           unpriced: number
+        }[]
+      }
+      take_push_messages: {
+        Args: { p_limit?: number }
+        Returns: {
+          auth: string
+          details: Json
+          device_id: string
+          endpoint: string
+          kind: string
+          locale: Database["public"]["Enums"]["app_locale"]
+          p256dh: string
+          role: Database["public"]["Enums"]["app_role"]
+          seconds_left: number
+          subject_id: string
         }[]
       }
       take_unused_media: {

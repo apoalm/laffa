@@ -23,5 +23,7 @@ export function supabaseConfig(): SupabaseConfig {
   }
 }
 
+export const pushKey = () => readEnv().VITE_PUSH_PUBLIC_KEY
+
 /** The link of a public photo, from the path that the database keeps. */
 export const imageUrl = (path: string) => publicImageUrl(readEnv().VITE_MEDIA_HOST, path)

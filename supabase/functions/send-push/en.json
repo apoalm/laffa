@@ -1,0 +1,187 @@
+{
+  "kinds": {
+    "order_new": {
+      "title": "New order {{number}}",
+      "body": "{{price}}. Open it and answer."
+    },
+    "rx_new": {
+      "title": "New prescription {{number}}",
+      "body": "Open it and send a price."
+    },
+    "rx_message": {
+      "title": "New message on request {{number}}",
+      "body": "The customer is waiting for you."
+    },
+    "rx_accepted": {
+      "title": "The customer accepted your price {{number}}",
+      "body": "Start preparing it."
+    },
+    "order_called_off": {
+      "title": "Laffa cancelled order {{number}}",
+      "body": "Don’t prepare it. The reason is in the order."
+    },
+    "order_offer": {
+      "title": "Order available",
+      "body": "{{store}}, to {{zone}}. You earn {{price}}."
+    },
+    "order_given": {
+      "title": "Laffa gave you order {{number}}",
+      "body": "{{store}}, to {{zone}}."
+    },
+    "order_gone": {
+      "title": "Order {{number}} is no longer yours",
+      "body": "Don’t go to the store."
+    },
+    "job_offer": {
+      "title": "New request: {{trade}}",
+      "body": "{{zone}}, {{when}}."
+    },
+    "job_given": {
+      "title": "Laffa gave you request {{number}}",
+      "body": "{{trade}}, {{zone}}, {{when}}."
+    },
+    "price_agreed": {
+      "title": "The customer agreed to the price",
+      "body": "Request {{number}}. You can start."
+    },
+    "price_declined": {
+      "title": "The customer declined the price",
+      "body": "Request {{number}} is closed."
+    },
+    "job_gone": {
+      "title": "Request {{number}} is no longer yours",
+      "body": "Don’t go to the customer."
+    },
+    "subscription_ending": {
+      "title_one": "Your subscription renews in {{count}} day",
+      "title_other": "Your subscription renews in {{count}} days",
+      "body": "{{price}} will be taken from your wallet."
+    },
+    "subscription_short": {
+      "title_one": "Your subscription stops in {{count}} day",
+      "title_other": "Your subscription stops in {{count}} days",
+      "body": "After that, no requests reach you. Open your wallet."
+    },
+    "subscription_stopped": {
+      "title": "Your subscription has stopped",
+      "body": "No requests reach you. Add money to start it again."
+    },
+    "order_accepted": {
+      "title": "The store accepted order {{number}}",
+      "body_one": "Ready in about {{count}} minute.",
+      "body_other": "Ready in about {{count}} minutes."
+    },
+    "order_rejected": {
+      "title": "The store couldn’t take order {{number}}",
+      "body": "You can order from another store."
+    },
+    "order_on_way": {
+      "title": "Order {{number}} is on the way",
+      "body": "The courier picked it up."
+    },
+    "order_delivered": {
+      "title": "Order {{number}} was delivered",
+      "body": "Rate it, and tell us how it was."
+    },
+    "order_failed": {
+      "title": "Order {{number}} wasn’t delivered",
+      "body": "Open it to see what happened."
+    },
+    "order_cancelled": {
+      "title": "Laffa cancelled order {{number}}",
+      "body": "Contact support to find out why."
+    },
+    "rx_quote": {
+      "title": "Your price is here",
+      "body": "The pharmacy answered order {{number}}. See it before it expires."
+    },
+    "rx_reply": {
+      "title": "Message from the pharmacy",
+      "body": "Order {{number}}. Open it to read."
+    },
+    "rx_rejected": {
+      "title": "The pharmacy couldn’t take order {{number}}",
+      "body": "You can send it to another one."
+    },
+    "job_accepted": {
+      "title": "A craftsman accepted request {{number}}",
+      "body": "They’ll call you before they come."
+    },
+    "job_price": {
+      "title": "The craftsman sent a price",
+      "body": "Request {{number}}. See it and agree, so they can start."
+    },
+    "job_again": {
+      "title": "Finding another craftsman",
+      "body": "The one who accepted request {{number}} can’t come."
+    },
+    "job_cancelled": {
+      "title": "Laffa cancelled request {{number}}",
+      "body": "You pay nothing."
+    },
+    "reward": {
+      "title": "{{price}} is in your wallet",
+      "body": "A reward from Laffa. Use it on your next order."
+    },
+    "complaint_answered": {
+      "title": "Laffa answered your complaint",
+      "body": "Order {{number}}. Open it to read."
+    },
+    "topup_approved": {
+      "title": "Your money was added",
+      "body": "{{price}} is in your wallet."
+    },
+    "topup_rejected": {
+      "title": "Your transfer wasn’t accepted",
+      "body": "Open your wallet to see why."
+    },
+    "account_approved": {
+      "title": "Your account is approved",
+      "body": "Open Laffa and start working."
+    },
+    "account_rejected": {
+      "title": "Your application needs a change",
+      "body": "Open it to see why."
+    },
+    "stuck_answer": {
+      "title": "Order {{number}} needs you",
+      "body_one": "The store hasn’t answered for {{count}} minute.",
+      "body_other": "The store hasn’t answered for {{count}} minutes."
+    },
+    "stuck_driver": {
+      "title": "Order {{number}} needs you",
+      "body_one": "No driver took it for {{count}} minute.",
+      "body_other": "No driver took it for {{count}} minutes."
+    },
+    "stuck_craftsman": {
+      "title": "Request {{number}} needs you",
+      "body_one": "No craftsman took it for {{count}} minute.",
+      "body_other": "No craftsman took it for {{count}} minutes."
+    },
+    "stuck_time": {
+      "title": "Request {{number}} needs you",
+      "body": "Its time has passed, and nobody took it."
+    }
+  },
+  "when": {
+    "now": "now",
+    "day": {
+      "today": "today",
+      "tomorrow": "tomorrow"
+    },
+    "weekdays": [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday"
+    ],
+    "words": {
+      "morning": "{{day}} in the morning, 9–12",
+      "afternoon": "{{day}} in the afternoon, 12–5",
+      "evening": "{{day}} in the evening, 5–10"
+    }
+  }
+}

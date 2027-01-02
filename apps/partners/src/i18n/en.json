@@ -16,7 +16,10 @@
   "pending": {
     "title": "Your account is under review",
     "body": "We’re reviewing your account now. You can start working as soon as we approve it.",
-    "unchanged": "We’re still reviewing your account."
+    "unchanged": "We’re still reviewing your account.",
+    "notify": "Notify me when you reply",
+    "willNotify": "You’ll get a notification as soon as we reply, even if this page is closed.",
+    "willNotifyWide": "You’ll get a notification as soon as we reply, while the browser is open."
   },
   "wrongApp": {
     "title": "This number belongs to a customer account",
@@ -874,7 +877,8 @@
       "newOrder": "New order",
       "open": "Open",
       "offlineTitle": "Not connected.",
-      "offline": "You may miss an order. We’re trying to reconnect."
+      "offline": "You may miss an order. We’re trying to reconnect.",
+      "keepBrowser": "Keep the browser open, even minimized"
     },
     "orders": {
       "tabs": {
@@ -1197,7 +1201,9 @@
       "sound": "Turn on the sound",
       "offlineHint": "You’ll hear new orders once you’re connected.",
       "switch": "Available for orders",
-      "live": "Available and receiving orders"
+      "live": "Available and receiving orders",
+      "onPush": "You’ll hear a sound with each new order. If you close this page, you’ll get a notification.",
+      "silentPush": "The sound is off, but notifications are on."
     },
     "offers": {
       "customerZone": "Customer’s area",
@@ -1367,7 +1373,8 @@
       "switch": "Available for requests",
       "live": "Available and receiving requests",
       "offline": "You may miss a request. We’re trying to reconnect.",
-      "offlineHint": "You’ll hear new requests once you’re connected."
+      "offlineHint": "You’ll hear new requests once you’re connected.",
+      "onPush": "You’ll hear a sound with each new request. If you close this page, you’ll get a notification."
     },
     "assigned": "Laffa gave you request {{number}}",
     "offers": {
@@ -1518,5 +1525,23 @@
     "show": "Show again",
     "stars_one": "{{count}} star",
     "stars_other": "{{count}} stars"
+  },
+  "push": {
+    "ask": {
+      "orders": "Don’t miss an order",
+      "requests": "Don’t miss a request",
+      "merchant": "Every new order reaches you, even when this page is closed.",
+      "merchantWide": "Every new order reaches you while you’re on another page. Keep the browser open, even minimized.",
+      "driver": "Get available orders while this page is closed, as long as you’re available.",
+      "craftsman": "Get new requests while this page is closed, as long as you’re available."
+    },
+    "gets": {
+      "merchant": "new orders, orders Laffa cancels, and your money.",
+      "pharmacy": "new orders, new prescriptions, messages from customers, prices they accept, orders Laffa cancels, and your money.",
+      "driver": "available orders, orders Laffa gives you or cancels, your money, and answers to your complaints.",
+      "craftsman": "new requests, requests Laffa gives you, cancelled ones, answers to your price, your subscription, your money, and answers to your complaints.",
+      "admin": "orders and requests that need you. Money, registrations and complaints stay in the dashboard."
+    },
+    "offAdmin": "Off. You only hear of things in the dashboard."
   }
 }

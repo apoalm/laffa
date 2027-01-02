@@ -5,6 +5,7 @@ import { isAccountUnknown } from '@laffa/web-core/lib/bootstrap'
 import { bootstrapQuery } from '@laffa/web-core/lib/bootstrap-client'
 import { rootHead } from '@laffa/web-core/lib/head'
 import { useBootstrapRecovery } from '@laffa/web-core/lib/use-bootstrap-recovery'
+import { PushProvider } from '@laffa/web-core/push/use-push'
 import type { RouterContext } from '@laffa/web-core/site'
 import { createRootRouteWithContext, Outlet, useMatch } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -38,5 +39,5 @@ function Root() {
   const isUnknown = Route.useRouteContext({ select: (context) => isAccountUnknown(context.bootstrap) })
   // Signing in must stay possible, and that page knows which of its steps need the account.
   const isLogin = useMatch({ from: '/login', shouldThrow: false }) !== undefined
-  return isUnknown && !isLogin ? <ConnectionProblem /> : <Outlet />
+  return <PushProvider>{isUnknown && !isLogin ? <ConnectionProblem /> : <Outlet />}</PushProvider>
 }

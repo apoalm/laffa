@@ -471,3 +471,48 @@ for (const [locale, phone, customer, boss] of [
     expect(said).toEqual([])
   })
 }
+
+test('a pharmacy that cannot help says so, and the same photos go to another one', async ({ browser }) => {
+  test.slow()
+  const [first, second, customer] = ['+201100000680', '+201100000681', '+201100000682']
+  const again = ' تاني'.repeat(test.info().retry)
+  const { call, storeId } = await openPharmacy(first, `صيدلية الاعتذار${again}`)
+  const other = await openPharmacy(second, `صيدلية البديل${again}`)
+  const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const { page, said } = await visitor(browser, call)
+  await open(page, `${WEB}/login`)
+  await enterPhone(page, customer)
+  await enterPassword(page)
+  await expect(page).not.toHaveURL(/login/)
+  await open(page, `${WEB}/prescription?store=${storeId}`)
+  const photos = page.getByRole('region', { name: web.rx.photos, exact: true })
+  await photos.locator('input[type=file]').setInputFiles(await makePhoto(page))
+  await expect(photos.getByText(shared.upload.done, { exact: true })).toBeVisible()
+  await press(page, web.rx.send)
+  await expect(page.getByRole('heading', { name: web.rx.follow.reviewing, exact: true })).toBeVisible()
+  const [request] = (await mine('GET', 'prescription_requests?select=id')) as { id: string }[]
+
+  const store = await signInPartner(browser, first, LAPTOP)
+  await open(store, `${PARTNERS}/merchant/orders/${request!.id}?tab=new`)
+  await press(store, merchant.rx.reject)
+  await store.getByRole('radio', { name: merchant.rx.reasons.none, exact: true }).click()
+  await press(store, merchant.rx.rejectConfirm)
+
+  await expect(page.getByRole('heading', { name: web.rx.follow.rejected, exact: true })).toBeVisible()
+  await expect(page.getByText(merchant.rx.reasons.none).first()).toBeVisible()
+  await page.getByRole('link', { name: web.rx.follow.sendElsewhere, exact: true }).first().click()
+  await expect(page).toHaveURL(new RegExp(`/prescription\\?again=${request!.id}`))
+  // Other tests have pharmacies in the town too.
+  await page.getByRole('radio', { name: new RegExp(`^صيدلية البديل${again}( |$)`) }).click()
+  await press(page, web.rx.send)
+  await expect(page.getByRole('heading', { name: web.rx.follow.reviewing, exact: true })).toBeVisible()
+
+  const sent = (await mine('GET', 'prescription_requests?select=id,store_id,status,images:prescription_images(image_path)&order=created_at')) as { store_id: string; status: string; images: { image_path: string }[] }[]
+  expect(sent.map(({ store_id, status }) => [store_id, status])).toEqual([[storeId, 'rejected'], [other.storeId, 'pending']])
+  expect(sent[0]!.images).toHaveLength(1)
+  expect(sent[1]!.images).toEqual(sent[0]!.images)
+  // Each pharmacy reads its own request only.
+  expect(await call('GET', 'prescription_requests?select=status')).toEqual([{ status: 'rejected' }])
+  expect(await other.call('GET', 'prescription_requests?select=status')).toEqual([{ status: 'pending' }])
+  expect(said).toEqual([])
+})

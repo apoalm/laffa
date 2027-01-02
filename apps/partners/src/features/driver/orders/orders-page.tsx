@@ -16,7 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { Split } from '../../dashboard/split'
 import { OffersList } from '../offers/offers-list'
 import { useShift } from '../shift/shift'
-import { DriverShiftCard } from '../shift/shift-parts'
+import { DriverPushCard, DriverShiftCard } from '../shift/shift-parts'
 import { OrderRow } from './order-row'
 import type { DriverTab } from './order-state'
 import { DRIVER_TABS } from './order-state'
@@ -94,6 +94,7 @@ export function DriverOrdersPage({ tab: asked, detail }: { tab: DriverTab | unde
       toolbar={
         <>
           <DriverShiftCard />
+          <DriverPushCard />
           <ChoiceRow
             look="chips"
             label={t('driver.nav.orders')}

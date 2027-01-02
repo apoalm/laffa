@@ -8,6 +8,7 @@ import { toast } from '@laffa/ui/components/toaster'
 import { useFieldError } from '@laffa/ui/lib/use-field-error'
 import { refreshBootstrap } from '@laffa/web-core/lib/bootstrap-client'
 import { useSupabase } from '@laffa/web-core/lib/use-supabase'
+import { PushDeviceCard } from '@laffa/web-core/push/device-card'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
@@ -16,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { SignOutButton } from '../../dashboard/sign-out-button'
 import { useChange } from '../../dashboard/use-change'
 import { useUnsaved } from '../../dashboard/use-unsaved'
+import { useMyStore } from '../shell/my-store'
 import { SAVE_FORM, SaveBar } from './save-bar'
 
 export function Account({ profile }: { profile: SessionProfile }) {
@@ -24,6 +26,7 @@ export function Account({ profile }: { profile: SessionProfile }) {
   const client = useSupabase()
   const queryClient = useQueryClient()
   const router = useRouter()
+  const { section } = useMyStore()
   const { register, handleSubmit, reset, formState } = useForm({
     resolver: zodResolver(accountSchema),
     defaultValues: { name: profile.fullName ?? '' },
@@ -50,6 +53,7 @@ export function Account({ profile }: { profile: SessionProfile }) {
         if (!save.isPending) void submit(event)
       }}
     >
+      <PushDeviceCard gets={t(section?.allowsPrescription ? 'push.gets.pharmacy' : 'push.gets.merchant')} />
       <Card className="flex flex-col gap-4">
         <Field label={t('merchant.items.name')} error={fieldError(formState.errors.name)}>
           <Input autoComplete="name" {...register('name')} readOnly={save.isPending} />

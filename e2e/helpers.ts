@@ -1,9 +1,12 @@
 import { execFile } from 'node:child_process'
+import { createECDH, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { createServer, type IncomingHttpHeaders } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-import { type Browser, expect, type Page } from '@playwright/test'
+import { type Browser, expect, type Page, type WebSocketRoute } from '@playwright/test'
 
 import type partnersTexts from '../apps/partners/src/i18n/ar.json'
 import type webTexts from '../apps/web/src/i18n/ar.json'
@@ -94,8 +97,10 @@ export async function callAs(phone: string) {
   }
 }
 
-/** A merchant who was approved, with a store in El Qusiya that is still empty. Returns how to call the data API as them. */
-export async function seedMerchant({ phone, name, section = 'restaurants' }: { phone: string; name: string; section?: string }) {
+type NewMerchant = { phone: string; name: string; section?: string }
+
+/** A merchant in El Qusiya whose application waits for an admin. Returns how to call the data API as them. */
+export async function seedApplicant({ phone, name, section = 'restaurants' }: NewMerchant) {
   await seedAccount({ phone, name, role: 'merchant', status: 'pending' })
   const call = await callAs(phone)
   const idOf = async (path: string) => ((await call('GET', `${path}&select=id&limit=1`)) as { id: number }[])[0]?.id
@@ -106,7 +111,13 @@ export async function seedMerchant({ phone, name, section = 'restaurants' }: { p
     p_zone_id: await idOf(`zones?center_id=eq.${center}&is_active=eq.true&order=position`),
     p_store_name: name, p_store_phone: '0882345678', p_store_address: 'شارع الجيش',
   })
-  await changeAccount(phone, { status: 'active' })
+  return call
+}
+
+/** A merchant who was approved, with a store that is still empty. */
+export async function seedMerchant(merchant: NewMerchant) {
+  const call = await seedApplicant(merchant)
+  await changeAccount(merchant.phone, { status: 'active' })
   return call
 }
 
@@ -239,6 +250,100 @@ export const grantAdmin = (phone: string) => runScript('grant-admin', phone)
 /** The subscription of a craftsman ends in some days, or is renewed or stopped now. Returns what the script says. */
 export const endSubscription = async (phone: string, days: number) => (await runScript('test-order', 'subscription', phone, String(days))).stdout.trim()
 
+// Notifications
+
+/** One message for one device, as the Edge Function gets it. */
+export type PushRow = { endpoint: string; locale: 'ar' | 'en'; role: string; kind: string; subject_id: string | null; details: object }
+
+/** Everything that waits, in the place of the Edge Function. Nobody gets it again. */
+export async function takePushes() {
+  return (await callAsAdmin('POST', '/rest/v1/rpc/take_push_messages', { p_limit: 1000 })) as PushRow[]
+}
+
+/** Who the sites under test ask the browser to subscribe to. Nobody has the other half of this key. */
+export const PUSH_KEY = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
+
+const AGENTS = {
+  android: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Mobile Safari/537.36',
+  iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+  computer: null,
+}
+type FakePush = {
+  device?: keyof typeof AGENTS
+  isBlocked?: boolean
+  /** The phone of the account that turned it on here during an earlier visit. */
+  isOnFor?: string
+}
+const prepared = new WeakSet<Page>()
+
+/**
+ * A browser under test cannot subscribe: that takes the service of its maker. This stands in for that one call, from
+ * the next page on. The rest is real: the worker, the permission and what the database keeps. The page has to be on
+ * the site already. Returns the address of the device.
+ */
+export async function fakePush(page: Page, { device = 'computer', isBlocked = false, isOnFor }: FakePush = {}) {
+  const endpoint = `https://fcm.googleapis.com/fcm/send/e2e-${randomUUID()}`
+  const keys = { p256dh: createECDH('prime256v1').generateKeys('base64url'), auth: randomBytes(16).toString('base64url') }
+  const owner = isOnFor && ((await callAsAdmin('GET', `${profileOf(isOnFor)}&select=id`)) as { id: string }[])[0]!.id
+  await page.context().grantPermissions(['notifications'], { origin: new URL(page.url()).origin })
+  if (!prepared.has(page)) {
+    prepared.add(page)
+    await page.addInitScript(() => {
+      const { agent, isBlocked, ...device } = JSON.parse(localStorage.getItem('e2e-device') ?? '{}') as { agent?: string; isBlocked?: boolean; endpoint?: string; keys?: object }
+      if (!device.endpoint) return
+      const own = (target: object, name: string, value: unknown) => Object.defineProperty(target, name, { configurable: true, value })
+      if (agent) own(navigator, 'userAgent', agent)
+      if (agent?.includes('iPhone')) own(navigator, 'standalone', false)
+      if (isBlocked) own(Notification, 'permission', 'denied')
+      const current = () => {
+        const key = localStorage.getItem('e2e-subscription')
+        const bytes = key && Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (letter) => letter.charCodeAt(0)).buffer
+        return bytes && { endpoint: device.endpoint, options: { applicationServerKey: bytes }, toJSON: () => device, unsubscribe: async () => (localStorage.removeItem('e2e-subscription'), true) }
+      }
+      Object.assign(PushManager.prototype, {
+        getSubscription: async () => current() || null,
+        subscribe: async ({ applicationServerKey }: { applicationServerKey: string }) => (localStorage.setItem('e2e-subscription', applicationServerKey), current()),
+      })
+    })
+  }
+  await page.evaluate(
+    ([device, owner, key]) => {
+      for (const name of ['e2e-subscription', 'laffa-push-owner', 'laffa-push-later']) localStorage.removeItem(name)
+      localStorage.setItem('e2e-device', device)
+      if (!owner) return
+      localStorage.setItem('laffa-push-owner', owner)
+      localStorage.setItem('e2e-subscription', key)
+    },
+    [JSON.stringify({ endpoint, keys, agent: AGENTS[device], isBlocked }), owner ?? '', PUSH_KEY] as const,
+  )
+  // A subscription belongs to a worker, and that is real.
+  if (owner) await page.evaluate(async () => void (await navigator.serviceWorker.register('/sw.js'), await navigator.serviceWorker.ready))
+  return endpoint
+}
+
+/** Opens another tab in front of this page. Playwright makes every page believe that somebody looks at it, unless told otherwise. */
+export async function lookAway(page: Page) {
+  const session = await page.context().newCDPSession(page)
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: false })
+  const other = await page.context().newPage()
+  await other.bringToFront()
+}
+
+/** Hands a message to the worker of this page, as the service of the browser does after it was decrypted. */
+export async function deliverPush(page: Page, data: object) {
+  const { origin } = new URL(page.url())
+  const session = await page.context().newCDPSession(page)
+  const registration = new Promise<string>((resolve) =>
+    session.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
+      const own = registrations.find((one) => one.scopeURL.startsWith(origin) && !one.isDeleted)
+      if (own) resolve(own.registrationId)
+    }),
+  )
+  await session.send('ServiceWorker.enable')
+  await session.send('ServiceWorker.deliverPushMessage', { origin, registrationId: await registration, data: JSON.stringify(data) })
+  await session.detach()
+}
+
 // Texts
 
 function readTexts(locale: 'ar' | 'en') {
@@ -342,10 +447,47 @@ export async function enterProfile(page: Page, name: string) {
   await press(page, auth.profile.submit)
 }
 
+/** The engine of Safari. */
+const isWebKit = (page: Page) => page.context().browser()?.browserType().name() === 'webkit'
+
+/**
+ * The sites are built as for production, where their cookies are only for https. Chromium makes an exception for
+ * localhost and WebKit does not, so there the cookies lose that word. Call it before the page is opened.
+ */
+export async function keepCookies(page: Page) {
+  if (!isWebKit(page)) return
+  await page.addInitScript(() => {
+    const { get, set } = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!
+    Object.defineProperty(Document.prototype, 'cookie', { configurable: true, get, set(text: string) { set!.call(this, text.replace(/;\s*secure/i, '')) } })
+  })
+}
+
+/**
+ * Lets a test cut the connection of a page as a phone loses it. setOffline alone only pauses an open WebSocket, which
+ * brings what it missed as soon as the page is back. Call it on a page of the site, and open the page again after it.
+ */
+export async function breakable(page: Page) {
+  const sockets: WebSocketRoute[] = []
+  await page.routeWebSocket(/\/realtime\//, (socket) => {
+    socket.connectToServer()
+    sockets.push(socket)
+  })
+  return {
+    async cut() {
+      // Otherwise nothing was cut, and the test would prove nothing.
+      await expect.poll(() => sockets.length, 'open realtime connections').toBeGreaterThan(0)
+      await page.context().setOffline(true)
+      await Promise.all(sockets.splice(0).map((socket) => socket.close()))
+    },
+    mend: () => page.context().setOffline(false),
+  }
+}
+
 /** A partner at their own device. */
 export async function signInPartner(browser: Browser, phone: string, viewport = PHONE) {
   const context = await browser.newContext({ viewport })
   const page = await context.newPage()
+  await keepCookies(page)
   await fakeUploads(page)
   // CI has no bunny.net.
   await page.route('https://media.laffa.test/**', (route) =>
@@ -383,26 +525,50 @@ function readUpload(body: Buffer): Upload {
 }
 
 /**
+ * Playwright cannot see what is in an upload of WebKit. So there the browser sends it to a server of its own, for
+ * real. That also proves that Safari sends the photo at all. Returns the address of the server.
+ */
+async function receiveUploads(page: Page, store: (body: Buffer, head: IncomingHttpHeaders) => Promise<{ status: number; json: object }>, headers: Record<string, string>) {
+  const server = createServer((request, response) => {
+    const parts: Buffer[] = []
+    request.on('data', (part: Buffer) => parts.push(part))
+    request.on('end', () => {
+      // The browser asks first whether it may send the headers.
+      if (request.method === 'OPTIONS') return response.writeHead(204, headers).end()
+      void store(Buffer.concat(parts), request.headers).then(({ status, json }) => response.writeHead(status, { ...headers, 'Content-Type': 'application/json' }).end(JSON.stringify(json)))
+    })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  page.context().on('close', () => server.close())
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}/`
+}
+
+/**
  * CI has no bunny.net and no Edge Functions. This stands in for upload-media: the database still decides
  * who may upload what, and only the storage is missing. Returns what the browser sent, as it arrives.
  */
 export async function fakeUploads(page: Page): Promise<Upload[]> {
   const uploads: Upload[] = []
-  const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }
-  await page.route('**/functions/v1/upload-media', async (route) => {
-    const request = route.request()
-    const upload = readUpload(request.postDataBuffer() ?? Buffer.alloc(0))
-    const { authorization = '', apikey = '' } = await request.allHeaders()
+  const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info' }
+  const store = async (body: Buffer, { authorization = '', apikey = '' }: IncomingHttpHeaders) => {
+    const upload = readUpload(body)
     const reserved = await fetch(new URL('/rest/v1/rpc/create_media', stack.apiUrl), {
       method: 'POST',
-      headers: { authorization, apikey, 'Content-Type': 'application/json' },
+      headers: { authorization, apikey: String(apikey), 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_kind: upload.kind, p_content_type: upload.type, p_size_bytes: upload.bytes.length }),
     })
     const media = (await reserved.json()) as { path: string; message?: string }
-    if (!reserved.ok) return route.fulfill({ status: 403, headers, json: { code: media.message } })
+    if (!reserved.ok) return { status: 403, json: { code: media.message } }
     await callAsAdmin('POST', '/rest/v1/rpc/confirm_media', { p_path: media.path })
     uploads.push(upload)
-    await route.fulfill({ headers, json: { path: media.path } })
+    return { status: 200, json: { path: media.path } }
+  }
+  const server = isWebKit(page) ? await receiveUploads(page, store, headers) : null
+  await page.route('**/functions/v1/upload-media', async (route) => {
+    if (server) return route.continue({ url: server })
+    const request = route.request()
+    const { status, json } = await store(request.postDataBuffer() ?? Buffer.alloc(0), await request.allHeaders())
+    await route.fulfill({ status, headers, json })
   })
   const picture = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 5"><path fill="teal" d="M0 0h8v5H0z"/></svg>'
   await page.route('**/functions/v1/signed-media-url', (route) =>

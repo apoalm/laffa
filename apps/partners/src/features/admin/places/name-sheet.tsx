@@ -42,6 +42,7 @@ export function NameSheet<T>({ title, submitLabel, names, save, onSaved, onClose
       submitLabel={submitLabel}
       pending={change.isPending}
       error={change.error}
+      isDirty={formState.isDirty}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >

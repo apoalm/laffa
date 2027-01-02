@@ -53,6 +53,7 @@ export function ZoneSheet({ center, zone, onClose }: { center: Center; zone?: Zo
       submitLabel={t(zone ? 'common.save' : 'admin.places.addZone')}
       pending={change.isPending}
       error={change.error}
+      isDirty={formState.isDirty}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >

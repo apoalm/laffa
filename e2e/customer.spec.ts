@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
-  ar, callAs, type Call, changeAccount, createTestOrder, discount, en, enterCode, enterPassword, enterPhone, enterProfile, fakeUploads, field, fill, follow, freePhone,
-  LAPTOP, listen, makePhoto, moveTestOrder, open, openStore, PHONE, placeOf, press, seedAccount, seedAdmin, seedCustomer, seedDriver, signInPartner, title, WEB,
+  ar, callAs, type Call, changeAccount, createTestOrder, discount, en, enterCode, enterPassword, enterPhone, enterProfile, fakeUploads, field, fill, follow, freePhone, keepCookies,
+  LAPTOP, listen, makePhoto, moveTestOrder, open, openStore, PARTNERS, PHONE, placeOf, press, seedAccount, seedAdmin, seedCustomer, seedDriver, signInPartner, title, WEB,
 } from './helpers'
 
 // A whole order: a customer sends it, the store accepts it, a driver brings it, and the customer says how it was.
@@ -23,6 +23,7 @@ async function visitor(browser: Browser, call: Call, viewport = PHONE) {
   const context = await browser.newContext({ viewport })
   await context.addCookies([{ name: 'laffa_place', value: await placeOf(call), url: WEB }])
   const page = await context.newPage()
+  await keepCookies(page)
   return { page, said: listen(page), uploads: await fakeUploads(page) }
 }
 
@@ -54,16 +55,19 @@ async function followOrder(page: Page) {
 
 const ordersOf = async (call: Call) => (await call('GET', 'orders?select=id,number,items_total_cents&order=number')) as { id: string; number: number; items_total_cents: number }[]
 
-test('a guest orders, follows the order to the door, and says how it was', async ({ browser }) => {
+test('a guest orders, follows the order to the door, and says how it was', { tag: '@iphone' }, async ({ browser }) => {
   test.slow()
+  // Both may run at the same time, so each has people of its own.
+  const isIphone = test.info().project.name === 'iphone'
   // One number for each try: a second code is refused for 45 seconds.
-  const customer = test.info().retry === 0 ? '+201000000008' : '+201000000009'
-  const [phone, driver, boss] = ['+201100000060', '+201100000061', '+201100000059']
+  const customer = (isIphone ? ['+201000000011', '+201000000012'] : ['+201000000008', '+201000000009'])[test.info().retry]!
+  const [phone, driver, boss] = isIphone ? ['+201100000700', '+201100000701', '+201100000702'] : ['+201100000060', '+201100000061', '+201100000059']
+  const name = isIphone ? 'مشويات الآيفون' : 'مشويات الرحلة'
   await freePhone(customer)
-  const { call, storeId } = await openStore(phone, 'مشويات الرحلة')
-  await seedDriver({ phone: driver, name: 'محمود سيد', admin: await seedAdmin(boss) })
-  const store = await signInPartner(browser, phone, LAPTOP)
-  const bike = await signInPartner(browser, driver)
+  const { call, storeId } = await openStore(phone!, name)
+  await seedDriver({ phone: driver!, name: 'محمود سيد', admin: await seedAdmin(boss!) })
+  const store = await signInPartner(browser, phone!, LAPTOP)
+  const bike = await signInPartner(browser, driver!)
   await press(bike, driving.shift.start)
   await press(store, merchant.reception.start)
   const { page, said, uploads } = await visitor(browser, call)
@@ -87,6 +91,8 @@ test('a guest orders, follows the order to the door, and says how it was', async
   const number = await followOrder(page)
   await expect(status(page, texts.head.pending)).toBeVisible()
   await expect(page.getByRole('button', { name: texts.cancel, exact: true })).toBeVisible()
+  // Safari allows notifications only for a site on the home screen.
+  if (isIphone) await expect(page.getByText(shared.push.state.homeScreen, { exact: true })).toBeVisible()
 
   const row = store.getByRole('main').getByRole('link').filter({ hasText: `#${number}` })
   await expect(row).toContainText('سارة محمود')
@@ -99,7 +105,7 @@ test('a guest orders, follows the order to the door, and says how it was', async
   await press(store, merchant.orders.acceptConfirm)
 
   // Every driver of the town sees the offer, so it says nothing about who ordered.
-  const offer = bike.getByRole('article', { name: 'مشويات الرحلة', exact: true })
+  const offer = bike.getByRole('article', { name, exact: true })
   await expect(offer).toContainText('135')
   await expect(offer).not.toContainText('سارة')
   await expect(offer).not.toContainText('شارع المدارس')
@@ -124,7 +130,7 @@ test('a guest orders, follows the order to the door, and says how it was', async
 
   const card = page.getByRole('region', { name: review.title, exact: true })
   await expect(card.getByRole('button', { name: review.send, exact: true })).toBeDisabled()
-  await card.getByRole('radiogroup', { name: 'مشويات الرحلة' }).getByRole('radio').nth(3).click()
+  await card.getByRole('radiogroup', { name }).getByRole('radio').nth(3).click()
   await card.getByRole('textbox').fill('الكفتة وصلت سخنة')
   await card.getByRole('button', { name: review.send, exact: true }).click()
   await expect(page.getByText(review.thanks, { exact: true })).toBeVisible()
@@ -142,6 +148,9 @@ test('a guest orders, follows the order to the door, and says how it was', async
   await expect(problem).toContainText(complaint.open)
   await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/)
   expect(uploads.map(({ kind }) => kind)).toEqual(['complaint_photo'])
+  // An iPhone writes JPEG, and the WebKit of this test, which runs on Linux, writes WebP.
+  expect(['image/webp', 'image/jpeg']).toContain(uploads[0]!.type)
+  expect(uploads[0]!.bytes.length).toBeGreaterThan(100)
   // It is between the customer and Laffa.
   expect(await call('GET', 'complaints?select=id')).toEqual([])
   expect(await call('GET', 'driver_reviews?select=order_id')).toEqual([])
@@ -330,3 +339,75 @@ for (const [locale, phone, customer, driver] of [
     expect(said).toEqual([])
   })
 }
+
+test('a store that closes while the cart is full takes no order, and takes it once it is open again', async ({ browser }) => {
+  test.slow()
+  const [phone, customer] = ['+201100000662', '+201100000663']
+  const { call, storeId } = await openStore(phone, 'مشويات بتقفل')
+  const mine = await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const store = await signInPartner(browser, phone, LAPTOP)
+  await open(store, `${PARTNERS}/merchant/store/hours`)
+  const accepting = store.getByRole('switch', { name: merchant.store.accepting, exact: true })
+  const { page, said } = await visitor(browser, call)
+  await signIn(page, customer)
+  await addKofta(page, storeId)
+  await open(page, `${WEB}/cart`)
+  await expect(placeButton(page)).toContainText('135')
+
+  await accepting.click()
+  await expect(store.getByText(merchant.store.paused, { exact: true })).toBeVisible()
+  // The cart was read while the store was open.
+  await placeButton(page).click()
+  await expect(page.getByRole('dialog').or(page.getByRole('alertdialog'))).toContainText(web.cart.closedTitle)
+  await press(page, web.cart.ok)
+  expect(await ordersOf(mine)).toEqual([])
+
+  await accepting.click()
+  await expect(store.getByText(merchant.store.open, { exact: true })).toBeVisible()
+  await open(page, `${WEB}/cart`)
+  await expect(placeButton(page)).toContainText('135')
+  await placeButton(page).click()
+  await followOrder(page)
+  expect(await ordersOf(mine)).toHaveLength(1)
+  expect(said).toEqual([])
+})
+
+test('a customer adds, changes and deletes an address, and the cart knows', async ({ browser }) => {
+  test.slow()
+  const [phone, customer] = ['+201100000664', '+201100000665']
+  const { call, storeId } = await openStore(phone, 'مشويات العناوين')
+  await seedCustomer({ phone: customer, name: 'منى أحمد' })
+  const { page, said } = await visitor(browser, call)
+  const { address } = web
+  const edit = (label: string) => page.getByRole('link', { name: `${shared.common.edit} ${label}`, exact: true })
+  await signIn(page, customer)
+  await open(page, `${WEB}/account/addresses`)
+  await expect(edit(address.home)).toBeVisible()
+
+  await open(page, `${WEB}/account/addresses/new`)
+  await page.getByRole('radio', { name: address.work, exact: true }).click()
+  await field(page, address.street).fill('شارع المصنع 7')
+  await press(page, shared.common.save)
+  await expect(page.getByText('شارع المصنع 7')).toBeVisible()
+  await edit(address.work).click()
+  await expect(field(page, address.street)).toHaveValue('شارع المصنع 7')
+  await field(page, address.street).fill('شارع المصنع 9')
+  await press(page, shared.common.save)
+  await expect(page.getByText('شارع المصنع 9')).toBeVisible()
+  await expect(page.getByText('شارع المصنع 7')).toHaveCount(0)
+
+  await addKofta(page, storeId)
+  await open(page, `${WEB}/cart`)
+  await expect(page.getByRole('radio', { name: new RegExp(address.work) })).toBeVisible()
+  await expect(page.getByText('شارع المصنع 9')).toBeVisible()
+
+  await open(page, `${WEB}/account/addresses`)
+  await page.getByRole('button', { name: `${address.delete} ${address.work}`, exact: true }).click()
+  await page.getByRole('dialog').or(page.getByRole('alertdialog')).getByRole('button', { name: address.delete, exact: true }).click()
+  await expect(page.getByText(address.deleted, { exact: true })).toBeVisible()
+  await expect(edit(address.work)).toHaveCount(0)
+  await open(page, `${WEB}/cart`)
+  await expect(page.getByText('شارع الجيش بيت 14')).toBeVisible()
+  await expect(page.getByText('شارع المصنع 9')).toHaveCount(0)
+  expect(said).toEqual([])
+})

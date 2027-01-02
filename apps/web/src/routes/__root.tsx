@@ -3,6 +3,7 @@ import { Document } from '@laffa/web-core/components/document'
 import { bootstrapQuery } from '@laffa/web-core/lib/bootstrap-client'
 import { rootHead } from '@laffa/web-core/lib/head'
 import { useBootstrapRecovery } from '@laffa/web-core/lib/use-bootstrap-recovery'
+import { PushProvider } from '@laffa/web-core/push/use-push'
 import type { RouterContext } from '@laffa/web-core/site'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { type ReactNode, useEffect } from 'react'
@@ -41,5 +42,9 @@ function Root() {
   useEffect(followCart, [])
   useOwnDraftsOnly(DRAFTS)
   useOwnDiscount()
-  return <Outlet />
+  return (
+    <PushProvider>
+      <Outlet />
+    </PushProvider>
+  )
 }

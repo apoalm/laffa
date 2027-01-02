@@ -39,6 +39,7 @@ export function ReportSheet({ orderId, onClose }: { orderId: string; onClose(): 
       submitLabel={t('driver.orders.reportSend')}
       pending={send.isPending}
       error={send.error}
+      isDirty={formState.isDirty}
       onSubmit={(event) => void submit(event)}
       onClose={onClose}
     >
