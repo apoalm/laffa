@@ -14,8 +14,6 @@ import { Split } from './split'
 import { useReorder } from './use-reorder'
 import { useUnsaved } from './use-unsaved'
 
-vi.mock('@laffa/web-core/components/language-button', () => ({ LanguageButton: () => null }))
-
 const screenWidth = { isWide: true, listeners: new Set<() => void>() }
 /** What happens when a laptop window is made smaller, or a tablet is turned. */
 const resize = (isWide: boolean) =>

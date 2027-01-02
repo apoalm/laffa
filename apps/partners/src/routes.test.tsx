@@ -122,7 +122,8 @@ describe('the areas', () => {
     expect(href()).toBe(homeOf(role))
     expect(document.title).toBe(`${heading} | Laffa Partners`)
     expect(screen.getByText(NAME).tagName).toBe('BDI')
-    expect(screen.getByRole('button', { name: 'العربية' })).toBeTruthy()
+    // The language is in their account, and not at the top of every page.
+    expect(screen.queryByRole('button', { name: 'العربية' })).toBeNull()
   })
 
   it.each(AREAS)('keeps an active %s out of the other areas', async (role, heading) => {

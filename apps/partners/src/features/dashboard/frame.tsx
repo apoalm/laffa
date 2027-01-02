@@ -1,7 +1,7 @@
 import { formatNumber } from '@laffa/shared'
 import { cn } from '@laffa/ui/lib/utils'
-import { LanguageButton } from '@laffa/web-core/components/language-button'
 import { useLocale } from '@laffa/web-core/locale/use-locale'
+import { NotificationBell } from '@laffa/web-core/notifications/bell'
 import { Link, type LinkProps, useLocation } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -70,15 +70,20 @@ type DashboardFrameProps = {
 export function DashboardFrame({ label, items, person, status, isDetail, children }: DashboardFrameProps) {
   const { t } = useTranslation()
   const Icon = person.icon
+  // Every area has this page, and it has nothing to do with the list that the bar leads to.
+  const isWhole = useLocation({ select: ({ pathname }) => pathname.endsWith('/notifications') }) || isDetail
   return (
     <div className="lg:flex">
       <div
         className={cn(
           'fixed inset-x-0 bottom-0 z-30 border-t bg-card lg:static lg:flex lg:h-dvh lg:w-58 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-e lg:border-t-0 lg:px-3 lg:py-5',
-          isDetail && 'max-lg:hidden',
+          isWhole && 'max-lg:hidden',
         )}
       >
-        <p className="hidden px-3 pb-3 text-wordmark lg:block">{t('common.wordmark')}</p>
+        <div className="hidden items-center justify-between ps-3 pe-1 pb-3 lg:flex">
+          <p className="text-wordmark">{t('common.wordmark')}</p>
+          <NotificationBell place="beside" />
+        </div>
         <nav aria-label={label}>
           <ul className="mx-auto grid max-w-phone auto-cols-fr grid-flow-col lg:flex lg:flex-col lg:gap-1">
             {items.map((item) => (
@@ -95,13 +100,12 @@ export function DashboardFrame({ label, items, person, status, isDetail, childre
             <span className="min-w-0 flex-1 text-small font-extrabold wrap-anywhere">
               <bdi>{person.name}</bdi>
             </span>
-            <LanguageButton />
           </div>
           <SignOutButton variant="ghost" />
         </div>
       </div>
       {/* On a phone the page fills what is left of the screen, whatever stands above it. */}
-      <div className={cn('min-w-0 flex-1 max-lg:flex max-lg:min-h-dvh max-lg:flex-col lg:h-dvh', !isDetail && 'max-lg:pb-14')}>{children}</div>
+      <div className={cn('min-w-0 flex-1 max-lg:flex max-lg:min-h-dvh max-lg:flex-col lg:h-dvh', !isWhole && 'max-lg:pb-14')}>{children}</div>
     </div>
   )
 }

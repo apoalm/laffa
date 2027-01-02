@@ -13,6 +13,7 @@ import { Route as TownRouteRouteImport } from './routes/_town/route'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as SuspendedRouteImport } from './routes/suspended'
 import { Route as SwDotjsRouteImport } from './routes/sw[.]js'
 import { Route as TownRouteImport } from './routes/town'
@@ -51,6 +52,11 @@ const LoginRoute = LoginRouteImport.update({
 const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   id: '/manifest.webmanifest',
   path: '/manifest.webmanifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuspendedRoute = SuspendedRouteImport.update({
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/notifications': typeof NotificationsRoute
   '/suspended': typeof SuspendedRoute
   '/sw.js': typeof SwDotjsRoute
   '/town': typeof TownRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/notifications': typeof NotificationsRoute
   '/suspended': typeof SuspendedRoute
   '/sw.js': typeof SwDotjsRoute
   '/town': typeof TownRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/notifications': typeof NotificationsRoute
   '/suspended': typeof SuspendedRoute
   '/sw.js': typeof SwDotjsRoute
   '/town': typeof TownRoute
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/login'
     | '/manifest.webmanifest'
+    | '/notifications'
     | '/suspended'
     | '/sw.js'
     | '/town'
@@ -263,6 +273,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/login'
     | '/manifest.webmanifest'
+    | '/notifications'
     | '/suspended'
     | '/sw.js'
     | '/town'
@@ -289,6 +300,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/login'
     | '/manifest.webmanifest'
+    | '/notifications'
     | '/suspended'
     | '/sw.js'
     | '/town'
@@ -316,6 +328,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
+  NotificationsRoute: typeof NotificationsRoute
   SuspendedRoute: typeof SuspendedRoute
   SwDotjsRoute: typeof SwDotjsRoute
   TownRoute: typeof TownRoute
@@ -359,6 +372,13 @@ declare module '@tanstack/react-router' {
       path: '/manifest.webmanifest'
       fullPath: '/manifest.webmanifest'
       preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/suspended': {
@@ -543,6 +563,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
+  NotificationsRoute: NotificationsRoute,
   SuspendedRoute: SuspendedRoute,
   SwDotjsRoute: SwDotjsRoute,
   TownRoute: TownRoute,

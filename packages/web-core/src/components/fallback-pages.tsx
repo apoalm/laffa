@@ -11,7 +11,7 @@ export function NotFoundPage() {
   const { t } = useTranslation()
   const { home } = useSite()
   return (
-    <StatusPage icon={SearchX} title={t('notFound.title')} description={t('notFound.body')}>
+    <StatusPage hasLanguage={false} icon={SearchX} title={t('notFound.title')} description={t('notFound.body')}>
       <Button asChild block>
         <Link to={home}>{t('common.home')}</Link>
       </Button>
@@ -32,7 +32,7 @@ export function ErrorPage({ error, reset }: ErrorComponentProps) {
   }
 
   return (
-    <StatusPage icon={TriangleAlert} tone="red" title={t('failure.title')} description={t('failure.body')}>
+    <StatusPage hasLanguage={false} icon={TriangleAlert} tone="red" title={t('failure.title')} description={t('failure.body')}>
       <Button block onClick={retry}>
         {t('common.retry')}
       </Button>
