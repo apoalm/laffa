@@ -10,20 +10,20 @@ const windows = () => self.clients.matchAll({ type: 'window', includeUncontrolle
 
 const ANSWER_MS = 500
 
-/** Whether somebody looks at Laffa and hears its sound. A page that does not answer makes none. */
-async function isHeard() {
+/** Whether somebody looks at a page that tells them already, by its sound or by what it shows. One that does not answer does not. */
+async function isKnown(tag) {
   const inFront = (await windows()).filter((page) => page.focused)
   const answers = inFront.map(
     (page) =>
       new Promise((resolve) => {
         const { port1, port2 } = new MessageChannel()
-        const answer = (isOn) => {
+        const answer = (isIt) => {
           port1.close()
-          resolve(isOn)
+          resolve(isIt)
         }
         port1.onmessage = ({ data }) => answer(data === true)
         setTimeout(answer, ANSWER_MS, false)
-        page.postMessage({ type: 'laffa-heard' }, [port2])
+        page.postMessage({ type: 'laffa-known', tag }, [port2])
       }),
   )
   return (await Promise.all(answers)).includes(true)
@@ -47,8 +47,8 @@ function read(event) {
 }
 
 async function show({ title, body, tag, path, lang, dir }) {
-  // Whoever looks at Laffa with its sound on knows already. Safari takes the permission away if nothing is shown.
-  if (!isWebKit && (await isHeard())) return
+  // Safari takes the permission away if nothing is shown.
+  if (!isWebKit && (await isKnown(tag))) return
   await self.registration.showNotification(title, {
     body, tag, renotify: Boolean(tag), lang, dir, icon: '/icon-192.png', badge: '/badge-96.png', data: { path: pathOf(path) },
   })

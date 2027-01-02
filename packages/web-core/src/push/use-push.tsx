@@ -99,9 +99,9 @@ export function PushProvider({ children }: { children?: ReactNode }) {
 
   useEffect(() => {
     const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
-    const listen = ({ data, ports }: MessageEvent<{ type?: unknown; path?: unknown } | null>) => {
+    const listen = ({ data, ports }: MessageEvent<{ type?: unknown; path?: unknown; tag?: unknown } | null>) => {
       if (data?.type === 'laffa-open' && typeof data.path === 'string') void router.navigate({ href: data.path })
-      if (data?.type === 'laffa-heard') ports[0]?.postMessage(site.isHeard())
+      if (data?.type === 'laffa-known') ports[0]?.postMessage(site.isKnown(data.tag))
     }
     worker?.addEventListener('message', listen)
     return () => worker?.removeEventListener('message', listen)

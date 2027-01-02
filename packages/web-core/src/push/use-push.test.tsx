@@ -8,7 +8,7 @@ import { ANDROID, fakeBrowser, iphone, KEY, LAPTOP, resetBrowser } from './fake-
 import { PushProvider, usePush } from './use-push'
 
 const mocks = vi.hoisted(() => {
-  const site = { supabase: () => ({}), pushKey: vi.fn<() => string | undefined>(), isHeard: vi.fn<() => boolean>() }
+  const site = { supabase: () => ({}), pushKey: vi.fn<() => string | undefined>(), isKnown: vi.fn<(tag: string) => boolean>() }
   return {
     save: vi.fn<(client: unknown, userId: string, device: object) => Promise<void>>(),
     /** Who the browser says is signed in, which a tab may not have heard yet. */
@@ -321,14 +321,15 @@ it('goes where a notification leads, with the router: it asks first if a form ha
   expect(mocks.router.navigate).toHaveBeenCalledOnce()
 })
 
-it.each([true, false])('tells the worker whether whoever looks at the page hears it: %s', async (isHeard) => {
+it.each([true, false])('tells the worker whether whoever looks at the page knows already: %s', async (isKnown) => {
   const browser = fakeBrowser()
   await open()
-  mocks.site.isHeard.mockReturnValue(isHeard)
+  mocks.site.isKnown.mockReturnValue(isKnown)
   const { port1, port2 } = new MessageChannel()
   const answer = new Promise((resolve) => (port1.onmessage = ({ data }) => resolve(data)))
-  browser.say({ type: 'laffa-heard' }, [port2])
-  expect(await answer).toBe(isHeard)
+  browser.say({ type: 'laffa-known', tag: 'order-1' }, [port2])
+  expect(await answer).toBe(isKnown)
+  expect(mocks.site.isKnown).toHaveBeenCalledWith('order-1')
   port1.close()
 })
 

@@ -65,7 +65,8 @@ test('a driver hears of an order while looking elsewhere, and of nothing once si
   // Somebody who looks at Laffa hears the sound of the page, and that is enough.
   await page.bringToFront()
   await deliverPush(page, payloadOf(rows[0]!))
-  await page.waitForTimeout(500)
+  // Longer than the worker waits for the answer of a page.
+  await page.waitForTimeout(1000)
   expect(await shown(page)).toEqual([])
   // After a reload the browser wants a new press before it plays anything. Then the notification has to do.
   await open(page, `${PARTNERS}/driver/account`)
@@ -87,6 +88,34 @@ test('a driver hears of an order while looking elsewhere, and of nothing once si
   await expect(page).toHaveURL(/login/)
   expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).pushManager.getSubscription())).toBeNull()
   expect(await offer()).toEqual([])
+  expect(said).toEqual([])
+})
+
+test('a customer hears of their order on every page but its own, which changes by itself', async ({ browser }) => {
+  test.slow()
+  const [merchantPhone, phone] = ['+201100000516', '+201100000517']
+  const { call } = await openStore(merchantPhone, 'مشويات العميل')
+  const mine = await seedCustomer({ phone, name: 'منى أحمد' })
+  const id = await idOf(mine, await createTestOrder(merchantPhone, phone))
+  const page = await customerAt(browser, call, phone)
+  const said = listen(page)
+  const endpoint = await fakePush(page)
+  await open(page, `${WEB}/orders/${id}`)
+  await press(page, push.on)
+  await expect(page.getByText(push.isOn, { exact: true })).toBeVisible()
+  await call('POST', 'rpc/accept_order', { p_order_id: id, p_prep_minutes: 20 })
+  const rows = (await takePushes()).filter((row) => row.endpoint === endpoint)
+  expect(rows).toMatchObject([{ kind: 'order_accepted', role: 'customer' }])
+
+  await page.bringToFront()
+  await deliverPush(page, payloadOf(rows[0]!))
+  await page.waitForTimeout(1000)
+  expect(await shown(page)).toEqual([])
+  await open(page, WEB)
+  await deliverPush(page, payloadOf(rows[0]!))
+  await expect.poll(async () => (await shown(page)).map((one) => one.title)).toEqual([expect.stringContaining('المحل قبل طلبك')])
+  await pressNotification(page.context())
+  await expect(page).toHaveURL(new RegExp(`/orders/${id}$`))
   expect(said).toEqual([])
 })
 
