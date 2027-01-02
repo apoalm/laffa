@@ -1,7 +1,7 @@
 -- what nobody does, and time brings: somebody waits too long, and a subscription ends.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(32);
 
 -- 1 is a customer, 2 and 3 admins, 4 a suspended admin, 5 owns a restaurant, 6 a pharmacy, 7 is a driver. 11 to 17 are craftsmen.
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
@@ -165,15 +165,10 @@ select is(pg_temp.heard(), 'nobody', 'nothing ends while there is no price');
 
 select private.tell('reward', pg_temp.person(1), '1', key, interval '1 hour') from unnest(array['old', 'new']) as key;
 update private.push_messages set created_at = now() - interval '8 days' where key like '%old';
-delete from public.notifications;
-insert into public.notifications (profile_id, kind, created_at)
-values (pg_temp.person(1), 'month', now() - interval '31 days'), (pg_temp.person(1), 'weeks', now() - interval '29 days'), (pg_temp.person(12), 'left', now()), (pg_temp.person(99), 'nobody', now());
-update public.profiles set deleted_at = now() where id = pg_temp.person(12);
 delete from auth.sessions where id = pg_temp.person(5);
 update auth.sessions set not_after = now() - interval '1 minute' where id = pg_temp.person(6);
 select private.daily_pushes();
 select is((select string_agg(key, ' ') from private.push_messages), 'reward:' || pg_temp.person(1) || ':new', 'messages stay for a week');
-select is((select string_agg(kind, ' ') from public.notifications), 'weeks', 'the bell remembers a month, and nobody who is gone');
 select is(
   (select string_agg(substring(endpoint from '[0-9]+$'), ' ' order by substring(endpoint from '[0-9]+$')::integer) from private.push_devices), '1 2 3 4 7 11 12 13 14 15 16 17',
   'and devices as long as somebody is signed in on them'

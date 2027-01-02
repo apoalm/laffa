@@ -1,18 +1,19 @@
 -- what stands under the bell: a line of their own for everybody who was told something.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(38);
+select plan(41);
 
--- 1 is a customer, 2 a merchant, 3 a driver, 4 a craftsman, 5 and 6 admins, 7 a suspended admin, 8 another customer.
+-- 1 is a customer, 2 a merchant, 3 a driver, 4 a craftsman, 5 and 6 admins, 7 a suspended admin, 8 another customer, 9 an admin who left.
 create function pg_temp.person(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-8000-%s', lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.id(n integer) returns uuid language sql immutable strict as $$
   select format('00000000-0000-4000-c000-%s', lpad(n::text, 12, '0'))::uuid $$;
-insert into auth.users (id, phone) select pg_temp.person(n), (201000000000 + n)::text from generate_series(1, 8) as n;
+insert into auth.users (id, phone) select pg_temp.person(n), (201000000000 + n)::text from generate_series(1, 9) as n;
 update public.profiles as p
 set full_name = 'Person ' || t.n, status = case when t.n = 7 then 'suspended' else 'active' end::public.account_status,
-  role = case when t.n in (1, 8) then 'customer' when t.n = 2 then 'merchant' when t.n = 3 then 'driver' when t.n = 4 then 'craftsman' else 'admin' end::public.app_role
-from generate_series(1, 8) as t (n) where p.id = pg_temp.person(t.n);
+  role = case when t.n in (1, 8) then 'customer' when t.n = 2 then 'merchant' when t.n = 3 then 'driver' when t.n = 4 then 'craftsman' else 'admin' end::public.app_role,
+  deleted_at = case when t.n = 9 then now() end
+from generate_series(1, 9) as t (n) where p.id = pg_temp.person(t.n);
 insert into public.zones (center_id, name_ar, name_en, delivery_fee_cents) select id, 'الحمراء', 'test-zone', 1500 from public.centers where slug = 'el-qusiya';
 insert into public.stores (id, merchant_id, section_id, center_id, zone_id, name, phone, address)
 select pg_temp.person(2), pg_temp.person(2), s.id, z.center_id, z.id, 'محل', '01012345678', 'شارع الجيش'
@@ -79,6 +80,8 @@ select pg_temp.tell(k, 1, 'a') from unnest(enum_range(null::private.push_kind)) 
 select is((select count(*)::integer from public.notifications), cardinality(enum_range(null::private.push_kind)) - 3 - 4 + 8, 'the same event is kept once');
 
 delete from public.notifications;
+select private.tell('order_new', null, pg_temp.id(1)::text, 'nobody', interval '1 hour');
+select is((select count(*)::integer from public.notifications), 0, 'only what waits is for the admins: anything else without a person is for nobody');
 select private.tell('subscription_stopped', pg_temp.person(4), null, 'night', interval '3 days', p_send_after => now() + interval '9 hours');
 select is(pg_temp.sees(4), 'subscription_stopped*', 'the bell makes no noise, so it does not wait for the morning');
 
@@ -144,6 +147,15 @@ select is((select read_at from public.notifications where kind = 'order_on_way')
 update public.profiles set status = 'suspended' where id = pg_temp.person(2);
 select is(pg_temp.read(2, '9223372036854775807'), 'not_allowed', 'a suspended account reads nothing, here neither');
 update public.profiles set status = 'active' where id = pg_temp.person(2);
+
+-- what is old leaves
+
+delete from public.notifications;
+insert into public.notifications (profile_id, kind, created_at)
+values (pg_temp.person(1), 'month', now() - interval '31 days'), (pg_temp.person(1), 'weeks', now() - interval '29 days'), (pg_temp.person(9), 'left', now()), (pg_temp.person(99), 'nobody', now());
+select private.forget_notifications();
+select is((select string_agg(kind, ' ') from public.notifications), 'weeks', 'the bell remembers a month, and nobody who is gone');
+select is((select schedule || ' ' || command from cron.job where jobname = 'forget-notifications'), '30 1 * * * select private.forget_notifications()', 'every night, in a job of its own');
 
 -- whatever breaks, the work goes on
 

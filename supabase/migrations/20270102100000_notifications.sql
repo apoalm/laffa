@@ -1,6 +1,6 @@
 -- the bell of both sites: what happened, for somebody whose device said nothing, and for later.
--- it says the same as the notification of a device, and is written at the moment itself: it makes no noise, and does not wait for
--- the edge function.
+-- it has the words of the notification of a device, and is written at the moment itself: it makes no noise, and does not wait for
+-- the edge function. so it may have a line more than the device, which hears only what is still true when it is told.
 
 create table public.notifications (
   id bigint generated always as identity primary key,
@@ -41,8 +41,8 @@ begin
   insert into public.notifications (profile_id, kind, subject_id, details)
   select p.id, new.kind, new.subject_id, said
   from public.profiles as p
-  -- nobody in particular means every admin: the offers, which go to others, do not come here.
-  where case when new.profile_id is null then p.role = 'admin' and p.status = 'active' and p.deleted_at is null else p.id = new.profile_id end;
+  -- where somebody waits too long is for every admin.
+  where case when new.kind::text like 'stuck%' then p.role = 'admin' and p.status = 'active' and p.deleted_at is null else p.id = new.profile_id end;
   return null;
 exception when others then
   -- the order and the notification of the device matter more.
@@ -78,39 +78,18 @@ comment on function public.read_notifications(bigint, bigint[]) is
 
 grant execute on function public.read_notifications(bigint, bigint[]) to authenticated;
 
--- as it was, and the bell forgets after a month.
-create or replace function private.daily_pushes(p_now timestamptz default now())
+-- a job of its own, and not a part of private.daily_pushes: if it breaks, a craftsman still hears that a subscription ends.
+create function private.forget_notifications(p_now timestamptz default now())
 returns void
-language plpgsql
+language sql
 security definer
 set search_path = ''
 as $$
-declare
-  notice_days constant integer := 3;
-  price constant integer := (select s.subscription_cents from public.platform_settings as s);
-  ending record;
-begin
-  delete from private.push_messages as m where m.created_at < p_now - interval '7 days';
   delete from public.notifications as n
   where n.created_at < p_now - interval '30 days'
     or not exists (select 1 from public.profiles as p where p.id = n.profile_id and p.deleted_at is null);
-  delete from private.push_devices as d
-  where not exists (
-    select 1 from auth.sessions as s where s.id = d.session_id and s.user_id = d.profile_id and (s.not_after is null or s.not_after > p_now)
-  );
-
-  -- without a price nobody pays, and nobody stops.
-  if price is not null then
-    for ending in
-      select s.craftsman_id, s.ends_at, s.renews and private.wallet_balance(s.craftsman_id) >= price as is_covered
-      from public.craftsman_subscriptions as s
-      where s.status <> 'expired' and private.cairo_day(s.ends_at) - private.cairo_day(p_now) between 1 and notice_days
-    loop
-      perform private.tell(
-        case when ending.is_covered then 'subscription_ending' else 'subscription_short' end::private.push_kind,
-        ending.craftsman_id, null, extract(epoch from ending.ends_at)::text, interval '1 day'
-      );
-    end loop;
-  end if;
-end;
 $$;
+
+comment on function private.forget_notifications(timestamptz) is 'the job of every night: the bell remembers a month, and nobody who is gone.';
+
+select cron.schedule('forget-notifications', '30 1 * * *', 'select private.forget_notifications()');

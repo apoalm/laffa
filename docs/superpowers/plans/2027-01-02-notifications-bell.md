@@ -54,14 +54,14 @@
 
 ### Task 1: الجدول، ومين يقرا إيه
 
-**Files:** Create: الـ migration و`48_notifications.test.sql`. Modify: `supabase/tests/46_push_privacy.test.sql`، و`47_push_clock.test.sql`، و`packages/shared/src/database.types.ts`.
+**Files:** Create: الـ migration و`48_notifications.test.sql`. Modify: `supabase/tests/46_push_privacy.test.sql`، و`packages/shared/src/database.types.ts`.
 
 **Interfaces, produces:**
 - `public.notifications (id bigint identity primary key, profile_id uuid not null, kind text not null, subject_id text, details jsonb not null default '{}', created_at timestamptz not null default now(), read_at timestamptz)`. **من غير FK**، والسبب في comment. Index على `(profile_id, id desc)`، وواحد على `(profile_id) where read_at is null`.
 - Policy واحدة للقراءة: `profile_id = (select auth.uid()) and (select private.is_active())`. و`grant select` لـ `authenticated` بس.
 - `private.keep_notification() returns trigger`: `after insert on private.push_messages for each row when (new.kind not in ('order_offer', 'job_offer', 'account_rejected'))`.
 - `public.read_notifications(p_until bigint default null, p_ids bigint[] default null) returns void`، `security definer`، لـ `authenticated` بس. من غير الاتنين: `raise exception 'not_allowed' using errcode = 'P0001'` (كود موجود، ومفيش شاشة بتوصله).
-- `private.daily_pushes(timestamptz)` بـ `create or replace`: نفس اللي فيها، وزيادة مسح من `notifications`.
+- `private.forget_notifications(p_now timestamptz default now())`، ومهمة `forget-notifications` كل ليلة `30 1 * * *`. `daily_pushes` مبتتلمسش (اتغيرت بعد المراجعة الأولى).
 
 **`keep_notification` بالترتيب:** `private.push_values(new)` مرة واحدة. بعدها `insert … select`: لو `new.profile_id` موجود صف ليه، ولو فاضي (أنواع `stuck_*`) صف لكل `profiles` دوره `admin` وحالته `active` و`deleted_at is null`. الكل جوه `exception when others then raise warning`، و`return null`.
 
@@ -86,7 +86,7 @@
 | مفيش FK: `pg_constraint` نوع `f` على الجدول | فاضي |
 
 في `46` (الـ `plan` يزيد 3): بعد آخر `listen()`: مفيش صف في `public.notifications` فيه `SECRET` ولا رقم موبايل (نفس الـ regex)، ولا `PHARMACY` في صفوف العميل، والأنواع اللي اتكتبت = أنواع `heard` ناقص التلاتة.
-في `47` (الـ `plan` يزيد 1): صف من 31 يوم وصف حسابه `deleted_at` راحوا بعد `daily_pushes`، وصف من 29 يوم فضل.
+وفي `48`: صف من 31 يوم وصف حسابه `deleted_at` راحوا بعد `forget_notifications`، وصف من 29 يوم فضل.
 
 - [ ] **Step 2:** جرّبهم على PGlite بره المشروع (`pg/run.mjs`). Expected: 48 يقع عند أول سطر بـ `relation "public.notifications" does not exist`.
 - [ ] **Step 3:** اكتب الـ migration.

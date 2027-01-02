@@ -920,7 +920,7 @@ export type Database = {
       notifications: {
         Row: {
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: number
           kind: string
           profile_id: string
@@ -930,7 +930,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: never
           kind: string
           profile_id: string
@@ -939,7 +939,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: never
           kind?: string
           profile_id?: string
