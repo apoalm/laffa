@@ -2,9 +2,10 @@ import { type BellItem, NOTIFICATIONS_KEY, readNotifications, type UnreadItem, u
 import { type AppRole, getAccessDecision, isNewsOfOrder, roleHome, type SessionProfile, type Surface } from '@laffa/shared'
 import { type InfiniteData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, useLocation } from '@tanstack/react-router'
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 
-import { type Site, useSite } from '../site'
+import { getBrowserClient } from '../lib/supabase.browser'
+import { useSite } from '../site'
 
 /** A line and everything before it, or these lines. */
 type Seen = { until: number } | { ids: readonly number[] }
@@ -16,14 +17,17 @@ export type Notifications = {
   role: AppRole | null
   /** How many are new. */
   count: number
+  /** The newest first. */
   unread: readonly UnreadItem[]
+  /** When the last answer came, also if it brought nothing. */
+  checkedAt: number
   /** They have seen them. Never rejects. */
   read(what: Seen): Promise<void>
 }
 
 const NOTHING: readonly UnreadItem[] = []
 // A page without the provider, such as in its own tests, has no bell.
-const NotificationsContext = createContext<Notifications>({ path: null, userId: null, role: null, count: 0, unread: NOTHING, read: async () => {} })
+const NotificationsContext = createContext<Notifications>({ path: null, userId: null, role: null, count: 0, unread: NOTHING, checkedAt: 0, read: async () => {} })
 export const useNotifications = () => useContext(NotificationsContext)
 
 /** Where the bell leads on a phone. Null for a guest, and for an account that cannot work here. */
@@ -33,8 +37,6 @@ export function bellPath(surface: Surface, profile: SessionProfile | null): stri
 }
 
 const root = getRouteApi('__root__')
-/** Supabase is large, and a guest does not need it for this. */
-const clientOf = async (site: Site) => (await import('../lib/supabase.browser')).getBrowserClient(site.supabase())
 
 /** An order, a prescription or a request for a craftsman has its id in the address of its page, on both sites. */
 const ID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i
@@ -58,58 +60,68 @@ export function NotificationsProvider({ children }: { children?: ReactNode }) {
   const role = path && profile ? profile.role : null
   const openId = useLocation({ select: ({ pathname }) => ID.exec(pathname)?.[0] ?? null })
   const isVisible = useIsVisible()
-  const { data: unread = NOTHING, dataUpdatedAt } = useQuery({ ...unreadNotificationsQuery(() => clientOf(site), userId ?? ''), enabled: userId !== null })
+  const { data: unread = NOTHING, dataUpdatedAt } = useQuery({
+    // A server that renders the page has no client.
+    ...unreadNotificationsQuery(() => getBrowserClient(site.supabase()), userId ?? ''),
+    enabled: userId !== null,
+  })
 
   useEffect(() => {
     const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
     const listen = ({ data }: MessageEvent<{ type?: unknown } | null>) => {
-      if (data?.type === 'laffa-new') void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY })
+      // A list that is open asks again once it knows of something newer.
+      if (data?.type === 'laffa-new') void queryClient.invalidateQueries({ queryKey: [...NOTIFICATIONS_KEY, 'unread'] })
     }
     worker?.addEventListener('message', listen)
     return () => worker?.removeEventListener('message', listen)
   }, [queryClient])
 
+  const read = useCallback(
+    async (what: Seen) => {
+      if (!userId) return
+      const client = getBrowserClient(site.supabase())
+      const queryKey = [...NOTIFICATIONS_KEY, 'unread', userId]
+      const isSeen = ({ id }: UnreadItem) => ('until' in what ? id <= what.until : what.ids.includes(id))
+      // An answer that is on its way does not know of this yet, so it is asked for once more.
+      let isOld = queryClient.getQueryState(queryKey)?.fetchStatus === 'fetching'
+      await queryClient.cancelQueries({ queryKey })
+      // What is known is as old as before: whoever waits for a newer answer still does.
+      const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt
+      queryClient.setQueryData<UnreadItem[]>(queryKey, (items) => items?.filter((item) => !isSeen(item)), { updatedAt })
+      // The list that is opened the next time begins with what is known now.
+      queryClient.setQueryData<InfiniteData<BellItem[]>>([...NOTIFICATIONS_KEY, 'list', userId], (list) =>
+        list && { ...list, pages: list.pages.map((items) => items.map((item) => (item.isNew && isSeen(item) ? { ...item, isNew: false } : item))) },
+      )
+      try {
+        await readNotifications(client, userId, what)
+      } catch {
+        isOld = true
+      }
+      if (isOld) void queryClient.invalidateQueries({ queryKey })
+    },
+    [userId, site, queryClient],
+  )
   const value = useMemo<Notifications>(
-    () => ({
-      path, userId, role, unread,
-      count: unread.length,
-      async read(what) {
-        if (!userId) return
-        const { queryKey } = unreadNotificationsQuery(() => clientOf(site), userId)
-        const isSeen = ({ id }: UnreadItem) => ('until' in what ? id <= what.until : what.ids.includes(id))
-        // An answer that is on its way does not know of this yet.
-        await queryClient.cancelQueries({ queryKey })
-        // It is as old as before: whoever waits for a newer answer still does.
-        const updatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt
-        queryClient.setQueryData<UnreadItem[]>(queryKey, (items) => items?.filter((item) => !isSeen(item)), { updatedAt })
-        // The list that is opened the next time begins with what is known now.
-        queryClient.setQueryData<InfiniteData<BellItem[]>>([...NOTIFICATIONS_KEY, 'list', userId], (list) =>
-          list && { ...list, pages: list.pages.map((items) => items.map((item) => (item.isNew && isSeen(item) ? { ...item, isNew: false } : item))) },
-        )
-        try {
-          await readNotifications(await clientOf(site), userId, what)
-        } catch {
-          void queryClient.invalidateQueries({ queryKey })
-        }
-      },
-    }),
-    [path, userId, role, unread, site, queryClient],
+    () => ({ path, userId, role, unread, count: unread.length, checkedAt: dataUpdatedAt, read }),
+    [path, userId, role, unread, dataUpdatedAt, read],
   )
 
   // Whoever comes to the page of an order reads all about it. What comes while they stay is read as far as the page shows it
   // by itself: the answer to a complaint is not read again there.
-  const visit = useRef({ openId: null as string | null, userId: null as string | null, since: 0, isRead: false })
+  const visit = useRef({ since: 0, isRead: false, told: new Set<number>() })
   useEffect(() => {
-    visit.current = { openId, userId, since: Date.now(), isRead: false }
+    visit.current = { since: Date.now(), isRead: false, told: new Set() }
     // What is known may be a minute old.
     if (openId && userId) void queryClient.invalidateQueries({ queryKey: [...NOTIFICATIONS_KEY, 'unread', userId] })
   }, [openId, userId, queryClient])
-  const { read } = value
   useEffect(() => {
     if (!openId || !isVisible || dataUpdatedAt < visit.current.since) return
-    const about = unread.filter((item) => (visit.current.isRead ? isNewsOfOrder(item, openId) : item.subjectId === openId))
+    const { isRead, told } = visit.current
+    // Told once in a visit: a database that cannot write would bring them back again and again.
+    const ids = unread.filter((item) => !told.has(item.id) && (isRead ? isNewsOfOrder(item, openId) : item.subjectId === openId)).map(({ id }) => id)
     visit.current.isRead = true
-    if (about.length > 0) void read({ ids: about.map(({ id }) => id) })
+    ids.forEach((id) => told.add(id))
+    if (ids.length > 0) void read({ ids })
   }, [openId, isVisible, unread, dataUpdatedAt, read])
 
   return <NotificationsContext value={value}>{children}</NotificationsContext>

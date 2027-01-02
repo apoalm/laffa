@@ -6,13 +6,14 @@ import { cn } from '@laffa/ui/lib/utils'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import {
-  Bell, Bike, CircleCheck, CircleX, Clock, FileText, Gift, type LucideIcon, MessageCircle, MessageSquareWarning, ReceiptText, Store, Wallet, Wrench,
+  Bell, Bike, CircleCheck, CircleX, Clock, FileText, Gift, LoaderCircle, type LucideIcon, MessageCircle, MessageSquareWarning, ReceiptText, Store, Wallet, Wrench,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LoadFailed } from '../components/load-failed'
 import { Loading } from '../components/loading'
+import { openNews } from '../lib/open-news'
 import { useSupabase } from '../lib/use-supabase'
 import { useLocale } from '../locale/use-locale'
 import { useNotifications } from './use-notifications'
@@ -79,7 +80,7 @@ function Lines({ userId, role, onLeave }: LinesProps) {
   const { t } = useTranslation()
   const router = useRouter()
   const now = useNow()
-  const { unread, read } = useNotifications()
+  const { unread, checkedAt, read } = useNotifications()
   const { data, error, isFetching, isFetchedAfterMount, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery(
     notificationsQuery(useSupabase(), userId),
   )
@@ -100,13 +101,13 @@ function Lines({ userId, role, onLeave }: LinesProps) {
 
   const hasNewer = top !== undefined && unread.some(({ id }) => id > top)
   useEffect(() => {
+    // With every answer, and not only the first one: that list may have been lost on its way.
     if (hasNewer) void refetch()
-  }, [hasNewer, refetch])
+  }, [hasNewer, checkedAt, refetch])
 
+  const failed = error && <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} />
   if (!data) {
-    return error ? (
-      <LoadFailed error={error} isRetrying={isFetching} onRetry={() => void refetch()} />
-    ) : (
+    return failed || (
       <div className="p-4">
         <Loading />
       </div>
@@ -122,7 +123,13 @@ function Lines({ userId, role, onLeave }: LinesProps) {
   }
   return (
     <>
-      <ul className="divide-y divide-sand-200">
+      {failed ||
+        (hasNewer && isFetching && (
+          <div role="status" aria-label={t('common.loading')} className="flex justify-center p-3">
+            <LoaderCircle aria-hidden className="size-5 animate-spin text-muted-foreground" />
+          </div>
+        ))}
+      <ul className={cn('divide-y divide-sand-200', failed && 'border-t border-sand-200')}>
         {items.map((item) => (
           <Line
             key={item.id}
@@ -131,8 +138,7 @@ function Lines({ userId, role, onLeave }: LinesProps) {
             now={now}
             onOpen={() => {
               onLeave?.()
-              // A form with something unsaved asks first.
-              void router.navigate({ href: notificationPath(item, role) })
+              openNews(router, notificationPath(item, role))
             }}
           />
         ))}

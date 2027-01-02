@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { type Browser, expect, type Page, test } from '@playwright/test'
 
 import {
-  ar, bell, type Call, changeAccount, createTestOrder, customerAt, en, enterPassword, enterPhone, field, LAPTOP, layoutProblems, listen, open, openStore, PARTNERS, PHONE, press,
+  ar, bell, type Call, changeAccount, createTestOrder, customerAt, en, enterPassword, enterPhone, field, LAPTOP, layoutProblems, listen, open, openCounted, openStore, PARTNERS, PHONE, press,
   seedAdmin, seedCraftsman, seedCustomer, seedDriver, signInPartner, title, WEB,
 } from './helpers'
 
@@ -44,7 +44,7 @@ test('a customer finds under the bell what happened, and has read it once they l
   await open(page, `${WEB}/orders/${second}`)
   await expect(page.getByRole('heading', { level: 1 })).toContainText(ar.web.order.title)
   await isRead
-  await open(page, WEB)
+  await openCounted(page, WEB)
   await expect(bell(page)).toBeVisible()
 
   // A phone has a page for it.
@@ -61,6 +61,7 @@ test('a customer finds under the bell what happened, and has read it once they l
   await expect(page.getByText('الكفتة خلصت')).toHaveCount(0)
   await press(page, common.back)
   await expect(page).toHaveURL(`${WEB}/`)
+  await openCounted(page, WEB)
   await expect(bell(page)).toBeVisible()
   expect(said).toEqual([])
 })

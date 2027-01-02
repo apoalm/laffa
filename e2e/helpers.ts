@@ -342,6 +342,9 @@ export async function deliverPush(page: Page, data: object) {
   await session.send('ServiceWorker.enable')
   await session.send('ServiceWorker.deliverPushMessage', { origin, registrationId: await registration, data: JSON.stringify(data) })
   await session.detach()
+  // Whoever asks Chrome for its notifications before it has drawn a new one makes it forget that one. Nobody does that but
+  // a test: of 79 tries 5 were lost, and none of 173 with a pause. The worker itself waits half a second for a page.
+  await page.waitForTimeout(1200)
 }
 
 // Texts
@@ -510,6 +513,13 @@ export async function customerAt(browser: Browser, call: Call, phone: string) {
   await enterPassword(page)
   await expect(page).not.toHaveURL(/login/)
   return page
+}
+
+/** Opens a page, and waits until its bell knows how many are new. Before that it has no number, as if there was nothing. */
+export async function openCounted(page: Page, url: string) {
+  const counted = page.waitForResponse((answer) => answer.url().includes('/rest/v1/notifications?'))
+  await open(page, url)
+  await counted
 }
 
 /** The bell with so many new: a button on a wide screen, and a link on a phone. */

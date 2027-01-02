@@ -5,7 +5,7 @@ import { type BrowserContext, expect, type Page, test } from '@playwright/test'
 import { render } from '../supabase/functions/send-push/render.ts'
 import { pathOf, tagOf } from '../supabase/functions/send-push/routes.ts'
 import {
-  ar, bell, type Call, changeAccount, createTestOrder, customerAt, deliverPush, en, fakePush, LAPTOP, layoutProblems, listen, lookAway, open, openStore, PARTNERS,
+  ar, bell, type Call, changeAccount, createTestOrder, customerAt, deliverPush, en, fakePush, LAPTOP, layoutProblems, listen, lookAway, open, openCounted, openStore, PARTNERS,
   PHONE, press, type PushRow, seedAdmin, seedApplicant, seedCustomer, seedDriver, signInPartner, takePushes, title, WEB,
 } from './helpers'
 
@@ -65,8 +65,6 @@ test('a driver hears of an order while looking elsewhere, and of nothing once si
   // Somebody who looks at Laffa hears the sound of the page, and that is enough.
   await page.bringToFront()
   await deliverPush(page, payloadOf(rows[0]!))
-  // Longer than the worker waits for the answer of a page.
-  await page.waitForTimeout(1000)
   expect(await shown(page)).toEqual([])
   // After a reload the browser wants a new press before it plays anything. Then the notification has to do.
   await open(page, `${PARTNERS}/driver/account`)
@@ -109,7 +107,6 @@ test('a customer hears of their order on every page but its own, which changes b
 
   await page.bringToFront()
   await deliverPush(page, payloadOf(rows[0]!))
-  await page.waitForTimeout(1000)
   expect(await shown(page)).toEqual([])
   await open(page, WEB)
   await deliverPush(page, payloadOf(rows[0]!))
@@ -118,7 +115,7 @@ test('a customer hears of their order on every page but its own, which changes b
   await expect(page).toHaveURL(new RegExp(`/orders/${id}$`))
 
   // They have seen that one. What comes to a page that stays open is counted under the bell as soon as the device is told.
-  await open(page, WEB)
+  await openCounted(page, WEB)
   await expect(bell(page)).toBeVisible()
   const next = await idOf(mine, await createTestOrder(merchantPhone, phone))
   await call('POST', 'rpc/accept_order', { p_order_id: next, p_prep_minutes: 20 })

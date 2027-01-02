@@ -14,11 +14,12 @@ const mocks = vi.hoisted(() => {
     /** Who the browser says is signed in, which a tab may not have heard yet. */
     stored: { userId: null as string | null },
     forget: vi.fn<(client: unknown, endpoint: string) => Promise<void>>(),
-    site, router: { navigate: vi.fn(), options: { context: { site } } },
+    site, invalidate: vi.fn<(filters: { predicate(query: object): boolean }) => void>(),
+    router: { navigate: vi.fn(), state: { location: { pathname: '/' } }, options: { context: { site, queryClient: null as unknown } } },
     page: { profile: null as { id: string } | null, profileKnown: true },
   }
 })
-vi.mock('@laffa/api', () => ({ savePushDevice: mocks.save, forgetPushDevice: mocks.forget }))
+vi.mock('@laffa/api', () => ({ savePushDevice: mocks.save, forgetPushDevice: mocks.forget, NOTIFICATIONS_KEY: ['notifications'] }))
 vi.mock('../lib/supabase.browser', () => ({
   getBrowserClient: () => ({ auth: { getSession: async () => ({ data: { session: mocks.stored.userId && { user: { id: mocks.stored.userId } } } }) } }),
 }))
@@ -319,6 +320,19 @@ it('goes where a notification leads, with the router: it asks first if a form ha
   unmount()
   browser.say({ type: 'laffa-open', path: '/x' })
   expect(mocks.router.navigate).toHaveBeenCalledOnce()
+})
+
+it('reads the page again if the notification is about what is open: the answer to a complaint would not show', async () => {
+  const browser = fakeBrowser()
+  mocks.router.options.context.queryClient = { invalidateQueries: mocks.invalidate }
+  mocks.router.state.location.pathname = '/orders/1'
+  await open()
+  act(() => void browser.say({ type: 'laffa-open', path: '/orders/2' }))
+  expect(mocks.invalidate).not.toHaveBeenCalled()
+  act(() => void browser.say({ type: 'laffa-open', path: '/orders/1' }))
+  expect(mocks.router.navigate).toHaveBeenLastCalledWith({ href: '/orders/1' })
+  const [[{ predicate }]] = mocks.invalidate.mock.calls as [[{ predicate(query: object): boolean }]]
+  expect(['my-orders', 'bootstrap', 'notifications'].map((key) => predicate({ queryKey: [key] }))).toEqual([true, false, false])
 })
 
 it.each([true, false])('tells the worker whether whoever looks at the page knows already: %s', async (isKnown) => {

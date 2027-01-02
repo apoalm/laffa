@@ -44,6 +44,8 @@ const show = (state: DocumentVisibilityState) => {
   return act(async () => void document.dispatchEvent(new Event('visibilitychange')))
 }
 const worker = new EventTarget()
+/** The database takes its time to hear what was read. */
+const slowly = () => new Promise<void>((resolve) => setTimeout(resolve, 200))
 /** What was said to be read, each time. */
 const reads = () => mocks.read.mock.calls.map(([, , what]) => what)
 
@@ -160,9 +162,50 @@ describe('what was read', () => {
     await wait()
     expect(bell().count).toBe(1)
   })
+
+  it('does not come back with an answer that was on its way', async () => {
+    mocks.unread.mockResolvedValue([line(1, 'reward')])
+    const { bell } = await open()
+    let late!: (items: object[]) => void
+    mocks.unread.mockReturnValueOnce(new Promise((resolve) => (late = resolve))).mockResolvedValue([])
+    await act(async () => void worker.dispatchEvent(new MessageEvent('message', { data: { type: 'laffa-new' } })))
+    mocks.read.mockImplementation(slowly)
+    act(() => void bell().read({ until: 1 }))
+    await wait()
+    late([line(1, 'reward')])
+    await wait()
+    expect(bell().count).toBe(0)
+    await wait(300)
+    expect(bell().count).toBe(0)
+  })
 })
 
 describe('the page of an order', () => {
+  it('still reads all about it for whoever reads something else while it asks', async () => {
+    mocks.unread.mockResolvedValue([line(9, 'reward', null)])
+    const { go, bell } = await open()
+    mocks.unread.mockReturnValueOnce(new Promise(() => {})).mockResolvedValue([line(3, 'complaint_answered')])
+    await go(`/orders/${X}`)
+    mocks.read.mockImplementation(slowly)
+    act(() => void bell().read({ ids: [9] }))
+    await wait(300)
+    expect(reads()).toEqual([{ ids: [9] }, { ids: [3] }])
+  })
+
+  it('tells the database once, also if it does not listen: a database in trouble needs no more questions', async () => {
+    mocks.unread.mockResolvedValue([line(3, 'order_on_way')])
+    mocks.read.mockRejectedValue(new Error('read only'))
+    const { go, bell } = await open()
+    await go(`/orders/${X}`)
+    for (let i = 0; i < 20; i++) await wait(100)
+    expect(reads()).toEqual([{ ids: [3] }])
+    expect(bell().count).toBe(1)
+    // Whoever comes back tries again.
+    await go('/')
+    await go(`/orders/${X}`)
+    expect(reads()).toHaveLength(2)
+  })
+
   it('reads all about it for whoever comes, the answer to a complaint too, and nothing else', async () => {
     mocks.unread.mockResolvedValue([line(4, 'reward', null), line(3, 'complaint_answered'), line(2, 'order_accepted', Y), line(1, 'order_accepted')])
     const { go, bell } = await open()

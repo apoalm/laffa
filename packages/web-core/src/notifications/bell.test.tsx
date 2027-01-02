@@ -13,15 +13,16 @@ import { NotificationList } from './notification-list'
 import { NotificationsProvider } from './use-notifications'
 
 /** What the database would do. */
-const db = vi.hoisted(() => ({ lines: [] as { id: number; owner: string; isNew: boolean; kind: string; subjectId: string | null; details: object; at: string }[], isDown: false, reads: [] as object[] }))
+const db = vi.hoisted(() => ({ lines: [] as { id: number; owner: string; isNew: boolean; kind: string; subjectId: string | null; details: object; at: string }[], isDown: false, hold: null as Promise<void> | null, reads: [] as object[] }))
 const mocks = vi.hoisted(() => {
   const site = { surface: 'partners', supabase: () => ({}) }
-  return { router: { navigate: vi.fn(), options: { context: { site } } }, page: { profile: null as object | null, locale: 'en' } }
+  return { router: { navigate: vi.fn(), state: { location: { pathname: '/merchant/orders' } }, options: { context: { site, queryClient: null as unknown } } }, page: { profile: null as object | null, locale: 'en' } }
 })
 vi.mock('@laffa/api', () => {
   const key = ['notifications']
   const linesOf = async (owner: string) => {
     if (db.isDown) throw new AppError('network')
+    await db.hold
     return db.lines.filter((line) => line.owner === owner).toSorted((a, b) => b.id - a.id)
   }
   return {
@@ -58,6 +59,7 @@ const resize = (isWide: boolean) => act(() => { width.isWide = isWide; width.lis
 async function show(children: ReactNode = <NotificationBell place="beside" />, locale: Locale = 'en') {
   mocks.page.locale = locale
   const queryClient = new QueryClient()
+  mocks.router.options.context.queryClient = queryClient
   const page = () => (
     <QueryClientProvider client={queryClient}>
       <I18nextProvider i18n={createI18n(locale, { ar: {}, en: {} })}>
@@ -69,7 +71,8 @@ async function show(children: ReactNode = <NotificationBell place="beside" />, l
   await act(async () => {})
   return {
     /** What the page does when its device is told. */
-    hear: () => act(() => queryClient.invalidateQueries({ queryKey: ['notifications'] })),
+    hear: () => act(() => queryClient.invalidateQueries({ queryKey: ['notifications', 'unread'] })),
+    queryClient,
     async signIn(profile: SessionProfile | null) {
       mocks.page = { ...mocks.page, profile }
       rerender(page())
@@ -91,7 +94,8 @@ beforeEach(() => {
     get matches() { return width.isWide },
     addEventListener: (_: string, listener: () => void) => width.listeners.add(listener), removeEventListener: (_: string, listener: () => void) => width.listeners.delete(listener),
   })) as never
-  Object.assign(db, { lines: [], isDown: false, reads: [] })
+  Object.assign(db, { lines: [], isDown: false, hold: null, reads: [] })
+  mocks.router.state.location.pathname = '/merchant/orders'
   mocks.page = { profile: merchant('user-1'), locale: 'en' }
   mocks.router.navigate.mockReset()
 })
@@ -182,8 +186,8 @@ describe('the list', () => {
     happen(2)
     await hear()
     await waitFor(() => expect(fresh()).toEqual([2, 1]))
-    expect(db.reads).toEqual([{ until: 1 }, { until: 2 }])
-    expect(bell().textContent).toBe('')
+    await waitFor(() => expect(db.reads).toEqual([{ until: 1 }, { until: 2 }]))
+    await waitFor(() => expect(bell().textContent).toBe(''))
   })
 
   it('says that it did not load, and then nothing counts as read', async () => {
@@ -198,6 +202,59 @@ describe('the list', () => {
     db.isDown = false
     await press(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(fresh()).toEqual([1]))
+  })
+
+  it('shows what it knew with "try again" above it, and goes on by itself once there is a connection', async () => {
+    happen(1)
+    const { hear } = await show()
+    await press(bell())
+    await press(bell())
+    expect(panel()).toBeNull()
+    happen(2)
+    await hear()
+    await waitFor(() => expect(bell().textContent).toBe('1'))
+    db.isDown = true
+    await press(bell())
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy()
+    expect(lines()).toHaveLength(1)
+    // The number is asked for again every minute, and brings the list with it.
+    await hear()
+    db.isDown = false
+    await hear()
+    await waitFor(() => expect(fresh()).toEqual([2]))
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  })
+
+  it('begins with what was read the last time, while it asks', async () => {
+    happen(1)
+    await show()
+    await press(bell())
+    await waitFor(() => expect(db.reads).toEqual([{ until: 1 }]))
+    await press(bell())
+    let answer!: () => void
+    db.hold = new Promise((resolve) => (answer = resolve))
+    await press(bell())
+    expect(lines()).toHaveLength(1)
+    expect(fresh()).toEqual([])
+    expect(db.reads).toHaveLength(1)
+    await act(async () => answer())
+  })
+
+  it('says that it asks when it knows of something newer', async () => {
+    happen(1)
+    const { hear } = await show()
+    await press(bell())
+    await waitFor(() => expect(db.reads).toHaveLength(1))
+    await press(bell())
+    happen(2)
+    await hear()
+    let answer!: () => void
+    db.hold = new Promise((resolve) => (answer = resolve))
+    await press(bell())
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy()
+    await act(async () => answer())
+    await waitFor(() => expect(fresh()).toEqual([2]))
+    expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull()
   })
 
   it('says so when nothing has happened yet', async () => {
@@ -236,6 +293,38 @@ describe('the list', () => {
     await press(within(screen.getByRole('list')).getByRole('button'))
     expect(mocks.router.navigate).toHaveBeenCalledExactlyOnceWith({ href: '/merchant/orders/order-7?tab=new' })
     await waitFor(() => expect(panel()).toBeNull())
+  })
+
+  it('reads the page again if it is open already: the answer to a complaint would not show', async () => {
+    happen(7, 'complaint_answered')
+    mocks.router.state.location.pathname = '/merchant/orders/order-7'
+    const { queryClient } = await show()
+    const again = vi.spyOn(queryClient, 'invalidateQueries')
+    await press(bell())
+    again.mockClear()
+    await press(within(screen.getByRole('list')).getByRole('button'))
+    const asked = again.mock.calls.map(([filters]) => filters?.predicate).find(Boolean)!
+    const isAsked = (key: string) => asked({ queryKey: [key] } as never)
+    expect(['my-orders', 'complaints', 'bootstrap', 'notifications'].map(isAsked)).toEqual([true, true, false, false])
+  })
+
+  it('reads nothing again for a page that is not open yet', async () => {
+    happen(7)
+    const { queryClient } = await show()
+    const again = vi.spyOn(queryClient, 'invalidateQueries')
+    await press(bell())
+    await press(within(screen.getByRole('list')).getByRole('button'))
+    expect(again.mock.calls.some(([filters]) => filters?.predicate)).toBe(false)
+  })
+
+  it('starts anew for whoever takes the place of the last one', async () => {
+    happen(5)
+    db.lines.push({ id: 3, owner: 'user-2', isNew: true, kind: 'order_new', subjectId: 'x', details: { number: 1003 }, at: new Date().toISOString() })
+    const { signIn } = await show(<NotificationList />)
+    await waitFor(() => expect(db.reads).toEqual([{ until: 5 }]))
+    await signIn(merchant('user-2'))
+    await waitFor(() => expect(db.reads).toEqual([{ until: 5 }, { until: 3 }]))
+    expect(fresh()).toEqual([3])
   })
 
   it('never shows one account what the last one had', async () => {
