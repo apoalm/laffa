@@ -9,17 +9,15 @@ import { isApple, isComputer } from './device'
 import { pageToFocus } from './focus'
 import { PROBLEMS, type PushProblem, usePush } from './use-push'
 
-/** A button of the phone or the browser, as it looks there. */
-const Sign = ({ icon: Icon, children }: { icon?: LucideIcon; children?: ReactNode }) => (
+/** A button of the phone or the browser, as it looks there. One without a word on it has a name for those who hear the page. */
+const Sign = ({ icon: Icon, name, children }: { icon?: LucideIcon; name?: string; children?: ReactNode }) => (
   <span className="inline-flex items-center gap-1 rounded-lg bg-navy-50 px-1.5 align-middle text-small font-semibold text-navy-800">
     {Icon && <Icon aria-hidden className="size-4 shrink-0" />}
+    {name && <span className="sr-only">{name}</span>}
     {children}
   </span>
 )
-const SIGNS = {
-  tune: <Sign icon={SlidersHorizontal} />, plain: <Sign />, bell: <Sign icon={Bell} />, settings: <Sign icon={Settings} />, share: <Sign icon={Share} />, more: <Sign icon={Ellipsis} />,
-  add: <Sign icon={SquarePlus} />,
-}
+const SIGNS = { plain: <Sign />, bell: <Sign icon={Bell} />, settings: <Sign icon={Settings} />, share: <Sign icon={Share} />, add: <Sign icon={SquarePlus} /> }
 
 const ANDROID = ['push.help.android.1', 'push.help.android.2', 'push.help.android.3'] as const
 const DESKTOP = ['push.help.desktop.1', 'push.help.desktop.2', 'push.help.desktop.3'] as const
@@ -44,6 +42,7 @@ export function PushHelpSheet({ kind, open, onOpenChange, hasAccount = true }: P
   /** The button that opened it goes away once it is on. */
   const isDone = useRef(false)
   const isHome = kind === 'homeScreen'
+  const signs = { ...SIGNS, tune: <Sign icon={SlidersHorizontal} name={t('push.help.siteSettings')} />, more: <Sign icon={Ellipsis} name={t('push.home.more')} /> }
   const change = (next: boolean) => {
     setProblem(null)
     onOpenChange(next)
@@ -57,7 +56,7 @@ export function PushHelpSheet({ kind, open, onOpenChange, hasAccount = true }: P
           <li key={step} className="flex gap-3">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-navy-800 text-small font-extrabold text-white">{index + 1}</span>
             <p className="min-w-0 pt-0.5 text-option">
-              <Trans t={t} i18nKey={step} components={SIGNS} />
+              <Trans t={t} i18nKey={step} components={signs} />
             </p>
           </li>
         ))}
