@@ -38,11 +38,15 @@ declare
 begin
   -- here and not above: an error in a declaration is not caught, and would take the notification with it.
   said := private.push_values(new);
-  insert into public.notifications (profile_id, kind, subject_id, details)
-  select p.id, new.kind, new.subject_id, said
-  from public.profiles as p
-  -- where somebody waits too long is for every admin.
-  where case when new.kind::text like 'stuck%' then p.role = 'admin' and p.status = 'active' and p.deleted_at is null else p.id = new.profile_id end;
+  if new.kind::text like 'stuck%' then
+    -- where somebody waits too long is for every admin.
+    insert into public.notifications (profile_id, kind, subject_id, details)
+    select p.id, new.kind, new.subject_id, said from public.profiles as p
+    where p.role = 'admin' and p.status = 'active' and p.deleted_at is null;
+  elsif new.profile_id is not null then
+    -- apart from the one above: an order waits for this, and must not read through all the accounts.
+    insert into public.notifications (profile_id, kind, subject_id, details) values (new.profile_id, new.kind, new.subject_id, said);
+  end if;
   return null;
 exception when others then
   -- the order and the notification of the device matter more.
